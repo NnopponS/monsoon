@@ -569,6 +569,10 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(v,_t("Back","กลับ"),str(data.get("back","resume")),"",true)
 		"choice":
 			_section(v,str(data.get("eyebrow",_t("FIELD RECORDING","บันทึกภาคสนาม"))),str(data.get("title",_t("A decision","การตัดสินใจ"))),str(data.get("description",data.get("body",""))))
+			if data.has("mechanism"):
+				var meter=preload("res://salvage_meter.gd").new()
+				meter.data=data.mechanism
+				v.add_child(meter)
 			for option in data.get("options",data.get("choices",[])):
 				if option is Dictionary:
 					_add_button(v,str(option.get("title",option.get("id",""))),"choice",str(option.get("id","")))

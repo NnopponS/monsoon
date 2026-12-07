@@ -19,5 +19,6 @@ Open `project.godot` in Godot 4 Compatibility and press **F6** only for the main
 - [Build evidence and limitations](docs/STATUS.md)
 - [Asset provenance](docs/ASSETS.md)
 - [Recorded sound effects and field recording credits](docs/FIELD_AUDIO.md)
+- [Additional soundtrack music and credits](docs/SCORE_TRACKS.md)
 
 This is a first playable Godot milestone, not an AAA release or a verified one-hour campaign. Most of the world art is original low-poly work, and combat is currently organized around four sites, optional caches and the finale.

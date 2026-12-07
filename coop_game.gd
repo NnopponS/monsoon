@@ -17,6 +17,7 @@ var send_timer:=0.0
 var world_timer:=0.0
 var ground_clock:=0.0
 var stamp:=0
+var host_signal_serial:=0
 var last_world:=-1
 var reconciled:=false
 var shot_at:Dictionary={}
@@ -124,14 +125,16 @@ func _read_pos(row:Variant) -> Vector3:
 
 func _seat(pid:String,role:String,at:Vector3,yaw:float) -> void:
 	if pid not in ["host","p1","p2","p3"] or pid==net.self_id():return
+	var canonical:=_role(role)
 	if not peers.has(pid) or not is_instance_valid(peers[pid]):
 		var p:Node3D=AV.new()
 		g.add_child(p)
 		p.position=at
 		p.set_meta("coop_pid",pid)
-		var spec:=_role(role)
-		p.build(pid,Color(spec.color),String(spec.get(g.lang,spec.en)))
+		p.build(pid,Color(canonical.color),String(canonical.get(g.lang,canonical.en)),String(canonical.id))
 		peers[pid]=p
+	else:
+		peers[pid].set_role(String(canonical.id),Color(canonical.color),String(canonical.get(g.lang,canonical.en)))
 	peers[pid].move_to(at,yaw)
 
 func _drop(pid:String) -> void:
@@ -314,6 +317,8 @@ func _host_fire(pid:String,data:Dictionary) -> void:
 	var charge:float=minf(100.,float(remote_charge.get(pid,100.))+clampf(float(now-prior)/1000.,0.,6.)*float(role_spec.energy))
 	if charge<float(spec.cost):return
 	shot_at[pid]=now
+	row["signal_serial"]=int(row.get("signal_serial",0))+1
+	if peers.has(pid) and is_instance_valid(peers[pid]):peers[pid].play_signal()
 	remote_charge[pid]=charge-float(spec.cost)
 	var origin:=Vector3(row.pos)+Vector3.UP*1.61
 	var targets:Array[Dictionary]=[]
@@ -331,14 +336,17 @@ func _host_fire(pid:String,data:Dictionary) -> void:
 		targets[j].e.hit(20.*float(role_spec.impact)*float(spec.power))
 	g._ring(origin+d*1.3,d,spec.tint)
 
+func play_host_signal()->void:
+	if host():host_signal_serial+=1
+
 func _pack_pos(p:Vector3) -> Array: return [snappedf(p.x,.04),snappedf(p.y,.04),snappedf(p.z,.04)]
 
 func _broadcast_world() -> void:
 	stamp+=1
-	var squad:Array=[{"id":"host","role":g.selected_class,"p":_pack_pos(g.player.position),"a":snappedf(g.player.yaw,.01)}]
+	var squad:Array=[{"id":"host","role":g.selected_class,"p":_pack_pos(g.player.position),"a":snappedf(g.player.yaw,.01),"sg":host_signal_serial}]
 	for pid in poses:
 		var r:Dictionary=poses[pid]
-		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.)})
+		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.),"sg":int(r.get("signal_serial",0))})
 	var mobs:Array=[]
 	for e in g.live:
 		if not is_instance_valid(e) or e.get_meta("dead",false):continue
@@ -359,7 +367,7 @@ func _broadcast_world() -> void:
 		progress[rp]={"read":v.get("read",[]),"done":v.get("done",false),"solved":v.get("solved",false),"challenge":v.get("challenge",0)}
 	progress["records"]=g.progress.get("records",[])
 	progress["districts"]=g.progress.get("districts",{})
-	net.send("world",{"seq":stamp,"players":squad,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave})
+	net.send("world",{"seq":stamp,"players":squad,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave,"interference":g.final_alive})
 
 func _guest_world(data:Dictionary) -> void:
 	if not _finite(data.get("seq"),0,20000000) or int(data.seq)<=last_world:return
@@ -390,6 +398,12 @@ func _guest_world(data:Dictionary) -> void:
 				g.hp=clampf(float(row.hp),0.,float(g._stats().get("max_hp",100.)))
 				if g.hp<=0.:g._screen("death")
 		_seat(pid,String(row.get("role","listener")),p,float(row.a))
+		if peers.has(pid) and _finite(row.get("sg",0),0.,20000000.):
+			var avatar:Node3D=peers[pid]
+			var serial:=int(row.get("sg",0))
+			var prior:=int(avatar.get_meta("signal_serial",serial))
+			if serial>prior:avatar.play_signal()
+			avatar.set_meta("signal_serial",serial)
 	for id in peers.keys():
 		if not seen.has(id):_drop(id)
 	if not reconciled and not awaiting_checkpoint and peers.has("host"):
@@ -402,6 +416,7 @@ func _guest_world(data:Dictionary) -> void:
 			if incoming.has(rp):g.progress[rp]=incoming[rp]
 		g.active_area=String(data.get("active","")).left(42)
 		g.final_wave=clampi(int(data.get("wave",0)),0,3)
+		g.final_alive=clampi(int(data.get("interference",0)),0,6)
 		g._refresh_marks()
 	var visible_mobs:Dictionary={}
 	var rows:Variant=data.get("mobs",[])
@@ -451,6 +466,13 @@ func _guest_world(data:Dictionary) -> void:
 
 func request_use(id:String) -> void:
 	if guest():net.send("use",{"id":id})
+
+func nearby_replica(at:Vector3)->bool:
+	if not guest():return false
+	for enemy in replicas.values():
+		if is_instance_valid(enemy) and enemy.global_position.distance_squared_to(at)<676.:
+			return true
+	return false
 
 func request_pulse(direction:Vector3,id:String) -> void:
 	if guest():net.send("fire",{"d":[direction.x,direction.y,direction.z],"g":id})

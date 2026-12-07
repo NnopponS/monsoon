@@ -5,11 +5,18 @@ signal heard(key: String)
 
 const BED_LEVELS := {"rain":-19.0,"rain_eave":-15.5,"canal":-18.5}
 const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2"]
+const SCORE_FILE := {"explore":"res://audio/scorepack/explore.ogg","tension":"res://audio/scorepack/tension.ogg","boss":"res://audio/scorepack/boss.ogg","ending":"res://audio/scorepack/ending.ogg"}
+const TRACK_FOR := {"play":"monsoon","explore":"explore","combat":"tension","boss":"boss","ending":"ending"}
+const SCORE_DB := {"play":-10.5,"explore":-12.0,"combat":-15.5,"boss":-13.0,"ending":-15.0}
 const ESSENTIAL := ["boss_ring","boss_rush","boss_breath","cassette","switch","pulse"]
 var clips: Dictionary = {}
 var ambience: AudioStreamPlayer
 var tail: AudioStreamPlayer
-var music: AudioStreamPlayer
+var music:AudioStreamPlayer
+var music_tail:AudioStreamPlayer
+var score_mix:Tween
+var score_key:=""
+var score_stage:=""
 var effects: Array[AudioStreamPlayer] = []
 var spatial: Array[AudioStreamPlayer3D] = []
 var rng := RandomNumberGenerator.new()
@@ -25,9 +32,11 @@ func _ready() -> void:
 	ambience = AudioStreamPlayer.new()
 	tail = AudioStreamPlayer.new()
 	music = AudioStreamPlayer.new()
+	music_tail=AudioStreamPlayer.new()
 	add_child(ambience)
 	add_child(tail)
 	add_child(music)
+	add_child(music_tail)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -72,22 +81,69 @@ func bed(key: String) -> void:
 	mix.tween_callback(previous_voice.stop)
 	heard.emit(scene)
 
+static func key_for_mood(mode:String)->String:
+	return TRACK_FOR.get(mode,"")
+
+static func field_mood(seconds:float,restored:int)->String:
+	# Long enough to hear a complete cue; a finished chapter also changes color.
+	return "play" if posmod(floori(maxf(seconds,0.)/85.)+restored,2)==0 else "explore"
+
+func _score_asset(key:String)->AudioStream:
+	if not clips.has(key) and SCORE_FILE.has(key) and ResourceLoader.exists(SCORE_FILE[key]):
+		clips[key]=load(SCORE_FILE[key])
+	return clips.get(key)
+
 func set_mood(mode:String) -> void:
 	if mode==current_mood or not is_instance_valid(music):return
 	current_mood=mode
+	if DisplayServer.get_name()=="headless":return
+	var key:=key_for_mood(mode)
+	if key.is_empty():
+		# The private tape is intentionally not a fifth music loop.
+		if score_mix and score_mix.is_valid():score_mix.kill()
+		if music_mix and music_mix.is_valid():music_mix.kill()
+		music_mix=create_tween().set_parallel()
+		music_mix.tween_property(music,"volume_db",-75.0,.34)
+		music_mix.tween_property(music_tail,"volume_db",-75.0,.34)
+		music_mix.chain().tween_callback(music_tail.stop)
+		return
+	var selected:=_score_asset(key)
+	if selected==null:
+		key="monsoon"
+		selected=_score_asset(key)
+	if selected==null:return
 	if music_mix and music_mix.is_valid():music_mix.kill()
-	var gain:float=float({"quiet":-32.0,"combat":-14.5,"play":-10.5}.get(mode,-10.5))
-	music_mix=create_tween()
-	music_mix.tween_property(music,"volume_db",gain,.38 if mode=="quiet" else 1.12).set_trans(Tween.TRANS_SINE)
+	if score_mix and score_mix.is_valid():score_mix.kill()
+	var target_db: float=float(SCORE_DB.get(mode,-12.0))
+	if key==score_key and (music.playing or mode=="ending"):
+		music_mix=create_tween()
+		music_mix.tween_property(music,"volume_db",target_db,.82)
+		music_tail.stop()
+		return
+	var old:=music
+	music=music_tail
+	music_tail=old
+	music.stop()
+	music.stream=selected
+	if selected is AudioStreamOggVorbis or selected is AudioStreamMP3: selected.loop=mode!="ending"
+	music.volume_db=-55.0
+	music.play()
+	score_key=key
+	score_stage=mode
+	heard.emit("score")
+	var next:=music
+	var end_amp:=db_to_linear(target_db)
+	var old_amp:=db_to_linear(old.volume_db)
+	score_mix=create_tween()
+	score_mix.tween_method(func(t:float):
+		next.volume_db=linear_to_db(maxf(.0002,end_amp*sin(t*PI*.5)))
+		old.volume_db=linear_to_db(maxf(.0002,old_amp*cos(t*PI*.5))),0.0,1.0,1.55)
+	score_mix.tween_callback(old.stop)
 
 func start() -> void:
 	if DisplayServer.get_name()=="headless":return
-	if not music.playing and clips.has("monsoon"):
-		var track: AudioStreamMP3=clips["monsoon"]
-		track.loop=true
-		music.stream=track
-		music.play()
-		heard.emit("score")
+	if not music.playing: current_mood=""
+	set_mood("play")
 	bed("rain")
 
 func footstep(surface:String) -> void:

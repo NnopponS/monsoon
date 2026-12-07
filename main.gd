@@ -15,6 +15,8 @@ const ST = preload("res://story_arc.gd")
 const NT = preload("res://narrative_text.gd")
 const NS = preload("res://narrative_progress.gd")
 const NP = preload("res://narrative_props.gd")
+const SAL = preload("res://salvage.gd")
+const CASE = preload("res://salvage_case.gd")
 const QR = preload("res://quest_routes.gd")
 const CG = preload("res://coop_game.gd")
 const Q = preload("res://quest_data.gd")
@@ -50,6 +52,8 @@ var equipped := "recorder"
 var selected_class := "listener"
 var story_choice_open := false
 var narrative_active := ""
+var salvage_id := ""
+var salvage_state:Dictionary = {}
 var narrative_art
 var entering_signal := false
 var return_pattern:Array[String] = []
@@ -162,6 +166,8 @@ func _playtest_snapshot() -> void:
 		state["coop_menu_center"]=ui.playtest_button_center("coop_menu")
 		state["coop_host_center"]=ui.playtest_button_center("coop_host")
 		state["coop_join_center"]=ui.playtest_button_center("coop_join")
+	state["music_track"]=sound.score_key if not sound.score_key.is_empty() else state["music_track"]
+	state["music_stage"]=sound.current_mood
 	state["recorded_field_bed"]=sound.bed_name
 	state["recorded_effect_count"]=sound.FIELD_KEYS.size()
 	state["party_note"]=String(coop.note) if is_instance_valid(coop) else ""
@@ -302,7 +308,9 @@ func _action(id: String, arg: String) -> void:
 			if rpg.buy_legacy(arg): sound.cue("switch")
 			_status()
 		"choice":
-			if not narrative_active.is_empty():
+			if not salvage_id.is_empty():
+				_salvage_choice(arg)
+			elif not narrative_active.is_empty():
 				_narrative_answer(arg)
 			elif not recon_active.is_empty():
 				_recon_answer(arg)
@@ -541,6 +549,7 @@ func _marker(region: String, id: String, at: Vector3, kind: String, color: Color
 	var timber:=Color("#654a38")
 	var dark:=Color("#253233")
 	var brass:=Color("#a38254")
+	var mechanical:=kind=="stash" and SAL.sealed(id)
 	var paper:=Color("#cdbb93")
 	match kind:
 		"note":
@@ -551,6 +560,14 @@ func _marker(region: String, id: String, at: Vector3, kind: String, color: Color
 			for i in range(4):
 				_marker_box(decor,Vector3(.060,.347,-.094+float(i)*.042),Vector3(.16-float(i%3)*.021,.003,.007),Color("#796346"))
 		"stash":
+			if mechanical:
+				var vessel=CASE.new()
+				decor.add_child(vessel)
+				vessel.name="FieldCase"
+				vessel.build(SAL.make(id,rpg.run_seed).kind)
+				vessel.show_state(progress.get("records",[]).has(id))
+				nodes.append({"region":region,"id":id,"position":at,"kind":kind,"title":t("กล่องเก็บเทปกันน้ำ","Watertight tape case"),"decor":decor,"glyph":null,"case":vessel})
+				return
 			_marker_box(decor,Vector3(0,.13,0),Vector3(.48,.18,.35),timber)
 			for i in range(2):
 				_marker_box(decor,Vector3(.16*float(2*i-1),.22,.009),Vector3(.025,.055,.36),brass)
@@ -606,9 +623,10 @@ func _marker(region: String, id: String, at: Vector3, kind: String, color: Color
 	sign.outline_size = 11
 	sign.pixel_size = 0.007
 	sign.position.y = 1.59 if kind in ["altar","finale","survey","merchant"] else 1.03
-	if kind in ["survey","station"]:
-		sign.visibility_range_end=23.0
-		sign.visibility_range_end_margin=3.0
+	if kind in ["survey","station","stash"]:
+		sign.visibility_range_end=7.0
+		sign.visibility_range_end_margin=1.25
+		if kind in ["station","stash"]:glyph.hide()
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.modulate = color.lightened(0.45)
 	decor.add_child(sign)
@@ -659,7 +677,10 @@ func _refresh_marks() -> void:
 		var off := false
 		match String(o.kind):
 			"note": off = progress.get(o.region,{}).get("read",[]).has(o.id)
-			"stash": off = progress.get("records",[]).has(o.id)
+			"stash":
+				var taken:bool=progress.get("records",[]).has(o.id)
+				if o.has("case"):o.get("case").show_state(taken)
+				else:off=taken
 			"altar": off = progress.get(o.region,{}).get("done",false)
 			"survey": off = active_area==o.region or progress.get("districts",{}).get(o.region,{}).get("done",false)
 			"station":
@@ -672,6 +693,7 @@ func _nearest() -> Dictionary:
 	var weight := 4.0
 	for o in nodes:
 		if not is_instance_valid(o.decor) or not o.decor.visible: continue
+		if o.kind=="stash" and progress.get("records",[]).has(o.id):continue
 		var dist: float = player.position.distance_to(o.position+Vector3.UP)
 		if dist < weight:
 			best = o
@@ -709,14 +731,10 @@ func _perform(o:Dictionary) -> void:
 			if merchant.has_method("greet"): merchant.greet()
 			_show_shop()
 		"stash":
-			var rec: Array = progress.records
-			if not rec.has(o.id):
-				rec.append(o.id)
-				rpg.award_encounter(o.id,1)
-				_apply_stats()
-				sound.cue("clue")
-				ui.toast(t("ได้เศษเทปและ XP","Tape fragment found · XP earned"))
-				_refresh_marks()
+			if o.has("case"):
+				if player.position.distance_to(Vector3(o.position)+Vector3.UP)>4.1:return
+				_salvage_open(String(o.id))
+			else:_take_salvage(String(o.id),1)
 		"note":
 			var info: Dictionary = progress[rp]
 			var pulled: Array = info.read
@@ -739,6 +757,73 @@ func _perform(o:Dictionary) -> void:
 			_area_event(rp,"interact",int(o.get("station",0)))
 		"finale":
 			_finale()
+
+func _take_salvage(id:String,reward:int) -> void:
+	var record:Array=progress.get("records",[])
+	if record.has(id):return
+	record.append(id)
+	progress["records"]=record
+	rpg.award_encounter(id,reward)
+	_apply_stats()
+	sound.cue("reveal" if reward>1 else "clue")
+	ui.toast(t("ได้เศษเทปและ XP","Tape recovered · XP earned"))
+	_refresh_marks()
+	_write()
+
+func _salvage_open(id:String)->void:
+	if not SAL.sealed(id) or progress.get("records",[]).has(id):return
+	salvage_id=id
+	salvage_state=SAL.make(id,rpg.run_seed)
+	sound.cue("switch")
+	_salvage_panel()
+
+func _salvage_panel()->void:
+	var options:Array=[]
+	var head:=""
+	var clue:=""
+	var stage:=int(salvage_state.stage)
+	var option_labels:Dictionary={}
+	match salvage_state.kind:
+		"tuner":
+			head=t("กล่องปรับคลื่น","Frequency case")
+			clue=t("หมุนเข็มให้ชี้รอยบากสีทอง แล้วลองจับสัญญาณ","Turn the needle to the brass notch, then check the return signal.")
+			option_labels={"left":t("หมุนทวนเข็ม","Turn counterclockwise"),"right":t("หมุนตามเข็ม","Turn clockwise"),"check":t("ทดสอบสัญญาณกลับ","Check return signal")} if stage==0 else {"open":t("ปลดฝากล่อง","Release the lid")}
+		"jumper":
+			head=t("กล่องสายสัญญาณ","Junction locker")
+			clue=t("ตัดไฟก่อน ต่อสายกลับ แล้วจึงจ่ายไฟส่งสัญญาณ","Isolate power, attach the return lead, then energize the line.")
+			option_labels={"send":t("จ่ายไฟส่ง","Energize line"),"cut":t("ตัดไฟ","Isolate power"),"return":t("ต่อสายกลับ","Attach return lead")}
+		"latch":
+			head=t("กล่องไม้ติดสลัก","Warped teak chest")
+			clue=t("รอยงัดเก่าชี้ให้ยกด้ามก่อน เลื่อนสลัก แล้วดึงฝา","The wear marks show: lift the handle, slide the latch, then pull.")
+			option_labels={"pull":t("ดึงฝา","Pull lid"),"lift":t("ยกด้าม","Lift handle"),"slide":t("เลื่อนสลัก","Slide latch")}
+	if not String(salvage_state.get("feedback","")).is_empty():
+		clue+="\n"+t("กลไกยังไม่ยอมขยับ ลองอ่านรอยหรือเครื่องหมายอีกครั้ง","The mechanism holds. Check the markings and try again.")
+	for key in option_labels:options.append({"id":"sal:"+key,"title":option_labels[key]})
+	options.append({"id":"sal:leave","title":t("ถอยออก","Step away")})
+	_screen("choice",{"title":head,"body":clue,"eyebrow":t("อุปกรณ์ภาคสนาม","FIELD HARDWARE"),"choices":options,"mechanism":salvage_state})
+
+func _salvage_choice(arg:String)->void:
+	if screen!="choice" or not arg.begins_with("sal:"):return
+	var key:=arg.trim_prefix("sal:")
+	if key=="leave":
+		salvage_id=""
+		salvage_state={}
+		_screen("play")
+		return
+	salvage_state=SAL.step(salvage_state,key)
+	for o in nodes:
+		if o.id==salvage_id and o.has("case"):
+			o.get("case").show_state(bool(salvage_state.done),int(salvage_state.needle))
+			break
+	if salvage_state.done:
+		var solved:=salvage_id
+		salvage_id=""
+		salvage_state={}
+		_screen("play")
+		_take_salvage(solved,2)
+		return
+	sound.cue("switch" if String(salvage_state.feedback).is_empty() else "deny",-14.)
+	_salvage_panel()
 
 func _altar(rp: String, tuned: bool = false) -> void:
 	var data: Dictionary = progress[rp]
@@ -821,6 +906,8 @@ func _recon_answer(id:String) -> void:
 
 func _reset_narrative_view() -> void:
 	narrative_active=""
+	salvage_id=""
+	salvage_state={}
 	entering_signal=false
 	return_pattern.clear()
 	final_tape_played=false
@@ -1031,6 +1118,7 @@ func _pulse() -> void:
 		coop.request_pulse(direction,equipped)
 		_ring(origin+direction*1.3,direction,spec.tint)
 		return
+	if is_instance_valid(coop):coop.play_host_signal()
 	var targets: Array[Dictionary] = []
 	var cos_score := float(spec.aim)
 	for e in live:
@@ -1159,7 +1247,7 @@ func _film(kind: String, afterwards: String, data: Dictionary = {}) -> void:
 	film_after=afterwards
 	film_data=data
 	if is_instance_valid(valley_light): valley_light.mood(kind in ["ending","ending_reply","last_tape"])
-	sound.set_mood("quiet")
+	sound.set_mood("ending" if kind in ["ending","ending_reply"] else "quiet")
 	_screen("cinematic")
 	ui.hide()
 	film.play(player.camera,lang,kind,String(data.get("route","archive")))
@@ -1342,7 +1430,8 @@ func _process(dt: float) -> void:
 				nearest_region=rp
 				best=d
 		sound.bed(_rain_zone(player.global_position))
-		sound.set_mood("combat" if _alive_at(nearest_region)>0 else "play")
+		var threat:bool=_alive_at(nearest_region)>0 or (is_instance_valid(coop) and coop.nearby_replica(player.global_position))
+		sound.set_mood("boss" if final_wave==3 and final_alive>0 else ("combat" if threat else A.field_mood(time_played,_restored())))
 		if nearest_region in PROVINCES and (not is_instance_valid(coop) or not coop.guest()):
 			var p: Dictionary = progress[nearest_region]
 			if best<26.0 and not p.spawned and not p.done:

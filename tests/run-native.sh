@@ -14,6 +14,6 @@ checked() {
   fi
 }
 checked import --headless --editor --import --path .
-for name in test properties expedition integration routes field_sites equipment roles_story class_profiles narrative_blackbox echo_finale hud_smoke field_audio; do
+for name in test properties expedition integration routes field_sites equipment roles_story class_profiles narrative_blackbox echo_finale hud_smoke field_audio echo_skeleton merchant_rig coop_avatar_rig recorder_hands salvage_game score_rules; do
   checked "$name" --headless --path . --fixed-fps 60 --script "res://tests/$name.gd"
 done

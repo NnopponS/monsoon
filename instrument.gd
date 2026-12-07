@@ -18,6 +18,7 @@ var display_charge := 1.0
 var fire_tint := Color("#82e9b7")
 var _windup_angle:=0.0
 var _motion_reduced:=false
+var hands:Node3D
 
 func _material(tone: Color, glow: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -143,6 +144,8 @@ func _ready() -> void:
 	var holder:=get_parent().get_parent()
 	_motion_reduced=bool(holder.reduced_motion) if holder!=null and "reduced_motion" in holder else false
 	rotation=Vector3(deg_to_rad(-9.0),deg_to_rad(-13.0),deg_to_rad(-7.0))
+	hands=preload("res://recorder_hands.gd").new()
+	add_child(hands)
 	_case(self,Vector3.ZERO,Vector3(.324,.191,.069),.026,.009,Color("#252824"))
 	_case(self,Vector3(0,.005,.038),Vector3(.315,.181,.015),.024,.004,Color("#565747"))
 	_case(self,Vector3(-.035,.017,.048),Vector3(.205,.110,.013),.011,.003,Color("#bca77b"))
@@ -215,6 +218,7 @@ func tick(dt: float, moving: float, signal_charge: float) -> void:
 	position=offset+bias+Vector3(-recoil*.011,-recoil*.035,recoil*.035)
 	rotation.x=deg_to_rad(-9.0)+recoil*.11
 	rotation.z=deg_to_rad(-7.0)+sin(sway)*.015*walking
+	if is_instance_valid(hands):hands.pose(sway,walking,recoil,_motion_reduced)
 	meter.scale.x=display_charge
 	meter.position.x=-.128+.078*display_charge
 	_windup_angle=fposmod(_windup_angle+dt*(.1+(9.0*exp(-pulse_t*6.6) if fired else .1)),TAU)

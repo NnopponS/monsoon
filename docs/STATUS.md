@@ -39,3 +39,16 @@ Web exports include an opt-in Field Radio browser co-op mode for up to four incl
 The first public Pages build is the known solo preview, not the current playtest branch. The next branch includes the narrower ferry lane and marked crossings, revised market dressing, reduced HUD, the seven-clue fifth-ending chain, and recorded sound beds and effects. The optional fifth ending is The Last Reply. The four original endings still use their previous conditions.
 
 Two Web Godot games joined the same room over ordered WebRTC on one test machine and instantiated each other's avatars. Native joint combat tests exercised the host and admitted guest attack handlers against one real enemy. Browser movement/combat convergence and independent-network/four-client engine play are not yet established. Host migration is not provided. The target of one meaningful hour still needs observed blind playthroughs.
+
+## Character movement and surface pass
+
+- Four co-op variants use an articulated 19-bone skeleton and individually fitted workwear and equipment. Bone-driven cloth uses separate woven-canvas and field-cloth diffuse, normal and roughness detail. Standing, walking and triggering a signal no longer share the same pose.
+- Five ordinary echo species and The Dead Channel use per-species skinned mesh hulls, with curved profiles and distinct wear/material masks. Existing fixture tests protect deterministic attack timing, hazard bounds, and host-authoritative hit logic.
+- Mali uses a 14-bone skinned rig for greeting, blinking and breathing. The original apron emblem is retained; the blouse and apron have authored cotton texture and mesh stitches. Fon, Kla and Teacher Yaem do not yet have separate full-bodied actor meshes.
+- The first-person equipment grip has 12 attached bones across two wrists, thumbs and fingers. The silhouette and lighting remain stylized rather than photorealistic.
+
+## Interactive salvage and soundtrack
+
+Six of the twelve optional caches are now locked physical cases. The player can tune and test a marked return signal, safely reconnect a line, or release a three-step mechanical latch. Wrong attempts do not consume equipment or reward progress. The other six loose tape fragments remain quick pickups. Completed cases remain visibly open and cannot be rewarded twice.
+
+The score uses the original village track plus licensed exploration, tension, boss, and ending music. The exploration tracks alternate over time and chapter changes. Cues crossfade; the ending track plays once, while the private tape lowers the score out of the way. All previously recorded sound effects are unchanged. See [score credits](SCORE_TRACKS.md).

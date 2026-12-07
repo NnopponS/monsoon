@@ -29,13 +29,30 @@ func dialogue(lang: String, completed: int) -> String:
 	var beat := clampi(completed, 0, LINES.size()-1)
 	return str(LINES[beat][1 if lang.to_lower().begins_with("th") else 0])
 
-# Painted vertex colours and shaped profiles are batched by moving part, not by prop.
-# The entire stall can therefore share the same rough, untextured material.
+# The kiosk stays a single static mesh. Mali's hand-painted vertices are emitted
+# unchanged in the bind pose, but share one four-weight Skeleton3D mesh.
 var _brush: StandardMaterial3D
+var _skin_brush: ShaderMaterial
 var _tool: SurfaceTool
-var _chest: Node3D
-var _head: Node3D
-var _wrist: Node3D
+enum {TORSO, ARM_LEFT, ARM_RIGHT, FACE, EYE_LEFT, EYE_RIGHT, BROW_LEFT, BROW_RIGHT}
+const COTTON_MAT:=preload("res://assets/merchant/mali_cloth.gdshader")
+const WOVEN_SAMPLE:=preload("res://assets/merchant/mali_weave.png")
+const CHEST_AT := Vector3(0.,1.12,-.12)
+const HEAD_AT := Vector3(0.,.36,0.)
+const LEFT_AT := Vector3(-.223,.185,.018)
+const RIGHT_AT := Vector3(.23,.169,-.013)
+const LEFT_CUFF := Vector3(-.123,-.143,.069)
+const LEFT_HAND := Vector3(-.172,-.193,.192)
+const RIGHT_CUFF := Vector3(.084,-.179,.135)
+const RIGHT_HAND := Vector3(.044,-.266,.297)
+var _rig: Skeleton3D
+var _bones: Dictionary = {}
+var _skinning := false
+var _skin_group := TORSO
+var _skin_origin := Vector3.ZERO
+var _cloth_mask := 0.0
+var _reduced := false
+var _gaze := 0.0
 var _t := 0.0
 var _hello := -1.0
 var _inks := {}
@@ -46,20 +63,101 @@ func _ready() -> void:
 	_brush.vertex_color_is_srgb = true
 	_brush.roughness = .96
 	_brush.metallic_specular = .18
+	_skin_brush=ShaderMaterial.new()
+	_skin_brush.shader=COTTON_MAT
+	_skin_brush.set_shader_parameter("woven_cotton",WOVEN_SAMPLE)
 	_build_kiosk()
+	_make_rig()
 	_build_mali()
+	if OS.has_feature("web"):
+		var browser=JavaScriptBridge.get_interface("window")
+		if browser!=null: _reduced=bool(browser.matchMedia("(prefers-reduced-motion: reduce)").matches)
 
-func _joint(parent: Node3D, at: Vector3, label: String) -> Node3D:
-	var n := Node3D.new()
-	n.name = label
-	parent.add_child(n)
-	n.position = at
-	return n
+func _bone(label: String, parent: String, at: Vector3) -> void:
+	var index:=_rig.get_bone_count()
+	_rig.add_bone(label)
+	if not parent.is_empty(): _rig.set_bone_parent(index,int(_bones[parent]))
+	_rig.set_bone_rest(index,Transform3D(Basis.IDENTITY,at))
+	_bones[label]=index
 
-func _begin() -> void:
+func _make_rig() -> void:
+	_rig=Skeleton3D.new()
+	_rig.name="MaliSkeleton"
+	add_child(_rig)
+	_bone("Hips","",CHEST_AT-Vector3.UP*.34)
+	_bone("Chest","Hips",Vector3.UP*.34)
+	_bone("Head","Chest",HEAD_AT)
+	_bone("Jaw","Head",Vector3(0.,.070,.107))
+	_bone("UpperArm.L","Chest",LEFT_AT)
+	_bone("Forearm.L","UpperArm.L",LEFT_CUFF)
+	_bone("Hand.L","Forearm.L",LEFT_HAND-LEFT_CUFF)
+	_bone("UpperArm.R","Chest",RIGHT_AT)
+	_bone("Forearm.R","UpperArm.R",RIGHT_CUFF)
+	_bone("Hand.R","Forearm.R",RIGHT_HAND-RIGHT_CUFF)
+	_bone("Eyes.L","Head",Vector3(-.075,.168,.147))
+	_bone("Eyes.R","Head",Vector3(.075,.161,.147))
+	_bone("Brow.L","Head",Vector3(-.075,.211,.150))
+	_bone("Brow.R","Head",Vector3(.075,.206,.150))
+	_rig.reset_bone_poses()
+
+func _group(group: int, origin: Vector3) -> void:
+	_skin_group=group
+	_skin_origin=origin
+
+func _bind4(a: String,b: String,c: String,d: String,wa: float,wb: float,wc: float,wd: float) -> void:
+	_tool.set_bones(PackedInt32Array([_bones[a],_bones[b],_bones[c],_bones[d]]))
+	_tool.set_weights(PackedFloat32Array([wa,wb,wc,wd]))
+
+func _bind2(a: String,b: String,amount: float) -> void:
+	_bind4(a,b,a,a,1.-amount,amount,0.,0.)
+
+func _bind_arm(point: Vector3,left: bool) -> void:
+	var cuff:=LEFT_CUFF if left else RIGHT_CUFF
+	var hand:=LEFT_HAND if left else RIGHT_HAND
+	var p:=point if left else point-RIGHT_AT
+	var axis:Vector3=(hand-cuff).normalized()
+	var above_shoulder:=smoothstep(-.026,.083,p.dot(cuff.normalized()))
+	var past_cuff:=smoothstep(-.049,.064,(p-cuff).dot(axis))
+	var past_wrist:=smoothstep(-.046,.052,(p-hand).dot(axis))
+	var suffix:=".L" if left else ".R"
+	_bind4("Chest","UpperArm"+suffix,"Forearm"+suffix,"Hand"+suffix,
+		1.-above_shoulder,above_shoulder*(1.-past_cuff),
+		above_shoulder*past_cuff*(1.-past_wrist),above_shoulder*past_cuff*past_wrist)
+
+func _bind_vertex(p: Vector3) -> void:
+	match _skin_group:
+		TORSO: _bind2("Hips","Chest",smoothstep(-.34,-.03,p.y))
+		ARM_LEFT: _bind_arm(p,true)
+		ARM_RIGHT: _bind_arm(p,false)
+		FACE:
+			var chin:float=(1.-smoothstep(.036,.092,p.y))*smoothstep(.066,.128,p.z)
+			_bind2("Head","Jaw",chin)
+		EYE_LEFT: _bind2("Head","Eyes.L",1.)
+		EYE_RIGHT: _bind2("Head","Eyes.R",1.)
+		BROW_LEFT: _bind2("Head","Brow.L",1.)
+		BROW_RIGHT: _bind2("Head","Brow.R",1.)
+
+func _finish_mali() -> void:
+	var skin:=Skin.new()
+	for i in _rig.get_bone_count():
+		var inverse_rest:=_rig.get_bone_global_rest(i).affine_inverse()
+		skin.add_bind(i,inverse_rest)
+	_tool.index()
+	var n:=MeshInstance3D.new()
+	n.name="MaliSkinnedPortrait"
+	n.mesh=_tool.commit()
+	n.skin=skin
+	add_child(n)
+	n.skeleton=n.get_path_to(_rig)
+	# The greeting extends beyond the rest mesh; keep it in frustum at the edges.
+	n.extra_cull_margin=.38
+	_skinning=false
+
+func _begin(with_skin: bool=false) -> void:
 	_tool = SurfaceTool.new()
+	if with_skin: _tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tool.set_material(_brush)
+	_tool.set_material(_skin_brush if with_skin else _brush)
 
 func _end(parent: Node3D, label: String) -> void:
 	_tool.index()
@@ -74,7 +172,16 @@ func _ink(html: String) -> Color:
 	return _inks[html]
 
 func _v(point: Vector3, normal: Vector3, ink: Color) -> void:
-	_tool.set_normal(normal); _tool.set_color(ink); _tool.add_vertex(point)
+	_tool.set_normal(normal)
+	_tool.set_color(ink)
+	if _skinning:
+		_bind_vertex(point)
+		var p:=point+_skin_origin
+		_tool.set_uv(Vector2(p.x+p.z*.20,p.y+p.z*.15)*12.4)
+		_tool.set_uv2(Vector2(_cloth_mask,0.))
+		_tool.add_vertex(p)
+	else:
+		_tool.add_vertex(point)
 
 # All quads come in counterclockwise mathematical order seen from the outside;
 # Godot uses clockwise front faces. Supply outward normals independently.
@@ -124,26 +231,147 @@ func _line(a:Vector3,b:Vector3,width:float,ink:String,sides:int=6) -> void:
 	_stroke([a,b],[width,width],ink,sides)
 
 # Each row = [relative height, x radius, depth radius, forward offset, horizontal offset?].
-func _profile(origin: Vector3, rows: Array, ink: String, seg:int=18) -> void:
-	var verts:Array=[]; var normals:Array=[]; var col:=_ink(ink)
+func _profile(origin: Vector3, rows: Array, ink: String, seg:int=18, tone_domain: String="") -> void:
+	var verts:Array=[]; var normals:Array=[]; var tones:Array=[]; var col:=_ink(ink)
 	for i in rows.size():
 		var row:Array=rows[i]; var lo:Array=rows[maxi(0,i-1)]; var hi:Array=rows[mini(rows.size()-1,i+1)]
-		var ring:Array=[]; var norm:Array=[]
+		var ring:Array=[]; var norm:Array=[]; var colors:Array=[]
 		for j in seg:
 			var ang:=TAU*j/seg
 			var sn:=sin(ang); var cs:=cos(ang)
 			var cox:=float(row[4]) if row.size()>4 else 0.
-			ring.append(origin+Vector3(cox+float(row[1])*sn,row[0],float(row[3])+float(row[2])*cs))
+			var local:=Vector3(cox+float(row[1])*sn,row[0],float(row[3])+float(row[2])*cs)
+			ring.append(origin+local)
+			colors.append(_portrait_tone(local,col,tone_domain))
 			var dh:=maxf(.0001,float(hi[0])-float(lo[0]))
 			var tangent:=Vector3(float(row[1])*cs,0,-float(row[2])*sn)
-			var slope:=Vector3((float(hi[1])-float(lo[1]))*sn,dh,(float(hi[2])-float(lo[2]))*cs+float(hi[3])-float(lo[3]))
+			var dx:float=(float(hi[4]) if hi.size()>4 else 0.)-(float(lo[4]) if lo.size()>4 else 0.)
+			var slope:=Vector3((float(hi[1])-float(lo[1]))*sn+dx,dh,(float(hi[2])-float(lo[2]))*cs+float(hi[3])-float(lo[3]))
 			norm.append(tangent.cross(slope).normalized())
-		verts.append(ring); normals.append(norm)
+		verts.append(ring); normals.append(norm); tones.append(colors)
 	for i in rows.size()-1:
 		for j in seg:
 			var k:=(j+1)%seg
-			_v(verts[i][j],normals[i][j],col); _v(verts[i+1][k],normals[i+1][k],col); _v(verts[i][k],normals[i][k],col)
-			_v(verts[i][j],normals[i][j],col); _v(verts[i+1][j],normals[i+1][j],col); _v(verts[i+1][k],normals[i+1][k],col)
+			_v(verts[i][j],normals[i][j],tones[i][j]); _v(verts[i+1][k],normals[i+1][k],tones[i+1][k]); _v(verts[i][k],normals[i][k],tones[i][k])
+			_v(verts[i][j],normals[i][j],tones[i][j]); _v(verts[i+1][j],normals[i+1][j],tones[i+1][j]); _v(verts[i+1][k],normals[i+1][k],tones[i+1][k])
+
+func _portrait_tone(point: Vector3, base: Color, domain: String) -> Color:
+	if domain=="face":
+		# Transparent-looking hand-painted glaze over the cheek volume, not flat makeup stamps.
+		var warmth:=exp(-pow((absf(point.x)-.103)/.061,2.)-pow((point.y-.099)/.064,2.))*smoothstep(.044,.147,point.z)
+		var jaw:=1.-smoothstep(-.057,.069,point.y)
+		return base.lerp(Color("#bd795f"),warmth*.40).lerp(Color("#a97057"),jaw*.18)
+	if domain=="blouse":
+		var crease:=pow(absf(sin(point.x*13.+point.y*3.2)),4.)
+		return base.lerp(Color("#783a46"),crease*.13).lerp(Color("#b76667"),smoothstep(.035,.223,point.y)*.21)
+	return base
+
+func _limited_slope(x: float,y: float) -> float:
+	# Monotone Hermite interpolation preserves the likeness landmarks and
+	# never creates an extra chin/sleeve bulge between hand-authored rows.
+	if x*y<=0.: return 0.
+	return 2.*x*y/(x+y)
+
+func _silhouette_spline(origin: Vector3, rows: Array, ink: String, seg: int, subdivisions: int, domain: String="") -> void:
+	var dense:Array=[]
+	for i in range(rows.size()-1):
+		var a:Array=rows[i];var b:Array=rows[i+1]
+		var prev:Array=rows[maxi(0,i-1)];var next:Array=rows[mini(rows.size()-1,i+2)]
+		var span:float=float(b[0])-float(a[0])
+		for n in subdivisions:
+			var u:=float(n)/float(subdivisions);var u2:=u*u;var u3:=u2*u
+			var row:Array=[lerpf(float(a[0]),float(b[0]),u)]
+			for k in range(1,5):
+				var fa:=float(a[k]) if a.size()>k else 0.
+				var fb:=float(b[k]) if b.size()>k else 0.
+				var fp:=float(prev[k]) if prev.size()>k else 0.
+				var fn:=float(next[k]) if next.size()>k else 0.
+				var middle:float=(fb-fa)/maxf(span,.0001)
+				var left:float=(fa-fp)/maxf(float(a[0])-float(prev[0]),.0001)
+				var right:float=(fn-fb)/maxf(float(next[0])-float(b[0]),.0001)
+				var m0:=middle if i==0 else _limited_slope(left,middle)
+				var m1:=middle if i==rows.size()-2 else _limited_slope(middle,right)
+				var smooth:float=(2.*u3-3.*u2+1.)*fa+(u3-2.*u2+u)*m0*span+(-2.*u3+3.*u2)*fb+(u3-u2)*m1*span
+				row.append(maxf(smooth,.0001) if k<=2 else smooth)
+			dense.append(row)
+	dense.append(rows[-1])
+	_profile(origin,dense,ink,seg,domain)
+
+func _soft_tube(anchors: Array, radii: Array, ink: String, sides: int=20, sub: int=4, pleats: float=0.) -> void:
+	var path:=PackedVector3Array()
+	var radius:=PackedFloat32Array()
+	for i in range(anchors.size()-1):
+		var a:Vector3=anchors[i];var b:Vector3=anchors[i+1]
+		var prev:Vector3=anchors[maxi(0,i-1)];var next:Vector3=anchors[mini(anchors.size()-1,i+2)]
+		for j in sub:
+			var u:=float(j)/sub
+			path.append(a.cubic_interpolate(b,prev,next,u))
+			var wa:=float(radii[i]);var wb:=float(radii[i+1])
+			radius.append(lerpf(wa,wb,smoothstep(0.,1.,u)))
+	path.append(anchors[-1]);radius.append(radii[-1])
+	var rings:Array=[]
+	var x:=Vector3.ZERO
+	for i in path.size():
+		var t:Vector3=(path[mini(path.size()-1,i+1)]-path[maxi(0,i-1)]).normalized()
+		var next_x:Vector3=x-t*x.dot(t)
+		if next_x.length_squared()<.20: next_x=t.cross(Vector3.UP if absf(t.y)<.91 else Vector3.FORWARD)
+		x=next_x.normalized()
+		var y:=t.cross(x).normalized()
+		var ring:PackedVector3Array=[]
+		for j in sides:
+			var a:=TAU*j/sides
+			var cuff_fold:=sin(a*4. +float(i)*.18)*pleats*sin(PI*float(i)/float(path.size()-1))
+			ring.append(path[i]+(x*cos(a)+y*sin(a)*.88)*(radius[i]+cuff_fold))
+		rings.append(ring)
+	var normals:Array=[]
+	for i in rings.size():
+		var n:PackedVector3Array=[]
+		var ring:PackedVector3Array=rings[i]
+		for j in sides:
+			var around:=ring[(j+1)%sides]-ring[(j-1+sides)%sides]
+			var down:Vector3=rings[mini(i+1,rings.size()-1)][j]-rings[maxi(i-1,0)][j]
+			n.append(around.cross(down).normalized())
+		normals.append(n)
+	var col:=_ink(ink)
+	for i in range(rings.size()-1):
+		for j in sides:
+			var q:=(j+1)%sides
+			_v(rings[i][j],normals[i][j],col);_v(rings[i+1][q],normals[i+1][q],col);_v(rings[i][q],normals[i][q],col)
+			_v(rings[i][j],normals[i][j],col);_v(rings[i+1][j],normals[i+1][j],col);_v(rings[i+1][q],normals[i+1][q],col)
+
+func _bib_sample(u: float, v: float) -> Vector3:
+	var spread:=lerpf(.189,.144,smoothstep(0.,1.,v))
+	var x:=spread*u
+	var y:=lerpf(-.260,.173,v)+.006*(1.-u*u)*v
+	var z:=.194-.039*u*u+lerpf(-.022,.005,v)
+	z+=.0035*sin(u*11.+v*6.)*sin(v*PI)*sin((u+1.)*PI*.5)
+	return Vector3(x,y,z)
+
+func _bib_vertex(u: float,v: float) -> void:
+	var du:=_bib_sample(u+.001,v)-_bib_sample(u-.001,v)
+	var dv:=_bib_sample(u,v+.001)-_bib_sample(u,v-.001)
+	var nap:=.5+.5*sin(u*16.+v*4.4)
+	var dye:=Color("#2f4d55").lerp(Color("#3d5b5e"),nap*.25+.15*v)
+	_v(_bib_sample(u,v),du.cross(dv).normalized(),dye)
+
+func _draped_apron() -> void:
+	for i in 18:
+		var u:float=-1.+2.*i/18.;var q:float=-1.+2.*(i+1)/18.
+		for j in 16:
+			var v:=float(j)/16.;var w:=float(j+1)/16.
+			_bib_vertex(u,v);_bib_vertex(q,w);_bib_vertex(q,v)
+			_bib_vertex(u,v);_bib_vertex(u,w);_bib_vertex(q,w)
+	for sign_x:float in [-1.,1.]:
+		var selvedge:Array=[];var widths:Array=[]
+		for j in range(11):
+			var p:=_bib_sample(sign_x*.979,float(j)/10.)
+			selvedge.append(p+Vector3(0.,0.,.0025));widths.append(.0035)
+		_stroke(selvedge,widths,"#759180",8)
+		for needle in 18:
+			var u0:=float(needle)/18.
+			var a:=_bib_sample(sign_x*.942,u0)+Vector3(0.,0.,.0029)
+			var b:=_bib_sample(sign_x*.918,u0+.028)+Vector3(0.,0.,.0029)
+			_line(a,b,.00145,"#a7a38a",6)
 
 func _oval(p: Vector3, radii:Vector3, ink:String, seg:int=12, lat:int=6) -> void:
 	var rows:Array=[]
@@ -267,22 +495,20 @@ func _build_kiosk() -> void:
 	_end(self,"TeakIceCounter")
 
 func _build_mali() -> void:
-	_chest=_joint(self,Vector3(0,1.12,-.12),"Mali")
-	_head=_joint(_chest,Vector3(0,.36,0),"MaliFace")
-	_wrist=_joint(_chest,Vector3(-.223,.185,.018),"GreetingArm")
-	_begin()
+	_begin(true)
+	_skinning=true
+	_cloth_mask=1.0
+	_group(TORSO,CHEST_AT)
 	# Fitted blouse with rounded shoulders rather than a sphere and painted-on arms.
-	_profile(Vector3.ZERO,[[-.35,.204,.133,0],[-.19,.234,.158,-.006],[-.055,.217,.155,0],[.055,.243,.182,.008],[.158,.273,.169,.003],[.214,.233,.132,-.003],[.255,.109,.096,.009],[.249,.064,.058,.012]],"#994f53",26)
-	_profile(Vector3(0,.225,0),[[0,.081,.074,.023],[.053,.079,.067,.021],[.097,.091,.075,.012],[.146,.103,.091,0]],"#ad7655",18)
+	_silhouette_spline(Vector3.ZERO,[[-.35,.204,.133,0],[-.19,.234,.158,-.006],[-.055,.217,.155,0],[.062,.246,.181,.008],[.141,.256,.175,.007],[.185,.250,.156,.002],[.223,.216,.128,-.003],[.250,.129,.098,.009],[.267,.070,.059,.012]],"#994f53",40,3,"blouse")
+	_cloth_mask=.35
+	_silhouette_spline(Vector3(0,.225,0),[[0,.082,.075,.023],[.033,.080,.072,.021],[.069,.086,.070,.017],[.107,.093,.078,.010],[.146,.103,.091,0]],"#ad7655",28,3)
+	_cloth_mask=1.0
 	# Curved neckline at the base of her throat, with a tiny pearl closure on one side.
 	_stroke([Vector3(-.139,.221,.10),Vector3(-.094,.216,.129),Vector3(-.038,.192,.153),Vector3(.021,.184,.161),Vector3(.067,.197,.15),Vector3(.106,.218,.122)],[.006,.006,.007,.007,.006,.004],"#be7870",8)
 	_oval(Vector3(.055,.194,.157),Vector3(.008,.008,.004),"#e9c495",8,4)
-	# Five-sided indigo bib with a curved, folded pocket and contrasting selvedge.
-	for i in 10:
-		var a:=float(i)/10.; var b:=float(i+1)/10.
-		var xl:=lerpf(-.187,.187,a); var xr:=lerpf(-.187,.187,b)
-		var zl:=.193-.040*pow(absf(2*a-1),2); var zr:=.193-.040*pow(absf(2*b-1),2)
-		_quad(Vector3(xl,-.24,zl-.025),Vector3(xr,-.24,zr-.025),Vector3(xr*.77,.173,zr+.006),Vector3(xl*.77,.173,zl+.006),"#304e52")
+	# Rounded fabric drape with a fine edge binding in the same indigo apron.
+	_draped_apron()
 	for s:float in [-1,1]:
 		_stroke([Vector3(s*.156,-.24,.159),Vector3(s*.145,-.046,.183),Vector3(s*.128,.167,.169),Vector3(s*.146,.218,.11),Vector3(s*.15,.237,.041),Vector3(s*.148,.228,-.046)],[.009,.009,.012,.014,.015,.013],"#bf9678",7)
 		_stroke([Vector3(s*.04,.221,.111),Vector3(s*.096,.19,.122),Vector3(s*.126,.221,.084)],[.004,.006,.002],"#c58076")
@@ -301,40 +527,49 @@ func _build_mali() -> void:
 	for i in 4:
 		var a:=PI*.15+i*PI*.24
 		_stroke([Vector3(.060,.128,.205),Vector3(.061+.010*cos(a),.131+.013*sin(a),.206),Vector3(.061+.024*cos(a),.131+.029*sin(a),.204)],[.002,.007,.001],"#d49b74",6)
-	_quad(Vector3(-.098,-.101,.198),Vector3(.106,-.089,.196),Vector3(.101,-.003,.204),Vector3(-.102,-.014,.204),"#45646a")
-	_line(Vector3(-.099,-.014,.205),Vector3(.102,-.003,.206),.004,"#d2ad7e")
+	for j in 14:
+		var u:float=float(j)/14.;var v:float=float(j+1)/14.
+		var x:=lerpf(-.100,.105,u);var q:=lerpf(-.100,.105,v)
+		var b0:=.006*sin(PI*u);var b1:=.006*sin(PI*v)
+		_quad(Vector3(x,-.102+.015*u,.193+b0),Vector3(q,-.102+.015*v,.193+b1),Vector3(q,-.017+.013*v,.207+b1),Vector3(x,-.017+.013*u,.207+b0),"#45646a")
+	_soft_tube([Vector3(-.100,-.017,.207),Vector3(-.05,-.015,.213),Vector3(0,-.011,.214),Vector3(.055,-.007,.212),Vector3(.105,-.004,.207)],[.0033,.0036,.0035,.0035,.0033],"#bda884",10,3)
 	for i in 9:
 		var x:=i*.020-.084
 		_line(Vector3(x,-.035,.205),Vector3(x+.006,-.029,.206),.0018,"#d6ba8a",4)
-	_stroke([Vector3(.23,.169,-.013),Vector3(.288,.108,.043),Vector3(.308,.026,.091),Vector3(.31,-.003,.113)],[.07,.101,.087,.066],"#995054",12)
-	_stroke([Vector3(.31,.01,.102),Vector3(.314,-.01,.122),Vector3(.315,-.024,.133)],[.073,.071,.065],"#bd7168",12)
-	_stroke([Vector3(.315,-.012,.126),Vector3(.323,-.066,.166),Vector3(.301,-.095,.224),Vector3(.277,-.096,.279)],[.058,.054,.044,.036],"#b47d58",12)
+	_group(ARM_RIGHT,CHEST_AT)
+	_soft_tube([Vector3(.224,.174,-.020),Vector3(.261,.146,.015),Vector3(.282,.120,.037),Vector3(.305,.067,.072),Vector3(.31,.024,.097),Vector3(.311,-.013,.120)],[.059,.084,.092,.090,.080,.067],"#995054",24,4,.0035)
+	_soft_tube([Vector3(.310,.006,.107),Vector3(.313,-.003,.116),Vector3(.315,-.014,.125),Vector3(.316,-.023,.133)],[.071,.073,.070,.065],"#b66c68",24,3,.0016)
+	_cloth_mask=.35
+	_soft_tube([Vector3(.315,-.012,.126),Vector3(.322,-.044,.149),Vector3(.320,-.072,.178),Vector3(.301,-.090,.220),Vector3(.277,-.096,.279)],[.059,.057,.052,.043,.035],"#b7805f",24,4)
 	_hand(Vector3(.274,-.097,.284),1)
-	_end(_chest,"BatikApronAndHands")
-	_begin()
-	_stroke([Vector3(0,0,0),Vector3(-.06,-.036,.017),Vector3(-.104,-.092,.042),Vector3(-.12,-.148,.065)],[.059,.093,.09,.073],"#9d5255",12)
-	_stroke([Vector3(-.114,-.133,.06),Vector3(-.121,-.149,.067),Vector3(-.124,-.159,.072)],[.077,.075,.068],"#c17a6d",12)
-	_stroke([Vector3(-.123,-.143,.069),Vector3(-.15,-.193,.099),Vector3(-.174,-.202,.142),Vector3(-.173,-.193,.185)],[.057,.054,.046,.035],"#ba805a",12)
+	_group(ARM_LEFT,CHEST_AT+LEFT_AT)
+	_cloth_mask=1.0
+	_soft_tube([Vector3(.012,.015,-.012),Vector3(-.032,-.012,.009),Vector3(-.067,-.053,.023),Vector3(-.095,-.094,.039),Vector3(-.114,-.128,.056),Vector3(-.123,-.153,.069)],[.056,.075,.090,.092,.083,.070],"#995054",24,4,.004)
+	_soft_tube([Vector3(-.112,-.127,.055),Vector3(-.119,-.138,.061),Vector3(-.124,-.150,.068),Vector3(-.126,-.161,.074)],[.073,.076,.073,.067],"#b66c68",24,3,.0016)
+	_cloth_mask=.35
+	_soft_tube([Vector3(-.123,-.143,.069),Vector3(-.136,-.172,.083),Vector3(-.155,-.192,.108),Vector3(-.170,-.198,.144),Vector3(-.173,-.193,.185)],[.057,.055,.051,.044,.035],"#ba815f",24,4)
 	_hand(Vector3(-.172,-.193,.192),-1)
-	_end(_wrist,"GingerStainedFingertips")
 	_build_face()
+	_finish_mali()
 
 func _hand(p:Vector3,s:float) -> void:
-	_oval(p+Vector3(0,0,.029),Vector3(.043,.027,.052),"#c18b66",14)
+	_oval(p+Vector3(0,0,.029),Vector3(.042,.027,.052),"#c18b66",22,10)
 	for i in 4:
 		var x:=s*(-.026+i*.018)
 		var length:float=[.049,.057,.052,.042][i]
 		var endp:=p+Vector3(x+s*(i-1.5)*.002,-.015,.064+length)
-		_stroke([p+Vector3(x,.003,.055),p+Vector3(x,.002,.067),p+Vector3(x,-.007,.06+length*.66),endp],[.011,.011,.009,.0055],"#c58f68",8)
+		_stroke([p+Vector3(x,.003,.055),p+Vector3(x,.002,.067),p+Vector3(x,-.007,.06+length*.66),endp],[.011,.011,.009,.0055],"#c58f68",14)
 		_oval(endp+Vector3(0,.004,-.004),Vector3(.0046,.002,.006),"#dba281",8,4)
 	_stroke([p+Vector3(-s*.027,-.001,.007),p+Vector3(-s*.050,-.001,.033),p+Vector3(-s*.056,-.01,.061)],[.017,.015,.008],"#c58f68",9)
 
 func _build_face() -> void:
-	_begin()
+	_cloth_mask=.35
+	_group(FACE,CHEST_AT+HEAD_AT)
 	# Individual jaw, cheek, brow and temple cross sections; forward offsets shape her profile.
-	_profile(Vector3.ZERO,[[-.066,.009,.015,.052],[-.05,.073,.069,.044],[-.026,.112,.095,.03],[.025,.143,.12,.021],[.094,.171,.143,.012],[.153,.181,.155,.006],[.218,.176,.151,.002],[.273,.17,.142,-.001],[.323,.154,.131,-.013],[.362,.107,.10,-.016],[.381,.008,.016,-.018]],"#c88e68",32)
+	_silhouette_spline(Vector3.ZERO,[[-.066,.009,.014,.053],[-.058,.043,.043,.049],[-.046,.079,.071,.041],[-.022,.113,.098,.030],[.014,.138,.115,.021],[.061,.159,.133,.016],[.109,.173,.146,.011],[.154,.180,.154,.006],[.208,.177,.151,.002],[.273,.170,.142,-.001],[.323,.154,.131,-.013],[.362,.107,.10,-.016],[.381,.008,.016,-.018]],"#cb916c",52,4,"face")
 	for s:float in [-1,1]:
 		var asym:=.004 if s<0 else -.003
+		_group(FACE,CHEST_AT+HEAD_AT)
 		# Outer pinna, concha and hand-hammered gold hoops.
 		_oval(Vector3(s*.173,.108,.005),Vector3(.034,.053,.033),"#bd805b",14)
 		_oval(Vector3(s*.184,.114,.034),Vector3(.012,.026,.007),"#905b47",10)
@@ -346,25 +581,29 @@ func _build_face() -> void:
 		# Almond eye, upper waterline, separate lower lids and irises; inset distances
 		# follow the cheek curvature rather than sticking eyes on the sides of the skull.
 		var ex:=s*.075; var ey:=.164+asym; var ez:=.147
+		_group(EYE_LEFT if s<0 else EYE_RIGHT,CHEST_AT+HEAD_AT)
 		_oval(Vector3(ex,ey,ez),Vector3(.037,.013,.013),"#d9bda0",16)
 		_oval(Vector3(ex-.002,ey+.001,ez+.012),Vector3(.011,.011,.0035),"#43342d",12)
 		_oval(Vector3(ex-.003,ey+.004,ez+.015),Vector3(.0026,.0026,.0016),"#f5ddb0",8,4)
 		_stroke([Vector3(s*.033,ey+.000,.157),Vector3(s*.055,ey+.012,.163),Vector3(s*.077,ey+.015,.16),Vector3(s*.095,ey+.013,.153),Vector3(s*.115,ey+.005,.134)],[.0016,.0035,.0042,.0037,.0015],"#614439",7)
 		_stroke([Vector3(s*.043,ey-.003,.155),Vector3(s*.069,ey-.011,.161),Vector3(s*.087,ey-.011,.153),Vector3(s*.111,ey+.001,.137)],[.001,.0027,.0025,.001],"#a76d50")
+		_group(BROW_LEFT if s<0 else BROW_RIGHT,CHEST_AT+HEAD_AT)
 		_stroke([Vector3(s*.033,ey+.039,.152),Vector3(s*.057,ey+.046,.153),Vector3(s*.083,ey+.045,.143),Vector3(s*.106,ey+.04,.132),Vector3(s*.124,ey+.033,.116)],[.003,.007,.007,.004,.001],"#544238",8)
+		_group(FACE,CHEST_AT+HEAD_AT)
 		_stroke([Vector3(s*.064,ey-.028,.153),Vector3(s*.087,ey-.03,.148),Vector3(s*.111,ey-.023,.134)],[.0013,.0020,.0008],"#ac785a",6)
 		_stroke([Vector3(s*.113,ey+.005,.135),Vector3(s*.128,ey+.013,.124),Vector3(s*.139,ey+.015,.112)],[.001,.0016,.0007],"#9c6a51",5)
 		_stroke([Vector3(s*.038,.081,.151),Vector3(s*.054,.065,.148),Vector3(s*.061,.045,.141)],[.001,.0025,.001],"#ad7758",5)
 	# Sculpted nasal bridge, domed tip, asymmetric wings & nostril crescents.
-	_profile(Vector3.ZERO,[[.082,.011,.013,.157],[.086,.024,.018,.161],[.097,.027,.023,.167],[.111,.026,.026,.17],[.136,.017,.02,.163],[.173,.013,.012,.153],[.193,.009,.006,.149]],"#c88e66",16)
+	_silhouette_spline(Vector3.ZERO,[[.082,.011,.011,.156],[.087,.023,.018,.160],[.098,.026,.022,.165],[.109,.024,.024,.168],[.135,.018,.019,.161],[.168,.014,.013,.152],[.193,.009,.008,.148]],"#cb916a",28,3)
 	for s:float in [-1,1]:
 		_oval(Vector3(s*.022,.098,.163),Vector3(.014,.012,.014),"#c18762",12)
 		_stroke([Vector3(s*.012,.088,.174),Vector3(s*.02,.091,.177),Vector3(s*.026,.09,.172)],[.0014,.0028,.0011],"#79503c")
 	_stroke([Vector3(-.053,.043,.135),Vector3(-.033,.044,.147),Vector3(-.011,.048,.151),Vector3(.001,.046,.152),Vector3(.012,.049,.152),Vector3(.034,.046,.146),Vector3(.051,.05,.135)],[.001,.004,.005,.004,.005,.0038,.001],"#926153",7)
 	_stroke([Vector3(-.043,.043,.142),Vector3(-.02,.039,.151),Vector3(.004,.037,.153),Vector3(.023,.04,.15),Vector3(.044,.046,.139)],[.001,.0046,.005,.004,.001],"#bd8070",7)
 	_oval(Vector3(-.102,.084,.129),Vector3(.004,.0035,.002),"#82533c",8,4)
+	_cloth_mask=0.
 	# Side-parted hair: fitted swept sections, side wisps and an actual low knotted bun.
-	_profile(Vector3.ZERO,[[.211,.114,.082,-.061],[.243,.169,.124,-.03],[.277,.177,.150,-.012],[.32,.167,.139,-.016],[.363,.141,.12,-.019],[.391,.092,.081,-.023],[.403,.006,.006,-.025]],"#494642",26)
+	_silhouette_spline(Vector3.ZERO,[[.211,.114,.082,-.061],[.235,.157,.116,-.042],[.251,.171,.134,-.028],[.277,.179,.151,-.014],[.32,.168,.143,-.016],[.361,.143,.123,-.019],[.388,.100,.086,-.023],[.403,.008,.009,-.025]],"#4c4945",48,3)
 	for s:float in [-1,1]:
 		_stroke([Vector3(s*.158,.291,.026),Vector3(s*.17,.239,.032),Vector3(s*.171,.2,.035),Vector3(s*.168,.159,.039)],[.027,.028,.017,.003],"#4a4944",9)
 	for i in 14:
@@ -382,23 +621,47 @@ func _build_face() -> void:
 		var a:=i*TAU/7.
 		_stroke([Vector3(cos(a)*.086,.248+sin(a)*.075,-.205),Vector3(cos(a+.45)*.091,.248+sin(a+.45)*.079,-.243),Vector3(cos(a+.86)*.058,.248+sin(a+.86)*.053,-.261)],[.006,.008,.002],"#77746d")
 	_line(Vector3(-.151,.228,-.169),Vector3(.118,.31,-.172),.009,"#a78053",8)
-	_end(_head,"PortraitMali")
 
 func greet() -> void:
-	_hello = 0
+	_hello = 0.
+
+func _pose(label: String, angles: Vector3, offset: Vector3=Vector3.ZERO, scale: Vector3=Vector3.ONE) -> void:
+	var i:=int(_bones[label])
+	_rig.set_bone_pose_rotation(i,Quaternion.from_euler(angles))
+	_rig.set_bone_pose_position(i,_rig.get_bone_rest(i).origin+offset)
+	_rig.set_bone_pose_scale(i,scale)
 
 func _process(delta: float) -> void:
-	_t += delta
-	_chest.position.y = 1.12 + sin(_t*1.65)*.005
-	_chest.rotation.z=sin(_t*.69)*.007
-	_head.rotation.y=sin(_t*.49)*.072
-	_head.rotation.x=.014+sin(_t*.91)*.009
-	if _hello >= 0:
-		_hello += delta
-		var phase:=clampf(_hello/1.25,0,1)
-		var arc:=sin(PI*phase)
-		_wrist.rotation.z=-arc*(1.66+.13*sin(phase*TAU*2))
-		_head.rotation.x+=arc*.095
-		if phase>=1:
-			_hello=-1
-			_wrist.rotation.z=0
+	_t+=delta
+	if _hello>=0.0: _hello+=delta
+	var camera:=get_viewport().get_camera_3d()
+	var visitor:=Vector3.ZERO
+	if is_instance_valid(camera):
+		visitor=to_local(camera.global_position)
+		if visitor.length_squared()>24.*24.: return
+	var gaze_goal:=clampf(atan2(visitor.x,maxf(.1,visitor.z))*.37,-.18,.18) if visitor.z>.3 and visitor.length_squared()<38. else 0.
+	_gaze=lerpf(_gaze,gaze_goal,1.-exp(-delta*3.5))
+	var vigor:=.40 if _reduced else 1.0
+	var breath:=sin(_t*1.62)*vigor
+	var motion:=0.
+	var talking:=0.
+	if _hello>=0.:
+		var greet_phase:=clampf(_hello/2.4,0.,1.)
+		motion=pow(maxf(0.,sin(PI*greet_phase)),1.75)*vigor
+		talking=motion*pow(maxf(0.,sin(_hello*15.4)+sin(_hello*9.2)*.35),2.)
+		if greet_phase>=1.: _hello=-1.
+	var lid_phase:=absf(fposmod(_t+1.06,5.4)-2.70)
+	var open:=1.-.89*(1.-smoothstep(.018,.112,lid_phase))
+	_pose("Chest",Vector3(.005*breath,0.,sin(_t*.63)*.006*vigor),Vector3(0.,.0045*breath,0.),Vector3(1.+.005*breath,1.,1.+.016*breath))
+	_pose("Head",Vector3(.007*sin(_t*.85)+motion*.073,_gaze+sin(_t*.46)*.041,-motion*.035))
+	_pose("UpperArm.L",Vector3(-motion*.10,-motion*.18,-motion*.77+breath*.010))
+	_pose("Forearm.L",Vector3(-motion*.18,0.,-motion*.34))
+	_pose("Hand.L",Vector3(-motion*.07,0.,sin(_hello*9.4)*motion*.13))
+	_pose("UpperArm.R",Vector3(.002*breath,.014*motion,.008*breath))
+	_pose("Forearm.R",Vector3(-.009*breath,0.,.009*motion))
+	_pose("Hand.R",Vector3(.016*motion,0.,0.))
+	_pose("Eyes.L",Vector3.ZERO,Vector3.ZERO,Vector3(1.,open,1.))
+	_pose("Eyes.R",Vector3.ZERO,Vector3.ZERO,Vector3(1.,open,1.))
+	_pose("Brow.L",Vector3.ZERO,Vector3(0.,.011*motion,0.))
+	_pose("Brow.R",Vector3.ZERO,Vector3(0.,.006*motion,0.))
+	_pose("Jaw",Vector3(.025*talking,0.,0.),Vector3(0.,-.0037*talking,0.))
