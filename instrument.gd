@@ -8,6 +8,16 @@ var recoil := 0.0
 var charge := 1.0
 var tool_id := "recorder"
 var attachment: Node3D
+var fire_keys: Array[MeshInstance3D] = []
+var signal_glass: MeshInstance3D
+var signal_mat: StandardMaterial3D
+var pulse_rings: Array[MeshInstance3D] = []
+var ring_mats: Array[StandardMaterial3D] = []
+var pulse_t := 1.0
+var display_charge := 1.0
+var fire_tint := Color("#82e9b7")
+var _windup_angle:=0.0
+var _motion_reduced:=false
 
 func _material(tone: Color, glow: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -130,6 +140,8 @@ func _fastener(parent:Node3D, at:Vector3) -> void:
 
 func _ready() -> void:
 	position=offset
+	var holder:=get_parent().get_parent()
+	_motion_reduced=bool(holder.reduced_motion) if holder!=null and "reduced_motion" in holder else false
 	rotation=Vector3(deg_to_rad(-9.0),deg_to_rad(-13.0),deg_to_rad(-7.0))
 	_case(self,Vector3.ZERO,Vector3(.324,.191,.069),.026,.009,Color("#252824"))
 	_case(self,Vector3(0,.005,.038),Vector3(.315,.181,.015),.024,.004,Color("#565747"))
@@ -172,22 +184,66 @@ func _ready() -> void:
 	meter=_rect(self,Vector3(-.050,-.064,.055),Vector3(.157,.009,.005),Color("#82e9b7"))
 	meter.material_override=_material(Color("#82e9b7"),0.6)
 	for i in range(3):
-		_rect(self,Vector3(-.102+float(i)*.041,.104,-.006),Vector3(.028,.012,.029),Color("#9e8462"))
-	_disc(self,Vector3(.111,-.053,.055),.011,.008,Color("#cb8969"))
+		fire_keys.append(_rect(self,Vector3(-.102+float(i)*.041,.104,-.006),Vector3(.028,.012,.029),Color("#9e8462")))
+	signal_glass=_disc(self,Vector3(.111,-.053,.055),.011,.008,Color("#cb8969"))
+	signal_mat=_material(Color("#bd765b"),.22)
+	signal_glass.material_override=signal_mat
+	if not _motion_reduced:
+		# Two pooled local wavefronts; no camera shake and no full-screen flash.
+		var hoop:=TorusMesh.new();hoop.inner_radius=.115;hoop.outer_radius=.120
+		hoop.rings=32;hoop.ring_segments=8
+		for i in range(2):
+			var ring:=MeshInstance3D.new();ring.mesh=hoop;ring.visible=false
+			ring.rotation.x=PI*.5
+			ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var tone:=StandardMaterial3D.new();tone.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			tone.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			tone.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+			ring.material_override=tone
+			get_parent().add_child.call_deferred(ring)
+			pulse_rings.append(ring);ring_mats.append(tone)
 
 func tick(dt: float, moving: float, signal_charge: float) -> void:
 	charge=clampf(signal_charge/100.0,0.01,1.0)
-	sway+=dt*moving*1.15
-	recoil=move_toward(recoil,0.0,dt*3.1)
-	position=offset+Vector3(sin(sway)*0.006,cos(sway*2.0)*0.005-recoil*0.062,recoil*.04)
-	rotation.x=deg_to_rad(-9.0)+recoil*.20
-	meter.scale.x=charge
-	meter.position.x=-.128+.078*charge
-	for wheel in wheels: wheel.rotation.z+=dt*(2.6+recoil*14.0)
+	display_charge=lerpf(display_charge,charge,1.-exp(-15.*dt))
+	pulse_t=minf(1.0,pulse_t+dt)
+	var fired:=pulse_t<.49
+	recoil=(pulse_t/.085)*exp(1.0-pulse_t/.085) if fired and not _motion_reduced else 0.
+	var walking:=clampf(moving/8.,0.,1.) if not _motion_reduced else 0.
+	sway=fposmod(sway+dt*(1.3+minf(moving,11.)*1.55),TAU)
+	var bias:=Vector3(sin(sway)*.007,(cos(sway*2.)-.5)*.005,0.)*walking
+	position=offset+bias+Vector3(-recoil*.011,-recoil*.035,recoil*.035)
+	rotation.x=deg_to_rad(-9.0)+recoil*.11
+	rotation.z=deg_to_rad(-7.0)+sin(sway)*.015*walking
+	meter.scale.x=display_charge
+	meter.position.x=-.128+.078*display_charge
+	_windup_angle=fposmod(_windup_angle+dt*(.1+(9.0*exp(-pulse_t*6.6) if fired else .1)),TAU)
+	if not _motion_reduced:
+		for wheel in wheels: wheel.rotation.z=-_windup_angle
+	var electrical:=exp(-pulse_t*9.2) if not _motion_reduced else 0.
+	signal_mat.emission_energy_multiplier=.19+electrical*.61
+	for idx in fire_keys.size():
+		fire_keys[idx].position.y=.104-recoil*.007 if idx==0 else .104
+	for i in pulse_rings.size():
+		var ring:=pulse_rings[i]
+		ring.visible=visible and pulse_t>=.028+i*.058 and pulse_t<.37+i*.044
+		if not ring.visible: continue
+		var u:=clampf((pulse_t-.028-i*.058)/.32,0.,1.)
+		var spread:=1.7 if tool_id=="bell" else (.54 if tool_id=="lantern" else 1.)
+		ring.position=Vector3(lerpf(.14,0.,u),lerpf(-.11,0.,u),-.77-u*2.26)
+		ring.scale=Vector3.ONE*(.26+u*(3.1 if i==0 else 2.8))*spread
+		ring_mats[i].albedo_color=Color(fire_tint,.32*(1.-u)*(1.-u))
+	if not visible:
+		for ring in pulse_rings: ring.hide()
+
+func _exit_tree() -> void:
+	for ring in pulse_rings:
+		if is_instance_valid(ring): ring.queue_free()
 
 func change_tool(id: String, tint: Color) -> void:
 	if id==tool_id: return
 	tool_id=id
+	fire_tint=tint
 	meter.material_override=_material(tint,0.6)
 	if is_instance_valid(attachment): attachment.queue_free()
 	if id=="recorder": return
@@ -216,4 +272,4 @@ func change_tool(id: String, tint: Color) -> void:
 			_fastener(attachment,Vector3(0,0,.028))
 
 func flash() -> void:
-	recoil=1.0
+	pulse_t=0.0

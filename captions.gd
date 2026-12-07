@@ -2,7 +2,15 @@ extends CanvasLayer
 const FONT = preload("res://assets/NotoSansThai-Regular.ttf")
 const WORDS := {
  "score":["ดนตรีบรรเลงค่อย ๆ ดังขึ้น","An instrumental score fades in"],
- "rain":["ฝนกระทบหลังคาสังกะสี","Rain patters on tin"],
+ "rain":["ฝนตกกลางแจ้ง","Rain falls outside"],
+ "rain_eave":["ฝนกระทบหลังคาสังกะสี","Rain patters on tin"],
+ "canal":["น้ำคลองกระทบไม้ท่าน้ำ","Canal water laps at the landing"],
+ "step_stone":["เสียงก้าวบนกรวดเปียก","Footsteps on wet gravel"],
+ "step_wood":["ไม้ลั่นใต้ฝ่าเท้า","Footsteps on planks"],
+ "step_mud":["เสียงเท้าบนโคลน","Footsteps in mud"],
+ "boss_ring":["แผ่นเหล็กคราง · เข้ากลางวง","Metal rolls · move to the center"],
+ "boss_rush":["เหล็กขูดลาก · ออกจากแนวพุ่ง","Metal scrapes · clear the lane"],
+ "boss_breath":["เครื่องส่งชะงัก · มีช่องให้โจมตี","Transmission stalls · an opening"],
  "frog":["เสียงกบจากคูน้ำ","Frogs call from the canal"],
  "step-gravel0":["เสียงเท้าบนกรวด","Footsteps on gravel"],
  "pulse":["คลื่นสะท้อนจากอุปกรณ์","Resonance pulses"],
@@ -68,8 +76,9 @@ func note(key: String) -> void:
 	var now := Time.get_ticks_msec()
 	var duration := 2.0
 	var weight := 2
-	if key in ["rain","frog","step-gravel0","dash"]: weight=1
+	if key in ["rain","rain_eave","canal","frog","step-gravel0","step_stone","step_wood","step_mud","dash"]: weight=1
 	if key in ["clue","reveal","cassette","end"]: weight=3; duration=2.65
+	if key in ["boss_ring","boss_rush","boss_breath"]: weight=4; duration=1.9
 	if int(last.get(key,-10000))+ (3400 if weight==1 else 1300)>now: return
 	if remaining>0.5 and weight<phrase_weight: return
 	last[key]=now

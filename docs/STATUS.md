@@ -27,3 +27,15 @@ Proceed only with the new Godot branch. No existing repositories were changed. T
 Five focused GPT-6.2 Astra art roles worked on the shop/NPC, six echo models including the boss, 20 yard assemblies, world materials and architecture, and interface/story presentation. Additional handmade work at the integration layer includes a chamfered first-person recorder with recessed fittings, calibrated labels, a batched perforated grille, and three distinct attachments. Field markers use purpose-specific physical props. Screenshots from the survey camera and model showroom show actual meshes, not concept-only replacements. Design rationale is in [ART_DIRECTION.md](ART_DIRECTION.md).
 
 20 yards are continuous open-world encounter locations with shared encounter grammars, not 20 disconnected maps. Separate native suites exercise stage completion, RPG progression and route invariants. A normal first-time player's 55–70-minute timing on actual hardware remains unverified.
+
+## MONSOON: Voices Across the Water
+
+The player-facing title changes without changing the Godot application save name. The four investigation sites now have two field observations, interactive reconstruction with recoverable incorrect choices, and optional record decisions that change the epilogue. The fourth ending requires four cleared yards plus selecting the far-bank listening stance with Mali. Captions and dialogue are bilingual text; there is no voice acting.
+
+Web exports include an opt-in Field Radio browser co-op mode for up to four including the host, with a short invite code and public PeerJS signaling. Direct connectivity across real separate networks is not verified; symmetric NAT or restrictive firewalls may prevent joining. The host stays authoritative and leaving ends the room. Controller input is supplementary to keyboard, mouse and touch; physical controller compatibility is not yet verified.
+
+## Public solo preview and next test branch
+
+The first public Pages build is the known solo preview, not the current playtest branch. The next branch includes the narrower ferry lane and marked crossings, revised market dressing, reduced HUD, the seven-clue fifth-ending chain, and recorded sound beds and effects. The optional fifth ending is The Last Reply. The four original endings still use their previous conditions.
+
+Two Web Godot games joined the same room over ordered WebRTC on one test machine and instantiated each other's avatars. Native joint combat tests exercised the host and admitted guest attack handlers against one real enemy. Browser movement/combat convergence and independent-network/four-client engine play are not yet established. Host migration is not provided. The target of one meaningful hour still needs observed blind playthroughs.

@@ -1,9 +1,5 @@
 # MONSOON: Voices Across the Water · มรสุม: เสียงจากอีกฝั่ง
 
-[Play the solo preview on GitHub Pages](https://nnoppons.github.io/monsoon/)
-
-This first public build is a solo preview. Online co-op and the expanded story are still being tested.
-
 A new 3D first-person roguelike RPG build in Godot 4, not the old Canvas alpha. Explore a compact open Thai village set in 2004, follow four trails in any order, and restore a river warning network. Nobody needs an account. The recorder's fictional pulse disrupts nonhuman spectral echoes.
 
 ## Play
@@ -22,5 +18,6 @@ Open `project.godot` in Godot 4 Compatibility and press **F6** only for the main
 - [OhMyGame workflow and playtest integration](docs/OHMYGAME.md)
 - [Build evidence and limitations](docs/STATUS.md)
 - [Asset provenance](docs/ASSETS.md)
+- [Recorded sound effects and field recording credits](docs/FIELD_AUDIO.md)
 
 This is a first playable Godot milestone, not an AAA release or a verified one-hour campaign. Most of the world art is original low-poly work, and combat is currently organized around four sites, optional caches and the finale.

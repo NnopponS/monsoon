@@ -39,13 +39,29 @@ jobs:
           bash tests/run-native.sh
           mkdir -p build/web
           godot --headless --path . --export-release Web build/web/index.html 2>&1 | tee build/evidence/native/export.log
+          mkdir -p build/web/net
+          cp net/peerjs.min.js net/room.js net/PEERJS-LICENSE.txt build/web/net/
+          test -s build/web/net/room.js
           if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/export.log; then exit 1; fi
           test -s build/web/index.wasm && test -s build/web/index.pck
           touch build/web/.nojekyll
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Browser smoke under a GitHub Pages subpath
+        env:
+          BROWSER_WIDTH: '1024'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser-test" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2 express@4.22.3
+          "$RUNNER_TEMP/browser-test/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic
+          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic --touch
+          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node net/test-transport.cjs
+          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/coop-browser.cjs build/web
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: godot-native-evidence
+          name: godot-browser-evidence
           path: build/evidence
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -43,6 +43,16 @@ func run() -> void:
 		g.energy = 100.0
 		g.player.position = g.SPOTS[rp]+Vector3.UP*0.25
 		g._interact()
+		check(g.screen=="choice", "investigation opens "+rp)
+		for verb in {"market":["lift","mirror","copy"],"school":["slide","mast","trace"],"pump":["far","wait","call"],"tower":["cue","splice","monitor"]}[rp]:
+			var panel: Dictionary = g.QR.panel(rp,g.progress.get("recon_"+rp,{}),g.lang)
+			var answer := ""
+			for option in panel.get("choices",[]):
+				if String(option["id"]).ends_with(":"+String(verb)): answer=option["id"]
+			check(not answer.is_empty(), "available clue action "+String(verb))
+			g._action("choice",answer)
+		check(g.screen=="play", "completed investigation returns to play")
+		g._interact()
 		if rp=="school":
 			check(not d.solved and d.challenge==1,"school requires actual pulse")
 			g._pulse()

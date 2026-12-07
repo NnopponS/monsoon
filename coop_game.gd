@@ -1,0 +1,509 @@
+extends Node
+## Low-stakes, invite-only expedition. Transport ID and seat are authoritative;
+## a guest cannot transition story, manufacture loot or address another guest.
+const CL=preload("res://classes.gd")
+const AV=preload("res://coop_avatar.gd")
+const GE=preload("res://gear.gd")
+const EE=preload("res://echo.gd")
+var g
+var net:Node
+var peers:Dictionary={}
+var poses:Dictionary={}
+var replicas:Dictionary={}
+var state := "idle"
+var code := ""
+var note := ""
+var send_timer:=0.0
+var world_timer:=0.0
+var ground_clock:=0.0
+var stamp:=0
+var last_world:=-1
+var reconciled:=false
+var shot_at:Dictionary={}
+var remote_charge:Dictionary={}
+var next_enemy:=1
+const PARTY_FILMS := ["tower","last_tape"]
+var cinematic_state:Dictionary={}
+var cinema_votes:Dictionary={}
+var cinema_serial:=0
+var cinema_seen:=0
+var checkpoints:Dictionary={}
+var running_guest:=false
+var awaiting_checkpoint:=false
+
+func install(game:Node) -> void:
+	g=game
+	if not ResourceLoader.exists("res://network.gd"):return
+	var script:Script=load("res://network.gd")
+	if script==null or not script.can_instantiate():return
+	net=script.new()
+	add_child(net)
+	net.status.connect(_transport_status)
+	net.net_event.connect(_event)
+	code=String(net.invite_code())
+
+func available() -> bool: return net!=null and OS.has_feature("web") and net.supported()
+func host() -> bool: return available() and net.online() and net.is_host()
+func guest() -> bool: return available() and net.online() and not net.is_host()
+
+func menu() -> Dictionary:
+	return {"invite_code":code if not code.is_empty() else (String(net.invite_code()) if net!=null else ""), "note":note}
+
+func start_host() -> void:
+	if not available():
+		_set_status("error",g.t("ห้องออนไลน์เปิดได้ในเบราว์เซอร์เท่านั้น","Online rooms run in the Web build"));return
+	_set_status("starting",g.t("กำลังสร้างห้อง","Creating room"))
+	net.host_room()
+
+func join_by(raw:String) -> void:
+	if not available():
+		_set_status("error",g.t("ห้องออนไลน์เปิดได้ในเบราว์เซอร์เท่านั้น","Online rooms run in the Web build"));return
+	var invite:=raw.strip_edges().to_upper()
+	if invite.length()!=6:
+		_set_status("error",g.t("ใช้รหัสห้อง 6 ตัว","Enter a 6-character room code"));return
+	code=invite
+	_set_status("joining",g.t("กำลังเข้าห้อง","Joining room"))
+	net.join_room(invite)
+
+func copy() -> void:
+	if available() and net.online(): net.copy_link()
+
+func leave() -> void:
+	if net!=null: net.leave()
+	running_guest=false;awaiting_checkpoint=false;checkpoints.clear()
+	_reset_scene()
+	_set_status("idle","")
+
+func _reset_scene() -> void:
+	for a in peers.values():
+		if is_instance_valid(a): a.queue_free()
+	for a in replicas.values():
+		if is_instance_valid(a): a.queue_free()
+	peers.clear();poses.clear();replicas.clear();shot_at.clear();remote_charge.clear()
+	last_world=-1
+	reconciled=false
+	cinematic_state.clear();cinema_votes.clear();cinema_seen=0
+
+func _set_status(next:String, detail:String)->void:
+	state=next
+	note=detail
+	_refresh_ui()
+
+func _refresh_ui() -> void:
+	if not is_instance_valid(g.ui) or not g.ui.has_method("set_coop_status"):return
+	var n : int = int(net.count()) if available() and net.online() else 0
+	g.ui.set_coop_status({"state":state,"code":code,"message":note,"count":n,"capacity":4})
+	if g.screen=="play" and not note.is_empty(): g.ui.toast(note)
+
+func _transport_status(info:String) -> void:
+	var actual:=String(net.state_name())
+	if net.online() and net.is_host() and state=="starting":
+		code=String(net.invite_code())
+		_set_status("hosting",g.t("ห้องพร้อม · กดพักเพื่อคัดลอกลิงก์","Room ready · Pause to copy the invite"))
+		if g.screen in ["coop","title"]: g._new(false)
+		return
+	if not net.online() and actual in ["reconnecting","rejoining","failed","closed"]:
+		var recoverable:=actual in ["reconnecting","rejoining"]
+		if running_guest and g.screen!="coop":g._screen("coop",menu())
+		_reset_scene()
+		_set_status("joining" if recoverable else "error",info)
+	elif state in ["joining","starting","hosting","connected"]:
+		note=info
+		_refresh_ui()
+
+func _role(id:String) -> Dictionary:
+	return CL.get_role(id)
+
+func _finite(v:Variant, a:float=-202.0,b:float=202.0) -> bool:
+	return (v is int or v is float) and is_finite(float(v)) and float(v)>=a and float(v)<=b
+
+func _read_pos(row:Variant) -> Vector3:
+	if not row is Array or row.size()<3:return Vector3.INF
+	if not _finite(row[0]) or not _finite(row[1],-1.0,18.) or not _finite(row[2]):return Vector3.INF
+	return Vector3(float(row[0]),float(row[1]),float(row[2]))
+
+func _seat(pid:String,role:String,at:Vector3,yaw:float) -> void:
+	if pid not in ["host","p1","p2","p3"] or pid==net.self_id():return
+	if not peers.has(pid) or not is_instance_valid(peers[pid]):
+		var p:Node3D=AV.new()
+		g.add_child(p)
+		p.position=at
+		p.set_meta("coop_pid",pid)
+		var spec:=_role(role)
+		p.build(pid,Color(spec.color),String(spec.get(g.lang,spec.en)))
+		peers[pid]=p
+	peers[pid].move_to(at,yaw)
+
+func _drop(pid:String) -> void:
+	if peers.has(pid) and is_instance_valid(peers[pid]):peers[pid].queue_free()
+	peers.erase(pid)
+	poses.erase(pid)
+	shot_at.erase(pid)
+	remote_charge.erase(pid)
+	_refresh_ui()
+
+func begin_cinematic(kind:String, seconds:float)->void:
+	if not host() or not kind in PARTY_FILMS:return
+	cinema_serial+=1
+	cinematic_state={"id":kind,"seq":cinema_serial,"start":Time.get_ticks_msec(),"duration":clampf(seconds,1.,40.)}
+	cinema_votes.clear()
+	_send_cinematic()
+
+func end_cinematic(kind:String)->void:
+	if not host() or str(cinematic_state.get("id",""))!=kind:return
+	if not cinematic_state.is_empty():net.send("cinema",{"id":kind,"seq":cinema_serial,"done":true})
+	cinematic_state.clear();cinema_votes.clear()
+
+func _send_cinematic(to:String="")->void:
+	if not host() or cinematic_state.is_empty():return
+	var age:=clampf(float(Time.get_ticks_msec()-int(cinematic_state.start))/1000.,0.,float(cinematic_state.duration))
+	var vote_need:=floori(float(net.count())/2.)+1
+	net.send("cinema",{"id":cinematic_state.id,"seq":cinema_serial,"elapsed":age,"votes":cinema_votes.size(),"needed":vote_need},to)
+
+func cinematic_skip()->bool:
+	if cinematic_state.is_empty() or not (host() or guest()):return true
+	if host():
+		cinema_votes["host"]=true
+		if _vote_passes():return true
+		_send_cinematic()
+	elif guest() and not bool(cinematic_state.get("voted",false)):
+		if net.send("cinema_vote",{"seq":cinema_seen}):cinematic_state["voted"]=true
+	return false
+
+func _vote_passes()->bool:
+	return host() and not cinematic_state.is_empty() and cinema_votes.size()>=floori(float(net.count())/2.)+1
+
+func _accept_vote(sender:String,data:Dictionary)->void:
+	if not host() or not poses.has(sender) or cinematic_state.is_empty():return
+	if not _finite(data.get("seq"),1,20000) or int(data.seq)!=cinema_serial:return
+	cinema_votes[sender]=true
+	_send_cinematic()
+	if _vote_passes() and is_instance_valid(g.film):g.film.skip()
+
+func _read_cinematic(data:Dictionary)->void:
+	var kind:=str(data.get("id",""))
+	if not kind in PARTY_FILMS or not _finite(data.get("seq"),1,20000):return
+	var revision:=int(data.seq)
+	if revision<cinema_seen:return
+	if bool(data.get("done",false)):
+		cinema_seen=revision
+		if str(cinematic_state.get("id",""))==kind and g.has_method("_remote_film_stop"):
+			g._remote_film_stop(kind)
+		cinematic_state.clear()
+		return
+	if not _finite(data.get("elapsed"),0,40):return
+	if revision>cinema_seen and g.has_method("_remote_film"):
+		cinema_seen=revision
+		cinematic_state={"id":kind,"seq":revision,"voted":false}
+		g._remote_film(kind,float(data.elapsed))
+	if not cinematic_state.is_empty():
+		cinematic_state["votes"]=clampi(int(data.get("votes",0)),0,4)
+		cinematic_state["needed"]=clampi(int(data.get("needed",1)),1,4)
+
+func _event(kind:String,sender:String,data:Dictionary)->void:
+	match kind:
+		"joined":
+			code=String(net.invite_code())
+			_set_status("connected",g.t("เข้าร่วมการสำรวจแล้ว","Joined expedition"))
+			var resumed:=bool(data.get("resumed",false))
+			awaiting_checkpoint=resumed
+			if resumed and running_guest:
+				g._screen("play")
+			else:
+				g._new(true)
+			running_guest=true
+			if not resumed:net.send("hello_role",{"role":g.selected_class})
+			return
+		"peer_joined":
+			if host() and sender in ["p1","p2","p3"]:
+				var prior:Dictionary=checkpoints.get(sender,poses.get(sender,{}))
+				poses[sender]=prior if bool(data.get("resumed",false)) and not prior.is_empty() else {"pos":g.player.position+Vector3(1.05,0,1.4),"yaw":g.player.yaw,"role":"listener","stamp":Time.get_ticks_msec(),"alive":true,"hp":100.}
+				checkpoints.erase(sender)
+				_set_status("hosting",g.t("เพื่อนเข้าห้องแล้ว","A friend joined"))
+				_send_cinematic(sender)
+			return
+		"peer_left":
+			cinema_votes.erase(sender)
+			if bool(data.get("reserved",false)) and poses.has(sender):
+				checkpoints[sender]=poses[sender].duplicate()
+			_drop(sender)
+			if _vote_passes() and is_instance_valid(g.film):g.film.skip()
+			return
+		"seat_expired":
+			checkpoints.erase(sender);return
+	if host():
+		if not poses.has(sender):return
+		match kind:
+			"hello_role":
+				var row:Dictionary=poses[sender]
+				if not bool(row.get("started",false)):
+					var profile:=_role(String(data.get("role","")))
+					row["role"]=String(profile.id)
+					row["hp"]=100.+float(profile.hp)
+			"cinema_vote": _accept_vote(sender,data)
+			"pose": _host_pose(sender,data)
+			"use": _host_use(sender,String(data.get("id","")))
+			"fire": _host_fire(sender,data)
+			"respawn":
+				var row:Dictionary=poses[sender]
+				if float(row.get("hp",100.)) > 0.:return
+				row["pos"]=Vector3(0,1.1,12)
+				row["alive"]=true;row["hp"]=100.+float(_role(str(row.role)).hp)
+	elif guest() and sender=="host":
+		match kind:
+			"world":_guest_world(data)
+			"cinema":_read_cinematic(data)
+			"hurt":
+				if _finite(data.get("damage"),0,50):g._damage(float(data.damage))
+			"notice":
+				if _finite(data.get("xp"),1,100):g.rpg.grant_xp(int(data.xp))
+				if data.has("label"):g.ui.toast(String(data.label).left(90))
+			"finish":
+				var key:=String(data.get("ending","archive"))
+				g._net_ending(key)
+
+func _host_pose(pid:String,data:Dictionary) -> void:
+	var at:=_read_pos(data.get("p"))
+	var angle:Variant=data.get("a")
+	if not at.is_finite() or not _finite(angle,-200000.,200000.):return
+	var row:Dictionary=poses[pid]
+	var now:=Time.get_ticks_msec()
+	var elapsed:=clampf(float(now-int(row.stamp))/1000.0,.022,2.4)
+	var prev:Vector3=row.pos
+	if at.distance_to(prev)>elapsed*26.0+3.0 and bool(row.get("started",false)):return
+	row["pos"]=at
+	row["yaw"]=float(angle)
+	row["stamp"]=now
+	row["alive"]=float(row.get("hp",100.))>0.
+	row["started"]=true
+	_seat(pid,String(row.role),at,float(angle))
+
+func _host_use(pid:String,key:String) -> void:
+	if key.length()>70:return
+	var row:Dictionary=poses[pid]
+	if not row.alive:return
+	if key=="school-pulse" and Vector3(row.pos).distance_to(Vector3(g.SPOTS.school)+Vector3.UP)<4.1:
+		if int(g.progress.get("school",{}).get("challenge",0))==1: g._altar("school",true)
+		return
+	for o in g.nodes:
+		if String(o.id)!=key or not is_instance_valid(o.decor) or not o.decor.visible:continue
+		if Vector3(row.pos).distance_to(Vector3(o.position)+Vector3.UP)>4.1:return
+		if String(o.kind) in ["merchant","camp","finale"]:return
+		g._perform(o)
+		return
+
+func _host_fire(pid:String,data:Dictionary) -> void:
+	var row:Dictionary=poses[pid]
+	if not row.alive:return
+	var vector:=_read_pos(data.get("d"))
+	if not vector.is_finite() or vector.length()<.65 or vector.length()>1.38:return
+	var d:=vector.normalized()
+	var id:=String(data.get("g","recorder"))
+	if not GE.ITEMS.has(id):return
+	var role_id:=str(row.role)
+	var role_spec:=_role(role_id)
+	var shared_kit:Variant=g.progress.get("gear",[])
+	if id!="recorder" and id!=str(role_spec.gear) and not (shared_kit is Array and shared_kit.has(id)):
+		net.send("notice",{"label":g.t("ใช้เครื่องมือประจำบทบาทหรือของที่ห้องปลดล็อก","Use your role kit or a tool unlocked by this expedition")},pid)
+		return
+	if not cinematic_state.is_empty():return
+	var spec:=CL.tool_spec(role_id,id)
+	var now:=Time.get_ticks_msec()
+	var prior:=int(shot_at.get(pid,-2000))
+	if now-prior<int(clampf(.42*float(spec.factor),.15,2.5)*1000.):return
+	var charge:float=minf(100.,float(remote_charge.get(pid,100.))+clampf(float(now-prior)/1000.,0.,6.)*float(role_spec.energy))
+	if charge<float(spec.cost):return
+	shot_at[pid]=now
+	remote_charge[pid]=charge-float(spec.cost)
+	var origin:=Vector3(row.pos)+Vector3.UP*1.61
+	var targets:Array[Dictionary]=[]
+	for e in g.live:
+		if not is_instance_valid(e) or e.get_meta("dead",false):continue
+		var toward:Vector3=e.global_position+Vector3.UP*.85-origin
+		if toward.length()>float(spec.range):continue
+		var dot_value:=d.dot(toward.normalized())
+		if dot_value<float(spec.aim):continue
+		var q:=PhysicsRayQueryParameters3D.create(origin,e.global_position+Vector3.UP*.85,1,[g.player.get_rid()])
+		if not g.get_world_3d().direct_space_state.intersect_ray(q).is_empty():continue
+		targets.append({"e":e,"dot":dot_value})
+	targets.sort_custom(func(x,y): return x.dot>y.dot)
+	for j in range(mini(targets.size(),int(spec.limit))):
+		targets[j].e.hit(20.*float(role_spec.impact)*float(spec.power))
+	g._ring(origin+d*1.3,d,spec.tint)
+
+func _pack_pos(p:Vector3) -> Array: return [snappedf(p.x,.04),snappedf(p.y,.04),snappedf(p.z,.04)]
+
+func _broadcast_world() -> void:
+	stamp+=1
+	var squad:Array=[{"id":"host","role":g.selected_class,"p":_pack_pos(g.player.position),"a":snappedf(g.player.yaw,.01)}]
+	for pid in poses:
+		var r:Dictionary=poses[pid]
+		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.)})
+	var mobs:Array=[]
+	for e in g.live:
+		if not is_instance_valid(e) or e.get_meta("dead",false):continue
+		if not e.has_meta("coop_e"):
+			e.set_meta("coop_e",next_enemy);next_enemy+=1
+		var warn:Variant=null
+		var wh:Variant=null
+		if is_instance_valid(e._marker) and e._marker.visible:
+			warn=_pack_pos(e._marker.global_position)
+			var warning_shape:=int(e.get("_warning_shape")) if e.has_method("apply_warning") else 0
+			wh=[warning_shape,e._marker.rotation.y,_pack_pos(e._marker.scale)]
+		mobs.append({"id":int(e.get_meta("coop_e")),"k":e.kind,"p":_pack_pos(e.position),"a":snappedf(e.rotation.y,.01),"w":int(e._mode),"warn":warn,"wh":wh,"bp":e.boss_phase() if e.kind==3 else 1,"bs":e.boss_shift_active() if e.kind==3 else false})
+		if mobs.size()>=38:break
+	# The room only gets public expedition facts. The host retains timers, XP, and inventory.
+	var progress:Dictionary={}
+	for rp in ["market","school","pump","tower"]:
+		var v:Dictionary=g.progress.get(rp,{})
+		progress[rp]={"read":v.get("read",[]),"done":v.get("done",false),"solved":v.get("solved",false),"challenge":v.get("challenge",0)}
+	progress["records"]=g.progress.get("records",[])
+	progress["districts"]=g.progress.get("districts",{})
+	net.send("world",{"seq":stamp,"players":squad,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave})
+
+func _guest_world(data:Dictionary) -> void:
+	if not _finite(data.get("seq"),0,20000000) or int(data.seq)<=last_world:return
+	last_world=int(data.seq)
+	var seen:Dictionary={}
+	var group_vals:Variant=data.get("players",[])
+	if not group_vals is Array:return
+	for row in group_vals.slice(0,4):
+		if not row is Dictionary:continue
+		var pid:=String(row.get("id",""))
+		if pid not in ["host","p1","p2","p3"]:continue
+		var p:=_read_pos(row.get("p"))
+		if not p.is_finite() or not _finite(row.get("a"),-200000,200000):continue
+		seen[pid]=true
+		if pid==net.self_id() and awaiting_checkpoint:
+			awaiting_checkpoint=false;reconciled=true
+			var profile:=_role(str(row.get("role","listener")))
+			var restored_class:=String(profile.id)
+			if restored_class!=g.selected_class:
+				g.selected_class=restored_class
+				var restored_gear:=String(profile.gear)
+				g.progress["gear"]=["recorder"] if restored_gear=="recorder" else ["recorder",restored_gear]
+				g._equip(restored_gear,true)
+			g.progress["class"]=restored_class
+			g.player.position=p;g.player.yaw=float(row.a)
+			g.player.rotation.y=g.player.yaw
+			if _finite(row.get("hp"),0.,200.):
+				g.hp=clampf(float(row.hp),0.,float(g._stats().get("max_hp",100.)))
+				if g.hp<=0.:g._screen("death")
+		_seat(pid,String(row.get("role","listener")),p,float(row.a))
+	for id in peers.keys():
+		if not seen.has(id):_drop(id)
+	if not reconciled and not awaiting_checkpoint and peers.has("host"):
+		reconciled=true
+		var start:Vector3=peers["host"].target_pos
+		g.player.position=Vector3(start.x+1.02,start.y+.1,start.z+1.3)
+	var incoming:Variant=data.get("progress")
+	if incoming is Dictionary:
+		for rp in ["market","school","pump","tower","records","districts"]:
+			if incoming.has(rp):g.progress[rp]=incoming[rp]
+		g.active_area=String(data.get("active","")).left(42)
+		g.final_wave=clampi(int(data.get("wave",0)),0,3)
+		g._refresh_marks()
+	var visible_mobs:Dictionary={}
+	var rows:Variant=data.get("mobs",[])
+	if rows is Array:
+		for row in rows.slice(0,38):
+			if not row is Dictionary or not _finite(row.get("id"),1.,2000000.) or not _finite(row.get("k"),0.,5.):continue
+			var p:=_read_pos(row.get("p"))
+			if not p.is_finite():continue
+			var key:=int(row.id)
+			visible_mobs[key]=true
+			if not replicas.has(key) or not is_instance_valid(replicas[key]):
+				var dummy:Node3D=EE.new()
+				g.encounter_root.add_child(dummy)
+				dummy.position=p
+				dummy.setup(g.player,1,int(row.k))
+				dummy.set_physics_process(false)
+				dummy.collision_layer=0
+				dummy.collision_mask=0
+				replicas[key]=dummy
+			var e:Node3D=replicas[key]
+			e.set_meta("p",p)
+			e.set_meta("a",float(row.get("a",0.)))
+			e.set_meta("w",clampi(int(row.get("w",0)),0,3))
+			var mark:=_read_pos(row.get("warn"))
+			if e.kind==3:
+				var phase:=clampi(int(row.get("bp",1)),1,2)
+				var shift:=bool(row.get("bs",false))
+				if shift and not e.boss_shift_active():g.sound.directional("boss_breath",p+Vector3.UP,-9.)
+				e.apply_boss_phase(phase,shift)
+				if mark.is_finite() and not e._marker.visible:
+					var sample:Variant=row.get("wh")
+					if sample is Array and sample.size()==3:
+						g.sound.directional("boss_ring" if int(sample[0])==3 else "boss_rush",p+Vector3.UP,-8.)
+			e._marker.visible=mark.is_finite()
+			if mark.is_finite():
+				var h:Variant=row.get("wh")
+				if e.has_method("apply_warning") and h is Array and h.size()==3:
+					var extent:=_read_pos(h[2])
+					if extent.is_finite():e.apply_warning(clampi(int(h[0]),0,3),mark,float(h[1]),extent)
+				else:
+					e._marker.global_position=mark
+					e._marker.scale=Vector3(1.60,1,1.60)
+	for key in replicas.keys():
+		if not visible_mobs.has(key):
+			if is_instance_valid(replicas[key]):replicas[key].queue_free()
+			replicas.erase(key)
+
+func request_use(id:String) -> void:
+	if guest():net.send("use",{"id":id})
+
+func request_pulse(direction:Vector3,id:String) -> void:
+	if guest():net.send("fire",{"d":[direction.x,direction.y,direction.z],"g":id})
+
+func target_for(e:Node3D) -> Node3D:
+	if not host():return g.player
+	var closest:Node3D=g.player
+	var dist:=e.position.distance_squared_to(g.player.position) if g.player.active else INF
+	for pid in peers:
+		var a:Node3D=peers[pid]
+		if is_instance_valid(a) and poses.get(pid,{}).get("alive",false):
+			var d:=a.position.distance_squared_to(e.position)
+			if d<dist:closest=a;dist=d
+	return closest
+
+func remote_hurt(e:Node3D, amount:float) -> bool:
+	if not host() or not is_instance_valid(e.target):return false
+	var id:=String(e.target.get_meta("coop_pid",""))
+	if not poses.has(id):return false
+	var row:Dictionary=poses[id]
+	var cut:=clampf(amount,0.0,50.0)
+	row["hp"]=maxf(0.,float(row.get("hp",100.))-cut*(1.-float(_role(str(row.role)).armor)))
+	row["alive"]=row.hp>0.
+	net.send("hurt",{"damage":cut},id)
+	return true
+
+func reward(at:Vector3, strength:int) -> void:
+	if not host():return
+	for pid in poses:
+		if Vector3(poses[pid].pos).distance_to(at)<32.:
+			net.send("notice",{"xp":mini(60,16+strength*4)},pid)
+
+func finish(id:String) -> void:
+	if host():net.send("finish",{"ending":id})
+
+func _process(dt:float)->void:
+	if not available() or not is_instance_valid(g.player):return
+	if state=="starting" and host():
+		_transport_status("Room ready")
+	if guest():
+		send_timer+=dt
+		if send_timer>.121 and reconciled:
+			net.send("pose",{"p":_pack_pos(g.player.position),"a":g.player.yaw,"alive":g.screen!="death"})
+			send_timer=0.0
+		for e in replicas.values():
+			if not is_instance_valid(e):continue
+			e.position=e.position.lerp(Vector3(e.get_meta("p",e.position)),minf(1.,dt*15.))
+			e.rotation.y=lerp_angle(e.rotation.y,float(e.get_meta("a",0.)),minf(1.,dt*12.))
+			e._phase+=dt
+			e._mode=int(e.get_meta("w",0))
+			e._animate(dt)
+	if host():
+		world_timer+=dt
+		if world_timer>.169 and g.progress.has("market"):
+			world_timer=0.0
+			_broadcast_world()

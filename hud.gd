@@ -31,22 +31,57 @@ var stage: Control
 var field: Control
 var overlay: Control
 var toast_label: Label
-var region_text: Label
 var objective_text: Label
 var prompt_text: Label
 var vital_text: Label
-var level_text: Label
-var compass_text: Label
+var signal_text: Label
+var map_tool_btn: Button
+var talent_tool_btn: Button
+var menu_tool_btn: Button
 var health: ProgressBar
 var focus: ProgressBar
 var reticle: Control
-var mini
 var live_map
 var toast_time := 0.
 var touch_enabled := false
 var _draw_key := ""
 var mute_on := false
+var coop_status: Dictionary = {"state":"idle"}
+var coop_note: Label
+var invite_value: Label
+var coop_host_button: Button
+var coop_join_button: Button
+var coop_copy_button: Button
+var coop_leave_button: Button
+var join_field: LineEdit
 var _touch_widgets: Array[Control] = []
+
+class TitleMatte extends Control:
+	var wordmark := true
+	var compact := false
+	func _ready() -> void:
+		mouse_filter=Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+	func _draw() -> void:
+		# Only contrast handling. No blur, extra world pass, grain update, or pixel shader.
+		var p:=PackedVector2Array([Vector2(0,0),Vector2(size.x*.26,0),Vector2(size.x*.62,0),Vector2(size.x,0),Vector2(0,size.y),Vector2(size.x*.26,size.y),Vector2(size.x*.62,size.y),size])
+		var profile:=PackedFloat32Array([.85,.64,.10,0.]) if wordmark and not compact else (PackedFloat32Array([.34,.28,.18,.04]) if compact else PackedFloat32Array([.60,.59,.49,.37]))
+		var tones:=PackedColorArray()
+		for i in 8: tones.append(Color(.025,.052,.063,profile[i%4]))
+		for j in 3:
+			draw_polygon(PackedVector2Array([p[j],p[j+1],p[j+5],p[j+4]]),PackedColorArray([tones[j],tones[j+1],tones[j+5],tones[j+4]]))
+		# Bottom shadow is independent, so a narrow phone can fit the whole wordmark.
+		var top:=size.y*(.10 if compact else .53)
+		var bottom:=Color(.025,.052,.063,.90 if compact else .51)
+		var zero:=Color(bottom,0.)
+		draw_polygon(PackedVector2Array([Vector2(0,top),Vector2(size.x,top),size,Vector2(0,size.y)]),PackedColorArray([zero,zero,bottom,bottom]))
+		if not wordmark: return
+		var inset:=10. if compact else 22.
+		var k:=Color("#a68a61")
+		for marker:Vector2 in [Vector2(inset,inset),Vector2(size.x-inset,inset),Vector2(inset,size.y-inset),Vector2(size.x-inset,size.y-inset)]:
+			var a:float=1. if marker.x<size.x*.5 else -1.
+			var b:float=1. if marker.y<size.y*.5 else -1.
+			draw_polyline(PackedVector2Array([marker+Vector2(20*a,0),marker,marker+Vector2(0,20*b)]),k,1.0,true)
 
 class ThumbPad extends Control:
 	signal changed(axis: Vector2)
@@ -127,23 +162,21 @@ class FieldMap extends Control:
 		while yy < size.y:
 			draw_line(Vector2(0,yy),Vector2(size.x,yy),Color("#254044"),1.)
 			yy += grid
-		var ids:Dictionary={}
-		for m in marks:
-			if m is Dictionary: ids[m.get("id","")]=_xz(m.get("position",Vector3.ZERO))
-		# Draw the actual vertical irrigation cuts and travel network, in world metres.
-		for canal in [[-46.,7.],[147.,10.]]:
+		# The map reads the same surveyed route segments and canal widths as the world mesh.
+		for canal in data.get("canals",[]):
 			var a:=_plot(Vector2(canal[0],-200.),cen,sc);var b:=_plot(Vector2(canal[0],200.),cen,sc)
-			draw_line(a,b,Color("#345654"),maxf(1.,sc*(canal[1]+1.8)),true);draw_line(a,b,Color("#397c80"),maxf(1.,sc*canal[1]),true)
+			draw_line(a,b,Color("#345654"),maxf(1.,sc*(canal[1]+1.8)),true)
+			draw_line(a,b,Color("#397c80"),maxf(1.,sc*canal[1]),true)
 		var roads:Array=data.get("roads",[])
-		if roads.is_empty():
-			roads=[]
-			for link in [["hub","market"],["hub","school"],["hub","tower"],["hub","pump"],["market","finale"],["school","finale"],["hub","finale"],["market","pump"],["pump","tower"],["tower","school"]]:
-				if ids.has(link[0]) and ids.has(link[1]): roads.append([ids[link[0]],ids[link[1]],7.])
 		for rd in roads:
 			if rd is Array and rd.size()>=3:
 				var a:=_plot(_xz(rd[0]),cen,sc);var b:=_plot(_xz(rd[1]),cen,sc)
-				draw_line(a,b,Color("#555b49"),maxf(1.,sc*float(rd[2])),true)
-				if not small: draw_dashed_line(a,b,Color("#c6b58a"),1.,maxf(sc*3.,3.),true,true)
+				var primary: bool = rd.size()>=4 and bool(rd[3])
+				var width := maxf(1.5,sc*float(rd[2]))
+				draw_line(a,b,Color("#263932"),width+2.0,true)
+				draw_line(a,b,Color("#a99269") if primary else Color("#6f7359"),width,true)
+				draw_circle(a,width*.5,Color("#a99269") if primary else Color("#6f7359"))
+				draw_circle(b,width*.5,Color("#a99269") if primary else Color("#6f7359"))
 		var font_size := 12 if small else 16
 		for itm in marks:
 			if not itm is Dictionary: continue
@@ -276,20 +309,37 @@ func _ready() -> void:
 	toast_label=_label("",19,GOLD,true);stage.add_child(toast_label);_pin(toast_label,.23,.18,.77,.18,0,0,0,64);toast_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.add_theme_constant_override("outline_size",6);toast_label.add_theme_color_override("font_outline_color",INK)
 	show_screen(active_screen,modal_data)
+func _field_tool(id: String) -> Button:
+	var b:=_btn("",id);b.custom_minimum_size=Vector2(48,46)
+	b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override("icon_max_width",23)
+	b.add_theme_stylebox_override("normal",_box(Color("#172c31df"),Color("#937e58"),5))
+	return b
+func _reading(p: Control, tint: Color) -> Array:
+	var row:=_row(p,7)
+	var label:=_label("",15,tint);label.custom_minimum_size.x=116
+	row.add_child(label)
+	var meter:=_meter(tint);meter.custom_minimum_size.x=73
+	meter.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	row.add_child(meter)
+	return [label,meter]
 func _build_field() -> void:
-	var top:=_plate(field);_pin(top,0,0,.41,0,18,16,-12,0)
-	var topv:=_stack(top,1);region_text=_label("",15,GOLD);topv.add_child(region_text);objective_text=_label("",19,PAPER,true);topv.add_child(objective_text)
-	compass_text=_label("",16,MIST);field.add_child(compass_text);_pin(compass_text,.41,0,.62,0,0,20,0,45)
-	compass_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;compass_text.add_theme_constant_override("outline_size",5)
-	var map_stack:=VBoxContainer.new();field.add_child(map_stack);_pin(map_stack,1,0,1,0,-169,16,-18,0)
-	mini=FieldMap.new();mini.small=true;mini.font=theme_font;mini.custom_minimum_size=Vector2(0,102);map_stack.add_child(mini)
-	var mbtn:=_btn(_t("Atlas  ·  M","แผนที่  ·  M"),"map");map_stack.add_child(mbtn)
-	var panel:=_plate(field);_pin(panel,0,1,.29,1,18,-119,-5,-17)
-	var c:=_stack(panel,3);level_text=_label("",14,SEA);c.add_child(level_text);vital_text=_label("",15,PAPER);c.add_child(vital_text);health=_meter(EMBER);c.add_child(health);focus=_meter(SEA);c.add_child(focus)
+	var objective_plate:=_plate(field);_pin(objective_plate,0,0,.51,0,17,15,-10,15)
+	objective_plate.add_theme_stylebox_override("panel",_box(Color("#12292be8"),Color("#887552"),10))
+	objective_text=_label("",20,PAPER,true);objective_text.accessibility_name=_t("Current objective","เป้าหมายปัจจุบัน")
+	objective_plate.add_child(objective_text)
+	var panel:=_plate(field);_pin(panel,0,1,0,1,17,-74,231,-16)
+	panel.add_theme_stylebox_override("panel",_box(Color("#14262ae8"),Color("#746146"),9))
+	var readings:=_stack(panel,3)
+	var hp_line:=_reading(readings,Color("#ffb19a"));vital_text=hp_line[0];health=hp_line[1]
+	var sg_line:=_reading(readings,Color("#a1ede0"));signal_text=sg_line[0];focus=sg_line[1]
 	var cs:=ColorRect.new();cs.color=PAPER;field.add_child(cs);_pin(cs,.5,.5,.5,.5,-2,-2,2,2);cs.mouse_filter=Control.MOUSE_FILTER_IGNORE;reticle=cs
-	prompt_text=_label("",18,PAPER,true);field.add_child(prompt_text);_pin(prompt_text,.24,.61,.76,.61,0,0,0,67);prompt_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;prompt_text.add_theme_constant_override("outline_size",6);prompt_text.add_theme_color_override("font_outline_color",INK)
-	var actions:=HBoxContainer.new();field.add_child(actions);_pin(actions,1,1,1,1,-226,-62,-18,-16);actions.alignment=BoxContainer.ALIGNMENT_END
-	actions.add_child(_btn(_t("Talents  K","พรสวรรค์  K"),"skills"));actions.add_child(_btn(_t("Menu","เมนู"),"pause"))
+	prompt_text=_label("",18,PAPER,true);field.add_child(prompt_text);_pin(prompt_text,.21,.61,.79,.61,0,0,0,67);prompt_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;prompt_text.add_theme_constant_override("outline_size",6);prompt_text.add_theme_color_override("font_outline_color",INK)
+	var actions:=HBoxContainer.new();field.add_child(actions);_pin(actions,1,1,1,1,-179,-62,-17,-16);actions.alignment=BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation",6)
+	map_tool_btn=_field_tool("map");actions.add_child(map_tool_btn)
+	talent_tool_btn=_field_tool("skills");actions.add_child(talent_tool_btn)
+	menu_tool_btn=_field_tool("pause");actions.add_child(menu_tool_btn)
 	if touch_enabled:
 		var move_pad:=ThumbPad.new();field.add_child(move_pad);_pin(move_pad,0,1,0,1,24,-259,139,-136);move_pad.caption=_t("MOVE","เดิน");move_pad.pad_font=theme_font
 		move_pad.changed.connect(func(axis:Vector2): touch_move=axis;touch_axes.emit(touch_move,touch_look));_touch_widgets.append(move_pad)
@@ -298,27 +348,48 @@ func _build_field() -> void:
 		var t:=HBoxContainer.new();field.add_child(t);_pin(t,1,1,1,1,-310,-117,-18,-69);t.alignment=BoxContainer.ALIGNMENT_END
 		for pair in [[_t("Use","ใช้"),"interact"],[_t("Pulse","คลื่น"),"pulse"],[_t("Dash","พุ่ง"),"dash"],[_t("Jump","โดด"),"jump"]]:
 			t.add_child(_btn(pair[0],pair[1]))
+func _field_hint(b: Button, label: String, shortcut: String) -> void:
+	b.accessibility_name=label
+	b.tooltip_text=label if shortcut.is_empty() else label+"  ·  "+shortcut
 func set_status(data: Dictionary) -> void:
 	status.merge(data,true)
-	if not field or not is_instance_valid(region_text): return
-	var hd:float=-rad_to_deg(float(status.get("heading",0)));var ix:=posmod(roundi(hd/45.),8)
-	compass_text.text="%s   ·   %03d°" % [["N","NE","E","SE","S","SW","W","NW"][ix],posmod(roundi(hd),360)]
-	region_text.text=str(status.get("region","Khlong Sai")).to_upper()
+	if not field or not is_instance_valid(objective_text): return
 	objective_text.text=str(status.get("objective",""))
+	objective_text.get_parent().visible=not objective_text.text.is_empty()
 	prompt_text.text=str(status.get("hint",""))
+	var pad:=bool(status.get("pad_active",false))
+	var ps:=String(status.get("pad_type","xbox"))=="ps"
+	var scheme:="%s:%s" % [str(pad),str(ps)]
+	if map_tool_btn.get_meta("scheme","")!=scheme:
+		map_tool_btn.set_meta("scheme",scheme)
+		_field_hint(map_tool_btn,_t("Field atlas","แผนที่ภาคสนาม"),("Share" if ps else "View") if pad else ("M" if not touch_enabled else ""))
+		_field_hint(talent_tool_btn,_t("Talent paths","สายพรสวรรค์"),("Triangle" if ps else "Y") if pad else ("K" if not touch_enabled else ""))
+		_field_hint(menu_tool_btn,_t("Pause","พัก"),("Options" if ps else "Start") if pad else ("Esc" if not touch_enabled else ""))
 	var mh:=maxf(1.,float(status.get("max_hp",100)));var me:=maxf(1.,float(status.get("max_energy",100)))
+	var hp:=int(status.get("hp",mh));var signal_charge:=int(status.get("energy",me))
 	health.value=100.*float(status.get("hp",mh))/mh;focus.value=100.*float(status.get("energy",me))/me
-	vital_text.text=_t("Vitality","พลังชีวิต")+"  %d/%d    ·    "%[int(status.get("hp",mh)),int(mh)]+_t("Focus","สมาธิ")+"  %d"%int(status.get("energy",me))
-	level_text.text=_t("LEVEL","เลเวล")+"  %02d   /   "%int(status.get("level",1))+_t("TALENT POINTS","แต้มพรสวรรค์")+"  %d"%int(status.get("sp",0))
+	vital_text.text=_t("Health","พลังชีวิต")+"  %d" % hp
+	signal_text.text=_t("Signal","พลังคลื่น")+"  %d" % signal_charge
 	if active_screen in ["skills","legacy"]:
 		var k:=str(status.get("skills",[]))+str(status.get("shards",0))+str(status.get("sp",0))
 		if talent_key!=k:
 			talent_key=k
 			_refresh_talents.call_deferred()
-	var redraw_key:="%s:%s:%s" % [str(status.get("position",Vector3.ZERO)).substr(0,70),str(snappedf(float(status.get("heading",0)),.02)),str(status.get("markers",[]))]
-	if redraw_key!=_draw_key:
-		_draw_key=redraw_key;mini.data=status;mini.queue_redraw()
-		if is_instance_valid(live_map): live_map.data=status;live_map.queue_redraw()
+	# The expensive map is only drawn on the fullscreen atlas, not every frame.
+	if is_instance_valid(live_map):
+		var redraw_key:="%s:%s:%s" % [str(status.get("position",Vector3.ZERO)).substr(0,70),str(snappedf(float(status.get("heading",0)),.02)),str(status.get("markers",[]))]
+		if redraw_key!=_draw_key:
+			_draw_key=redraw_key;live_map.data=status;live_map.queue_redraw()
+func _field_record(p: Control) -> void:
+	var report:=_plate(p);var v:=_stack(report,3)
+	var hd:float=-rad_to_deg(float(status.get("heading",0)));var ix:=posmod(roundi(hd/45.),8)
+	var heading:="%s %03d°" % [["N","NE","E","SE","S","SW","W","NW"][ix],posmod(roundi(hd),360)]
+	var place:=str(status.get("region",""))
+	if not place.is_empty(): v.add_child(_label(place+"  /  "+heading,16,GOLD,true))
+	var role:=str(status.get("role",""))
+	var kit:=str(status.get("equipped",""))
+	if not role.is_empty() or not kit.is_empty(): v.add_child(_label("  /  ".join(PackedStringArray([role,kit])),16,PAPER,true))
+	v.add_child(_label(_t("Level %d  ·  %d talent points","เลเวล %d  ·  แต้มพรสวรรค์ %d") % [int(status.get("level",1)),int(status.get("sp",0))],15,MIST,true))
 func set_language(value: String) -> void:
 	if lang==value: return
 	lang=value
@@ -344,39 +415,54 @@ func _section(p: Control, eyebrow: String, head: String, detail: String="") -> v
 func show_screen(name: String, data: Dictionary={}) -> void:
 	active_screen=name;modal_data=data
 	if not overlay: return
+	coop_note=null;invite_value=null;coop_host_button=null;coop_join_button=null;coop_copy_button=null;coop_leave_button=null;join_field=null
 	for child in overlay.get_children():
 		overlay.remove_child(child)
 		child.queue_free()
-	live_map=null
+	live_map=null;_draw_key=""
 	field.visible=name=="play";overlay.visible=name!="play"
 	if name in ["play","cinematic"]: return
 	for pad in _touch_widgets:
 		if is_instance_valid(pad): pad.reset()
-	if name=="title" and ResourceLoader.exists("res://assets/bus-stop.svg"):
+	if name in ["title","coop"] and not bool(data.get("animated_title",false)) and ResourceLoader.exists("res://assets/bus-stop.svg"):
 		var art:=TextureRect.new();art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.texture=load("res://assets/bus-stop.svg");art.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.add_child(art);art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dark:=ColorRect.new();dark.color=Color("#07141cdb") if name!="title" else Color("#091a2447")
+	if name=="title":
+		_build_title(data)
+		return
+	var dark:=ColorRect.new();dark.color=Color("#07141cb6") if name=="coop" else Color("#07141cdb")
 	overlay.add_child(dark);dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var paper:=PanelContainer.new();overlay.add_child(paper)
 	paper.add_theme_stylebox_override("panel",_folio(BINDER,24))
 	if name=="map": _pin(paper,.04,.045,.96,.955,0,0,0,0)
-	elif name in ["skills","legacy","gear","shop"]: _pin(paper,.08,.065,.92,.935,0,0,0,0)
-	elif name=="title": _pin(paper,.06,.09,.54,.91,0,0,0,0)
+	elif name in ["skills","legacy","gear","shop","classes"]: _pin(paper,.08,.065,.92,.935,0,0,0,0)
+	elif name=="coop": _pin(paper,.10,.08,.90,.92,0,0,0,0)
 	else: _pin(paper,.17,.12,.83,.88,0,0,0,0)
 	var scroll:=ScrollContainer.new();paper.add_child(scroll);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	var v:=_stack(scroll,12);v.size_flags_horizontal=Control.SIZE_EXPAND_FILL;v.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	match name:
-		"title":
-			v.add_child(_label(_t("MONSOON FIELD RECORDINGS   /   01","บันทึกภาคสนามฤดูมรสุม   /   01"),15,SEA))
-			v.add_child(_label(_t("The Last Night","คืนสุดท้าย"),50,PAPER,true))
-			v.add_child(_label(_t("M O N S O O N","ม ร สุ ม"),23,GOLD))
-			v.add_child(_label(_t("You came home with a tape recorder. Tonight, the missing answer back.","คุณกลับบ้านพร้อมเครื่องอัดเทป คืนนี้คนที่หายไปจะส่งเสียงตอบ"),21,MIST,true))
-			var spacer:=Control.new();spacer.custom_minimum_size.y=5;v.add_child(spacer)
-			_add_button(v,_t("Begin expedition","เริ่มออกสำรวจ"),"new","",true)
-			if bool(data.get("can_continue",data.get("has_save",false))): _add_button(v,_t("Continue expedition","เล่นต่อ"),"continue")
-			_add_button(v,_t("Legacy workshop","โรงเก็บเทปข้ามคืน"),"legacy")
-			var options:=_row(v);_add_button(options,_t("Field controls","วิธีเล่น"),"help");_add_button(options,"EN / TH","language","en" if lang=="th" else "th")
-			var leaf:=TextureRect.new();leaf.texture=TAPE_PLATE;leaf.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;leaf.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			leaf.custom_minimum_size.y=68;leaf.size_flags_vertical=Control.SIZE_EXPAND_FILL;leaf.mouse_filter=Control.MOUSE_FILTER_IGNORE;v.add_child(leaf)
+		"coop":
+			var radio_head:=_row(v)
+			var radio_title:=_stack(radio_head,3);radio_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			radio_title.add_child(_label(_t("01  /  SHARED FREQUENCY","๐๑  /  คลื่นเดียวกัน"),13,SEA))
+			radio_title.add_child(_label(_t("Field radio","วิทยุภาคสนาม"),34,PAPER,true))
+			_add_button(radio_head,_t("Back","กลับ"),"title")
+			v.add_child(_label(_t("Play with a friend. One of you hosts; the other joins with the code.","เล่นกับเพื่อน คนหนึ่งสร้างห้อง อีกคนใช้รหัสเข้าร่วม"),17,MIST,true))
+			coop_host_button=_add_button(v,_t("Host a game","สร้างห้อง"),"coop_host","",true)
+			var join_row:=_row(v,8)
+			join_field=LineEdit.new();join_field.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			join_field.custom_minimum_size.y=43;join_field.max_length=6
+			join_field.placeholder_text=_t("Invite code","รหัสห้อง")
+			join_field.accessibility_name=join_field.placeholder_text
+			join_field.text=str(data.get("invite_code",""))
+			join_field.add_theme_stylebox_override("normal",_box(INK,Color("#6c827e")))
+			join_row.add_child(join_field)
+			coop_join_button=_add_button(join_row,_t("Join","เข้าร่วม"),"coop_join")
+			# Use the live LineEdit text, not the static action argument.
+			for connection in coop_join_button.pressed.get_connections(): coop_join_button.pressed.disconnect(connection.callable)
+			coop_join_button.pressed.connect(_join_by_code)
+			join_field.text_submitted.connect(func(_code:String): _join_by_code())
+			join_field.text_changed.connect(func(_code:String): _paint_coop())
+			_coop_controls(v)
 		"map":
 			var row:=_row(v);_glyph(row,"map");var ttl:=_label(_t("Field atlas","แผนที่ภาคสนาม"),29);ttl.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(ttl)
 			_add_button(row,_t("Return","กลับ"),"resume")
@@ -426,10 +512,25 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 							var req:=str(s.get("prerequisite",""))
 							if not req.is_empty(): copy.add_child(_label(_t("Requires: ","ต้องมี: ")+str(names.get(req,req)),14,GOLD,true))
 					var buy:=_add_button(container,caption,"buy_skill",str(s.get("id","")));buy.disabled=n>=cap or not bool(s.get("available",false))
+		"classes":
+			_section(v,_t("FIELD ASSIGNMENT","หน้าที่ภาคสนาม"),str(data.get("title",_t("Choose a role","เลือกบทบาท"))))
+			for item in data.get("items",[]):
+				if item is not Dictionary: continue
+				var folio:=_plate(v);var r:=_row(folio,12)
+				var words:=_stack(r,2);words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				var tone:Color=Color.from_string(str(item.get("color",GOLD)),GOLD) if not (item.get("color",GOLD) is Color) else item.get("color",GOLD)
+				words.add_child(_label(str(item.get("title","")),20,tone,true))
+				words.add_child(_label(str(item.get("description","")),16,MIST,true))
+				var id:=str(item.get("id",""));var active:=id==str(data.get("active",""))
+				var b:=_add_button(r,_t("Selected","เลือกแล้ว") if active else _t("Select","เลือก"),"pick_class",id,not active);b.disabled=active
+			_add_button(v,_t("Back","กลับ"),"title")
+
 		"shop","gear":
 			var shop := name=="shop"
 			_section(v,_t("VILLAGE FIELD GEAR","อุปกรณ์ภาคสนาม"),_t("Mali’s shop","ร้านป้ามะลิ") if shop else _t("Equipment","อุปกรณ์"),str(data.get("line","")))
 			if shop: v.add_child(_label(_t("Tape fragments: ","เศษเทป: ")+str(data.get("balance",0)),17,SEA))
+			if shop and bool(data.get("talk",false)):
+				_add_button(v,_t("Talk to Mali","คุยกับป้ามะลิ"),"talk")
 			for item in data.get("items",[]):
 				var row := _row(v)
 				_glyph(row,str(item.id),34)
@@ -443,15 +544,25 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(v,_t("Back to field","กลับสู่การสำรวจ"),"resume","",true)
 		"pause":
 			_section(v,_t("FIELD RADIO","วิทยุภาคสนาม"),_t("Signal on hold","พักสัญญาณ"))
-			_add_button(v,_t("Return to expedition","กลับสู่การสำรวจ"),"resume","",true);_add_button(v,_t("Field atlas","แผนที่ภาคสนาม"),"map");_add_button(v,_t("Talent paths","สายพรสวรรค์"),"skills")
-			var opts:=_row(v);_add_button(opts,_t("Controls","วิธีเล่น"),"help");_add_button(opts,_t("Sound: off","เสียง: ปิด") if AudioServer.is_bus_mute(0) else _t("Sound: on","เสียง: เปิด"),"mute");_add_button(opts,"EN / TH","language","en" if lang=="th" else "th")
-			_add_button(v,_t("Equipment","อุปกรณ์"),"gear")
-			_add_button(v,_t("Sound captions","คำบรรยายเสียง: เปิด/ปิด"),"captions")
+			_add_button(v,_t("Return to expedition","กลับสู่การสำรวจ"),"resume","",true)
+			_field_record(v)
+			var opts:=GridContainer.new();opts.columns=2;v.add_child(opts)
+			opts.add_theme_constant_override("h_separation",8);opts.add_theme_constant_override("v_separation",6)
+			_add_button(opts,_t("Field atlas","แผนที่ภาคสนาม"),"map");_add_button(opts,_t("Talent paths","สายพรสวรรค์"),"skills")
+			_add_button(opts,_t("Equipment","อุปกรณ์"),"gear");_add_button(opts,_t("Controls","วิธีเล่น"),"help")
+			_add_button(opts,_t("Sound: off","เสียง: ปิด") if AudioServer.is_bus_mute(0) else _t("Sound: on","เสียง: เปิด"),"mute")
+			_add_button(opts,_t("Sound captions","คำบรรยายเสียง"),"captions")
+			_add_button(opts,"EN / TH","language","en" if lang=="th" else "th")
+			for option in opts.get_children(): option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			_coop_controls(v)
 			_add_button(v,_t("Title screen","หน้าหลัก"),"quit_to_title")
 		"help":
 			_section(v,_t("RECORDER MANUAL","คู่มือเครื่องอัดเทป"),_t("Field controls","วิธีเล่น"))
 			var rows:Array
-			if touch_enabled: rows=[[ _t("MOVE","เดิน"),_t("Drag the left side.","ลากฝั่งซ้ายของจอ")],[ _t("LOOK","มอง"),_t("Drag the right side.","ลากฝั่งขวาของจอ")],[ _t("USE / PULSE","ใช้ / คลื่น"),_t("Use the action buttons on the right.","แตะปุ่มการกระทำทางขวา")]]
+			if bool(status.get("pad_active",false)):
+				var ps:=String(status.get("pad_type","xbox"))=="ps"
+				rows=[[_t("Left stick","สติ๊กซ้าย"),_t("Move","เดิน")],[_t("Right stick","สติ๊กขวา"),_t("Look around","มองรอบตัว")],[("Cross / Square" if ps else "A / X"),_t("Jump / interact","โดด / สำรวจ")],[("L1 / R2" if ps else "LB / RT"),_t("Dash / pulse","พุ่ง / ส่งคลื่น")],[("Share / Triangle / Options" if ps else "View / Y / Start"),_t("Map / talents / pause","แผนที่ / พรสวรรค์ / พัก")]]
+			elif touch_enabled: rows=[[ _t("MOVE","เดิน"),_t("Drag the left side.","ลากฝั่งซ้ายของจอ")],[ _t("LOOK","มอง"),_t("Drag the right side.","ลากฝั่งขวาของจอ")],[ _t("USE / PULSE","ใช้ / คลื่น"),_t("Use the action buttons on the right.","แตะปุ่มการกระทำทางขวา")]]
 			else: rows=[["W A S D",_t("Move through the district","เดินสำรวจ")],[_t("Mouse / ← →","เมาส์ / ← →"),_t("Look around","มองไปรอบ ๆ")],["E",_t("Interact and talk","สำรวจและพูดคุย")],["F / LMB",_t("Emit a pulse","ปล่อยคลื่น")],["SHIFT / SPACE",_t("Dash / jump","พุ่ง / กระโดด")],["M / K / ESC",_t("Map / talents / pause","แผนที่ / พรสวรรค์ / พัก")]]
 			for info in rows:
 				var r:=_row(v);var key:=_label(info[0],16,GOLD);key.custom_minimum_size.x=140;r.add_child(key);r.add_child(_label(info[1],18,PAPER,true))
@@ -459,12 +570,115 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		"choice":
 			_section(v,str(data.get("eyebrow",_t("FIELD RECORDING","บันทึกภาคสนาม"))),str(data.get("title",_t("A decision","การตัดสินใจ"))),str(data.get("description",data.get("body",""))))
 			for option in data.get("options",data.get("choices",[])):
-				if option is Dictionary: _add_button(v,str(option.get("title",option.get("id",""))),"choice",str(option.get("id","")))
+				if option is Dictionary:
+					_add_button(v,str(option.get("title",option.get("id",""))),"choice",str(option.get("id","")))
+					var hint:=str(option.get("description",""))
+					if not hint.is_empty(): v.add_child(_label(hint,15,MIST,true))
 		"death","ending":
 			var ending:=name=="ending"
 			_section(v,_t("END OF RECORDING","สิ้นสุดการบันทึก"),str(data.get("title",_t("The dawn answers","เสียงตอบจากรุ่งอรุณ") if ending else _t("The signal went dark","สัญญาณขาดหาย"))),str(data.get("description",data.get("body",""))))
 			v.add_child(_label(_t("FIELD REPORT","รายงานภาคสนาม")+"   /   LV. %02d   ·   %02d:%02d   ·   +%d "%[int(status.get("level",1)),floori(int(data.get("seconds",0))/60.),int(data.get("seconds",0))%60,int(data.get("reward",0))]+_t("fragments","เศษเทป"),17,SEA))
 			_add_button(v,_t("Legacy workshop","โรงเก็บเทปข้ามคืน"),"legacy");_add_button(v,_t("Start a new expedition","เริ่มการสำรวจครั้งใหม่"),"retry","",true);_add_button(v,_t("Title screen","หน้าหลัก"),"quit_to_title")
+func _build_title(data: Dictionary) -> void:
+	var compact:=stage.size.y<510. or stage.size.x<730.
+	var m:=TitleMatte.new();m.compact=compact;overlay.add_child(m);m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var location:=_label(str(data.get("subtitle",_t("BAN THA KHIT  /  2004","บ้านท่าขีด  /  ๒๕๔๗"))).to_upper(),13,GOLD)
+	overlay.add_child(location);_pin(location,.06,0,.92,0,2,compact_wrap(18,28,compact),0,compact_wrap(38,52,compact))
+	var sc:=ScrollContainer.new();overlay.add_child(sc)
+	sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var mobile_width:=.92 if stage.size.x<680. else .59
+	if compact: _pin(sc,.055,.16,mobile_width,.97,0,0,0,0)
+	else: _pin(sc,.06,.22,.50,.94,0,0,0,0)
+	var v:=_stack(sc,4 if compact else 9);v.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var title:=_label(_t("MONSOON","มรสุม"),compact_wrap(48,76,compact),PAPER,true)
+	title.add_theme_color_override("font_outline_color",Color("#162728"));title.add_theme_constant_override("outline_size",3)
+	v.add_child(title)
+	var monsoon_row:=_row(v,10)
+	_glyph(monsoon_row,"recorder",18)
+	var monsoon:=_label(_t("Voices Across the Water","เสียงจากอีกฝั่ง"),compact_wrap(17,24,compact),GOLD);monsoon_row.add_child(monsoon)
+	var sub:=_label(_t("A voice in the storm knows your name.","เสียงในพายุเรียกชื่อคุณ"),compact_wrap(16,20,compact),PAPER,true);v.add_child(sub)
+	var gap:=Control.new();gap.custom_minimum_size.y=compact_wrap(3,9,compact);v.add_child(gap)
+	var actions:=_stack(v,5 if compact else 7)
+	var cta:=_add_button(actions,_t("Begin expedition","เริ่มออกสำรวจ"),"new","",true);cta.custom_minimum_size.x=compact_wrap(224,278,compact)
+	for b:Button in [cta]:
+		b.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	if bool(data.get("can_continue",data.get("has_save",false))):
+		var keep:=_add_button(actions,_t("Continue expedition","เล่นต่อ"),"continue")
+		keep.custom_minimum_size.x=cta.custom_minimum_size.x;keep.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;keep.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	var quick:=GridContainer.new();v.add_child(quick)
+	quick.columns=3 if stage.size.x<625. else 5
+	quick.add_theme_constant_override("h_separation",6 if compact else 9);quick.add_theme_constant_override("v_separation",4)
+	var role:=str(data.get("role",""))
+	var role_btn:=_add_button(quick,_t("Role","บทบาท"),"classes")
+	if not role.is_empty(): role_btn.tooltip_text=role
+	_add_button(quick,_t("Co-op","เล่นกับเพื่อน"),"coop_menu")
+	_add_button(quick,_t("Legacy","สืบทอด"),"legacy")
+	_add_button(quick,_t("Controls","วิธีเล่น"),"help")
+	_add_button(quick,"EN / TH","language","en" if lang=="th" else "th")
+	for b:Button in quick.get_children():
+		b.add_theme_font_size_override("font_size",14 if compact else 16)
+		b.add_theme_stylebox_override("normal",_box(Color("#14282acf"),Color("#827451"),8))
+		if compact and stage.size.x<570.: b.icon=null
+	if not compact:
+		var shot_id:=_label(_t("TAPE 01  /  THE LAST FERRY","เทป ๐๑  /  เรือเที่ยวสุดท้าย"),12,GOLD)
+		shot_id.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		overlay.add_child(shot_id);_pin(shot_id,.50,1,.93,1,0,-52,0,-24)
+
+func compact_wrap(small: int, normal: int, compact: bool) -> int:
+	return small if compact else normal
+
+func set_coop_status(data: Dictionary) -> void:
+	coop_status=data.duplicate()
+	_paint_coop()
+
+func _join_by_code() -> void:
+	if not is_instance_valid(join_field): return
+	if is_instance_valid(coop_join_button) and coop_join_button.disabled: return
+	var code:=join_field.text.strip_edges().to_upper()
+	if not code.is_empty(): action.emit("coop_join",code)
+
+func _coop_controls(parent: Control) -> void:
+	coop_note=_label("",16,MIST,true);parent.add_child(coop_note)
+	var actions:=_row(parent)
+	invite_value=_label("",24,GOLD);invite_value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.add_child(invite_value)
+	coop_copy_button=_add_button(actions,_t("Copy invite","คัดลอกคำเชิญ"),"coop_copy")
+	coop_leave_button=_add_button(actions,_t("Disconnect","ตัดการเชื่อมต่อ"),"coop_leave")
+	_paint_coop()
+
+func _paint_coop() -> void:
+	var state_key:=str(coop_status.get("state","idle"))
+	var raw_code:=str(coop_status.get("code",""))
+	var connected:=state_key in ["hosting","connected"] or bool(coop_status.get("active",false))
+	var busy:=state_key in ["starting","joining","connecting"]
+	var code:=raw_code if connected else ""
+	if is_instance_valid(coop_note):
+		var message:=str(coop_status.get("message",""))
+		if connected:
+			var occupancy:=_t("Explorers  %d / %d","นักสำรวจ  %d / %d")%[int(coop_status.get("count",1)),int(coop_status.get("capacity",4))]
+			message=occupancy if message.is_empty() else occupancy+"   ·   "+message
+		coop_note.text=message
+		coop_note.visible=not message.is_empty()
+		if state_key=="error": coop_note.add_theme_color_override("font_color",EMBER)
+		else: coop_note.add_theme_color_override("font_color",MIST)
+	if is_instance_valid(invite_value): invite_value.text=code;invite_value.visible=not code.is_empty()
+	if is_instance_valid(coop_copy_button): coop_copy_button.visible=not code.is_empty()
+	if is_instance_valid(coop_leave_button): coop_leave_button.visible=connected or busy
+	if is_instance_valid(coop_host_button): coop_host_button.disabled=busy or connected
+	if is_instance_valid(coop_join_button): coop_join_button.disabled=busy or connected or not is_instance_valid(join_field) or join_field.text.strip_edges().is_empty()
+
 func set_muted(value: bool) -> void:
 	mute_on=value
 	if active_screen=="pause": show_screen("pause",modal_data)
+
+
+func focus_pad_menu() -> void:
+	if not is_instance_valid(overlay) or not overlay.visible: return
+	var focused:=get_viewport().gui_get_focus_owner()
+	if focused!=null and overlay.is_ancestor_of(focused) and focused.is_visible_in_tree(): return
+	var stack0: Array[Node]=[overlay]
+	while not stack0.is_empty():
+		var branch:Node=stack0.pop_front()
+		if branch is Button and branch.is_visible_in_tree() and not branch.disabled:
+			branch.grab_focus()
+			return
+		for child in branch.get_children(): stack0.append(child)

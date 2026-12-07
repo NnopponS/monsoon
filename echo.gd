@@ -3,8 +3,21 @@ extends CharacterBody3D
 ## Pulse damage returns true only on the first hit that disperses the echo.
 signal defeated(world_at: Vector3, strength: int)
 signal strike(damage: float)
+## Emitted once after the prior marked attack is resolved, while the boss
+## itself is unable to strike. Other enemies in the yard remain active.
+signal boss_phase_changed(phase:int, safe_window:float)
+signal boss_attack_telegraphed(cue:String)
 
+# Move is synchronized with co-op; its four existing numeric values are stable.
 enum Move { SEEK, WARN, DIVE, REST }
+enum Pattern { MOTH_DART, REEL_MARK, SHELL_WAVE, DIAL_BEAM, FLOOD_FAN, CHANNEL_RING, CHANNEL_RUSH, FLOOD_DART }
+enum Warning { CIRCLE, LANE, FAN, ANNULUS }
+const FAN_HALF := 0.96
+const CHANNEL_SAFE := 0.46
+const BOSS_PHASE_HP := .55
+const BOSS_SHIFT_TIME := 1.85
+const BOSS_PARTY_HP := [1.00,1.38,1.72,2.00]
+const ELASTIC_TIP := 0.80
 const TITLES := ["Splice moth", "Reel skater", "Carrier shell", "The dead channel", "Dial sentinel", "Flood ribbon"]
 const PALETTE := [Color("#ffd783"), Color("#74dfdd"), Color("#ff9e9a"), Color("#f6e9bd"),Color("#bda0ff"),Color("#a7ef96")]
 const WAKE_DISTANCE := 52.0
@@ -18,11 +31,21 @@ var _clock := 0.0
 var _phase := 0.0
 var _delay := 0.0
 var _attack := 0
-var _last_attack := 0
+var _cycle := 0
+var _charged_phase := false
+var _boss_phase_number := 1
+var _boss_shift_yoke := false
+var _replica_phase := 0
+var _replica_shifting := false
+var _warning_shape := Warning.CIRCLE
+var _warning_yaw := 0.0
+var _attack_origin := Vector3.ZERO
+var _attack_extent := Vector3.ONE
+var _dash_length := 0.0
+var _dash_travel := 0.0
 var _spent := false
 var _alive := false
 var _impact := 0.0
-var _goal := Vector3.ZERO
 var _aim := Vector3.FORWARD
 var _home := Vector3.ZERO
 var _rotor: Node3D
@@ -31,8 +54,8 @@ var _marker: MeshInstance3D
 var _lens: MeshInstance3D
 var _wings: Array[Node3D] = []
 var _warning_mat: StandardMaterial3D
-var _ink: StandardMaterial3D
-var _brass: StandardMaterial3D
+var _charge_band: MeshInstance3D
+var _charging_visual := false
 var _glow: StandardMaterial3D
 var _turn_side := 1.0
 var _detour := 0.0
@@ -51,16 +74,26 @@ func _ready() -> void:
 	collision.shape = shape
 	add_child(collision)
 
-func setup(who: Node3D, power: int, form: int) -> void:
+func setup(who:Node3D, power:int, form:int, party_size:int=1) -> void:
 	target = who
 	strength = maxi(1, power)
 	kind = clampi(form, 0, 5)
-	max_health = float([27, 33, 53, 112, 44, 39][kind]) + float(mini(strength - 1, 20)) * (8.0 if kind != 3 else 12.0)
+	max_health = float([27,33,53,112,44,39][kind]) + float(mini(strength-1,20))*(8.0 if kind!=3 else 12.0)
+	if kind==3:
+		# Snapshot the party at encounter start. A late join/reconnect cannot
+		# heal, shrink or instantly phase-shift an already active boss.
+		max_health=roundf(max_health*float(BOSS_PARTY_HP[clampi(party_size,1,BOSS_PARTY_HP.size())-1]))
 	health = max_health
 	_alive = true
 	_mode = Move.SEEK
 	_clock = 0.0
 	_impact = 0.0
+	_cycle = 0
+	_charged_phase = false
+	_boss_phase_number = 1
+	_boss_shift_yoke = false
+	_replica_phase = 0
+	_replica_shifting = false
 	_home = position
 	_turn_side = -1.0 if int(absf(_home.x + _home.z)) % 2 == 0 else 1.0
 	_phase = fmod(absf(_home.x * 0.48 + _home.z * 0.72), TAU)
@@ -80,6 +113,7 @@ func hit(damage: float) -> bool:
 	_alive = false
 	set_physics_process(false)
 	_marker.visible = false
+	_set_charge(false)
 	collision_layer = 0
 	collision_mask = 0
 	defeated.emit(global_position, strength)
@@ -92,7 +126,13 @@ func hit(damage: float) -> bool:
 	return true
 
 func _physics_process(dt: float) -> void:
-	if not _alive or not is_instance_valid(target) or not target.is_inside_tree():
+	if not _alive:
+		return
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		# A disconnected co-op target cancels its committed strike. Enter a
+		# normal reset so the host can select a new target instead of freezing.
+		if _mode==Move.WARN or _mode==Move.DIVE: _finish_attack()
+		velocity=Vector3.ZERO
 		return
 	var toward := target.global_position - global_position
 	toward.y = 0
@@ -101,7 +141,10 @@ func _physics_process(dt: float) -> void:
 		if _mode != Move.SEEK:
 			_mode = Move.SEEK
 			_marker.visible = false
+			_set_charge(false)
 		_wake = false
+		velocity.x = 0.0
+		velocity.z = 0.0
 		# Let distant actors settle on uneven terrain without expensive visual ticks.
 		if not is_on_floor():
 			velocity = Vector3(0.0, maxf(-24.0, velocity.y - dt * 17.0), 0.0)
@@ -112,20 +155,23 @@ func _physics_process(dt: float) -> void:
 	_impact = maxf(0.0, _impact - dt)
 	_delay = maxf(0.0, _delay - dt)
 	_clock = maxf(0.0, _clock - dt)
+	if kind==3 and _boss_phase_number==1 and _boss_final() and _mode in [Move.SEEK,Move.REST]:
+		_enter_boss_second_phase()
 	var heading := toward / maxf(dist, 0.001)
-	if _mode != Move.DIVE and heading.length_squared() > 0.05:
+	if (_mode == Move.SEEK or _mode == Move.REST) and heading.length_squared() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(heading.x, heading.z), minf(1.0, dt * 9.0))
 	var travel := Vector3.ZERO
 	match _mode:
 		Move.SEEK:
 			var attack_id := _choose_attack(dist)
-			var reach := [5.7, 9.7, 3.9][attack_id] as float
+			var reach := _attack_reach(attack_id)
 			var speed := float([3.45, 2.45, 2.15, 3.15, 2.65, 4.15][kind]) + minf(1.15, float(strength - 1) * 0.11)
 			var tangent := Vector3(-heading.z, 0, heading.x) * _turn_side
 			if kind == 4:
-				travel=(tangent*0.35+heading*clampf((dist-8.2)*0.5,-1.0,1.0)).limit_length(1.0)*speed
+				travel=(tangent*0.29+heading*clampf((dist-7.1)*0.66,-1.0,1.0)).limit_length(1.0)*speed
 			elif kind == 5 and dist < 8.5:
-				travel=(tangent*0.70+heading*0.47).normalized()*speed
+				var approach := .65 if attack_id==Pattern.FLOOD_FAN else .39
+				travel=(tangent*.71+heading*approach).normalized()*speed
 			elif kind == 1 and dist < 10.5:
 				travel = (tangent + heading * clampf((dist - 6.8) * 0.5, -1.4, 0.8)).normalized() * speed
 			else:
@@ -137,26 +183,29 @@ func _physics_process(dt: float) -> void:
 				_begin_warn(attack_id, heading)
 				travel = Vector3.ZERO
 		Move.WARN:
-			if _clock <= 0:
-				if _attack == 0:
+			if _clock <= 0.0:
+				if _is_dash(_attack):
 					_mode = Move.DIVE
-					_clock = clampf(_goal.distance_to(global_position) / 10.0 + 0.08, 0.28, 0.70)
-					_marker.visible = false
+					_clock = _dash_length / _dash_speed()
+					_dash_travel = 0.0
+					# Keep the committed lane on the ground during movement.
 				else:
-					var center := _goal if _attack == 1 else global_position
-					var radius := _attack_radius()
-					if _horizontal_distance(target.global_position, center) <= radius and absf(target.global_position.y - center.y) < 2.4 and _clear_line():
+					if _inside_telegraph(target.global_position) and _clear_line():
 						_strike_once()
 					_finish_attack()
 		Move.DIVE:
-			travel = _aim * (11.2 if kind == 3 else 9.7)
-			if dist < 1.5 and absf(target.global_position.y - global_position.y) < 2.2 and _clear_line():
+			var length := minf(_dash_speed()*dt,maxf(0.0,_dash_length-_dash_travel))
+			if _dash_can_hit(target.global_position) and _clear_line():
 				_strike_once()
-			if _clock <= 0.0 or is_on_wall() or _spent:
+			if length<=.0001 or is_on_wall() or _spent or _clock<=0.0:
 				_finish_attack()
+			else:
+				travel = _aim * (length / maxf(dt,.0001))
+				_dash_travel += length
 		Move.REST:
 			if _clock <= 0.0:
 				_mode = Move.SEEK
+				_boss_shift_yoke = false
 	velocity.x = travel.x
 	velocity.z = travel.z
 	velocity.y = maxf(-28.0, velocity.y - dt * 17.0)
@@ -168,14 +217,66 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3.ZERO
 	_animate(dt)
 
-func _choose_attack(dist: float) -> int:
-	if kind==4: return 1
-	if kind==5: return 0 if dist>2.4 else 2
-	if kind != 3:
-		return kind
-	if dist > 6.0:
-		return 1
-	return _last_attack % 3
+func _boss_final() -> bool:
+	return health <= max_health*BOSS_PHASE_HP
+
+func boss_phase() -> int:
+	return _replica_phase if _replica_phase>0 else _boss_phase_number
+
+func boss_shift_active() -> bool:
+	return _replica_shifting if _replica_phase>0 else (_boss_shift_yoke and _mode==Move.REST)
+
+# The remote game applies this to cosmetic replicas only. It cannot change a
+# host actor's locked pattern, health or clocks.
+func apply_boss_phase(phase:int,transitioning:bool) -> void:
+	if kind==3 and not is_physics_processing():
+		_replica_phase=clampi(phase,1,2)
+		_replica_shifting=transitioning and _replica_phase==2
+
+func _enter_boss_second_phase() -> void:
+	if kind!=3 or _boss_phase_number==2: return
+	_boss_phase_number=2
+	_boss_shift_yoke=true
+	_cycle=0
+	_mode=Move.REST
+	_clock=maxf(_clock,BOSS_SHIFT_TIME)
+	_delay=maxf(_delay,_clock+.25)
+	_marker.visible=false
+	_set_charge(false)
+	boss_phase_changed.emit(_boss_phase_number,_clock)
+
+func _choose_attack(_dist: float) -> int:
+	match kind:
+		0: return Pattern.MOTH_DART
+		1: return Pattern.REEL_MARK
+		2: return Pattern.SHELL_WAVE
+		4: return Pattern.DIAL_BEAM
+		5: return Pattern.FLOOD_DART if _cycle%2==0 else Pattern.FLOOD_FAN
+		_:
+			# The Dead Channel alternates its unsafe annulus with a rushing lane.
+			# Below 55%, two separate lane calls follow each ring, never a blind
+			# second hit. The threshold is locked once a warning is placed.
+			return Pattern.CHANNEL_RING if _cycle%(3 if _boss_phase_number==2 else 2)==0 else Pattern.CHANNEL_RUSH
+
+func _attack_reach(which: int) -> float:
+	match which:
+		Pattern.MOTH_DART: return 5.45
+		Pattern.REEL_MARK: return 9.65
+		Pattern.SHELL_WAVE: return 3.80
+		Pattern.DIAL_BEAM: return 8.90
+		Pattern.FLOOD_FAN: return 3.25
+		Pattern.FLOOD_DART: return 4.40
+		Pattern.CHANNEL_RING: return 5.65 if _boss_phase_number==2 else 4.80
+		_: return 7.20 if _boss_phase_number==2 else 6.45
+
+func _is_dash(which: int) -> bool:
+	return which in [Pattern.MOTH_DART,Pattern.FLOOD_DART,Pattern.CHANNEL_RUSH]
+
+func _dash_speed() -> float:
+	match _attack:
+		Pattern.FLOOD_DART: return 12.70
+		Pattern.CHANNEL_RUSH: return 14.0 if _charged_phase else 11.8
+		_: return 10.5
 
 func _clear_line() -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.86, target.global_position + Vector3.UP * 0.86, 1, [get_rid()])
@@ -189,34 +290,117 @@ func _horizontal_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func _attack_radius() -> float:
-	if _attack == 1:
-		return 2.25 if kind==4 else (1.65 if kind == 3 else 1.4)
-	return 4.5 if kind == 3 else 3.9
+	match _attack:
+		Pattern.REEL_MARK: return 1.55
+		Pattern.SHELL_WAVE: return 3.95
+		Pattern.FLOOD_FAN: return 3.65
+		Pattern.CHANNEL_RING: return 6.20 if _charged_phase else 5.0
+		_: return 0.0
+
+func _floor_point(p:Vector3) -> Vector3:
+	# Use the boardwalk under the locked mark, not a jumping player's feet.
+	# Mobs and player targets never occlude this ground-only projection.
+	var excluded: Array[RID] = [get_rid()]
+	if target is CollisionObject3D: excluded.append(target.get_rid())
+	var ray:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.24,p+Vector3.DOWN*2.3,1,excluded)
+	var hit_info:=get_world_3d().direct_space_state.intersect_ray(ray)
+	var ground:Vector3=hit_info.get("position",p)
+	return ground+Vector3.UP*.072
 
 func _begin_warn(which: int, direction: Vector3) -> void:
 	_attack = which
-	_last_attack = which + 1
+	_charged_phase = kind==3 and _boss_phase_number==2
+	_cycle += 1
 	_mode = Move.WARN
 	_spent = false
-	_aim = direction
-	_goal = target.global_position
-	_clock = (1.48 if kind==4 else (0.62 if kind==5 else [0.7, 1.12, 1.2][which]))
-	if which != 0:
-		_marker.visible = true
-		_marker.global_position = (_goal if which == 1 else global_position) + Vector3.UP * 0.12
-		var radius := _attack_radius()
-		_marker.scale = Vector3(radius, 1, radius)
+	_aim = Vector3(direction.x,0,direction.z).normalized()
+	if _aim.is_zero_approx(): _aim = Vector3(sin(rotation.y),0,cos(rotation.y))
+	_warning_yaw = atan2(_aim.x,_aim.z)
+	rotation.y = _warning_yaw
+	_attack_origin = target.global_position if which==Pattern.REEL_MARK else global_position
+	var marked_shape := Warning.CIRCLE
+	var radius := _attack_radius()
+	_attack_extent = Vector3(radius,1.0,radius)
+	match which:
+		Pattern.MOTH_DART,Pattern.FLOOD_DART,Pattern.CHANNEL_RUSH:
+			marked_shape = Warning.LANE
+			var d:=_horizontal_distance(target.global_position,global_position)
+			var upper:=_attack_reach(which)+.48
+			_dash_length = clampf(d+.28,1.65,upper)
+			var half_width: float = 1.40 if _charged_phase else (1.16 if kind==3 else (.72 if kind==5 else .90))
+			_attack_extent = Vector3(half_width,1.0,_dash_length+ELASTIC_TIP)
+			_clock = 1.10 if _charged_phase else (.93 if kind==3 else (.77 if kind==5 else .76))
+		Pattern.REEL_MARK:
+			_clock = 1.16
+		Pattern.SHELL_WAVE:
+			_clock = 1.27
+		Pattern.DIAL_BEAM:
+			marked_shape = Warning.LANE
+			_attack_extent = Vector3(.91,1.0,9.25)
+			_clock = 1.48
+		Pattern.FLOOD_FAN:
+			marked_shape = Warning.FAN
+			_clock = .91
+		Pattern.CHANNEL_RING:
+			marked_shape = Warning.ANNULUS
+			_clock = 1.34 if _charged_phase else 1.24
+	apply_warning(marked_shape,_floor_point(_attack_origin),_warning_yaw,_attack_extent)
+	_set_charge(true)
+	if kind==3: boss_attack_telegraphed.emit("boss_ring" if which==Pattern.CHANNEL_RING else "boss_rush")
+
+# Presentation API used by authority locally and replayed by a co-op guest.
+# Geometry is normalized. Extent X/Z are radius or lane half-width/length.
+func apply_warning(shape:int, at:Vector3, yaw:float, extent:Vector3) -> void:
+	if not is_instance_valid(_marker) or not at.is_finite() or not extent.is_finite() or not is_finite(yaw):
+		return
+	_warning_shape = clampi(shape,Warning.CIRCLE,Warning.ANNULUS)
+	_marker.mesh = _warning_meshes[_warning_shape]
+	_marker.global_position = at
+	_marker.rotation = Vector3(0.0,yaw,0.0)
+	_marker.scale = Vector3(clampf(extent.x,.10,12.0),1.0,clampf(extent.z,.10,12.0))
+	_marker.visible = true
+
+func _inside_telegraph(subject:Vector3) -> bool:
+	if absf(subject.y-_attack_origin.y)>2.20: return false
+	var radial:=Vector2(subject.x-_attack_origin.x,subject.z-_attack_origin.z)
+	match _warning_shape:
+		Warning.LANE:
+			var forward:=radial.dot(Vector2(_aim.x,_aim.z))
+			var side:=radial.dot(Vector2(_aim.z,-_aim.x))
+			return forward>=0.0 and forward<=_attack_extent.z and absf(side)<=_attack_extent.x
+		Warning.FAN:
+			return radial.length_squared()<=_attack_extent.x*_attack_extent.x and radial.dot(Vector2(_aim.x,_aim.z))>=radial.length()*cos(FAN_HALF)
+		Warning.ANNULUS:
+			var r2:=radial.length_squared()
+			return r2<=_attack_extent.x*_attack_extent.x and r2>=pow(_attack_extent.x*CHANNEL_SAFE,2)
+		_:
+			return radial.length_squared()<=_attack_extent.x*_attack_extent.x
+
+func _dash_can_hit(subject:Vector3) -> bool:
+	# The model/ground mark agree: no invisible hit outside the locked lane
+	# and no touch damage before the lunge reaches the player.
+	return _inside_telegraph(subject) and _horizontal_distance(subject,global_position) <= maxf(.92,_attack_extent.x)
 
 func _strike_once() -> void:
 	if not _spent and _alive:
 		_spent = true
-		strike.emit(float([6, 8, 11, 14, 10, 8][kind]) + minf(12.0, float(strength - 1) * 1.2))
+		var damage:=float([6,8,11,14,10,8][kind])+minf(12.0,float(strength-1)*1.2)
+		strike.emit(damage+2.0 if _charged_phase else damage)
 
 func _finish_attack() -> void:
 	_marker.visible = false
+	_set_charge(false)
 	_mode = Move.REST
-	_clock = 0.64 if kind == 3 else 0.75
-	_delay = 1.55 if kind == 3 else 2.5
+	if kind==3:
+		# The widest base-cost tool (Mirror Lantern) needs 1.04 s between
+		# casts. One full shot still fits in phase 2's clean recovery.
+		_clock = 1.18 if _charged_phase else 1.25
+		_delay = 1.72 if _charged_phase else 1.91
+		if _boss_phase_number==1 and _boss_final():
+			_enter_boss_second_phase()
+	else:
+		_clock = float([.78,.71,1.03,.75,.89,.68][kind])
+		_delay = float([2.12,2.35,2.66,2.5,2.47,2.27][kind])
 	_turn_side *= -1.0
 
 func _material(col: Color, luminous := false) -> StandardMaterial3D:
@@ -249,13 +433,59 @@ func _cone(bottom: float, top: float, height: float, sides: int) -> CylinderMesh
 	m.bottom_radius = bottom
 	return m
 
-func _ring(outer: float, inner: float) -> TorusMesh:
-	var t := TorusMesh.new()
-	t.outer_radius = outer
-	t.inner_radius = inner
-	t.rings = 20
-	t.ring_segments = 4
-	return t
+# Warning surfaces are normalized to their exact hit shapes. Color is
+# redundant with the outline patterns: chevrons = corridor, ribs = fan,
+# and an unpainted inner disk = safe harbor.
+func _paint_quad(v:PackedVector3Array,c:PackedColorArray,a:Vector2,b:Vector2,d:Vector2,e:Vector2,tint:Color) -> void:
+	for p in [a,b,d,a,d,e]:
+		v.append(Vector3(p.x,0.0,p.y))
+		c.append(tint)
+
+func _warning_mesh(shape:int) -> ArrayMesh:
+	var v:=PackedVector3Array();var c:=PackedColorArray()
+	var wash:=Color(1.0,.25,.13,.28)
+	var edge:=Color(1.0,.73,.37,.96)
+	var ink:=Color(1.0,.39,.14,.84)
+	if shape==Warning.LANE:
+		_paint_quad(v,c,Vector2(-1,0),Vector2(1,0),Vector2(1,1),Vector2(-1,1),wash)
+		for side in [-1.,1.]:
+			var x:float=side
+			_paint_quad(v,c,Vector2(x,0),Vector2(x*.90,0),Vector2(x*.90,1),Vector2(x,1),edge)
+		_paint_quad(v,c,Vector2(-.90,.975),Vector2(.90,.975),Vector2(.90,1),Vector2(-.90,1),edge)
+		for j in 4:
+			var z:=.16+j*.20
+			for side in [-1.,1.]:
+				var x:float=side
+				_paint_quad(v,c,Vector2(x*.60,z),Vector2(0,z+.058),Vector2(0,z+.083),Vector2(x*.60,z+.026),ink)
+	else:
+		var first := -FAN_HALF if shape==Warning.FAN else 0.0
+		var span := FAN_HALF*2.0 if shape==Warning.FAN else TAU
+		var inside := CHANNEL_SAFE if shape==Warning.ANNULUS else .0
+		var count := 18 if shape==Warning.FAN else 48
+		for j in count:
+			var a:=first+span*float(j)/count;var b:=first+span*float(j+1)/count
+			var l:=Vector2(sin(a),cos(a));var r:=Vector2(sin(b),cos(b))
+			var tick:=j%6==0
+			_paint_quad(v,c,l*inside,r*inside,r*.963,l*.963,wash)
+			_paint_quad(v,c,l*(.91 if tick else .958),r*(.91 if tick else .958),r,l,edge)
+			if shape==Warning.ANNULUS:
+				_paint_quad(v,c,l*inside,r*inside,r*(inside+.029),l*(inside+.029),ink)
+		if shape==Warning.FAN:
+			for side in [-1.,1.]:
+				var s:float=side
+				var l:=Vector2(s*sin(FAN_HALF),cos(FAN_HALF))
+				var r:=Vector2(s*sin(FAN_HALF-.042),cos(FAN_HALF-.042))
+				_paint_quad(v,c,l*.055,r*.025,r,l,edge)
+		elif shape==Warning.CIRCLE:
+			# Mark the exact center of either circle. Hits use the boundary
+			# and never the decorative cross.
+			for rad in [Vector2.RIGHT,Vector2.DOWN]:
+				var a:Vector2=rad
+				var b:=Vector2(a.y,-a.x)*.024
+				_paint_quad(v,c,-a*.16-b,a*.16-b,a*.16+b,-a*.16+b,ink)
+	var ar:=[];ar.resize(Mesh.ARRAY_MAX);ar[Mesh.ARRAY_VERTEX]=v;ar[Mesh.ARRAY_COLOR]=c
+	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
+	return m
 
 # The salvaged machines are sculpted as colored, indexed geometry. One immutable
 # mesh per articulated group is shared by all echos of the same kind. Etching,
@@ -272,20 +502,42 @@ const MOSS := Color("#61734d")
 const PEWTER := Color("#9caeb2")
 const VIOLET := Color("#65677d")
 static var _rig_cache: Dictionary = {}
-static var _metal: StandardMaterial3D
+static var _finish: ShaderMaterial
+static var _warning_bead: StandardMaterial3D
+static var _boss_rest_bead: StandardMaterial3D
+static var _warning_floor: StandardMaterial3D
+static var _idle_lens: Dictionary = {}
+static var _pearl: SphereMesh
+static var _warning_meshes: Array[ArrayMesh] = []
+const HOUSING := [Vector3(0,.13,.28),Vector3(0,.08,.57),Vector3(0,-.042,.572),Vector3(0,.25,.615),Vector3(0,-.12,.24),Vector3(0,.075,.47)]
+# Browser-friendly: one shared image lookup (no per-pixel noise loop), UV2
+# packs roughness and conductivity so the physical surfaces stay on one draw.
+const FINISH_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
+void fragment() {
+	vec3 surface = texture(patina, UV).rgb;
+	float brush = mix(surface.b, surface.r, UV2.y);
+	ALBEDO = COLOR.rgb * brush;
+	ROUGHNESS = clamp(UV2.x + (surface.g - 0.5) * 0.24, 0.21, 0.95);
+	METALLIC = UV2.y;
+	SPECULAR = 0.47;
+}
+"""
 var _rig_nodes: Dictionary = {}
 var _bins: Dictionary = {}
 var _joint_keys: Array[String] = []
-var _joint_nodes: Array[Node3D] = []
 var _sculpting := false
 var _lens_size := Vector3(.15,.15,.10)
 var _reel_angle := 0.0
+var _clockwork := 0.0
 
 func _joint(key: String, parent: Node3D, at: Vector3, twist:=Vector3.ZERO) -> Node3D:
 	var n := Node3D.new()
 	n.name=key; parent.add_child(n); n.position=at; n.rotation=twist
 	_rig_nodes[key]=n
-	_joint_keys.append(key); _joint_nodes.append(n)
+	_joint_keys.append(key)
 	if _sculpting: _bins[key]=[[],[],[],[]]
 	return n
 
@@ -412,17 +664,47 @@ func _reel(k:String,p:Vector3,r:float,bas:Basis,web:Color,detail:=true) -> void:
 	_hoop(k,z+front*.012,r*.24,r*.055,CREAM,bas,0,TAU,16)
 	_hoop(k,z+front*.019,r*.10,r*.042,PEWTER,bas,0,TAU,12)
 
+# A flat inset ribbon follows its carrier rather than acting as another layer
+# or scene node. The same primitive handles tape, worn chamfers and engraving.
+func _trace(k: String, path: Array, widths: Array, shade: Color, across := Vector3.UP) -> void:
+	var b: Array = _bins[k]
+	var first: int = b[0].size()
+	for i in path.size():
+		var p: Vector3 = path[i]
+		var t: Vector3 = (Vector3(path[mini(i+1,path.size()-1)]) - Vector3(path[maxi(0,i-1)])).normalized()
+		var n: Vector3 = t.cross(across).normalized()
+		_v(b,p-across*float(widths[i]),n,shade)
+		_v(b,p+across*float(widths[i]),n,shade)
+	for i in range(path.size()-1):
+		var a: int = first+i*2
+		_quad(b,a,a+1,a+3,a+2)
+
+func _finish_properties(c: Color) -> Vector2:
+	if c.is_equal_approx(GOLD) or c.is_equal_approx(BRONZE):
+		return Vector2(.43,.50)
+	if c.is_equal_approx(PEWTER) or c.is_equal_approx(IRON):
+		return Vector2(.42,.44)
+	if c.is_equal_approx(SOOT) or c.is_equal_approx(LEATHER):
+		return Vector2(.78,.07)
+	# Kiln-fired pigment is slick but not metallic.
+	return Vector2(.54,.13)
+
 func _publish_mesh(key:String, cache:Dictionary) -> void:
 	var b:Array=_bins[key]; if b[0].is_empty(): return
 	var arr:=[];arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX]=PackedVector3Array(b[0]);arr[Mesh.ARRAY_NORMAL]=PackedVector3Array(b[1])
 	arr[Mesh.ARRAY_COLOR]=PackedColorArray(b[2]);arr[Mesh.ARRAY_INDEX]=PackedInt32Array(b[3])
 	var uv:=PackedVector2Array(); uv.resize(b[0].size())
+	var finish:=PackedVector2Array(); finish.resize(b[0].size())
 	for i in b[0].size():
-		var p:Vector3=b[0][i]
-		uv[i]=Vector2(p.x*.85+p.z*.45,p.y+p.z*.58)*1.85
+		var p:Vector3=b[0][i]; var n:Vector3=b[1][i]
+		# Choose one continuous projection per mesh. A grazing normal only
+		# nudges conductivity; it never makes adjacent faces disagree on UVs.
+		uv[i]=Vector2(p.x*.85+p.z*.45,p.y+p.z*.58)*1.65
+		finish[i]=_finish_properties(b[2][i]) + Vector2(absf(n.y)*.06,0.)
 	arr[Mesh.ARRAY_TEX_UV]=uv
-	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr);m.surface_set_material(0,_metal)
+	arr[Mesh.ARRAY_TEX_UV2]=finish
+	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr);m.surface_set_material(0,_finish)
 	cache[key]=m
 
 # Tiny repeatable graphite scuffs and brushed ribs, rasterized once. Unlike a
@@ -432,23 +714,41 @@ func _finish_texture() -> ImageTexture:
 	for y in 96:
 		for x in 96:
 			var hashv:=posmod(x*73+y*37+x*y*13,37)
-			var v:=.935+float(hashv)/37.*.056
-			if y%13==3 and (x+y*7)%43<17:v-=.045
-			im.set_pixel(x,y,Color(v,v,v))
-	for j in 24:
+			var mottles:=sin(x*TAU/96.+y*TAU/48.)*sin(y*TAU/96.-x*TAU/32.)
+			var grit:=float(hashv)/37.
+			var steel:=.96+float(posmod(y*31,11)-5)*.006+grit*.02
+			var glaze:=.96+mottles*.032+grit*.018
+			im.set_pixel(x,y,Color(steel,.54+mottles*.14+grit*.07,glaze))
+	for j in 31:
 		var px:=(j*47+19)%96;var py:=(j*29+4)%96
-		for l in (2+j%5):
+		for l in (2+j%7):
 			var v:=.77 if j%3 else 1.0
-			im.set_pixel((px+l)%96,(py+int(l/3))%96,Color(v,v,v))
+			im.set_pixel((px+l)%96,(py+int(l/3))%96,Color(v,.70 if j%3 else .37,lerpf(.88,1.,v)))
 	im.generate_mipmaps();return ImageTexture.create_from_image(im)
 
 func _build_shape() -> void:
-	if _metal==null:
-		_metal=StandardMaterial3D.new(); _metal.vertex_color_use_as_albedo=true
-		_metal.metallic=.23;_metal.roughness=.57;_metal.cull_mode=BaseMaterial3D.CULL_DISABLED
-		_metal.albedo_texture=_finish_texture()
+	if _finish==null:
+		var shade:=Shader.new();shade.code=FINISH_SHADER
+		_finish=ShaderMaterial.new()
+		_finish.shader=shade;_finish.set_shader_parameter("patina",_finish_texture())
+		_warning_bead=_material(Color("#ff6950"),true)
+		_warning_bead.albedo_color=Color("#b64b2a");_warning_bead.emission_energy_multiplier=.90
+		_boss_rest_bead=_material(Color("#94ebd4"),true)
+		_boss_rest_bead.albedo_color=Color("#307f77");_boss_rest_bead.emission_energy_multiplier=.64
+		_warning_floor=StandardMaterial3D.new()
+		_warning_floor.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		_warning_floor.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		_warning_floor.cull_mode=BaseMaterial3D.CULL_DISABLED
+		_warning_floor.vertex_color_use_as_albedo=true
+		_pearl=SphereMesh.new();_pearl.radial_segments=14;_pearl.rings=6
+		for shape in 4: _warning_meshes.append(_warning_mesh(shape))
 	_sculpting=not _rig_cache.has(kind)
-	_glow=_material(PALETTE[kind],true);_warning_mat=_material(Color("#ff6446"),true)
+	if not _idle_lens.has(kind):
+		var glass:=_material(PALETTE[kind],true)
+		glass.albedo_color=PALETTE[kind].darkened(.33);glass.emission_energy_multiplier=.56
+		glass.roughness=.34
+		_idle_lens[kind]=glass
+	_glow=_idle_lens[kind];_warning_mat=_warning_bead
 	_body=_joint("Chassis",self,Vector3.ZERO); _rotor=_joint("Mechanism",_body,Vector3.ZERO)
 	match kind:
 		0: _moth()
@@ -457,6 +757,8 @@ func _build_shape() -> void:
 		3: _dead_channel()
 		4: _sentinel()
 		5: _ribbon()
+	_joint("ChargeMarks",_body,HOUSING[kind])
+	if _sculpting: _charge_geometry()
 	var cache: Dictionary=_rig_cache.get(kind,{})
 	if _sculpting:
 		for key in _joint_keys: _publish_mesh(key,cache)
@@ -464,14 +766,28 @@ func _build_shape() -> void:
 	for key in _joint_keys:
 		if cache.has(key):
 			var piece:=MeshInstance3D.new();piece.mesh=cache[key];piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_rig_nodes[key].add_child(piece)
+			if key=="ChargeMarks":
+				_charge_band=piece;piece.visible=false;piece.material_override=_warning_mat
 	_bins.clear()
-	var pearl:=SphereMesh.new();pearl.radial_segments=14;pearl.rings=6
-	var lp:Vector3=[Vector3(0,.13,.28),Vector3(0,.08,.57),Vector3(0,-.042,.572),Vector3(0,.25,.615),Vector3(0,-.12,.24),Vector3(0,.075,.47)][kind]
 	_lens_size=[Vector3(.14,.12,.075),Vector3(.24,.07,.09),Vector3(.19,.075,.085),Vector3(.23,.11,.09),Vector3(.16,.09,.1),Vector3(.15,.065,.075)][kind]
-	_lens=_part(_body,pearl,lp,_lens_size,_glow)
-	_marker=_part(self,_ring(1.,.95),Vector3.ZERO,Vector3.ONE,_warning_mat)
+	_lens=_part(_body,_pearl,HOUSING[kind],_lens_size,_glow)
+	_marker=_part(self,_warning_meshes[Warning.CIRCLE],Vector3.ZERO,Vector3.ONE,_warning_floor)
 	_marker.top_level=true;_marker.visible=false
 	_animate(0.)
+
+func _charge_geometry() -> void:
+	# Two clear, heat-orange tabs on the sides of the lamp. Shape and motion
+	# also distinguish danger for players who do not perceive red well.
+	var end: Vector3 = [Vector3(.095,.054,-.012),Vector3(.153,.061,-.043),Vector3(.175,-.041,-.023),Vector3(.166,.092,-.105),Vector3(.104,.012,-.027),Vector3(.157,-.080,.077)][kind]
+	for side in [-1.,1.]:
+		var x: float = side * end.x
+		_tube("ChargeMarks",[Vector3(x*.88,end.y+.023,end.z-.008),Vector3(x,end.y,end.z+.020),Vector3(x*1.03,end.y-.024,end.z+.008)],[.010,.016,.011],GOLD,6)
+
+func _set_charge(on:bool) -> void:
+	if _charging_visual==on: return
+	_charging_visual=on
+	_lens.material_override=_warning_mat if on else _glow
+	_charge_band.visible=on
 
 func _moth() -> void:
 	for side in [-1.,1.]:
@@ -493,6 +809,15 @@ func _moth() -> void:
 		_foil(k,PackedVector2Array([Vector2(s*.02,-.024),Vector2(s*.43,.055),Vector2(s*.65,-.03),Vector2(s*.59,-.17),Vector2(s*.35,-.30),Vector2(s*.28,-.41),Vector2(s*.11,-.21)]),-.12,.025,JADE,.024)
 		_hoop(k,Vector3(s*.39,-.11,-.075),.091,.015,GOLD,Basis.IDENTITY,0.,TAU,15)
 		_hoop(k,Vector3(s*.39,-.11,-.072),.047,.016,CREAM,Basis.IDENTITY,0.,TAU,12)
+		# Stamped leaf veins and riveted repair stitches follow the original
+		# rolled wing edge. The two color-worn areas are deliberately unequal.
+		_trace(k,[Vector3(s*.36,.371,.024),Vector3(s*.55,.487,.012),Vector3(s*.72,.549,-.005),Vector3(s*.865,.583,-.009)],[.002,.006,.007,.002],GOLD)
+		for j in range(4 if s<0. else 3):
+			var x:=.63+j*.066; var y:=.48+j*.024
+			_trace(k,[Vector3(s*x,y,.006),Vector3(s*(x+.023),y+.034,-.001),Vector3(s*(x+.031),y+.039,-.009)],[.003,.005,.001],SOOT,Vector3.RIGHT)
+		for j in 3:
+			var x:=.56+j*.096; var y:=.35+j*.063
+			_trace(k,[Vector3(s*x,y,.039),Vector3(s*(x+.034),y+.019,.032),Vector3(s*(x+.046),y+.029,.014)],[.001,.005,.001],BRONZE)
 		for q in 3:
 			_rod(k,Vector3(s*.045,.02,.035),Vector3(s*(.39+.2*q),.10+.20*q,.044),.009,GOLD)
 	if not _sculpting: return
@@ -511,7 +836,14 @@ func _skater() -> void:
 	for side in [-1.,1.]:
 		var s:float=side;var k:="AxleL" if s<0 else "AxleR"
 		_wings.append(_joint(k,_body,Vector3(s*.325,-.22,.01)))
-		if _sculpting: _reel(k,Vector3.ZERO,.30,Basis(Vector3.UP,s*PI/2.),JADE)
+		if _sculpting:
+			var flanged:=Basis(Vector3.UP,s*PI/2.)
+			_reel(k,Vector3.ZERO,.30,flanged,JADE)
+			for q in 5:
+				var a:=float(q)*TAU/5.+.18
+				_hoop(k,Vector3(s*.052,0.,0.),.263,.007,CREAM,flanged,a,a+.15,4)
+			# Short sliver of unspooled brown leader turns with the real hub.
+			_hoop(k,Vector3(s*.011,0.,0.),.291,.012,LEATHER,flanged,.15,.82,10)
 	if not _sculpting:return
 	_loft("Chassis",Vector3.ZERO,[Vector4(-.65,.00,.04,.055),Vector4(-.45,.02,.21,.14),Vector4(-.12,.055,.30,.225),Vector4(.31,.04,.265,.177),Vector4(.53,.055,.19,.095),Vector4(.59,.075,.04,.038)],JADE,20)
 	_loft("Chassis",Vector3(0,-.09,.002),[Vector4(-.60,-.02,.045,.035),Vector4(-.24,0,.245,.12),Vector4(.22,0,.26,.106),Vector4(.50,.025,.14,.062)],IRON)
@@ -523,6 +855,16 @@ func _skater() -> void:
 		for z in [-.41,.39]:
 			_tube("Chassis",[Vector3(s*.19,-.06,z*.59),Vector3(s*.39,-.17,z*.82),Vector3(s*.52,-.36,z),Vector3(s*.57,-.41,z+.035)],[.069,.062,.034,.026],BRONZE)
 		_tube("Chassis",[Vector3(s*.57,-.36,-.60),Vector3(s*.57,-.45,-.43),Vector3(s*.57,-.46,.20),Vector3(s*.57,-.40,.49),Vector3(s*.57,-.29,.66)],[.015,.037,.038,.028,.007],PEWTER)
+		for j in 3:
+			var z:float=-.373+j*.067
+			_trace("Chassis",[Vector3(s*.107,.164+j*.017,z),Vector3(s*.077,.183+j*.021,z+.045),Vector3(s*.057,.191+j*.021,z+.048)],[.002,.006,.003],PEWTER,Vector3.RIGHT)
+	# An ivory service plaque on the hood, with paint-stamped machine bars.
+	var plaque_y: float=.217
+	var plate_x: float=.091
+	_trace("Chassis",[Vector3(plate_x,plaque_y,.266),Vector3(plate_x,plaque_y-.014,.342)],[.037,.034],PEWTER,Vector3.RIGHT)
+	for j in 4:
+		var x:=plate_x-.024+j*.015
+		_trace("Chassis",[Vector3(x,plaque_y+.001,.279),Vector3(x,plaque_y-.007,.319)],[.002,.003],IRON,Vector3.RIGHT)
 	_reel("Mechanism",Vector3.ZERO,.14,Basis(Vector3.RIGHT,-PI/2.),BRONZE,false)
 
 func _carrier() -> void:
@@ -545,6 +887,12 @@ func _carrier() -> void:
 			_tube("Chassis",[Vector3(s*.11,h-.017,z-.028),Vector3(s*.20,h+.015,z-.007),Vector3(s*.285,h+.005,z+.027),Vector3(s*.35,h-.06,z+.054)],[.010,.015,.014,.006],GOLD)
 		_oval("Chassis",Vector3(s*.20,.165,.335),Vector3(.077,.052,.055),BRONZE,12,6)
 		_oval("Chassis",Vector3(s*.20,.167,.376),Vector3(.042,.031,.022),CREAM,12,5)
+		# Recessed carapace joint with double rows of fine fastening stitches.
+		for j in 3:
+			var x:=s*(.245+j*.038)
+			var y:=.293-j*.016
+			_trace("Chassis",[Vector3(x,y,.190),Vector3(x+s*.019,y-.015,.242)],[.004,.004],LEATHER,Vector3.RIGHT)
+			_trace("Chassis",[Vector3(x,y+.003,.204),Vector3(x+s*.018,y-.019,.218)],[.004,.007],PEWTER,Vector3.FORWARD)
 		_tube("Chassis",[Vector3(s*.205,.06,.338),Vector3(s*.22,.08,.249),Vector3(s*.23,.105,.19)],[.013,.017,.007],GOLD)
 		_tube("Chassis",[Vector3(s*.12,-.11,.45),Vector3(s*.22,-.145,.53),Vector3(s*.25,-.10,.63),Vector3(s*.19,-.07,.69)],[.046,.050,.033,.004],CREAM)
 	_reel("Mechanism",Vector3.ZERO,.125,Basis(Vector3.RIGHT,-PI/2.),BRONZE,false)
@@ -561,6 +909,10 @@ func _dead_channel() -> void:
 		_tube(k,[Vector3(s*.11,-.025,0),Vector3(s*.23,-.19,.055),Vector3(s*.29,-.38,.12),Vector3(s*.38,-.53,.21)],[.13,.126,.089,.066],IRON,12)
 		_tube(k,[Vector3(s*.30,-.30,.11),Vector3(s*.45,-.325,.17),Vector3(s*.49,-.46,.21),Vector3(s*.40,-.54,.23)],[.092,.09,.085,.068],RED,12)
 		_hoop(k,Vector3(s*.32,-.32,.205),.083,.02,GOLD)
+		# Machinist strokes on the outer arm plate move with the yoke.
+		for j in 3:
+			var sy:float=-.343-j*.041
+			_trace(k,[Vector3(s*.391,sy,.240+j*.012),Vector3(s*.439,sy-.017,.252+j*.012)],[.003,.005],CREAM)
 		for j in 3:
 			var offset:float=float(j-1)*.069
 			_tube(k,[Vector3(s*(.385+offset),-.49,.22),Vector3(s*(.43+offset),-.65,.26),Vector3(s*(.39+offset),-.74,.33),Vector3(s*(.32+offset),-.76,.35)],[.047,.041,.025,.003],GOLD,7)
@@ -587,6 +939,14 @@ func _dead_channel() -> void:
 		for jj in 3:
 			_hoop("Chassis",mouth+Vector3(0,0,.034),.132-jj*.027,.006,BRONZE,Basis.IDENTITY,0,TAU,20)
 		_oval("Chassis",mouth+Vector3(0,0,.03),Vector3(.069,.065,.021),SOOT,16,5)
+		for j in 5:
+			var a:=deg_to_rad(17.+38.*j)
+			var tick:=Vector3(cos(a),sin(a),0)
+			_trace("Chassis",[mouth+Vector3(0.,0.,.040)+tick*.138,mouth+Vector3(0.,0.,.040)+tick*.154],[.004,.003],CREAM,Vector3(-tick.y,tick.x,0))
+		# Thin ink-and-copper repair strap runs between the case and speaker.
+		var tape:=[Vector3(s*.238,.311,.478),Vector3(s*.269,.210,.449),Vector3(s*.257,.090,.438),Vector3(s*.247,-.005,.391)]
+		_trace("Chassis",tape,[.011,.020,.019,.006],LEATHER,Vector3.RIGHT)
+		_trace("Chassis",[tape[0]+Vector3(s*.011,0.,.004),tape[1]+Vector3(s*.010,0.,.004),tape[2]+Vector3(s*.009,0.,.003),tape[3]+Vector3(s*.006,0.,.002)],[.002,.005,.004,.002],BRONZE,Vector3.RIGHT)
 		for j in 4:
 			var y:=.37-j*.186
 			_oval("Chassis",Vector3(s*(.37-j*.021),y,.36),Vector3(.018,.018,.012),CREAM,9,4)
@@ -596,6 +956,11 @@ func _dead_channel() -> void:
 		var rad:=.215-j*.032
 		_hoop("Chassis",Vector3(0,-.15,.457+j*.006),rad,.017 if j==0 else .010,GOLD if j==0 else IRON,Basis.IDENTITY,0.,TAU,26)
 	_oval("Chassis",Vector3(0,-.15,.465),Vector3(.073,.073,.07),SOOT)
+	for j in 6:
+		var a:=float(j)*TAU/6.
+		var axis:=Vector3(cos(a),sin(a),0);var cross:=Vector3(-axis.y,axis.x,0)
+		var cp:=Vector3(0,-.15,.529)
+		_trace("Chassis",[cp+axis*.038,cp+axis*.057],[.003,.0015],PEWTER,cross)
 	_oval("Chassis",Vector3(0,.28,.285),Vector3(.267,.233,.282),BRONZE,21,8)
 	_oval("Chassis",Vector3(0,.245,.475),Vector3(.189,.118,.107),IRON)
 	for side in [-1.,1.]:
@@ -619,6 +984,18 @@ func _sentinel() -> void:
 	_oval("Chassis",Vector3(0,.163,.105),Vector3(.368,.348,.088),SOOT,20,7)
 	_hoop("Chassis",Vector3(0,.17,.148),.378,.036,GOLD,Basis.IDENTITY,0,TAU,32)
 	_hoop("Chassis",Vector3(0,.17,.172),.305,.010,PEWTER,Basis.IDENTITY,0,TAU,32)
+	var pivot:=Vector3(0,.17,.200)
+	_hoop("Chassis",pivot,.238,.005,BRONZE,Basis.IDENTITY,.05,PI-.05,22)
+	for i in 7:
+		var a:=.50+i*.355;var n:=Vector3(cos(a),sin(a),0)
+		var cross:=Vector3(-n.y,n.x,0)
+		var p:=pivot+n*.20
+		_trace("Chassis",[p-n*.010,p+n*.011],[.0025,.0025],PEWTER,cross)
+		if i%3==0:
+			_trace("Chassis",[p-n*.011+cross*.011,p+n*.011+cross*.011],[.002,.002],GOLD,cross)
+	# Maker's small lozenge set into the face below the needle.
+	_foil("Chassis",PackedVector2Array([Vector2(-.059,.030),Vector2(0,.066),Vector2(.059,.030),Vector2(0,.004)]),.184,.001,BRONZE)
+	_trace("Chassis",[Vector3(-.028,.026,.188),Vector3(0,.042,.188),Vector3(.028,.026,.188)],[.002,.005,.002],CREAM)
 	for i in 23:
 		var a:=deg_to_rad(-35.+i*(250./22.));var n:=Vector3(cos(a),sin(a),0)
 		var p:=Vector3(0,.17,.197)
@@ -646,6 +1023,10 @@ func _ribbon() -> void:
 		for sgn in [-1.,1.]:
 			var s:float=sgn
 			_foil(k,PackedVector2Array([Vector2(s*.085*r,.025*r),Vector2(s*.20*r,.10*r),Vector2(s*.245*r,.12*r),Vector2(s*.18*r,-.015*r),Vector2(s*.10*r,-.045*r)]),-.097,.010,BRONZE,.015)
+			# Stamp flows across the dorsal fin; this stays bound to its bone.
+			_trace(k,[Vector3(s*.136*r,.033*r,-.081),Vector3(s*.184*r,.068*r,-.083),Vector3(s*.219*r,.093*r,-.091)],[.002,.004,.0015],CREAM)
+			var bx:=s*.100*r
+			_trace(k,[Vector3(bx,.106*r,-.027),Vector3(bx*.92,.108*r,-.073),Vector3(bx*.85,.100*r,-.112)],[.003,.006,.002],MOSS,Vector3.RIGHT)
 		if i==5:
 			for sgn in [-1.,1.]:
 				var s:float=sgn
@@ -660,6 +1041,11 @@ func _ribbon() -> void:
 		for j in 3:
 			_tube("Chassis",[Vector3(s*.192,.114,.12-j*.058),Vector3(s*.228,.045,.097-j*.054),Vector3(s*.211,-.049,.059-j*.051)],[.010,.014,.007],BRONZE)
 		_tube("Chassis",[Vector3(s*.078,.014,.415),Vector3(s*.156,-.012,.55),Vector3(s*.234,-.02,.578),Vector3(s*.32,-.019,.51)],[.022,.016,.011,.003],GOLD)
+		for j in 4:
+			var z:=.25-j*.065
+			var x:=s*(.086+j*.008)
+			var y:=.182+j*.014
+			_trace("Chassis",[Vector3(x,y,z),Vector3(x+s*.044,y-.019,z-.019),Vector3(x+s*.068,y-.028,z-.014)],[.0015,.006,.002],MOSS,Vector3.FORWARD)
 
 func _animate(dt: float) -> void:
 	var warn:=_mode==Move.WARN;var dive:=_mode==Move.DIVE;var t:=_phase
@@ -668,7 +1054,7 @@ func _animate(dt: float) -> void:
 	_body.rotation.x=lerpf(_body.rotation.x,-.23 if dive else (sin(t*15.)*.034 if warn else 0.),minf(1.,dt*12.))
 	_body.rotation.z=_impact*1.15
 	_lens.scale=_lens_size*((1.28+.20*sin(t*17.) if warn else 1.0+.035*wave)+_impact*1.6)
-	_lens.material_override=_warning_mat if warn else _glow
+	_set_charge(warn)
 	_reel_angle=fmod(_reel_angle+dt*(3.2 if warn else .61),TAU)
 	match kind:
 		0:
@@ -688,13 +1074,28 @@ func _animate(dt: float) -> void:
 				_wings[i].rotation.y=.12*cos(t*4.2+PI*float(i%2))
 			_rotor.rotation.y=_reel_angle
 		3:
+			var shifting:=boss_shift_active()
+			var recovering:=_mode==Move.REST
+			var second:=boss_phase()==2
+			# Lowered yokes + a steady cool lamp read as a safe opportunity;
+			# an orange charge is reserved for an imminent marked strike.
+			if not warn:
+				var bead:=_boss_rest_bead if recovering else _glow
+				if _lens.material_override!=bead: _lens.material_override=bead
+			if recovering:
+				_body.position.y-=.26 if shifting else .15
 			for i in _wings.size():
 				var s:float=-1. if i==0 else 1.
-				_wings[i].rotation.z=s*(.065*sin(t*2.1+float(i))+.33*charge)
-				_wings[i].rotation.x=-.49*charge+sin(t*2.7+float(i))*.055
-			_rotor.rotation.z=_reel_angle*.48
+				var reset:=.18 if shifting else (.11 if recovering else 0.)
+				var open:=.095 if second and not recovering else 0.
+				_wings[i].rotation.z=s*(.065*sin(t*2.1+float(i))+.33*charge+open-reset)
+				_wings[i].rotation.x=-.49*charge+sin(t*2.7+float(i))*.055+reset
+			var turn:=0.08 if shifting else ((2.04 if second else 1.54) if warn else (.48 if second else .293))
+			_clockwork=fmod(_clockwork+dt*turn,TAU)
+			_rotor.rotation.z=_clockwork
 		4:
-			_rotor.rotation.z=sin(t*1.7)*.82 if not warn else -1.05+sin(t*16.)*.14
+			var desired:=sin(t*1.7)*.82 if not warn else -1.05+sin(t*16.)*.14
+			_rotor.rotation.z=lerpf(_rotor.rotation.z,desired,minf(1.,dt*19.))
 			_body.rotation.z+=sin(t*2.)*.066
 		5:
 			for i in _wings.size():

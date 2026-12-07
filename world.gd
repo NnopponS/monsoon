@@ -2,10 +2,12 @@ extends Node3D
 ## Moonlit floodplain. Geometry, signs and scenery are original, generated locally.
 ## All land and shallow canals use the same traversable ground plane; the wooden
 ## crossings and painted routes are visual navigation, not collision bottlenecks.
+const STREET := preload("res://street_art.gd")
 const STAGE_LAYOUT := preload("res://areas.gd")
 const SITE_CLEARANCE := 22.5 # 14 m clear footprint plus bent trunk and full leaflet reach
 const HALF := 200.0
 const ZONES := [Vector2(0,0), Vector2(-85,-85), Vector2(85,-95), Vector2(-95,80), Vector2(95,95), Vector2(0,-155)]
+const CANALS := [[-46.0,7.0],[147.0,10.0]]
 const SOIL := Color("#34504c")
 const ROAD := Color("#70665a")
 const WOOD := Color("#794e34")
@@ -25,6 +27,7 @@ enum SurfaceSkin { PLASTER, TEAK, TILEWORK, ASPHALT, RIVER, TURF, LEAF, TIN }
 const PAINT_SHADER := preload("res://assets/world/valley_surfaces.gdshader")
 const PAINT_ATLAS := preload("res://assets/world/valley_surfaces.jpg")
 const SKIN_SCALE := [.87, .57, .64, .54, .50, .57, .64, .81]
+var street_structures: Array[Vector2] = []
 var skin: int = SurfaceSkin.PLASTER
 var st := SurfaceTool.new()
 var glow := SurfaceTool.new()
@@ -51,8 +54,13 @@ func build_world() -> void:
 	_radio()
 	_finale()
 	_hinterland()
+	_composed_neighborhoods()
+	_signal_fittings()
 	_finish_mesh(st, false, "PaintedVillage")
 	_finish_mesh(glow, true, "LitWindowsAndLanterns")
+	var street:=STREET.new()
+	add_child(street)
+	street.build()
 
 func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 	var mat := StandardMaterial3D.new()
@@ -67,6 +75,7 @@ func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 		var painted := ShaderMaterial.new()
 		painted.shader = PAINT_SHADER
 		painted.set_shader_parameter("painted_atlas", PAINT_ATLAS)
+		painted.set_shader_parameter("river_plates", load("res://assets/world/river-plates.jpg"))
 		tool.set_material(painted)
 	var visible_mesh := MeshInstance3D.new()
 	visible_mesh.name = title
@@ -177,8 +186,6 @@ func _environment() -> void:
 	moon.rotation_degrees = Vector3(-48,-36,0)
 	moon.shadow_enabled = false
 	add_child(moon)
-	# Actual skydisk, fixed to the far horizon; not a camera-space UI element.
-	_frustum(Vector3(180,110,-248),Vector3(180,110,-249),13,13,Color("#ffe3b7"),25,true)
 
 func _ground() -> void:
 	skin = SurfaceSkin.TURF
@@ -187,13 +194,8 @@ func _ground() -> void:
 	for side in [-1,1]:
 		_collider(Vector3(side*201,2,0),Vector3(2,7,402))
 		_collider(Vector3(0,2,side*201),Vector3(402,7,2))
-	# Staggered rice polders; irregular shades retain legibility at oblique angles.
-	for x in range(-188,195,24):
-		for z in range(-188,195,25):
-			var tint := SOIL.lerp(Color("#526552"),rng.randf_range(.05,.43))
-			_flat(x+rng.randf_range(-1.5,1.5),z,22,22,tint,.004)
 	# Shallow irrigation channels running through two sides of the valley.
-	for canal: Array in [[-46.0,7.0],[147.0,10.0]]:
+	for canal: Array in CANALS:
 		var x: float = canal[0]
 		var w: float = canal[1]
 		_flat(x,0,w+1.8,399,Color("#737353"),.012)
@@ -213,34 +215,60 @@ func _ground() -> void:
 		for i in 94:
 			var z := rng.randf_range(-198,198)
 			_flat(x+rng.randf_range(-w*.38,w*.38),z,rng.randf_range(.23,1.15),rng.randf_range(.05,.12),Color("#62aaa2"),.022)
-	skin = SurfaceSkin.PLASTER
-	# Distant karst silhouettes frame the playable valley (never obstruct paths).
-	for i in 36:
-		var a := TAU*i/36
-		var r := rng.randf_range(335,365)
-		var p := Vector3(cos(a)*r,-10,sin(a)*r)
-		var h := rng.randf_range(20,46)
-		_frustum(p,p+Vector3(rng.randf_range(-5,5),h,0),rng.randf_range(22,35),rng.randf_range(1,9),Color("#3f5a61"),7)
+	_karst_backdrop()
 
-func _add_road(a: Vector2,b: Vector2,w: float) -> void:
-	roads.append([a,b,w])
+func _karst_backdrop() -> void:
+	# Two overlapping irregular ridge lines, beyond the 200 m play limit. No
+	# repeated cones: the same profile has a broad foot and sheer cap rock.
+	skin = SurfaceSkin.PLASTER
+	for tier in 2:
+		var radius := 359.0 if tier==0 else 308.0
+		var col := Color("#53616a") if tier==0 else Color("#3a5351")
+		var terrain: Array[Vector3] = []
+		for i in 97:
+			var angle := TAU*i/96.0
+			var ridge := sin(angle*4.0+.5*tier)*sin(angle*11.0+.4)
+			var y := 16.0+16.0*ridge+8.0*pow(.5+.5*sin(angle*19.0+.5),4.0)
+			if tier==0: y += 12.0+sin(angle*3.0)*7.0
+			var rs := radius+sin(angle*13.0)*6.5
+			terrain.append(Vector3(cos(angle)*rs,maxf(5.,y),sin(angle)*rs))
+		for i in range(terrain.size()-1):
+			var a := terrain[i]
+			var b := terrain[i+1]
+			var ca := Vector3(a.x*.98,a.y*.76,a.z*.98)
+			var cb := Vector3(b.x*.98,b.y*.76,b.z*.98)
+			var da := Vector3(a.x*.90,-3,a.z*.90)
+			var db := Vector3(b.x*.90,-3,b.z*.90)
+			_quad(da,db,cb,ca,col.darkened(.09+.12*absf(sin(i*4.134))))
+			_quad(ca,cb,b,a,col.lightened(.09+.16*absf(sin(i*1.734))))
+	for i in 18:
+		var a := TAU*(i+.25*sin(i*8.13))/18.0+.11
+		var radius := 335.0+9.0*sin(i*2.65)
+		var p := Vector3(cos(a)*radius,-8,sin(a)*radius)
+		var h := 32.0+25.0*pow(.5+.5*sin(i*6.11),2.0)
+		var r := 17.0+9.0*absf(sin(i*4.7))
+		var upper := p+Vector3.UP*h*.77+Vector3(sin(i)*7.,0,cos(i)*13.)
+		_frustum(p,upper,r,r*.49,Color("#45605d"),9)
+		_frustum(upper,upper+Vector3(-3.,h*.23,4.),r*.49,r*.29,Color("#506564"),9)
+
+func _add_road(a: Vector2,b: Vector2,w: float,primary: bool) -> void:
+	roads.append([a,b,w,primary])
 	skin = SurfaceSkin.ASPHALT
-	_path(a,b,w+1.2,Color("#787d67"),.033)
-	_path(a,b,w,ROAD,.039)
+	_path(a,b,w+.72,Color("#666953"),.033)
+	_path(a,b,w,ROAD if primary else Color("#68604c"),.039)
 	var segments := int(a.distance_to(b)/10.0)
 	for i in range(1,segments):
 		var t := float(i)/segments
 		var p := a.lerp(b,t)
 		var dir := (b-a).normalized()
 		var side := dir.orthogonal()
-		_path(p+side*(w*.38),p+side*(w*.38)+dir*2.8,.11,Color("#b6a381"),.046)
 		# A chalk seam with a three-point irregular repair; beside the grade a
 		# catchpit has an actual frame and six visible iron slots.
 		if i%2==1:
 			var q := p-side*w*.27
 			_path(q,q+side*.85+dir*.14,.042,Color("#4b514e"),.047)
 			_path(q+side*.85+dir*.14,q+side*1.62-dir*.09,.046,Color("#4b514e"),.047)
-		if i%3==0:
+		if primary and i%3==0:
 			var edge := p-side*(w*.5-.28)
 			_path(edge-dir*.58,edge+dir*.58,.55,Color("#343e3e"),.05)
 			for k in 6:
@@ -251,11 +279,12 @@ func _add_road(a: Vector2,b: Vector2,w: float) -> void:
 			_path(edge+dir*.88,edge+dir*2.35,.11,Color("#92978b"),.0475)
 	skin = SurfaceSkin.TEAK
 	# Low crossings over water. All boards are flush with the gameplay plane.
-	for x: float in [-46.0,147.0]:
+	for canal: Array in CANALS:
+		var x: float = canal[0]
 		if (a.x-x)*(b.x-x)<0:
 			var p := a.lerp(b,(x-a.x)/(b.x-a.x))
 			var axis := (b-a).normalized()
-			var crosswide := 5.0/maxf(.25,absf(axis.x))
+			var crosswide := (float(canal[1])*.5+1.15)/maxf(.25,absf(axis.x))
 			for j in range(-int(crosswide),int(crosswide)+1):
 				var v := p+axis*j
 				_path(v-axis*.49,v+axis*.49,w+.6,WOOD.lightened(float(posmod(j,3))*.06),.065)
@@ -270,21 +299,38 @@ func _add_road(a: Vector2,b: Vector2,w: float) -> void:
 					var v := s.lerp(e,k/3.0)
 					_box(v+Vector3.UP*.52,Vector3(.32,1.04,.32),DARKWOOD)
 
-func _route_network() -> void:
-	for z: Vector2 in ZONES.slice(1,5): _add_road(Vector2.ZERO,z,8)
-	_add_road(Vector2(-85,-85),Vector2(0,-155),7)
-	_add_road(Vector2(85,-95),Vector2(0,-155),7)
-	_add_road(Vector2.ZERO,Vector2(0,-155),7)
-	_add_road(Vector2(-85,-85),Vector2(-95,80),6)
-	_add_road(Vector2(-95,80),Vector2(95,95),6)
-	_add_road(Vector2(95,95),Vector2(85,-95),6)
+func _link_lane(points: Array, width: float, primary: bool=false) -> void:
+	for i in range(points.size()-1): _add_road(points[i],points[i+1],width,primary)
+	# Fill the sliver between adjoining straight sections without widening the lane.
 	skin = SurfaceSkin.ASPHALT
-	for z: Vector2 in ZONES:
-		_flat(z.x,z.y,27,26,Color("#827666"),.073)
-		# Inset geometric tiling on either side, not giant text or markers.
-		for n in [-1,1]:
-			_flat(z.x+n*11.3,z.y,.36,24,GOLD.darkened(.2),.077)
-			_flat(z.x,z.y+n*11.8,23,.36,GOLD.darkened(.2),.077)
+	for i in range(1,points.size()-1):
+		var pt: Vector2 = points[i]
+		_road_joint(pt,width,Color("#68604c") if not primary else ROAD)
+
+func _road_joint(p: Vector2,w: float,col: Color) -> void:
+	var center:=Vector3(p.x,.0394,p.y)
+	for i in 12:
+		var a:=TAU*i/12.0
+		var b:=TAU*(i+1)/12.0
+		_tri(center,center+Vector3(cos(a),0,sin(a))*w*.5,center+Vector3(cos(b),0,sin(b))*w*.5,col)
+
+func _route_network() -> void:
+	# One legible village street from arrival; separate north and south
+	# junctions replace the six-way asphalt intersection around the shelter.
+	_link_lane([Vector2(0,27),Vector2.ZERO,Vector2(0,-46),Vector2(-6,-68),Vector2(-7,-103),Vector2(0,-155)],4.8,true)
+	_link_lane([Vector2(0,-46),Vector2(-18,-54),Vector2(-36,-53),Vector2(-55,-53),Vector2(-73,-62),ZONES[1]],3.2)
+	_link_lane([Vector2(-7,-103),Vector2(21,-109),Vector2(54,-106),Vector2(68,-100),ZONES[2]],3.2)
+	_link_lane([Vector2(0,27),Vector2(-20,36),Vector2(-35,58),Vector2(-56,58),Vector2(-78,64),ZONES[3]],3.15)
+	_link_lane([Vector2(0,27),Vector2(24,30),Vector2(48,46),Vector2(73,69),ZONES[4]],3.15)
+	# Outer levee footpath between market and pump, on the same bank.
+	_link_lane([ZONES[1],Vector2(-102,-62),Vector2(-108,-17),Vector2(-109,33),Vector2(-103,65),ZONES[3]],2.3)
+	# Purpose-built forecourts. Narrow entrances meet the roads rather than
+	# painting the same giant outlined box beneath every landmark.
+	for i in ZONES.size():
+		var z: Vector2 = ZONES[i]
+		var apron: Vector2 = [Vector2(7.5,6),Vector2(15,12),Vector2(13,12),Vector2(10,8),Vector2(10,10),Vector2(13,10)][i]
+		var base: Color = [Color("#6e6858"),Color("#816b52"),Color("#77766a"),Color("#63685b"),Color("#686960"),Color("#746c59")][i]
+		_flat(z.x,z.y,apron.x,apron.y,base,.042)
 
 func _roof(p: Vector3,w: float,d: float,h: float,col: Color,ornate: bool=false) -> void:
 	# Northern Thai two-pitch roofs: eaves, ridge and gable boards are distinct.
@@ -356,10 +402,33 @@ func _house(x: float,z: float,w: float,d: float,h: float,wall: Color,roof: Color
 			var offset := Vector3(0,0,s*.155)
 			_box(loc+offset+Vector3.UP*h*.09,Vector3(w/n*.48,.058,.07),DARKWOOD)
 			_box(loc+offset-Vector3.UP*h*.22,Vector3(w/n*.62,.13,.21),LIGHTWOOD)
+	if w > 6.0:
+		# Deep gable lattice and shellac slats, with a continuous dark sill.
+		for sz: float in [-1.0,1.0]:
+			var front := center+Vector3(0,floor_height+h*.84,sz*(d*.5+.15))
+			_box(front,Vector3(w*.92,.21,.12),DARKWOOD)
+			for j in range(1,7):
+				var lx := (j-3.5)*w*.123
+				var a := front+Vector3(lx,-.087,.01*sz)
+				_beam(a,a+Vector3(.142,.175,0),.022,WOOD.lightened(.15))
+			for i in n:
+				var cx := (i+.5)*w/n-w/2
+				for sg: float in [-1.0,1.0]:
+					var sh := center+Vector3(cx+sg*w/n*.32,floor_height+h*.56,sz*(d*.5+.206))
+					_box(sh,Vector3(w/n*.14,h*.35,.078),wall.darkened(.27),sg*sz*.19)
+					for j in 5:
+						var y := (j-2)*h*.064
+						var a := sh+Vector3(-w/n*.052,y,.045*sz).rotated(Vector3.UP,sg*sz*.19)
+						var b := sh+Vector3(w/n*.052,y,.045*sz).rotated(Vector3.UP,sg*sz*.19)
+						_ribbon(a,b,Vector3.UP*.012,LIGHTWOOD.darkened(.40))
 	if stilts:
 		for dx in [-1,1]:
 			for dz in [-1,1]:
-				_box(center+Vector3(dx*(w*.43),floor_height*.5,dz*(d*.43)),Vector3(.47,floor_height,.47),DARKWOOD)
+				var footing := center+Vector3(dx*(w*.43),floor_height*.5,dz*(d*.43))
+				_box(footing,Vector3(.47,floor_height,.47),DARKWOOD)
+				_box(footing-Vector3.UP*(floor_height*.5-.12),Vector3(.56,.24,.56),Color("#627073"))
+				var jamb := footing+Vector3(0,.32,dz*.1)
+				_beam(jamb,jamb+Vector3(-dx*w*.185,-.72,0),.091,LIGHTWOOD.darkened(.2))
 	skin = prev
 
 func _lantern(p: Vector3,co: Color=LAMP) -> void:
@@ -396,19 +465,23 @@ func _bunting(a: Vector3,b: Vector3,count: int) -> void:
 			_tri(p-side,p+side,p-Vector3.UP*.95,palette[i%4])
 		last = p
 
-func _sign(p: Vector3,title: String,sub: String) -> void:
-	_box(p,Vector3(6.5,1.55,.3),INK)
-	_box(p+Vector3(0,-.69,.18),Vector3(6.22,.08,.05),GOLD,0,true)
-	var label := Label3D.new()
-	label.text = title
-	label.font_size = 55
-	label.pixel_size = .015
-	label.modulate = WARM
-	label.outline_size = 3
-	label.position = p+Vector3(0,.02,.17)
-	label.double_sided = true
-	label.name = sub
-	add_child(label)
+func _sign(p: Vector3,i: int,w: float=5.4) -> void:
+	var h := w/3.0
+	skin = SurfaceSkin.TEAK
+	_box(p,Vector3(w+.22,h+.10,.2),DARKWOOD)
+	_box(p+Vector3(0,-h*.5,.115),Vector3(w+.23,.081,.052),GOLD.darkened(.34))
+	var cell := Vector2(i%4,int(i/4))
+	var prop := p+Vector3(0,0,.11)
+	var corners: Array[Vector3] = [
+		prop+Vector3(-w*.5,h*.5,0),prop+Vector3(-w*.5,-h*.5,0),
+		prop+Vector3(w*.5,-h*.5,0),prop+Vector3(w*.5,h*.5,0)]
+	var uv: Array[Vector2] = [Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.RIGHT]
+	for j: int in [0,2,1,0,3,2]:
+		st.set_normal(Vector3.BACK)
+		st.set_color(Color.WHITE)
+		st.set_uv((cell+(uv[j]*.955)+Vector2(.0225,.0225))/Vector2(4,7))
+		st.set_uv2(Vector2(5.,0.))
+		st.add_vertex(corners[j])
 
 func _pavilion(p: Vector3,s: float,col: Color) -> void:
 	skin = SurfaceSkin.TEAK
@@ -430,7 +503,7 @@ func _harbour() -> void:
 	_bunting(Vector3(-11,4.45,-9),Vector3(11,4.45,-9),12)
 	# Landing's river skiffs, tethered parallel to the bank.
 	for z in [-7,4,11]: _boat(Vector3(-46,.16,z),_wood_tint(z))
-	_sign(Vector3(0,4.48,23.3),"FERRY LANDING","FerrySign")
+	_sign(Vector3(0,4.48,23.3),20)
 
 func _wood_tint(n: int) -> Color:
 	return WOOD if n%2 else Color("#976343")
@@ -513,7 +586,7 @@ func _market() -> void:
 	_house(-111,-65,11,12,4,Color("#627f76"),Color("#955d57"),true)
 	for dx in [-11,11]: _lamp_post(p+Vector3(dx,0,14))
 	_bunting(p+Vector3(-11,4.8,14),p+Vector3(11,4.8,14),16)
-	_sign(Vector3(-83,4.2,-101.1),"NIGHT MARKET","MarketSign")
+	_sign(Vector3(-83,4.2,-101.1),21)
 
 func _school() -> void:
 	_house(85,-118,33,10,6,Color("#76958a"),Color("#7b5360"))
@@ -522,7 +595,7 @@ func _school() -> void:
 	for dx in range(-16,17,4):
 		_box(Vector3(85+dx,2.28,-110.7),Vector3(.28,4.55,.28),WARM.darkened(.2))
 	_box(Vector3(85,.19,-111.6),Vector3(35,.38,3.5),Color("#9d997b"))
-	_sign(Vector3(85,5.58,-112.55),"RIVER SCHOOL","SchoolSign")
+	_sign(Vector3(85,5.58,-112.55),22)
 	# Flood-level flag and low practice court.
 	_beam(Vector3(103,0,-95),Vector3(103,13,-95),.16,LIGHTWOOD)
 	for i in 5:
@@ -555,7 +628,7 @@ func _pump_station() -> void:
 	_frustum(Vector3(-113,0,97),Vector3(-113,8.4,97),2.6,2.6,Color("#759c91"),12)
 	_frustum(Vector3(-113,8.4,97),Vector3(-113,9.35,97),2.85,.13,INK,12)
 	_lamp_post(Vector3(-88,0,94))
-	_sign(Vector3(-114,4.55,87.4),"PUMP HOUSE","PumpSign")
+	_sign(Vector3(-114,4.55,87.4),23)
 
 func _radio() -> void:
 	skin = SurfaceSkin.TIN
@@ -585,7 +658,7 @@ func _radio() -> void:
 	_frustum(top,top+Vector3.UP*3,.13,.08,INK,6)
 	_frustum(top+Vector3.UP*3,top+Vector3.UP*3.55,.27,.19,Color("#ff6c5d"),8,true)
 	_house(113,114,10,7,3.8,Color("#6d8887"),Color("#5c697d"))
-	_sign(Vector3(113,3.92,117.75),"RADIO POST","RadioSign")
+	_sign(Vector3(113,3.92,117.75),24)
 	_lamp_post(Vector3(83,0,104))
 
 func _finale() -> void:
@@ -603,6 +676,7 @@ func _finale() -> void:
 		_box(v+Vector3.UP*3.15,Vector3(.67,6.3,.67),RED)
 		_box(v+Vector3.UP*1.3,Vector3(.82,.26,.82),GOLD)
 	_roof(Vector3(0,6,-146),20.7,3.6,1.55,Color("#945749"),true)
+	_sign(Vector3(0,5.66,-144.05),25,4.2)
 	var bell := p+Vector3.UP*2.45
 	_frustum(bell,bell+Vector3.UP*2.0,1.14,.77,GOLD,12)
 	_frustum(bell+Vector3.UP*2.0,bell+Vector3.UP*2.6,.77,.18,GOLD,12)
@@ -655,6 +729,7 @@ func _hinterland() -> void:
 	var settlements := [[-155,-132],[-136,-141],[-162,30],[-148,21],[-125,143],[-105,153],[47,151],[66,146],[142,-142],[158,-135],[-161,-14],[107,-12],[116,-18],[108,35],[120,40],[-65,-147],[-57,-161]]
 	for i in settlements.size():
 		var loc: Array = settlements[i]
+		if not _parcel_clear(Vector2(loc[0],loc[1]),6.6,false): continue
 		_house(loc[0],loc[1],rng.randf_range(6,10),rng.randf_range(6,11),rng.randf_range(2.8,4.4),[Color("#a37a60"),Color("#769080"),Color("#aa9d79")][i%3],[Color("#a75d4e"),Color("#617881"),Color("#94775b")][i%3],true)
 	skin = SurfaceSkin.TURF
 	# Crops in a few intentional plots, visible even on light hardware.
@@ -680,6 +755,7 @@ func _hinterland() -> void:
 				clear = false
 				break
 		if not clear: continue
+		if absf(p.x)<51.0 and p.y>-72.0 and p.y<57.0: continue
 		var point := Vector3(p.x,0,p.y)
 		if i%3==0: _palm(point,rng.randf_range(4.8,9.2))
 		else:
@@ -711,3 +787,417 @@ func _hinterland() -> void:
 		for t: float in [.28,.58,.78]:
 			var v := a.lerp(b,t)+off
 			if absf(v.x+46)>5 and absf(v.x-147)>6: _lamp_post(Vector3(v.x,0,v.y))
+
+func _parcel_clear(p: Vector2, size: float, avoid_road: bool=true) -> bool:
+	for row in STAGE_LAYOUT.SITES:
+		var v: Vector3 = row.position
+		if p.distance_to(Vector2(v.x,v.z)) < SITE_CLEARANCE+size: return false
+	if absf(p.x+46)<5.0+size or absf(p.x-147)<6.3+size: return false
+	if avoid_road:
+		for r: Array in roads:
+			if Geometry2D.get_closest_point_to_segment(p,r[0],r[1]).distance_to(p)<float(r[2])*.5+size+.8: return false
+	return true
+
+func _near_structure(p: Vector2, d: float) -> bool:
+	for v in street_structures:
+		if p.distance_to(v)<d: return true
+	return false
+
+func _composed_neighborhoods() -> void:
+	# Each row is a designed cluster, not a scatter grid. Shopfronts sit close
+	# to the old landing; secondary dwellings follow banks and lanes.
+	var plan := [
+		[-10.9,-31.6,6.7,6.4,4.25,0], [10.9,-34.5,7.4,7.1,4.9,1],
+		[-15.4,-59.1,8.5,9.5,5.4,2], [13.3,-52.3,7.6,7.5,3.9,3],
+		[-16.4,-45.6,10.5,8.6,4.0,1], [22.4,-73.1,6.1,7.9,5.15,0],
+		[-33.6,-12.4,6.5,6.4,3.4,3], [36.4,-15.9,9.0,8.2,4.8,2],
+		[-20.5,40.0,7.2,6.8,3.7,1], [18.6,38.9,7.8,8.2,3.75,2],
+		[-23.1,54.0,6.1,6.5,4.25,3], [-57.9,29.6,7.7,8.1,4.3,0],
+		[-58.2,-33.8,7.3,6.7,4.3,2], [-60.3,-40.1,7.1,6.9,4.9,1],
+		[131.0,28.4,8.5,10.2,5.0,0], [169.3,45.2,8.0,7.3,3.6,2],
+		[61.8,33.6,9.8,8.6,4.7,3], [54.0,-34.3,7.0,7.8,4.5,0],
+		[-109.6,-24.0,8.2,9.1,4.3,2], [-81.7,-20.4,7.1,7.3,4.3,3],
+		[107.0,49.8,7.4,8.2,5.1,0], [36.4,64.3,10.8,7.0,5.0,1],
+		[-34.3,72.4,6.6,6.2,3.6,0], [32.9,-62.3,7.0,10.8,4.4,3],
+	]
+	var walls := [Color("#a68668"),Color("#608885"),Color("#8b7267"),Color("#8c8d74")]
+	var roofs := [Color("#914b3c"),Color("#586e74"),Color("#77614b"),Color("#777d62")]
+	for row: Array in plan:
+		var pt := Vector2(row[0],row[1])
+		var size: float = Vector2(row[2],row[3]).length()*.5+1.55
+		if not _parcel_clear(pt,size): continue
+		var tone: int = row[5]
+		_house(pt.x,pt.y,row[2],row[3],row[4],walls[tone],roofs[tone],true)
+		street_structures.append(pt)
+		_shop_veranda(Vector3(pt.x,0,pt.y),row[2],row[3],row[4],tone)
+	_gate_shed(Vector3(7.7,0,-6.4),false)
+	_gate_shed(Vector3(-7.6,0,-10.1),true)
+	_river_approaches()
+	_terraced_paddies()
+	_hand_placed_plants()
+	_landing_apron()
+	# Planter bowls and lane lamps help guide eyes through several depth planes.
+	for p: Vector3 in [Vector3(-4.98,0,-4.4),Vector3(5.1,0,-10.9),Vector3(-5,0,-23.9),Vector3(5.1,0,-36.7),Vector3(-5.25,0,-45.9),Vector3(5.1,0,-59.8)]:
+		_lane_planter(p)
+	# Thin overhead wires carry local round-paper lamps; paths stay open beneath.
+	for z: float in [-5.1,-19.0,-42.7]:
+		_street_lanterns(z)
+
+func _shop_veranda(c: Vector3,w: float,d: float,h: float,tone: int) -> void:
+	skin = SurfaceSkin.TEAK
+	var p := c+Vector3(0,0,d*.5+.8)
+	var ledge := Vector3(w+.3,.17,2.4)
+	_box(p+Vector3.UP*.12,ledge,WOOD)
+	for i in range(6):
+		var z := p.z-1.11+i*.385
+		_flat(p.x,z,w+.08,.019,INK,.208)
+	for s: float in [-1.,1.]:
+		var q := p+Vector3(s*w*.44,0,1.14)
+		_box(q+Vector3.UP*1.84,Vector3(.17,3.67,.17),DARKWOOD)
+		_beam(q+Vector3.UP*3.42,q+Vector3(-s*.61,3.65,-.09),.045,LIGHTWOOD)
+		if tone%2==0: _hanging_paper(q+Vector3(-s*.68,2.6,-.26), Color("#ffd398") if tone==0 else Color("#ef9a67"),.78)
+	var aw := w*.55
+	var a := p+Vector3(-aw,minf(h,3.65),1.31)
+	var b := p+Vector3(aw,minf(h,3.65),1.31)
+	var cc := p+Vector3(aw,minf(h,3.65)+.88,-.96)
+	var dd := p+Vector3(-aw,minf(h,3.65)+.88,-.96)
+	skin = SurfaceSkin.TIN
+	var roofcolor: Color = [Color("#6b675d"),Color("#78908c"),Color("#775046"),Color("#8b7e6c")][tone]
+	_quad(a,b,cc,dd,roofcolor)
+	for i in range(10):
+		var t := float(i)/9.0
+		var start := a.lerp(b,t)+Vector3.UP*.018
+		var end := dd.lerp(cc,t)+Vector3.UP*.018
+		_beam(start,end,.026,roofcolor.lightened(.24 if i%3==0 else .075))
+	_beam(a,b,.07,INK)
+
+func _hanging_paper(p: Vector3,c: Color,scale: float=1.0) -> void:
+	# Ribbed paper lamps with a broad belly and a fine cane grid.
+	_frustum(p,p+Vector3.UP*.068*scale,.087*scale,.152*scale,WOOD,7)
+	_frustum(p+Vector3.UP*.068*scale,p+Vector3.UP*.34*scale,.15*scale,.29*scale,c,9,true)
+	_frustum(p+Vector3.UP*.34*scale,p+Vector3.UP*.61*scale,.29*scale,.165*scale,c.lightened(.08),9,true)
+	_frustum(p+Vector3.UP*.61*scale,p+Vector3.UP*.68*scale,.168*scale,.106*scale,DARKWOOD,7)
+	for i in 9:
+		var a := TAU*i/9.0
+		var u := Vector3(cos(a),0,sin(a))*scale
+		var belly := p+u*.292+Vector3.UP*.34*scale
+		_ribbon(p+u*.152+Vector3.UP*.063*scale,belly,Vector3(-u.z,0,u.x)*.014,WOOD)
+		_ribbon(belly,p+u*.167+Vector3.UP*.618*scale,Vector3(-u.z,0,u.x)*.014,WOOD)
+
+func _street_lanterns(z: float) -> void:
+	skin = SurfaceSkin.TEAK
+	for s in [-1,1]:
+		var post := Vector3(s*5.52,0,z)
+		_box(post+Vector3.UP*2.47,Vector3(.135,4.94,.135),WOOD.darkened(.19))
+		_box(post+Vector3.UP*.28,Vector3(.23,.56,.23),Color("#4c5a55"))
+		_beam(post+Vector3.UP*4.71,post+Vector3(-float(s)*.69,4.88,0),.03,LIGHTWOOD)
+	var prior := Vector3(-5.52,4.94,z)
+	for i in range(1,15):
+		var f := i/14.0
+		var cur := Vector3(lerpf(-5.52,5.52,f),4.94-.88*sin(f*PI),z+sin(PI*f)*.17)
+		_beam(prior,cur,.034,INK)
+		if i%3==1 and i<12:
+			_beam(cur,cur-Vector3.UP*.24,.023,INK)
+			_hanging_paper(cur-Vector3.UP*.9,Color("#ffca81") if i==7 else Color("#faaa64"),.85)
+		prior = cur
+
+func _gate_shed(p: Vector3, left: bool) -> void:
+	# Open workshop shelters at the mouth of the street: recessed posts create
+	# near-field parallax without walling the player into a tunnel.
+	skin = SurfaceSkin.TEAK
+	_box(p+Vector3.UP*.09,Vector3(5.65,.18,3.1),WOOD.darkened(.12))
+	for sx: float in [-1.,1.]:
+		for sz: float in [-1.,1.]:
+			var q := p+Vector3(sx*2.42,0,sz*1.15)
+			_box(q+Vector3.UP*1.68,Vector3(.17,3.36,.17),DARKWOOD)
+			_beam(q+Vector3.UP*2.78,q+Vector3(-sx*.47,3.25,0),.05,LIGHTWOOD)
+	_roof(p+Vector3.UP*3.39,6.42,3.91,1.2,Color("#6b7675") if left else Color("#834d40"),false)
+	_hanging_paper(p+Vector3(-1.38,2.41,1.32),Color("#ffd697"),.93)
+	_hanging_paper(p+Vector3(1.38,2.41,1.32),Color("#fed18c"),.93)
+	var back := p+Vector3(0,.77,-1.16)
+	_box(back,Vector3(4.55,.12,.84),WOOD)
+	for i in 4: _lane_planter(back+Vector3(-1.5+i,.06,0),.61+.08*i)
+
+func _river_approaches() -> void:
+	# Berm-to-boardwalk edges only raise the visual grade by 13 cm; all
+	# collision and walking surfaces continue to use the existing plane.
+	skin = SurfaceSkin.ASPHALT
+	for row in STAGE_LAYOUT.SITES:
+		var at: Vector3 = row.position
+		var p := Vector2(at.x,at.z+12.0)
+		var here := p+Vector2(0,5.05)
+		var closest := here
+		var d := 10000.0
+		for r: Array in roads:
+			var v := Geometry2D.get_closest_point_to_segment(here,r[0],r[1])
+			var same_bank := true
+			for canal: Array in CANALS:
+				if (here.x-float(canal[0]))*(v.x-float(canal[0]))<=0.0: same_bank=false
+			if same_bank and here.distance_to(v)<d:
+				closest = v
+				d = here.distance_to(v)
+		if d>44.: continue
+		_path(p,here,2.26,Color("#8c8d75"),.04)
+		if d>1.0: _path(here,closest,2.06,Color("#767d6a"),.038)
+		var side := (closest-here).normalized().orthogonal()
+		for i in range(1,6):
+			if d<7.5: break
+			var v := here.lerp(closest,float(i)/7.)
+			_path(v-side*.68,v+side*.68,.105,Color("#7c806b"),.042)
+	skin = SurfaceSkin.TEAK
+	for bank_x: float in [-41.2,-50.6,140.6,153.8]:
+		for region: Vector2 in [Vector2(-18.,16.),Vector2(23.,43.),Vector2(-47.,-25.)]:
+			_flat(bank_x,(region.x+region.y)*.5,1.69,region.y-region.x,WOOD,.118)
+			_box(Vector3(bank_x,.053,(region.x+region.y)*.5),Vector3(1.71,.107,region.y-region.x),DARKWOOD)
+			for i in range(int(region.x*2.3),int(region.y*2.3)):
+				_flat(bank_x,float(i)/2.3,1.65,.021,INK,.122)
+			for y in range(int(region.x)+3,int(region.y)-1,5):
+				if not _parcel_clear(Vector2(bank_x+signf(bank_x+46)*2.1,y),.24,false): continue
+				var post := Vector3(bank_x,0,y)
+				_box(post+Vector3.UP*.22,Vector3(.15,.43,.18),DARKWOOD)
+
+func _terraced_paddies() -> void:
+	# Contoured high/dry ridges and settled rice rows alternate. The fields
+	# stop before all roads/encounters so curbs and crops never hide puzzles.
+	var paddies := [
+		Vector2(-28.,-63.),Vector2(32.,-87.),Vector2(-99.,22.),Vector2(66.,57.),
+		Vector2(177.,-12.),Vector2(-22.,91.),Vector2(10.,82.),Vector2(-112.,120.),
+		Vector2(54.,8.),Vector2(-120.,-34.),Vector2(-12.,59.),Vector2(44.,-7.),
+		Vector2(-23.,-109.),Vector2(-78.,38.),Vector2(127.,-68.),Vector2(-20.,124.)]
+	skin = SurfaceSkin.TURF
+	for i in paddies.size():
+		var c: Vector2 = paddies[i]
+		if not _parcel_clear(c,9.2) or _near_structure(c,12.3): continue
+		var d := Vector2(.18*sin(i*2.9),1.).normalized()
+		var n := d.orthogonal()
+		var long := 20.0+float(i%3)*2.
+		var broad := 14.0+float(i%4)
+		_path(c-d*long/2.,c+d*long/2.,broad,Color("#344e4c").lightened(.025*(i%3)),.026)
+		for r in 11:
+			var off := n*(r-5)*broad/11.3
+			var a := c-d*(long*.48-.7)+off
+			var b := c+d*(long*.48-.7)+off
+			_path(a,b,.42,Color("#5f764e").lightened(.042*sin(r*2.12+i)),.05+.006*r)
+			for t in 13:
+				var v := a.lerp(b,(t+.52)/13.)
+				_rice_bunch(Vector3(v.x,.035,v.y),d,n,(t+r+i)%5)
+		for side in [-1,1]:
+			var offset := n*float(side)*broad*.5
+			var a := c-d*long*.5+offset
+			var b := c+d*long*.5+offset
+			_low_berm(a,b,1.52)
+		_low_berm(c-d*long*.5-n*broad*.5,c-d*long*.5+n*broad*.5,1.4)
+		_low_berm(c+d*long*.5-n*broad*.5,c+d*long*.5+n*broad*.5,1.4)
+
+func _low_berm(a: Vector2,b: Vector2,w: float) -> void:
+	var h := .139
+	var n := (b-a).normalized().orthogonal()
+	_path(a,b,w*.59,Color("#747b54"),h)
+	for k in [-1,1]:
+		var v0 := n*w*.295*float(k)
+		var v1 := n*w*.50*float(k)
+		_quad(Vector3(a.x+v0.x,h,a.y+v0.y),Vector3(b.x+v0.x,h,b.y+v0.y),
+			Vector3(b.x+v1.x,.031,b.y+v1.y),Vector3(a.x+v1.x,.031,a.y+v1.y),Color("#697552").darkened(.12))
+
+func _rice_bunch(p: Vector3,d: Vector2,n: Vector2,i: int) -> void:
+	for k in 5:
+		var h := .25+float((k+i)%5)*.078
+		var v := Vector3(d.x,0,d.y)*(k-2.)*.071
+		var lateral := Vector3(n.x,0,n.y)*.039
+		_tri(p+v-lateral,p+v+lateral,p+v*2.6+Vector3.UP*h,Color("#83a26b").darkened(.06*((k*3+i)%4)))
+
+func _lane_planter(p: Vector3,size: float=1.0) -> void:
+	skin = SurfaceSkin.PLASTER
+	var r := .44*size
+	_frustum(p+Vector3.UP*.04,p+Vector3.UP*.24*size,r*.66,r*.94,Color("#66584c"),10)
+	_frustum(p+Vector3.UP*.24*size,p+Vector3.UP*.47*size,r*.94,r,Color("#957362"),10)
+	_frustum(p+Vector3.UP*.47*size,p+Vector3.UP*.535*size,r*1.10,r*.99,Color("#b8956d"),12)
+	_frustum(p+Vector3.UP*.536*size,p+Vector3.UP*.555*size,r*.91,r*.77,Color("#464b3f"),10)
+	skin = SurfaceSkin.LEAF
+	for j in 7:
+		var ang := j*2.3999+p.x*.13
+		var d := Vector3(cos(ang),0,sin(ang))
+		var stem := p+Vector3.UP*size*.556
+		var bend := stem+Vector3.UP*size*(.25+.09*(j%3))+d*size*.18
+		var droop := bend+d*size*.28+Vector3.DOWN*size*.105
+		var n := Vector3(-d.z,0,d.x)*size*.10
+		var co := Color("#587b64").lightened(.035*(j%4))
+		_tri(stem,bend+n,droop,co.darkened(.23))
+		_tri(stem,droop,bend-n,co)
+		_tri(bend+n,bend+Vector3.UP*.11*size,droop,co.lightened(.17))
+		_tri(bend-n,droop,bend+Vector3.UP*.11*size,co)
+
+func _hand_placed_plants() -> void:
+	# Silhouettes with different blade profiles: banana along embankments,
+	# upright bamboo at posts and taller fruit trees behind riverside roofs.
+	for p: Vector2 in [
+			Vector2(-7.8,4.2),Vector2(8.1,2.8),Vector2(-10.7,7.8),Vector2(12.8,5.8),
+			Vector2(-10.2,-17.9),Vector2(8.6,-22.1),Vector2(-17.5,-38.5),Vector2(16.4,-40.4),
+			Vector2(-38.9,-6.8),Vector2(-54.5,-18.3),Vector2(-54.1,21.3),Vector2(-41.9,16.2),
+			Vector2(-56.6,40.5),Vector2(20.7,46.5),Vector2(17.1,-53.9),
+			Vector2(37.,-52.),Vector2(-61.,-77.),Vector2(-65.,93.),Vector2(120.,-57.)]:
+		if _parcel_clear(p,1.0,false) and not _near_structure(p,4.0):
+			_banana(Vector3(p.x,0,p.y),1.8+.6*absf(sin(p.x*.8)),p.x*.37)
+	for p: Vector2 in [
+			Vector2(-16.7,-34.1),Vector2(20.7,-32.1),Vector2(-22.3,-42.1),Vector2(24.0,-47.4),
+			Vector2(-21.5,-71.3),Vector2(-34.8,-50.1),Vector2(25.0,-74.5),Vector2(34.9,-49.1),
+			Vector2(-31.0,-17.5),Vector2(28.0,-15.6),Vector2(-21.,19.),Vector2(15.5,25.0),
+			Vector2(-63.,28.1),Vector2(38.1,36.1),Vector2(-60.,-26.3),Vector2(55.6,-48.3),
+			Vector2(-63.,-26.9),Vector2(36.,61.5),Vector2(33.9,47.5),Vector2(-65.8,-11.3),
+			Vector2(-59.3,60.),Vector2(166.,31.7),Vector2(123.,22.3),Vector2(136.,59.1),
+			Vector2(-63.9,91.),Vector2(-65.7,95.),Vector2(-116.7,97.),Vector2(84.5,53.),
+			Vector2(-27.2,9.0),Vector2(-27.9,5.3),Vector2(31.9,12.1),Vector2(34.4,14.2)]:
+		if _parcel_clear(p,3.75) and not _near_structure(p,5.5):
+			_orchard_tree(Vector3(p.x,0,p.y),5.2+3.0*absf(sin(p.y*.142)),p.x*.219)
+	for i in 48:
+		var z := -68.+i*2.9
+		for x: float in [-40.4,-51.3,141.,153.0]:
+			var pt := Vector2(x+sin(i*2.1)*.55,z)
+			if not _parcel_clear(pt,.22) or _near_structure(pt,5.0): continue
+			var base := Vector3(pt.x,0,z)
+			if i%3==0: _reed_fan(base,.77+absf(sin(i))*1.1)
+			elif i%6!=0: _reed_fan(base,.41+absf(sin(i))*.52)
+
+func _reed_fan(p: Vector3,h: float) -> void:
+	skin = SurfaceSkin.LEAF
+	for i in 9:
+		var a := i*2.3999
+		var d := Vector3(cos(a),0,sin(a))
+		var b := Vector3(-d.z,0,d.x)*.05
+		var wide := p+d*.19+Vector3.UP*h*(.41+.1*(i%3))
+		var end := wide+d*h*.35+Vector3.UP*h*.43
+		var co := Color("#647e56").darkened(.066*(i%4))
+		_tri(p+d*.067,wide-b,end,co.darkened(.14))
+		_tri(p+d*.067,end,wide+b,co)
+
+func _banana(p: Vector3,h: float,phase: float) -> void:
+	skin = SurfaceSkin.LEAF
+	var trunk_top := p+Vector3.UP*h*.72+Vector3(.12,0,.09)
+	_frustum(p,trunk_top,.15,.072,Color("#69805d"),6)
+	var crown := trunk_top+Vector3.UP*h*.055
+	for i in 7:
+		var a := phase+2.39996*i
+		var d := Vector3(cos(a),0,sin(a))
+		var b := Vector3(-d.z,0,d.x)
+		var tip := crown+d*h*(.58+.12*(i%3))-Vector3.UP*h*(.13+.07*(i%2))
+		var col := Color("#668957").darkened(.056*(i%4))
+		for k in 6:
+			var s := k/6.0
+			var t := (k+1.0)/6.0
+			var u := crown.lerp(tip,s)+Vector3.UP*sin(PI*s)*h*.53
+			var v := crown.lerp(tip,t)+Vector3.UP*sin(PI*t)*h*.53
+			var span := h*.196*pow(sin(PI*((s+t)*.5)),.62)
+			for side: float in [-1.,1.]:
+				var l := u.lerp(v,.33)+b*span*side*(.76 if k==2 else 1.)-Vector3.UP*h*.061
+				var r := u.lerp(v,.89)+b*span*side*.89-Vector3.UP*h*.072
+				_quad(u,l,r,v,col.lightened(.15) if side<0.0 else col)
+			_ribbon(u+Vector3.UP*.016,v+Vector3.UP*.016,b*.018,Color("#97a86d"))
+
+func _orchard_tree(p: Vector3,h: float,phase: float) -> void:
+	skin = SurfaceSkin.TEAK
+	var knee := p+Vector3(sin(phase)*h*.055,h*.43,cos(phase)*h*.055)
+	var center := knee+Vector3(cos(phase)*.32,h*.22,sin(phase)*.25)
+	_frustum(p,knee,h*.064,h*.035,Color("#62594a"),8)
+	_frustum(knee,center,h*.035,h*.02,Color("#655e4d"),7)
+	for i in 5:
+		var a := phase+TAU*i/5.
+		var d := Vector3(cos(a),0,sin(a))
+		var tip := center+d*h*(.26+.043*(i%3))+Vector3.UP*h*.20
+		skin = SurfaceSkin.TEAK
+		_frustum(center,tip,h*.019,h*.0065,Color("#67624d"),5)
+		_frustum(tip-d*h*.15-Vector3.UP*h*.10,tip+d*h*.125+Vector3.UP*h*.079,h*.011,h*.0035,Color("#67624d"),4)
+		skin = SurfaceSkin.LEAF
+		var co := Color("#4f7261").lightened(.032*float(i%4))
+		_leaf_crown(tip+Vector3.UP*h*.105,h*(.17+.038*(i%3)), h*.12,a,co)
+		_leaf_crown(tip+d*h*.075,h*.164,h*.07,a+.4,co.darkened(.14))
+	_leaf_crown(center+Vector3.UP*h*.40,h*.265,h*.17,phase+.66,Color("#678571"))
+
+func _leaf_crown(c: Vector3,r: float,h: float,phase: float,co: Color) -> void:
+	var outer: Array[Vector3] = []
+	var low: Array[Vector3] = []
+	var inside: Array[Vector3] = []
+	for i in 11:
+		var a := TAU*i/11.0
+		var u := Vector3(cos(a),0,sin(a))
+		var w := .94+.17*sin(a*7.0+phase)
+		outer.append(c+u*r*w+Vector3.UP*sin(a*5.+phase)*h*.17)
+		low.append(c+u*r*(w*.67)+Vector3.DOWN*h*.55)
+		inside.append(c+u*r*w*.64+Vector3.UP*h*(.5+.18*sin(a*3.0+phase)))
+	for i in 11:
+		var j := (i+1)%11
+		_quad(low[i],low[j],outer[j],outer[i],co.darkened(.21))
+		_quad(outer[i],outer[j],inside[j],inside[i],co.darkened(.055+.054*sin(i*3.41+phase)))
+		_tri(inside[i],inside[j],c+Vector3.UP*h,co.lightened(.12))
+		var t := outer[i].lerp(outer[j],.5)
+		_tri(t.lerp(c,.45),t,t.lerp(c,.26)+Vector3.DOWN*h*.35,co.darkened(.10))
+		_tri(c.lerp(t,.69)+Vector3.UP*h*.18,t,c.lerp(t,.81)+Vector3.UP*h*.28,co.lightened(.11))
+
+func _ribbon(a: Vector3,b: Vector3,offset: Vector3,col: Color) -> void:
+	_quad(a-offset,b-offset,b+offset,a+offset,col)
+
+func _landing_apron() -> void:
+	# Broad plaza still has its original grade; terracotta edging and narrow
+	# stone tread aim the eye toward the alley without a billboard arrow.
+	skin = SurfaceSkin.ASPHALT
+	for lane: int in [-1,1]:
+		var x := float(lane)*4.08
+		var a := Vector2(x+lane*2.15,13.4)
+		var b := Vector2(x,-.65)
+		_path(a,b,.72,Color("#67665b"),.079)
+		_path(a+Vector2(lane*.21,0),b+Vector2(lane*.21,0),.14,Color("#a28a6e"),.081)
+		var across := (b-a).orthogonal().normalized()
+		for j in 20:
+			var p := a.lerp(b,j/20.0)
+			_path(p-across*.31,p+across*.31,.014,Color("#414c49"),.082)
+		for z: float in [5.4,.9]:
+			var pp := Vector3(x+lane*1.73,0,z)
+			_lane_planter(pp,1.21)
+			_reed_fan(pp-Vector3(lane*.81,0,.52),.45)
+			skin = SurfaceSkin.ASPHALT
+	skin = SurfaceSkin.ASPHALT
+	# Old landing compass inset. An angled plinth-like ring catches rain in
+	# the foreground, but is flush; no lip for a controller to get stuck on.
+	var center := Vector3(0,.080,6.45)
+	for i in 24:
+		var t := TAU*i/24.0
+		var tt := TAU*(i+1)/24.0
+		var a := Vector3(cos(t),0,sin(t))
+		var b := Vector3(cos(tt),0,sin(tt))
+		_quad(center+a*2.48,center+b*2.48,center+b*2.28,center+a*2.28,Color("#807969").lightened(.07*(i%2)))
+	for i in 8:
+		var a := Vector3(cos(TAU*i/8.),0,sin(TAU*i/8.))
+		var b := Vector3(-a.z,0,a.x)
+		var c := center+a*.44
+		_tri(c-b*.265,c+b*.265,center+a*(1.74 if i%2==0 else 1.23),Color("#97866a"))
+
+
+func _signal_fittings() -> void:
+	# Weather-sealed warning receivers installed beside the district doors
+	# and the landing walk. Twin concentric dials match Fon's field recorder.
+	var fixtures: Array[Vector3] = [
+		Vector3(4.8,0,-8.10),Vector3(-5.12,0,-20.4),
+		Vector3(-98.37,0,-92.1),Vector3(99.87,0,-103.6),
+		Vector3(-105.7,0,86.8),Vector3(103.9,0,102.6),Vector3(8.4,0,-148.3)]
+	for j in fixtures.size():
+		var p := fixtures[j]
+		skin=SurfaceSkin.PLASTER
+		_box(p+Vector3.UP*.115,Vector3(.67,.23,.51),Color("#5b6662"))
+		skin=SurfaceSkin.TEAK
+		_box(p+Vector3.UP*.64,Vector3(.36,1.12,.31),DARKWOOD)
+		_box(p+Vector3.UP*1.18,Vector3(.65,.53,.49),Color("#263f3d"))
+		skin=SurfaceSkin.TIN
+		_box(p+Vector3(0,1.18,.269),Vector3(.57,.43,.045),Color("#aa9166"))
+		_box(p+Vector3(0,1.18,.296),Vector3(.52,.38,.012),Color("#345b52"))
+		for x: float in [-.21,.21]:
+			for y: float in [1.03,1.33]:
+				var t:=p+Vector3(x,y,.309)
+				_frustum(t,t+Vector3.BACK*.017,.015,.012,GOLD.darkened(.31),5)
+		for x:float in [-.13,.13]:
+			var pivot:=p+Vector3(x,1.19,.305)
+			_frustum(pivot,pivot+Vector3.BACK*.017,.10,.099,Color("#a2a175"),10)
+			_frustum(pivot+Vector3.BACK*.018,pivot+Vector3.BACK*.020,.072,.071,INK,9)
+			var u := Vector3(cos(float(j)*.8+x*2.),sin(float(j)*.8+x*2.),0)
+			_ribbon(pivot+Vector3.BACK*.024,pivot+Vector3.BACK*.024+u*.066,u.cross(Vector3.BACK)*.008,MINT.lightened(.11))
+		_box(p+Vector3(0,1.33,.306),Vector3(.09,.022,.016),MINT.darkened(.20),0,true)
+		_beam(p+Vector3(.23,1.41,-.08),p+Vector3(.35,2.04,-.10),.017,DARKWOOD)
+		_beam(p+Vector3(.23,1.69,-.10),p+Vector3(.38,1.80,-.10),.014,WOOD)

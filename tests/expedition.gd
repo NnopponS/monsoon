@@ -68,6 +68,21 @@ func run() -> void:
 		check(subject.progress[site].read.size()==2,"both clues registered")
 		clear_encounters(site)
 		seek(site,"altar");await action("interact")
+		check(subject.screen=="choice", "investigation opens "+site)
+		for verb in {"market":["lift","mirror","copy"],"school":["slide","mast","trace"],"pump":["far","wait","call"],"tower":["cue","splice","monitor"]}[site]:
+			var panel: Dictionary = subject.QR.panel(site,subject.progress.get("recon_"+site,{}),subject.lang)
+			var answer := ""
+			for option in panel.get("choices",[]):
+				if String(option["id"]).ends_with(":"+String(verb)): answer=option["id"]
+			check(not answer.is_empty(), "available clue action "+String(verb))
+			await action("choice",answer)
+		check(subject.screen=="play", "completed investigation returns to play")
+		# Let the first-approach patrol spawn on the live physics clock, then
+		# clear it before testing the separate repair-defense encounter.
+		for frame in 12: await physics_frame
+		clear_encounters(site)
+		seek(site,"altar")
+		await action("interact")
 		if site=="school":
 			subject.cooldown=0.;subject.energy=100.
 			await action("pulse")
@@ -75,6 +90,8 @@ func run() -> void:
 		await action("interact")
 		check(not subject.progress[site].done,"live enemies still gate completion")
 		clear_encounters(site)
+		check(subject._alive_at(site)==0,"encounter cleared "+site)
+		seek(site,"altar")
 		await action("interact");check(subject.progress[site].done,"site repaired "+site)
 	check(subject._restored()==4 and subject.rpg.level>level_at_start,"restored all signals and leveled")
 	seek("finale","finale")

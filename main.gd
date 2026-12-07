@@ -9,6 +9,14 @@ const A = preload("res://atmosphere.gd")
 const I = preload("res://instrument.gd")
 const G = preload("res://gear.gd")
 const C = preload("res://captions.gd")
+const V = preload("res://weather.gd")
+const CL = preload("res://classes.gd")
+const ST = preload("res://story_arc.gd")
+const NT = preload("res://narrative_text.gd")
+const NS = preload("res://narrative_progress.gd")
+const NP = preload("res://narrative_props.gd")
+const QR = preload("res://quest_routes.gd")
+const CG = preload("res://coop_game.gd")
 const Q = preload("res://quest_data.gd")
 const SPOTS = {
 	"hub":Vector3(0,0,0),"market":Vector3(-85,0,-85),"school":Vector3(85,0,-95),
@@ -20,8 +28,13 @@ const BRASS = Color("#ffbf73")
 const MINT = Color("#91f0d1")
 const VIOLET = Color("#bca4ee")
 var world: Node3D
+var valley_light: Node3D
 var player: CharacterBody3D
 var ui: CanvasLayer
+var coop:Node
+var normal_save_path := ""
+var pad_used := false
+var pad_type := "xbox"
 var sound: Node
 var recorder: Node3D
 var subtitles: CanvasLayer
@@ -34,6 +47,16 @@ var film_camera: Camera3D
 var film_after := "play"
 var film_data: Dictionary = {}
 var equipped := "recorder"
+var selected_class := "listener"
+var story_choice_open := false
+var narrative_active := ""
+var narrative_art
+var entering_signal := false
+var return_pattern:Array[String] = []
+var final_tape_played := false
+var remote_film_active := false
+const NARRATIVE_REGIONS := {"ack":"pump","far_shore":"market","childhood":"school","kla":"market","father":"pump","fon":"tower","recordings":"finale"}
+var recon_active := ""
 var rpg = R.new()
 var encounter_root := Node3D.new()
 var interact_root := Node3D.new()
@@ -60,6 +83,7 @@ var help_from := "title"
 var browser_playtest = null
 
 func _ready() -> void:
+	DisplayServer.window_set_title("MONSOON: Voices Across the Water")
 	rpg.load_game()
 	world = W.new()
 	add_child(world)
@@ -70,6 +94,9 @@ func _ready() -> void:
 			areas=area_script.new()
 			add_child(areas)
 			areas.build_sites(23917)
+	narrative_art=NP.new()
+	add_child(narrative_art)
+	narrative_art.build()
 	add_child(interact_root)
 	add_child(encounter_root)
 	sound = A.new()
@@ -85,22 +112,31 @@ func _ready() -> void:
 		film=load("res://cinematic.gd").new()
 		add_child(film)
 		film.finished.connect(_film_ended)
+		film.skip_guard=_request_film_skip
 		if film.has_signal("cue_requested"): film.connect("cue_requested",func(id:String,db:float): sound.cue(id,db))
 	player = P.new()
 	add_child(player)
 	player.position = Vector3(0, 1.1, 12)
+	valley_light=V.new()
+	add_child(valley_light)
+	valley_light.install(world,player)
 	recorder = I.new()
 	player.camera.add_child(recorder)
 	recorder.hide()
 	player.use_request.connect(_interact)
 	player.pulse_request.connect(_pulse)
-	player.took_step.connect(func(): sound.cue("step-gravel0",-24.0,0.92+randf()*0.15))
+	player.took_step.connect(func(): sound.footstep(_step_surface(player.global_position)))
 	player.dashed.connect(func(): sound.cue("dash",-12.0))
 	ui = H.new()
 	add_child(ui)
 	ui.action.connect(_action,CONNECT_DEFERRED)
 	if ui.has_signal("touch_axes"): ui.connect("touch_axes",_touch_axes)
 	ui.set_language(lang)
+	_install_pad_menu()
+	coop=CG.new()
+	add_child(coop)
+	coop.install(self)
+	normal_save_path=rpg.save_path
 	_setup_web_playtest()
 	_title()
 
@@ -123,6 +159,24 @@ func _playtest_snapshot() -> void:
 		state["start_button_center"]=ui.playtest_button_center("new")
 		state["skill_button_center"]=ui.playtest_button_center("buy_skill","echo")
 		state["shop_back_center"]=ui.playtest_button_center("resume")
+		state["coop_menu_center"]=ui.playtest_button_center("coop_menu")
+		state["coop_host_center"]=ui.playtest_button_center("coop_host")
+		state["coop_join_center"]=ui.playtest_button_center("coop_join")
+	state["recorded_field_bed"]=sound.bed_name
+	state["recorded_effect_count"]=sound.FIELD_KEYS.size()
+	state["party_note"]=String(coop.note) if is_instance_valid(coop) else ""
+	state["party_status"]=coop.state if is_instance_valid(coop) else "idle"
+	state["room_code"]=coop.code if is_instance_valid(coop) else ""
+	state["party_peers"]=coop.peers.size() if is_instance_valid(coop) else 0
+	state["class"]=selected_class
+	state["controller_active"]=pad_used
+	state["controller_type"]=pad_type
+	var remote:Array=[]
+	if is_instance_valid(coop):
+		for id in coop.peers:
+			var p0:Node3D=coop.peers[id]
+			if is_instance_valid(p0): remote.append([id,p0.position.x,p0.position.z])
+	state["remote_poses"]=remote
 	browser_playtest.__LAST_NIGHT_TEST_STATE__=JSON.stringify(state)
 
 func _touch_axes(move: Vector2, look: Vector2) -> void:
@@ -137,13 +191,15 @@ func loc(id: String) -> String:
 	return x[0] if lang == "th" else x[1]
 
 func _title() -> void:
-	_screen("title",{"continue":rpg.has_save() and rpg.active,"can_continue":rpg.has_save() and rpg.active,"shards":rpg.bank,"seed":rpg.run_seed,"subtitle":t("บ้านท่าขีด · พ.ศ. ๒๕๔๗","Ban Tha Khit · 2004")})
+	var invite: Dictionary = coop.menu() if is_instance_valid(coop) else {}
+	_screen("title",{"continue":rpg.has_save() and rpg.active,"can_continue":rpg.has_save() and rpg.active,"shards":rpg.bank,"seed":rpg.run_seed,"subtitle":t("บ้านท่าขีด · พ.ศ. ๒๕๔๗","Ban Tha Khit · 2004"),"role":CL.get_role(selected_class).get(lang,""),"invite_code":invite.get("invite_code","")})
 
 func _screen(name: String, data: Dictionary = {}) -> void:
 	if name=="help": help_from=screen
 	screen = name
 	ui.visible=name!="cinematic"
 	if is_instance_valid(subtitles): subtitles.visible = name=="play"
+	if is_instance_valid(valley_light) and name in ["title","ending","death"]: valley_light.mood(name=="ending")
 	player.active = name == "play"
 	if is_instance_valid(recorder): recorder.visible=player.active
 	if player.active:
@@ -151,13 +207,25 @@ func _screen(name: String, data: Dictionary = {}) -> void:
 			player.capture()
 	else:
 		player.release()
-	encounter_root.process_mode = Node.PROCESS_MODE_INHERIT if player.active else Node.PROCESS_MODE_DISABLED
+	encounter_root.process_mode = Node.PROCESS_MODE_INHERIT if (player.active or (is_instance_valid(coop) and coop.host())) else Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(film) and film.has_method("title_loop"):
+		if name in ["title","coop"]:
+			film.title_loop(player.camera)
+			data["animated_title"]=true
+		elif film.has_method("stop_title_loop"):
+			film.stop_title_loop()
 	ui.show_screen(name,data)
+	if pad_used and name not in ["play","cinematic"]: _focus_pad.call_deferred()
+	if is_instance_valid(coop): coop._refresh_ui()
 	_status()
 
 func _action(id: String, arg: String) -> void:
 	match id:
-		"new","retry": _new()
+		"new","retry":
+			if is_instance_valid(coop) and coop.guest():
+				coop.net.send("respawn",{})
+				_new(true)
+			else: _new()
 		"continue": _continue()
 		"resume","close","play":
 			if screen == "help" and help_from == "title":
@@ -175,17 +243,41 @@ func _action(id: String, arg: String) -> void:
 			subtitles.enabled=not subtitles.enabled
 			_screen("pause",{"captions":subtitles.enabled})
 		"gear": _show_gear()
+		"classes": _class_picker()
+		"pick_class":
+			if String(CL.get_role(arg).id)==arg:
+				selected_class=arg
+				_title()
+		"talk": _dialogue_choice()
 		"equip": _equip(arg); _screen("play")
 		"buy": _buy(arg)
-		"skip": _screen("play")
+		"skip":
+			if screen=="cinematic":
+				if is_instance_valid(film) and film.has_method("skip"): film.skip()
+				else: _film_ended("",true)
 		"quit_to_title","title","menu":
 			if rpg.active: _write()
+			if is_instance_valid(coop) and (coop.host() or coop.guest()): _leave_coop()
+			_title()
+		"coop_menu":
+			_screen("coop",coop.menu())
+		"coop_host":
+			coop.start_host()
+		"coop_join":
+			coop.join_by(arg if not arg.is_empty() else String(coop.menu().invite_code))
+		"coop_copy":
+			coop.copy()
+		"coop_leave":
+			_leave_coop()
 			_title()
 		"language":
 			if arg in ["th","en"]:
 				lang = arg
 				subtitles.language=lang
 				ui.set_language(lang)
+				narrative_art.set_language(lang)
+				for o in nodes:
+					if o.kind=="narrative": o.title=NT.clue(o.id,lang).title
 				if screen == "title": _title()
 				else: _screen(screen)
 		"legacy":
@@ -201,7 +293,7 @@ func _action(id: String, arg: String) -> void:
 				return
 			if rpg.buy_skill(arg):
 				sound.cue("switch")
-				var stats: Dictionary = rpg.stats()
+				var stats: Dictionary = _stats()
 				hp = minf(float(stats.get("max_hp",100.0)),hp + 8.0)
 				_apply_stats()
 				_write()
@@ -209,7 +301,18 @@ func _action(id: String, arg: String) -> void:
 		"buy_legacy":
 			if rpg.buy_legacy(arg): sound.cue("switch")
 			_status()
-		"choice": _end(arg)
+		"choice":
+			if not narrative_active.is_empty():
+				_narrative_answer(arg)
+			elif not recon_active.is_empty():
+				_recon_answer(arg)
+			elif story_choice_open:
+				story_choice_open=false
+				if arg in ["listen","preserve"]:
+					progress["stance"]=arg
+					_write()
+				_show_shop()
+			else: _end(arg)
 		"interact": _interact()
 		"pulse": _pulse()
 		"jump": player.leap()
@@ -222,6 +325,71 @@ func _toggle(name: String) -> void:
 	else:
 		if screen == "play": _write()
 		_screen(name)
+
+func _install_pad_menu() -> void:
+	if player.has_signal("controller_used"):
+		player.connect("controller_used",_pad_seen)
+	Input.joy_connection_changed.connect(_pad_connection_changed)
+	var keys:Dictionary={"ui_accept":JOY_BUTTON_A,"ui_up":JOY_BUTTON_DPAD_UP,"ui_down":JOY_BUTTON_DPAD_DOWN,"ui_left":JOY_BUTTON_DPAD_LEFT,"ui_right":JOY_BUTTON_DPAD_RIGHT}
+	for id in keys:
+		if not InputMap.has_action(id): InputMap.add_action(id)
+		var exists:=false
+		for old in InputMap.action_get_events(id):
+			if old is InputEventJoypadButton and int(old.button_index)==int(keys[id]):exists=true
+		if not exists:
+			var e:=InputEventJoypadButton.new()
+			e.device=-1
+			e.button_index=int(keys[id])
+			InputMap.action_add_event(id,e)
+	var now:=Input.get_connected_joypads()
+	if now.size()>0:_pad_seen(now[0])
+
+func _pad_connection_changed(device:int, connected:bool) -> void:
+	if connected:
+		_pad_seen(device)
+	elif Input.get_connected_joypads().is_empty():
+		pad_used=false
+		_status()
+
+func _pad_seen(device:int) -> void:
+	if device<0: return
+	var n:=Input.get_joy_name(device).to_lower()
+	var next:="ps" if n.contains("dualsense") or n.contains("dualshock") or n.contains("playstation") else "xbox"
+	var changed:=not pad_used or next!=pad_type
+	pad_type=next
+	pad_used=true
+	if changed:
+		_status()
+		_focus_pad.call_deferred()
+
+func _focus_pad() -> void:
+	if is_instance_valid(ui) and ui.has_method("focus_pad_menu") and screen not in ["play","cinematic"]:
+		ui.focus_pad_menu()
+
+func _input(event:InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		_pad_seen(event.device)
+		var consume:=true
+		if screen=="cinematic" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_START]:
+			if is_instance_valid(film): film.skip()
+		elif event.button_index==JOY_BUTTON_START and screen in ["play","pause"]:
+			_toggle("pause")
+		elif event.button_index==JOY_BUTTON_BACK and screen in ["play","map"]:
+			_toggle("map")
+		elif event.button_index==JOY_BUTTON_Y and screen in ["play","skills"]:
+			_toggle("skills")
+		elif event.button_index==JOY_BUTTON_RIGHT_STICK and screen in ["play","gear"]:
+			if screen=="gear":_screen("play")
+			else:_show_gear()
+		elif event.button_index==JOY_BUTTON_B and screen in ["coop","classes","legacy","help","pause","map","skills","gear","shop"]:
+			if screen in ["coop","classes"]:_title()
+			else:_action("resume","")
+		else:consume=false
+		if consume:get_viewport().set_input_as_handled()
+	elif (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+		if pad_used:
+			pad_used=false
+			_status()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -240,27 +408,42 @@ func _unhandled_input(event: InputEvent) -> void:
 			if screen == "play": _toggle("pause")
 			elif screen in ["map","skills","help","pause","shop","gear"]: _screen("play")
 
-func _new() -> void:
+func _leave_coop() -> void:
+	coop.leave()
+	if not normal_save_path.is_empty():
+		rpg.save_path=normal_save_path
+		rpg.load_game()
+
+func _new(skip_opening:bool=false) -> void:
+	if is_instance_valid(coop) and (coop.host() or coop.guest()):
+		rpg.save_path="user://monsoon_room_progress.json"
 	var durable: Dictionary = rpg.load_game()
 	if not durable.get("ok",false) and rpg.has_save():
 		ui.toast(t("โหลดของเดิมไม่ได้ เริ่มคืนใหม่","Previous save unreadable; starting a new night"))
 	rpg.new_run(0)
 	time_played = 0.0
-	hp = float(rpg.stats().get("max_hp",100.0))
+	hp = float(_stats().get("max_hp",100.0))
 	energy = 100.0
 	final_wave = 0
 	final_alive = 0
 	progress = {}
+	recon_active=""
+	_reset_narrative_view()
+	progress["narrative"]=NS.fresh()
 	for rp in PROVINCES:
 		progress[rp] = {"read":[],"solved":false,"challenge":0,"done":false,"spawned":false}
 	progress["records"] = []
 	progress["ending"] = ""
 	progress["gear"] = ["recorder"]
+	var starting:=String(CL.get_role(selected_class).gear)
+	if starting!="recorder": progress.gear.append(starting)
+	progress["stance"]=""
+	progress["class"]=selected_class
 	progress["districts"]={}
 	active_area=""
 	site_live.clear()
-	equipped="recorder"
-	recorder.change_tool(equipped,G.ITEMS.recorder.tint)
+	equipped=starting
+	recorder.change_tool(equipped,G.ITEMS[equipped].tint)
 	_build_markers()
 	player.position = Vector3(0,1.1,12)
 	player.yaw = 0.0
@@ -271,7 +454,7 @@ func _new() -> void:
 	_screen("play")
 	ui.toast(t("เทปของฝนชี้ไปสี่จุด เปิดแผนที่ด้วย M","Fon’s tape points to four sites. Open the map with M."))
 	_write()
-	_film("intro","play")
+	if not skip_opening: _film("intro","play")
 
 func _continue() -> void:
 	var restored: Dictionary = rpg.load_game()
@@ -281,10 +464,13 @@ func _continue() -> void:
 	var s: Dictionary = restored.get("extra",{})
 	progress = s.get("progress",{})
 	if not progress.has("market") or not progress.has("records"): _new(); return
+	_reset_narrative_view()
+	progress["narrative"]=NS.restore(progress.get("narrative",{}),progress)
 	for rp in PROVINCES: progress[rp]["spawned"] = false
 	active_area=""
 	site_live.clear()
 	if not progress.has("districts"): progress["districts"]={}
+	selected_class=String(CL.get_role(String(progress.get("class","listener"))).id)
 	final_wave = 0
 	final_alive = 0
 	var coords: Array = s.get("position", [0,1.1,12])
@@ -292,7 +478,7 @@ func _continue() -> void:
 	player.position = Vector3(clampf(float(coords[0]),-185,185), 1.1, clampf(float(coords[2]),-185,185))
 	player.yaw = float(s.get("yaw",0.0))
 	player.pitch = 0.0
-	hp = clampf(float(s.get("hp",100.0)),1.0,float(rpg.stats().get("max_hp",100.0)))
+	hp = clampf(float(s.get("hp",100.0)),1.0,float(_stats().get("max_hp",100.0)))
 	energy = 100.0
 	equipped="recorder"
 	_equip(String(s.get("equipped","recorder")),true)
@@ -304,7 +490,7 @@ func _continue() -> void:
 	_screen("play")
 
 func _write() -> void:
-	if not rpg.active: return
+	if not rpg.active or (is_instance_valid(coop) and coop.guest()): return
 	rpg.save_game({"progress":progress,"position":[player.position.x,player.position.y,player.position.z],"yaw":player.yaw,"hp":hp,"equipped":equipped,"time":time_played})
 
 func _clear() -> void:
@@ -449,6 +635,13 @@ func _build_markers() -> void:
 		var v := Vector3(cos(a0)*radius,0,sin(a0)*radius)
 		_marker("hub","stash-"+str(i),v,"stash",VIOLET,t("เสียงแว่ว","Tape fragment"))
 	_marker("finale","last",SPOTS["finale"],"finale",BRASS,loc("finale"))
+	for id in NARRATIVE_REGIONS:
+		var sense := Node3D.new()
+		interact_root.add_child(sense)
+		var at:Vector3=NP.POSITIONS[id]
+		sense.position=at
+		nodes.append({"region":NARRATIVE_REGIONS[id],"kind":"narrative","id":id,"position":at,"decor":sense,"glyph":null,"title":NT.clue(id,lang).title})
+		narrative_art.set_observed(id,NS.seen(_narrative_state(),id))
 	if is_instance_valid(areas):
 		for site in areas.SITES:
 			var id := String(site.id)
@@ -495,10 +688,19 @@ func _interact() -> void:
 	if o.is_empty():
 		ui.toast(t("เข้าใกล้สัญลักษณ์หรือหลักฐานก่อน","Move closer to a marker or clue"))
 		return
+	if is_instance_valid(coop) and coop.guest() and String(o.kind) not in ["merchant","camp"]:
+		if o.kind=="finale":
+			ui.toast(t("ให้หัวหน้าห้องเปิดเครื่องท่าน้ำ","The room host starts the canal finale"))
+			return
+		coop.request_use(String(o.id))
+		return
+	_perform(o)
+
+func _perform(o:Dictionary) -> void:
 	var rp: String = o.region
 	match String(o.kind):
 		"camp":
-			hp = float(rpg.stats().get("max_hp",100.0))
+			hp = float(_stats().get("max_hp",100.0))
 			energy = 100.0
 			sound.cue("open")
 			ui.toast(t("พักและบันทึกแล้ว · กด K เพื่ออัปสกิล","Rested and saved · Press K for skills"))
@@ -518,6 +720,8 @@ func _interact() -> void:
 		"note":
 			var info: Dictionary = progress[rp]
 			var pulled: Array = info.read
+			var evidence_index:=0 if String(o.id).ends_with("-0") else 1
+			progress["recon_"+rp]=QR.observe(rp,progress.get("recon_"+rp,{}),evidence_index)
 			if not pulled.has(o.id):
 				pulled.append(o.id)
 				rpg.grant_xp(24)
@@ -525,6 +729,8 @@ func _interact() -> void:
 			ui.toast(_entry(rp,"line") if pulled.size()==1 else _entry(rp,"reveal"))
 			_refresh_marks()
 			_write()
+		"narrative":
+			_read_narrative(String(o.id))
 		"altar":
 			_altar(rp)
 		"survey":
@@ -544,6 +750,7 @@ func _altar(rp: String, tuned: bool = false) -> void:
 		ui.toast(t("สัญญาณถูกรบกวน สลายเงาที่เหลือก่อน","Clear the remaining echoes to restore the signal"))
 		return
 	if not data.solved:
+		if _recon_open(rp): return
 		match rp:
 			"market":
 				data.solved = true
@@ -572,7 +779,7 @@ func _altar(rp: String, tuned: bool = false) -> void:
 	data.done = true
 	rpg.award_encounter("site-"+rp,3)
 	_apply_stats()
-	hp = minf(hp+42.0,float(rpg.stats().get("max_hp",100.0)))
+	hp = minf(hp+42.0,float(_stats().get("max_hp",100.0)))
 	energy = 100.0
 	sound.cue("open")
 	ui.toast(t("คืนสัญญาณแล้ว: ","Signal restored: ")+loc(rp))
@@ -584,6 +791,143 @@ func _altar(rp: String, tuned: bool = false) -> void:
 		ui.toast(t("ปลดล็อกกระสวยหยก กด 4","Jade Spool unlocked · Press 4"))
 	_write()
 	if rp=="tower": _film("tower","play")
+
+func _recon_open(rp:String, feedback:String="") -> bool:
+	var key:="recon_"+rp
+	var saved:Dictionary=progress.get(key,{})
+	for id in progress.get(rp,{}).get("read",[]):
+		saved=QR.observe(rp,saved,0 if String(id).ends_with("-0") else 1)
+	progress[key]=saved
+	var panel:Dictionary=QR.panel(rp,saved,lang)
+	if not bool(panel.get("ready",false)) or bool(panel.get("complete",false)):return false
+	recon_active=rp
+	var body:=String(panel.get("body",""))
+	if not feedback.is_empty() and not body.begins_with(feedback):body=feedback+"\n\n"+body
+	_screen("choice",{"title":String(panel.get("title","")),"body":body,"choices":panel.get("choices",[]),"eyebrow":t("บันทึกหลักฐาน","FIELD RECORD")})
+	return true
+
+func _recon_answer(id:String) -> void:
+	if recon_active.is_empty() or not id.begins_with("recon:"+recon_active+":"):return
+	var rp:=recon_active
+	var result:Dictionary=QR.answer(rp,progress.get("recon_"+rp,{}),id,lang)
+	progress["recon_"+rp]=result.get("state",{})
+	_write()
+	if bool(result.get("complete",false)):
+		recon_active=""
+		_screen("play")
+		ui.toast(String(result.get("feedback","")))
+		return
+	_recon_open(rp,String(result.get("feedback","")))
+
+func _reset_narrative_view() -> void:
+	narrative_active=""
+	entering_signal=false
+	return_pattern.clear()
+	final_tape_played=false
+
+func _narrative_state() -> Dictionary:
+	return progress.get("narrative",{})
+
+func _read_narrative(id:String) -> void:
+	if not NARRATIVE_REGIONS.has(id): return
+	if is_instance_valid(coop) and coop.guest(): return
+	narrative_active=id
+	if id=="ack":
+		sound.cue("switch")
+	else:
+		sound.cue("clue")
+	_narrative_panel()
+
+func _narrative_panel() -> void:
+	var record:Dictionary=NT.clue(narrative_active,lang)
+	var choices:Array=[]
+	var body:String=record.get("body","")
+	if narrative_active=="ack" and not NS.seen(_narrative_state(),"ack"):
+		body+="\n\n"+t("เข็มฝั่งใกล้ตอบแล้ว แต่ช่องตอบกลับฝั่งไกลยังว่าง","The near meter moved. The far-bank return slot is blank.")
+	if narrative_active=="father" and NS.seen(_narrative_state(),"ack"):
+		body+="\n\n"+t("ตรารับเดิมตรงกับสายทดสอบวนกลับ","The old stamp matches the local test loop.")
+	if narrative_active=="childhood":
+		body+="\n\n"+t("บนไม้มีรอยเคาะสองครั้ง เว้นหนึ่งจังหวะ แล้วเคาะอีกที","Two knocks are marked in the wood, then a pause, then one more knock.")
+	for choice in record.get("choices",[]):
+		var verb:=String(choice.get("id",""))
+		if verb in ["listen","mark","rush","seal"]:
+			choices.append({"id":"narr:"+verb,"title":choice.get("title",verb),"description":choice.get("description","")})
+	if narrative_active=="recordings" and NS.can_listen_signal(_narrative_state()) and not NS.signal_matched(_narrative_state()):
+		choices.append({"id":"narr:signal","title":t("ลองตอบจากเครื่องรับส่วนตัว","Answer at the private receiver"),"description":""})
+	_screen("choice",{"title":record.get("title",""),"body":body,"choices":choices,"eyebrow":t("หลักฐานริมคลอง","BANKSIDE EVIDENCE")})
+
+func _signal_panel(feedback:String="") -> void:
+	var pattern:=""
+	for step in return_pattern:
+		pattern+=" ● " if step=="tap" else " — "
+	var choices:Array=[]
+	if return_pattern.size()<4:
+		choices.append({"id":"narr:tap","title":t("เคาะ","Knock"),"description":""})
+		choices.append({"id":"narr:wait","title":t("เว้นจังหวะ","Leave a beat"),"description":""})
+	if return_pattern.size()==4:
+		choices.append({"id":"narr:transmit","title":t("ส่งคำตอบ","Send the reply"),"description":""})
+	choices.append({"id":"narr:clear","title":t("เริ่มจังหวะใหม่","Clear the pattern"),"description":""})
+	choices.append({"id":"narr:cancel","title":t("ถอยจากเครื่อง","Step away"),"description":""})
+	_screen("choice",{"title":t("เครื่องรับฝั่งไกล","Far-bank receiver"),"body":t("เครื่องนี้ไม่ต่อกับลำโพงสาธารณะ","This receiver is not connected to the public speakers.")+"\n\n"+pattern+"\n"+feedback,"choices":choices})
+
+func _narrative_answer(arg:String) -> void:
+	if not arg.begins_with("narr:") or screen!="choice":return
+	var verb:=arg.trim_prefix("narr:")
+	var id:=narrative_active
+	if entering_signal:
+		match verb:
+			"tap","wait":
+				if return_pattern.size()<4:
+					return_pattern.append(verb)
+					if verb=="tap": sound.cue("switch")
+					_signal_panel()
+			"clear": return_pattern.clear(); _signal_panel()
+			"cancel": entering_signal=false; return_pattern.clear(); _narrative_panel()
+			"transmit":
+				if return_pattern.size()!=4:return
+				var before:Dictionary=_narrative_state()
+				var after:Dictionary=NS.match_signal(before,return_pattern)
+				return_pattern.clear()
+				if not NS.signal_matched(after):
+					_signal_panel(t("ฝั่งนี้ดัง แต่ฝั่งไกลไม่ตอบ","The near speaker clicks. The far bank stays quiet."))
+					return
+				progress["narrative"]=after
+				_write()
+				sound.cue("reveal")
+				entering_signal=false
+				narrative_active=""
+				_screen("play")
+				ui.toast(t("สัญญาณตอบกลับจากอีกฝั่ง ไม่ใช่เสียงวน","A return from the far bank. Not an echo."))
+		return
+	if verb=="signal" and id=="recordings" and NS.can_listen_signal(_narrative_state()):
+		entering_signal=true
+		return_pattern.clear()
+		_signal_panel()
+		return
+	if verb not in ["listen","mark","rush","seal"] or (verb=="seal" and id!="recordings"):return
+	if verb!="rush":
+		var state:Dictionary=NS.discover(_narrative_state(),id)
+		state=NS.choose(state,id,verb)
+		if NS.can_reveal(state): state=NS.open_reveal(state)
+		progress["narrative"]=state
+		narrative_art.set_observed(id,true)
+		_write()
+	narrative_active=""
+	_screen("play")
+	if verb!="rush":
+		var record:Dictionary=NT.clue(id,lang)
+		sound.cue("clue")
+		ui.toast(String(record.get("subtitle",record.get("title",""))))
+
+func _ending_panel() -> Dictionary:
+	var choices:Array = ST.choices(lang,_side_count(),String(progress.get("stance","")))
+	if NS.can_last_reply(_narrative_state()):
+		var reply:Dictionary=NT.ending(lang)
+		choices.append({"id":"last_reply","title":reply.get("title","The Last Reply"),"description":reply.get("description","")})
+	var body:=t("เทปส่วนตัวอยู่กับฝน ส่วนเสียงที่หมู่บ้านยินยอมให้เล่า คุณจะส่งต่ออย่างไร","Fon keeps the private tape. How will you share the stories the village consented to tell?")
+	if final_tape_played:
+		body=t("กล้า: พี่ไม่ต้องมาตามผมก็ได้ แค่กลับบ้านให้ถึงก็พอ","Kla: You don’t have to come looking for me. Just make it home.")+"\n\n"+body
+	return {"title":t("ให้ใครเล่าเรื่องคืนนี้?","Who gets to tell this night?"),"body":body,"choices":choices}
 
 func _restored() -> int:
 	var n := 0
@@ -605,7 +949,11 @@ func _finale() -> void:
 		sound.cue("open")
 		ui.toast(t("คลื่นรบกวนระลอก ","Interference wave ")+str(final_wave)+"/3")
 		return
-	_screen("choice",{"title":t("ให้ใครเล่าเรื่องคืนนี้?","Who gets to tell this night?"),"body":t("เทปส่วนตัวอยู่กับฝน ส่วนเสียงที่หมู่บ้านยินยอมให้เล่า คุณจะส่งต่ออย่างไร","Fon keeps the private tape. How will you share the stories the village consented to tell?"),"choices":[{"id":"broadcast","title":t("เปิดไมค์ให้ฝน","Give Fon the microphone")},{"id":"archive","title":t("จัดวงดูรูปที่ตลาด","Hold a photo gathering")}]})
+	if not final_tape_played:
+		final_tape_played=true
+		_film("last_tape","choice",_ending_panel())
+	else:
+		_screen("choice",_ending_panel())
 
 func _spawn_pack(rp: String, count: int) -> void:
 	var at: Vector3 = SPOTS[rp]
@@ -619,10 +967,14 @@ func _spawn_pack(rp: String, count: int) -> void:
 		e.set_meta("dead",false)
 		e.set_meta("reward",rp+"-"+str(final_wave)+"-"+str(progress.get(rp,{}).get("solved",false))+"-"+str(i))
 		e.defeated.connect(_defeated.bind(e))
-		e.strike.connect(_damage)
+		e.strike.connect(_enemy_hit.bind(e))
 		var boss := rp=="finale" and final_wave==3 and i==0
 		var shape := 3 if boss else (4 if rp=="tower" and i==0 else (5 if rp=="pump" and i==0 else posmod(i+rpg.roll_int(0,2),3)))
-		e.setup(player, 3 if boss else (2 if rp in ["tower","finale"] else 1),shape)
+		var squad:int=1+coop.peers.size() if is_instance_valid(coop) and coop.host() else 1
+		if boss:
+			e.boss_phase_changed.connect(func(_phase:int,_safe:float): sound.directional("boss_breath",e.global_position+Vector3.UP,-9.0))
+			e.boss_attack_telegraphed.connect(func(key:String): sound.directional(key,e.global_position+Vector3.UP,-8.0))
+		e.setup(coop.target_for(e) if is_instance_valid(coop) else player, 3 if boss else (2 if rp in ["tower","finale"] else 1),shape,squad)
 		live.append(e)
 
 func _alive_at(rp: String) -> int:
@@ -638,11 +990,16 @@ func _defeated(at: Vector3, strength: int, e: Node3D) -> void:
 	if not area_id.is_empty(): _area_event(area_id,"defeat",1)
 	var rp := String(e.get_meta("region","hub"))
 	rpg.award_encounter(String(e.get_meta("reward",rp+"-"+str(final_wave)+"-"+str(live.find(e)))),strength)
+	if is_instance_valid(coop): coop.reward(at,strength)
 	_apply_stats()
-	hp = minf(hp+10,float(rpg.stats().get("max_hp",100.0)))
+	hp = minf(hp+10,float(_stats().get("max_hp",100.0)))
 	if rp=="finale": final_alive = maxi(0,final_alive-1)
 	sound.cue("clue",-14)
 	_status()
+
+func _enemy_hit(d:float,e:Node3D) -> void:
+	if is_instance_valid(coop) and coop.remote_hurt(e,d):return
+	_damage(d)
 
 func _damage(d: float) -> void:
 	if screen!="play": return
@@ -656,12 +1013,13 @@ func _damage(d: float) -> void:
 		_screen("death",{"title":t("คลื่นดับ","Signal lost"),"body":t("เศษเทปที่เก็บไว้ใช้ข้ามคืนได้","Banked fragments carry over to the next night"),"reward":paid,"shards":rpg.bank,"seconds":int(time_played)})
 
 func _pulse() -> void:
-	var spec: Dictionary=G.ITEMS.get(equipped,G.ITEMS.recorder)
+	var spec: Dictionary=CL.tool_spec(selected_class,equipped)
 	if cooldown > 0.0 or energy < float(spec.cost) or screen != "play": return
-	var stats: Dictionary = rpg.stats()
+	var stats: Dictionary = _stats()
 	var cur := _nearest()
 	if not cur.is_empty() and cur.region=="school" and cur.kind=="altar" and int(progress["school"].challenge)==1 and not progress["school"].solved:
-		_altar("school",true)
+		if is_instance_valid(coop) and coop.guest(): coop.request_use("school-pulse")
+		else: _altar("school",true)
 		return
 	energy -= float(spec.cost)
 	cooldown = clampf(float(stats.get("pulse_cooldown",0.42))*float(spec.factor),0.15,2.5)
@@ -669,6 +1027,10 @@ func _pulse() -> void:
 	recorder.flash()
 	var origin: Vector3 = player.camera.global_position
 	var direction: Vector3 = -player.camera.global_transform.basis.z
+	if is_instance_valid(coop) and coop.guest():
+		coop.request_pulse(direction,equipped)
+		_ring(origin+direction*1.3,direction,spec.tint)
+		return
 	var targets: Array[Dictionary] = []
 	var cos_score := float(spec.aim)
 	for e in live:
@@ -707,14 +1069,26 @@ func _ring(at: Vector3, direction: Vector3, tone: Color) -> void:
 
 func _end(arg: String) -> void:
 	if screen!="choice" or final_wave<3 or final_alive>0: return
-	var route := "archive" if arg=="archive" else "broadcast"
+	if arg=="last_reply":
+		if not NS.can_last_reply(_narrative_state()): return
+	elif not ST.allowed(arg,_side_count(),String(progress.get("stance",""))): return
+	var route := arg
+	if is_instance_valid(coop): coop.finish(route)
+	_net_ending(route)
+
+func _net_ending(route:String) -> void:
+	if (not ST.VERDICT.has(route) and route!="last_reply") or not rpg.active: return
 	progress.ending=route
 	var paid: int = rpg.end_run(true)
 	rpg.save_game()
 	sound.cue("end",-8)
-	var head := t("ภาพที่เผื่อขอบไว้","Room at the Edges") if route=="archive" else t("เสียงที่ไปถึง","A Voice That Carried")
-	var body := t("ฝนหนีบรูปเต็มกรอบไว้เหนือโต๊ะข้าวแกง คราวนี้คนท้ายคลองได้ชี้บ้านของตัวเองบนรูป","Fon hangs the uncropped print above the food counter. This time the last house gets to point to itself.") if route=="archive" else t("เช้าอาทิตย์ ฝนเปิดไมค์เล่าด้วยเสียงของตัวเอง แล้วรอจนบ้านท้ายคลองตอบกลับมา","On Sunday, Fon speaks in her own voice and waits until the last house answers back.")
-	_film("ending","ending",{"title":head,"body":body,"seconds":int(time_played),"reward":paid,"shards":rpg.bank})
+	if route=="last_reply":
+		var reply:Dictionary=NT.ending(lang)
+		_film("ending_reply","ending",{"title":reply.get("title","The Last Reply"),"body":reply.get("body",""),"seconds":int(time_played),"reward":paid,"shards":rpg.bank,"route":route})
+		return
+	var ending:Dictionary=ST.VERDICT[route]
+	var aftermath:=ST.aftermath(route,progress,lang)
+	_film(String(ending.get("camera","ending")),"ending",{"title":ending[lang],"body":String(ending["body_"+lang])+("\n\n"+aftermath if not aftermath.is_empty() else ""),"seconds":int(time_played),"reward":paid,"shards":rpg.bank,"route":route})
 
 func _site(id: String) -> Dictionary:
 	if is_instance_valid(areas):
@@ -744,8 +1118,8 @@ func _begin_area(id: String) -> void:
 			enemy.set_meta("dead",false)
 			enemy.set_meta("reward","area-"+id+"-"+str(k))
 			enemy.defeated.connect(_defeated.bind(enemy))
-			enemy.strike.connect(_damage)
-			enemy.setup(player,int(s.get("tier",1)),int(list[k]))
+			enemy.strike.connect(_enemy_hit.bind(enemy))
+			enemy.setup(coop.target_for(enemy) if is_instance_valid(coop) else player,int(s.get("tier",1)),int(list[k]))
 			live.append(enemy)
 	ui.toast(String(s.get("goal_th" if lang=="th" else "goal",id)))
 	_refresh_marks()
@@ -784,12 +1158,31 @@ func _film(kind: String, afterwards: String, data: Dictionary = {}) -> void:
 		return
 	film_after=afterwards
 	film_data=data
+	if is_instance_valid(valley_light): valley_light.mood(kind in ["ending","ending_reply","last_tape"])
+	sound.set_mood("quiet")
 	_screen("cinematic")
 	ui.hide()
-	film.play(player.camera,lang,kind)
+	film.play(player.camera,lang,kind,String(data.get("route","archive")))
+	if is_instance_valid(coop) and coop.host() and not remote_film_active:
+		coop.begin_cinematic(kind,film.total_duration)
+
+func _request_film_skip() -> bool:
+	return not is_instance_valid(coop) or coop.cinematic_skip()
+
+func _remote_film(kind:String, elapsed_seconds:float) -> void:
+	if not is_instance_valid(film) or not coop.guest() or kind not in ["tower","last_tape"]:return
+	remote_film_active=true
+	_film(kind,"play")
+	film.elapsed=clampf(elapsed_seconds,0.0,maxf(0.0,film.total_duration-0.02))
+
+func _remote_film_stop(kind:String) -> void:
+	if is_instance_valid(film) and screen=="cinematic" and film._kind==kind:
+		film._finish(true)
 
 func _film_ended(_kind: String, _skipped: bool) -> void:
 	if screen!="cinematic": return
+	if is_instance_valid(coop) and coop.host(): coop.end_cinematic(_kind)
+	remote_film_active=false
 	player.camera.current=true
 	_screen(film_after,film_data)
 
@@ -816,7 +1209,7 @@ func _show_shop() -> void:
 		var id := String(row.id)
 		var gear_id := id if id in ["bell","lantern","thread"] else ""
 		row["disabled"] = rpg.fragments < int(row.price) or (not gear_id.is_empty() and progress.get("gear",[]).has(gear_id)) or (id=="heal" and hp>=float(game_stats.get("max_hp",100.0))-0.001) or (id=="charge" and energy>=99.999)
-	_screen("shop",{"items":catalog,"balance":rpg.fragments,"line":merchant.dialogue(lang,_restored())})
+	_screen("shop",{"items":catalog,"balance":rpg.fragments,"line":merchant.dialogue(lang,_restored()),"talk":true})
 
 func _buy(id: String) -> void:
 	if screen!="shop" or not is_instance_valid(merchant): return
@@ -841,8 +1234,24 @@ func _buy(id: String) -> void:
 		_show_shop()
 		return
 
+func _stats() -> Dictionary:
+	return CL.apply_stats(selected_class,rpg.stats())
+
+func _class_picker() -> void:
+	_screen("classes",{"items":CL.options(lang),"active":selected_class,"title":t("เลือกบทบาท","Choose your role")})
+
+func _side_count() -> int:
+	var n:=0
+	for d in progress.get("districts",{}).values():
+		if d is Dictionary and d.get("done",false): n+=1
+	return n
+
+func _dialogue_choice() -> void:
+	story_choice_open=true
+	_screen("choice",{"title":t("จะเก็บเสียงคืนนี้อย่างไร?","How should we keep tonight’s recording?"),"body":t("ป้ามะลิขอให้ถามเจ้าของเสียงก่อน ชื่อคนไม่ใช่ของที่หยิบไปได้เหมือนเศษเทป","Mali asks you to speak to the people who were recorded. Their names do not belong to whoever found the tape."),"choices":[{"id":"listen","title":t("ตามฟังคนปลายคลองก่อน","Listen to the far bank first")},{"id":"preserve","title":t("จดเรื่องไว้โดยไม่เปิดชื่อ","Record the story without names")}]})
+
 func _apply_stats() -> void:
-	var stats: Dictionary = rpg.stats()
+	var stats: Dictionary = _stats()
 	game_stats = stats
 	player.speed = maxf(6.0,float(stats.get("speed",8.0)))
 	player.dash_delay = clampf(float(stats.get("dash_cooldown",1.1)),0.3,2.5)
@@ -860,13 +1269,15 @@ func _objective() -> String:
 					if (int(a.get("bits",0)) & (1 << k))!=0: n+=1
 				summary+="  |  "+str(n)+"/"+str(area.stations.size())
 			return String(area.get("goal_th" if lang=="th" else "goal",area.id))+summary
+	if NS.can_listen_signal(_narrative_state()) and not NS.signal_matched(_narrative_state()) and _restored()>=2 and final_wave==0:
+		return t("เลือกฟังเทปและทดสอบเครื่องรับที่ท่าน้ำได้","Optional: listen at the private landing receiver")
 	if _restored()==4: return t("ไปที่ท่าน้ำปลายคลอง · ระลอก ","Reach the canal landing · Wave ")+str(final_wave)+"/3"
 	return t("คืนสัญญาณหมู่บ้าน ","Restore village signals ")+str(_restored())+"/4"
 
 func _status() -> void:
 	if not is_instance_valid(ui): return
 	_playtest_snapshot()
-	var stat: Dictionary = rpg.stats()
+	var stat: Dictionary = _stats()
 	var map_items: Array = []
 	for rp in SPOTS:
 		map_items.append({"id":rp,"title":loc(rp),"position":SPOTS[rp],"color":MINT if progress.get(rp,{}).get("done",false) else BRASS,"done":progress.get(rp,{}).get("done",false)})
@@ -875,13 +1286,32 @@ func _status() -> void:
 			var id:=String(site.id)
 			var done: bool=bool(progress.get("districts",{}).get(id,{}).get("done",false))
 			map_items.append({"id":id,"title":String(site.get("title_th" if lang=="th" else "title",id)),"position":site.position,"color":MINT if done else VIOLET,"done":done,"minor":true})
+	for id in NARRATIVE_REGIONS:
+		if NS.seen(_narrative_state(),id):
+			map_items.append({"id":id,"title":NT.clue(id,lang).title,"position":NP.POSITIONS[id],"done":true,"minor":true})
 	var skills: Array = []
 	for skill in (rpg.legacy_list() if screen=="legacy" else rpg.skill_list()):
 		skills.append({"id":skill.id,"title":skill.get("name_"+lang,skill.id),"branch":skill.get("path","Legacy"),"description":skill.get("desc_"+lang,""),"cost":skill.cost,"level":skill.rank,"max_level":skill.max_rank,"available":skill.can_buy,"prerequisite":skill.get("prereq","")})
 	var close_hint := ""
-	if not closest.is_empty(): close_hint = "E  ·  "+String(closest.title)
+	if not closest.is_empty(): close_hint = (("Square" if pad_type=="ps" else "X") if pad_used else "E")+"  ·  "+String(closest.title)
 	elif nearest_region in PROVINCES and not progress.get(nearest_region,{}).get("done",false): close_hint = _entry(nearest_region,"objective")
-	ui.set_status({"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"objective":_objective(),"hint":close_hint,"markers":map_items,"roads":world.roads,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+	ui.set_status({"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":world.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+
+func _rain_zone(at:Vector3) -> String:
+	if Rect2(-5.0,13.0,10.0,10.0).has_point(Vector2(at.x,at.z)): return "rain_eave"
+	if Rect2(4.9,-7.9,5.6,3.1).has_point(Vector2(at.x,at.z)): return "rain_eave"
+	for canal:Array in world.CANALS:
+		if absf(at.x-float(canal[0]))<float(canal[1])*.5+3.7:return "canal"
+	return "rain"
+
+func _step_surface(at:Vector3) -> String:
+	var p:=Vector2(at.x,at.z)
+	if _rain_zone(at)=="rain_eave":return "wood"
+	for canal:Array in world.CANALS:
+		if absf(at.x-float(canal[0]))<float(canal[1])*.5+2.:return "wood"
+	for road:Array in world.roads:
+		if Geometry2D.get_closest_point_to_segment(p,road[0],road[1]).distance_to(p)<float(road[2])*.5:return "stone"
+	return "mud"
 
 func _process(dt: float) -> void:
 	if screen!="play":
@@ -892,12 +1322,12 @@ func _process(dt: float) -> void:
 			_playtest_snapshot()
 		return
 	time_played+=dt
-	if not active_area.is_empty() and is_instance_valid(areas):
+	if not active_area.is_empty() and is_instance_valid(areas) and (not is_instance_valid(coop) or not coop.guest()):
 		var site := _site(active_area)
 		if not site.is_empty() and String(site.kind)=="defend" and player.position.distance_to(Vector3(site.position)+Vector3.UP) <= 7.0:
 			_area_event(active_area,"hold",dt)
 	recorder.tick(dt,Vector2(player.velocity.x,player.velocity.z).length(),energy)
-	energy=minf(100.0,energy+dt*22.0)
+	energy=minf(100.0,energy+dt*float(game_stats.get("energy_rate",22.0)))
 	cooldown=maxf(0,cooldown-dt)
 	hp=minf(float(game_stats.get("max_hp",100.0)),hp+float(game_stats.get("regen",0.0))*dt)
 	update_clock+=dt
@@ -911,13 +1341,16 @@ func _process(dt: float) -> void:
 			if d<best:
 				nearest_region=rp
 				best=d
-		if nearest_region in ["pump","finale"]: sound.bed("frog")
-		else: sound.bed("rain")
-		if nearest_region in PROVINCES:
+		sound.bed(_rain_zone(player.global_position))
+		sound.set_mood("combat" if _alive_at(nearest_region)>0 else "play")
+		if nearest_region in PROVINCES and (not is_instance_valid(coop) or not coop.guest()):
 			var p: Dictionary = progress[nearest_region]
 			if best<26.0 and not p.spawned and not p.done:
 				p.spawned=true
 				_spawn_pack(nearest_region,3 if nearest_region in ["pump","tower"] else 2)
+		if is_instance_valid(coop) and coop.host():
+			for e in live:
+				if is_instance_valid(e) and not e.get_meta("dead",false) and int(e._mode) in [0,3]: e.target=coop.target_for(e)
 		for o in nodes:
 			if is_instance_valid(o.glyph) and o.decor.visible: o.glyph.rotation.y += 0.09
 		_status()
