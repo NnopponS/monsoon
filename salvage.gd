@@ -22,6 +22,7 @@ static func step(original:Dictionary,key:String)->Dictionary:
 			if stage==0:
 				if key=="left":s.needle=posmod(int(s.needle)-1,4)
 				elif key=="right":s.needle=posmod(int(s.needle)+1,4)
+				elif key in ["dial-0","dial-1","dial-2","dial-3"]:s.needle=int(key.right(1))
 				elif key=="check":
 					if s.needle==s.target:s.stage=1
 					else:s.feedback="mismatch"

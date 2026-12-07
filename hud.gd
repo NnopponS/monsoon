@@ -429,6 +429,20 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 	if name=="title":
 		_build_title(data)
 		return
+	if name=="choice" and data.has("mechanism"):
+		var veil:=ColorRect.new()
+		veil.color=Color("#080e1670")
+		overlay.add_child(veil)
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		veil.mouse_filter=Control.MOUSE_FILTER_STOP
+		var meter=preload("res://salvage_meter.gd").new()
+		meter.data=data.mechanism
+		meter.locale=lang
+		meter.add_theme_font_override("font",_get_mechanism_font())
+		overlay.add_child(meter)
+		_pin(meter,.05,.06,.95,.94,0,0,0,0)
+		meter.operated.connect(func(verb:String):action.emit("choice","sal:"+verb))
+		return
 	var dark:=ColorRect.new();dark.color=Color("#07141cb6") if name=="coop" else Color("#07141cdb")
 	overlay.add_child(dark);dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var paper:=PanelContainer.new();overlay.add_child(paper)
@@ -569,10 +583,6 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(v,_t("Back","กลับ"),str(data.get("back","resume")),"",true)
 		"choice":
 			_section(v,str(data.get("eyebrow",_t("FIELD RECORDING","บันทึกภาคสนาม"))),str(data.get("title",_t("A decision","การตัดสินใจ"))),str(data.get("description",data.get("body",""))))
-			if data.has("mechanism"):
-				var meter=preload("res://salvage_meter.gd").new()
-				meter.data=data.mechanism
-				v.add_child(meter)
 			for option in data.get("options",data.get("choices",[])):
 				if option is Dictionary:
 					_add_button(v,str(option.get("title",option.get("id",""))),"choice",str(option.get("id","")))
@@ -686,3 +696,9 @@ func focus_pad_menu() -> void:
 			branch.grab_focus()
 			return
 		for child in branch.get_children(): stack0.append(child)
+
+func _get_mechanism_font()->Font:
+	var bilingual:=FontVariation.new()
+	bilingual.base_font=ThemeDB.fallback_font
+	bilingual.fallbacks=[preload("res://assets/NotoSansThai-Regular.ttf")]
+	return bilingual

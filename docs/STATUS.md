@@ -52,3 +52,7 @@ Two Web Godot games joined the same room over ordered WebRTC on one test machine
 Six of the twelve optional caches are now locked physical cases. The player can tune and test a marked return signal, safely reconnect a line, or release a three-step mechanical latch. Wrong attempts do not consume equipment or reward progress. The other six loose tape fragments remain quick pickups. Completed cases remain visibly open and cannot be rewarded twice.
 
 The score uses the original village track plus licensed exploration, tension, boss, and ending music. The exploration tracks alternate over time and chapter changes. Cues crossfade; the ending track plays once, while the private tape lowers the score out of the way. All previously recorded sound effects are unchanged. See [score credits](SCORE_TRACKS.md).
+
+### Direct case controls
+
+The optional cases use a diegetic, touch-enabled close-up rather than stacked menu buttons. Turn the dial and test its return, seat the loose connector in its socket, or lift and slide a mechanical latch. The same progression reducer handles keyboard fallback and never awards loot on cancelled gestures. Regular loose pickups and other dialogue screens are unchanged.

@@ -778,29 +778,7 @@ func _salvage_open(id:String)->void:
 	_salvage_panel()
 
 func _salvage_panel()->void:
-	var options:Array=[]
-	var head:=""
-	var clue:=""
-	var stage:=int(salvage_state.stage)
-	var option_labels:Dictionary={}
-	match salvage_state.kind:
-		"tuner":
-			head=t("กล่องปรับคลื่น","Frequency case")
-			clue=t("หมุนเข็มให้ชี้รอยบากสีทอง แล้วลองจับสัญญาณ","Turn the needle to the brass notch, then check the return signal.")
-			option_labels={"left":t("หมุนทวนเข็ม","Turn counterclockwise"),"right":t("หมุนตามเข็ม","Turn clockwise"),"check":t("ทดสอบสัญญาณกลับ","Check return signal")} if stage==0 else {"open":t("ปลดฝากล่อง","Release the lid")}
-		"jumper":
-			head=t("กล่องสายสัญญาณ","Junction locker")
-			clue=t("ตัดไฟก่อน ต่อสายกลับ แล้วจึงจ่ายไฟส่งสัญญาณ","Isolate power, attach the return lead, then energize the line.")
-			option_labels={"send":t("จ่ายไฟส่ง","Energize line"),"cut":t("ตัดไฟ","Isolate power"),"return":t("ต่อสายกลับ","Attach return lead")}
-		"latch":
-			head=t("กล่องไม้ติดสลัก","Warped teak chest")
-			clue=t("รอยงัดเก่าชี้ให้ยกด้ามก่อน เลื่อนสลัก แล้วดึงฝา","The wear marks show: lift the handle, slide the latch, then pull.")
-			option_labels={"pull":t("ดึงฝา","Pull lid"),"lift":t("ยกด้าม","Lift handle"),"slide":t("เลื่อนสลัก","Slide latch")}
-	if not String(salvage_state.get("feedback","")).is_empty():
-		clue+="\n"+t("กลไกยังไม่ยอมขยับ ลองอ่านรอยหรือเครื่องหมายอีกครั้ง","The mechanism holds. Check the markings and try again.")
-	for key in option_labels:options.append({"id":"sal:"+key,"title":option_labels[key]})
-	options.append({"id":"sal:leave","title":t("ถอยออก","Step away")})
-	_screen("choice",{"title":head,"body":clue,"eyebrow":t("อุปกรณ์ภาคสนาม","FIELD HARDWARE"),"choices":options,"mechanism":salvage_state})
+	_screen("choice",{"mechanism":salvage_state})
 
 func _salvage_choice(arg:String)->void:
 	if screen!="choice" or not arg.begins_with("sal:"):return
