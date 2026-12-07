@@ -1,0 +1,100 @@
+extends SceneTree
+# Integration contract, not a human speedrun. A test driver moves between markers;
+# it calls the same interaction and skill signals as the controls. Combat clears
+# for the complete-story branch are intentionally accelerated.
+var subject
+var failures := 0
+var checks := 0
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL: ",what)
+func _initialize() -> void:
+	run.call_deferred()
+func seek(region: String, kind: String, skip_read := false) -> bool:
+	for spot in subject.nodes:
+		if spot.region == region and spot.kind == kind and (not skip_read or spot.decor.visible):
+			subject.player.position = spot.position + Vector3.UP
+			return true
+	return false
+func action(key: String, param := "") -> void:
+	subject.ui.action.emit(key,param)
+	await process_frame
+	await process_frame
+func clear_encounters(region: String) -> void:
+	for e in subject.live.duplicate():
+		if is_instance_valid(e) and e.get_meta("region","") == region and not e.get_meta("dead",false):
+			e.hit(9999.)
+func run() -> void:
+	var first_scene = load("res://main.tscn")
+	if not first_scene:
+		printerr("Main scene failed to load");quit(1);return
+	subject = first_scene.instantiate()
+	root.add_child(subject)
+	await process_frame
+	await process_frame
+	if not subject.ui or not subject.world or not subject.player:
+		printerr("Game did not initialize");quit(1);return
+	subject.rpg.save_path = "user://test-expedition-%d.json"%OS.get_process_id()
+	check(subject.screen == "title", "begins on title")
+	await action("language","en")
+	await action("new")
+	check(subject.screen == "play" and subject.player.active, "new run enters first person")
+	check(subject.player.camera.current, "actual Camera3D active")
+	check(subject.world.get_child_count() > 0, "world instantiated")
+	var level_at_start: int = subject.rpg.level
+	subject.player.touch_move=Vector2(0,-1)
+	var start: Vector3 = subject.player.position
+	for i in 50: await physics_frame
+	subject.player.touch_move=Vector2.ZERO
+	check(subject.player.position.distance_to(start)>1., "player actually walks in physical world")
+	await action("map");check(subject.screen=="map" and not subject.player.active,"atlas pauses movement")
+	await action("map");check(subject.screen=="play","atlas closes")
+	await action("skills");await action("buy_skill","echo");check(subject.rpg.ranks.get("echo",0)==1,"talent purchase through HUD")
+	await action("resume");await action("pulse");check(subject.energy<100,"pulse consumes energy")
+	check(seek("hub","camp"),"shelter marker");await action("interact")
+	check(subject.energy==100.,"rest restores focus")
+	await action("pause");await action("quit_to_title");await action("continue")
+	check(subject.screen=="play" and subject.rpg.ranks.get("echo",0)==1,"saved run and purchased talent persist")
+	check(seek("finale","finale"),"finale location");await action("interact")
+	check(subject.final_wave==0,"finale does not open early")
+	for site in subject.PROVINCES:
+		check(seek(site,"altar"),"location "+site)
+		await action("interact")
+		check(not subject.progress[site].solved,"clues gate "+site)
+		for i in 2:
+			check(seek(site,"note",true),"unread clue");await action("interact")
+		check(subject.progress[site].read.size()==2,"both clues registered")
+		clear_encounters(site)
+		seek(site,"altar");await action("interact")
+		if site=="school":
+			subject.cooldown=0.;subject.energy=100.
+			await action("pulse")
+		check(subject._alive_at(site)>0,"real hostile instances for "+site)
+		await action("interact")
+		check(not subject.progress[site].done,"live enemies still gate completion")
+		clear_encounters(site)
+		await action("interact");check(subject.progress[site].done,"site repaired "+site)
+	check(subject._restored()==4 and subject.rpg.level>level_at_start,"restored all signals and leveled")
+	seek("finale","finale")
+	for wave in range(1,4):
+		await action("interact")
+		check(subject.final_wave==wave and subject.final_alive>0,"final wave "+str(wave))
+		clear_encounters("finale")
+	await action("interact");check(subject.screen=="choice","ending choice unlocked")
+	await action("choice","archive")
+	check(subject.screen=="ending" and not subject.rpg.active,"archive ending rendered/banked")
+	await action("retry")
+	check(subject.rpg.active and subject._restored()==0,"fresh run resets quest")
+	subject._damage(10000.)
+	check(subject.screen=="death" and not subject.rpg.active,"defeat enters retry screen")
+	for channel in subject.sound.get_children():
+		if channel is AudioStreamPlayer:
+			channel.stop()
+			channel.stream = null
+	subject.queue_free()
+	for frame in range(8):
+		await process_frame
+	print("EXPEDITION CHECKS ",checks," FAILURES ",failures)
+	quit(1 if failures else 0)

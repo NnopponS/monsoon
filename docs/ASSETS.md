@@ -1,0 +1,2 @@
+# Assets
+The low-poly rendering, original Thai roadside artwork, fabricated names, story and score/sounds were made for The Last Night. Older original music and sounds were carried over from the Canvas alpha to Godot with permission. No third-party game models, footage or sound snippets ship. The bundled Noto Sans Thai font is covered by the SIL Open Font License; its package notice is under assets/fonts. OhMyGame is used as a development-workflow reference and optional playtest integration, not a runtime dependency.

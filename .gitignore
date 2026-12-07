@@ -1,0 +1,6 @@
+.godot/
+dist/
+export/
+.playwright/
+node_modules/
+*.log

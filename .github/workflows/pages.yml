@@ -1,0 +1,68 @@
+name: Godot • build, playtest and deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: godot-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install official, checksum-pinned Godot and Web export template
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable'
+          curl --retry 3 -fLsS "${base}_linux.x86_64.zip" -o godot.zip
+          curl --retry 3 -fLsS "${base}_export_templates.tpz" -o templates.tpz
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz' | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/godotbin"
+          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godotbin/godot"
+          chmod +x "$RUNNER_TEMP/godotbin/godot"
+          echo "$RUNNER_TEMP/godotbin" >> "$GITHUB_PATH"
+          dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dest"
+          unzip -j templates.tpz 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d "$dest"
+      - name: Import, test and export release
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tests/run-native.sh
+          mkdir -p build/web
+          godot --headless --path . --export-release Web build/web/index.html 2>&1 | tee build/evidence/native/export.log
+          if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/export.log; then exit 1; fi
+          test -s build/web/index.wasm && test -s build/web/index.pck
+          touch build/web/.nojekyll
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: godot-native-evidence
+          path: build/evidence
+      - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: build/web
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

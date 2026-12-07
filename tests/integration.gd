@@ -1,0 +1,84 @@
+extends SceneTree
+
+var failures := 0
+var checks := 0
+
+func _initialize():
+	call_deferred("run")
+
+func check(ok: bool, description: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL: "+description)
+
+func run() -> void:
+	var g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	await process_frame
+	g.rpg.save_path = "user://smoke_"+str(OS.get_process_id())+".json"
+	check(g.screen=="title","title renders")
+	g._new()
+	await physics_frame
+	check(g.screen=="play" and g.player.active,"new expedition runs")
+	check(g.nodes.size()>=26,"all 26 authored/generated in-world markers loaded")
+	var old_damage: int = g.rpg.stats().damage
+	g._toggle("skills")
+	g._action("buy_skill","echo")
+	check(g.rpg.stats().damage==old_damage+4,"skill action changes damage")
+	g._toggle("skills")
+	g._toggle("map")
+	check(g.screen=="map" and not g.player.active,"map freezes player")
+	g._toggle("map")
+	check(g.screen=="play","map returns to gameplay")
+	for rp in ["market","school","pump","tower"]:
+		var d: Dictionary = g.progress[rp]
+		var id := String(rp)
+		var notes: Array = g.nodes.filter(func(o): return o.region==id and o.kind=="note")
+		check(notes.size()==2,id+" has two clues")
+		for note in notes:
+			g.player.position = note.position+Vector3.UP*0.25
+			g._interact()
+		check(d.read.size()==2,id+" real interaction collects both")
+		g.energy = 100.0
+		g.player.position = g.SPOTS[rp]+Vector3.UP*0.25
+		g._interact()
+		if rp=="school":
+			check(not d.solved and d.challenge==1,"school requires actual pulse")
+			g._pulse()
+		check(d.solved and g._alive_at(rp)>0,id+" encounter required")
+		for e in g.live:
+			if is_instance_valid(e) and e.get_meta("region","")==rp and not e.get_meta("dead",false): e.hit(200)
+		g._interact()
+		check(d.done,id+" restores and pays after encounter")
+	check(g._restored()==4,"four sites open finale")
+	g.player.position=g.SPOTS["finale"]+Vector3.UP*0.25
+	for wave in range(1,4):
+		g._interact()
+		check(g.final_wave==wave and g.final_alive>0,"active finale wave "+str(wave))
+		for e in g.live:
+			if is_instance_valid(e) and e.get_meta("region","")=="finale" and not e.get_meta("dead",false): e.hit(300)
+		check(g.final_alive==0,"finale wave clears")
+	g._interact()
+	check(g.screen=="choice","final decision accessible")
+	g._action("choice","archive")
+	check(g.screen=="ending" and g.progress.ending=="archive","ending and branch state")
+	check(g.rpg.bank>0 and not g.rpg.active,"victory banked meta currency once")
+	var prior_seed: int = g.rpg.run_seed
+	g._screen("legacy")
+	g._action("buy_skill","vessel")
+	check(g.rpg.stats().max_hp>=108,"legacy metaupgrade purchases")
+	g._new()
+	check(g.rpg.run_seed!=prior_seed and g.rpg.stats().max_hp>=108 and g._restored()==0,"fresh seeded run plus persistent legacy")
+	g._write()
+	var prior_place: Vector3 = g.player.position
+	g._title()
+	g._continue()
+	check(g.screen=="play" and g.player.position.distance_to(prior_place)<0.01,"native save and resume")
+	g._damage(300)
+	check(g.screen=="death" and not g.rpg.active,"death closes active expedition")
+	g.queue_free()
+	await process_frame
+	await process_frame
+	print("Godot integration: ",checks," checks, ",failures," failures")
+	quit(1 if failures>0 else 0)
