@@ -14,6 +14,7 @@ class Face extends Control:
 	var ui_font:Font
 	var latched:=false
 	var ps:=false
+	var holstered:=false
 	func tx(en:String,th:String)->String:return th if locale=="th" else en
 	func radius()->float:return clampf(minf(size.x*.235,size.y*.36),106.,245.)
 	func pivot()->Vector2:return Vector2(size.x*.5,size.y*.46)
@@ -48,7 +49,9 @@ class Face extends Control:
 				draw_arc(at,8.,0.,TAU,18,col,1.5,true)
 				draw_line(at+Vector2(11,7),at+Vector2(20,13),col,1.5,true)
 	func centre_controls()->Rect2:
-		return Rect2(pivot()+Vector2(-82,radius()+15),Vector2(164,40))
+		return Rect2(pivot()+Vector2(-155,radius()+15),Vector2(148,40))
+	func holster_control()->Rect2:
+		return Rect2(pivot()+Vector2(7,radius()+15),Vector2(148,40))
 	func _draw()->void:
 		if ui_font==null:return
 		var p:=pivot();var r:=radius()
@@ -92,6 +95,10 @@ class Face extends Control:
 		draw_rect(rr,INK,true);draw_rect(rr,GOLD.darkened(.35),false,1.)
 		var prefix:=("△  " if ps else "Y  ") if mode=="pad" else ("R  " if mode=="keyboard" else "")
 		label_mid(rr.position+Vector2(rr.size.x*.5,25),prefix+tx("Refit cell","ชาร์จถ่าน"),15,SAND)
+		var ready:=holster_control()
+		draw_rect(ready,INK,true);draw_rect(ready,GOLD.darkened(.35),false,1.)
+		var short:=("□  " if ps else "X  ") if mode=="pad" else ("H  " if mode=="keyboard" else "")
+		label_mid(ready.position+Vector2(ready.size.x*.5,25),short+(tx("Draw tool","หยิบเครื่องมือ") if holstered else tx("Holster","เก็บเครื่องมือ")),15,SAND)
 		var line:=tx("Tap a tool  ·  Tap outside to close","แตะเครื่องมือ  ·  แตะด้านนอกเพื่อปิด") if latched and mode=="touch" else (tx("Right stick · B cancels","สติ๊กขวา · B ยกเลิก") if mode=="pad" else tx("Aim or use arrows · Esc cancels","เล็งหรือกดลูกศร · Esc ยกเลิก"))
 		label_mid(Vector2(p.x,rr.end.y+25),line,14,SAND)
 
@@ -109,11 +116,12 @@ func _ready()->void:
 	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 
-func paint(rows:Array,state:RefCounted,lang:String,pad_layout:String)->void:
+func paint(rows:Array,state:RefCounted,lang:String,pad_layout:String,holstered:bool)->void:
 	face.slots=rows
 	face.marked=state.hovered
 	face.locale=lang
 	face.ps=pad_layout=="ps"
+	face.holstered=holstered
 	face.mode="touch" if state.source in ["touch","access"] else state.source
 	face.latched=state.latched
 	face.queue_redraw()

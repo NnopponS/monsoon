@@ -52,7 +52,17 @@ func run()->void:
 		check(g.screen=="play","third instrument action returns to control: "+region)
 		if region=="school":
 			check(not g.progress.school.solved and g.progress.school.challenge==1,"school reserves manual pulse")
-			g._pulse()
+			# Auto-stow drains closing input before the player may fire again.
+			for frame in 60:
+				if g.context_fire_guard<=0. and not g.wheel_hold_fire:break
+				await process_frame
+			check(g.context_fire_guard<=0. and not g.wheel_hold_fire and not g.recorder.lowered,"school lets the player draw again")
+			for arrival in g.live.duplicate():
+				if is_instance_valid(arrival) and arrival.get_meta("region","")==region and not arrival.get_meta("dead",false):arrival.hit(9999)
+			check(g._alive_at(region)==0,"arrival patrol is gone before activating the school receiver")
+			for down in [true,false]:
+				var pulse:=InputEventKey.new();pulse.keycode=KEY_F;pulse.physical_keycode=KEY_F;pulse.pressed=down
+				root.push_input(pulse,true)
 		check(g.progress[region].solved and g._alive_at(region)>0,"no redundant interact to activate "+region)
 		for enemy in g.live.duplicate():
 			if is_instance_valid(enemy) and enemy.get_meta("region","")==region and not enemy.get_meta("dead",false): enemy.hit(9999)

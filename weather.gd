@@ -123,6 +123,12 @@ func install(source:Node3D, target:Node3D) -> void:
 		var pos:=base+Vector3(-6.15 if i%2==0 else 6.15,1.88,4.6+float(i%3)*.19)
 		light_points.append(pos)
 		_practical_tint[pos]=[Color("#ffcb95"),Color("#f3ba83"),Color("#d4d7aa"),Color("#ffd5ab")][i%4]
+	var market_runoff:=source.get_node_or_null("MarketRunoff")
+	if is_instance_valid(market_runoff) and market_runoff.has_method("sorting_lamp_world_position"):
+		var lamp:Vector3=market_runoff.sorting_lamp_world_position()
+		light_points.append(lamp)
+		warm_map[lamp]=Vector4(1.28,5.3,1.35,.52)
+		_practical_tint[lamp]=Color("#ffd29a")
 	for i in 4:
 		var lantern:=OmniLight3D.new()
 		lantern.omni_range=13.0

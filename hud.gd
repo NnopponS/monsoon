@@ -7,6 +7,7 @@ var talent_key := ""
 var selected_talent := ""
 var speaker_layout_key:=false
 var speaker_compact_key:=false
+var speaker_short_key:=false
 var subtitle_reveal_key:=""
 var offer_reveal_key:=""
 var talent_reveal_key:=""
@@ -65,6 +66,8 @@ var field: Control
 var overlay: Control
 var case_meter: Control
 var case_key := ""
+var pause_help_paper: PanelContainer
+var pause_options: GridContainer
 var toast_label: Label
 var objective_text: Label
 var prompt_text: Label
@@ -260,6 +263,7 @@ func _ready() -> void:
 		var topo:=Theme.new();topo.default_font=theme_font;stage.theme=topo
 	stage.resized.connect(_resize_speaker_overlay)
 	stage.resized.connect(_layout_field)
+	stage.resized.connect(_layout_pause_help)
 	field=Control.new();stage.add_child(field);field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);field.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	touch_enabled=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 	_build_field()
@@ -514,6 +518,15 @@ func _add_button(p: Control, text: String, id: String, arg: String="", primary: 
 func _section(p: Control, eyebrow: String, head: String, detail: String="") -> void:
 	p.add_child(_label(eyebrow,15,SEA));p.add_child(_label(head,38,PAPER,true))
 	if not detail.is_empty(): p.add_child(_label(detail,18,MIST,true))
+func _layout_pause_help() -> void:
+	if not is_instance_valid(pause_help_paper) or active_screen not in ["pause","help"]:return
+	var wide:=stage.size.x>=760.
+	var short:=stage.size.y<510.
+	var side:=.17 if wide else .04
+	var head:=.12 if not short else .04
+	_pin(pause_help_paper,side,head,1.-side,1.-head,0,0,0,0)
+	if is_instance_valid(pause_options):pause_options.columns=2 if stage.size.x>=525. else 1
+
 func show_screen(name: String, data: Dictionary={}) -> void:
 	if name=="play" and active_screen!="play":objective_t=7.
 	active_screen=name;modal_data=data;title_default=null
@@ -524,6 +537,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		return
 	case_key=""
 	case_meter=null
+	pause_help_paper=null;pause_options=null
 	coop_note=null;invite_value=null;coop_host_button=null;coop_join_button=null;coop_copy_button=null;coop_leave_button=null;join_field=null
 	for child in overlay.get_children():
 		overlay.remove_child(child)
@@ -581,8 +595,13 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		paper.add_theme_stylebox_override("panel",_print("broadsheet",Color("#172b2cf6"),Color("#a88a5d"),24))
 	elif name in ["classes"]: _pin(paper,.08,.065,.92,.935,0,0,0,0)
 	elif name=="coop": _pin(paper,.10,.08,.90,.92,0,0,0,0)
+	elif name in ["pause","help"]:
+		pause_help_paper=paper
+		paper.add_theme_stylebox_override("panel",_folio(BINDER,16))
+		_layout_pause_help()
 	else: _pin(paper,.17,.12,.83,.88,0,0,0,0)
 	var scroll:=ScrollContainer.new();paper.add_child(scroll);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=name in ["pause","help"]
 	var v:=_stack(scroll,12);v.size_flags_horizontal=Control.SIZE_EXPAND_FILL;v.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	match name:
 		"coop":
@@ -629,7 +648,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_section(v,_t("FIELD RADIO","วิทยุภาคสนาม"),_t("Signal on hold","พักสัญญาณ"))
 			_add_button(v,_t("Return to expedition","กลับสู่การสำรวจ"),"resume","",true)
 			_field_record(v)
-			var opts:=GridContainer.new();opts.columns=2;v.add_child(opts)
+			var opts:=GridContainer.new();pause_options=opts;v.add_child(opts);_layout_pause_help()
 			opts.add_theme_constant_override("h_separation",8);opts.add_theme_constant_override("v_separation",6)
 			_add_button(opts,_t("Field atlas","แผนที่ภาคสนาม"),"map");_add_button(opts,_t("Talent paths","สายพรสวรรค์"),"skills")
 			_add_button(opts,_t("Equipment","อุปกรณ์"),"gear");_add_button(opts,_t("Controls","วิธีเล่น"),"help")
@@ -650,7 +669,11 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			elif touch_enabled: rows=[[ _t("MOVE","เดิน"),_t("Drag the left side.","ลากฝั่งซ้ายของจอ")],[ _t("LOOK","มอง"),_t("Drag the right side.","ลากฝั่งขวาของจอ")],[ _t("USE / PULSE","ใช้ / คลื่น"),_t("Use the action buttons on the right.","แตะปุ่มการกระทำทางขวา")]]
 			else: rows=[["W A S D",_t("Move through the district","เดินสำรวจ")],[_t("Mouse / ← →","เมาส์ / ← →"),_t("Look around","มองไปรอบ ๆ")],["E",_t("Interact and talk","สำรวจและพูดคุย")],["F / LMB",_t("Emit a pulse","ปล่อยคลื่น")],["SHIFT / SPACE",_t("Dash / jump","พุ่ง / กระโดด")],["M / K / ESC",_t("Map / talents / pause","แผนที่ / พรสวรรค์ / พัก")]]
 			for info in rows:
-				var r:=_row(v);var key:=_label(info[0],16,GOLD);key.custom_minimum_size.x=140;r.add_child(key);r.add_child(_label(info[1],18,PAPER,true))
+				var r:=_row(v,12)
+				var key:=_label(info[0],16,GOLD,true)
+				key.size_flags_horizontal=Control.SIZE_EXPAND_FILL;key.size_flags_stretch_ratio=.68;r.add_child(key)
+				var meaning:=_label(info[1],18,PAPER,true)
+				meaning.size_flags_horizontal=Control.SIZE_EXPAND_FILL;r.add_child(meaning)
 			_add_button(v,_t("Back","กลับ"),str(data.get("back","resume")),"",true)
 		"choice":
 			_section(v,str(data.get("eyebrow",_t("FIELD RECORDING","บันทึกภาคสนาม"))),str(data.get("title",_t("A decision","การตัดสินใจ"))),str(data.get("description",data.get("body",""))))
@@ -736,8 +759,12 @@ func _join_by_code() -> void:
 
 func _coop_controls(parent: Control) -> void:
 	coop_note=_label("",16,MIST,true);parent.add_child(coop_note)
-	var actions:=_row(parent)
-	invite_value=_label("",24,GOLD);invite_value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.add_child(invite_value)
+	var actions:=_row(parent) if active_screen!="pause" else null
+	invite_value=_label("",24,GOLD);invite_value.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if is_instance_valid(actions):actions.add_child(invite_value)
+	else:
+		parent.add_child(invite_value)
+		actions=_row(parent)
 	coop_copy_button=_add_button(actions,_t("Copy invite","คัดลอกคำเชิญ"),"coop_copy")
 	coop_leave_button=_add_button(actions,_t("Disconnect","ตัดการเชื่อมต่อ"),"coop_leave")
 	_paint_coop()
@@ -981,8 +1008,11 @@ func _speaker_compact()->bool:
 func _choice_beside_mali(data:Dictionary)->bool:
 	return active_screen=="choice" and stage.size.x>=760. and not _speaker_compact() and data.get("replies",[]).size()==2
 
+func _speaker_short()->bool:
+	return stage.size.y<510.
+
 func _resize_speaker_overlay()->void:
-	if modal_data.has("speaker") and (_choice_beside_mali(modal_data)!=speaker_layout_key or _speaker_compact()!=speaker_compact_key):
+	if modal_data.has("speaker") and (_choice_beside_mali(modal_data)!=speaker_layout_key or _speaker_compact()!=speaker_compact_key or _speaker_short()!=speaker_short_key):
 		var had_focus:=is_instance_valid(get_viewport().gui_get_focus_owner())
 		show_screen(active_screen,modal_data)
 		if had_focus:focus_pad_menu.call_deferred()
@@ -998,6 +1028,7 @@ func _subtitle_halo(l:Label,size_px:int)->void:
 func _speaker_overlay(data:Dictionary)->void:
 	var compact:=_speaker_compact()
 	speaker_compact_key=compact
+	speaker_short_key=_speaker_short()
 	speaker_layout_key=_choice_beside_mali(data)
 	var wide_anchor:bool=not compact and not speaker_layout_key and data.get("replies",[]).size()>1
 	# No plate behind dialogue: opaque ivory glyph + thin double silhouette
@@ -1009,7 +1040,10 @@ func _speaker_overlay(data:Dictionary)->void:
 	var replies:VBoxContainer
 	if speaker_layout_key or wide_anchor:
 		replies=_stack(overlay,8)
-		_pin(replies,.596,.156 if speaker_layout_key else .46,.879,.156 if speaker_layout_key else .46,0,0,0,0)
+		# Four replies beside a speaker need the whole right-hand rail on a
+		# short landscape window; preserve the caption strip below them.
+		var top:=.156 if speaker_layout_key or speaker_short_key else .46
+		_pin(replies,.596,top,.879,top,0,0,0,0)
 	else:
 		replies=_stack(bottom,5)
 		replies.size_flags_horizontal=Control.SIZE_SHRINK_CENTER

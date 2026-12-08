@@ -45,6 +45,15 @@ func action(key: String, param := "") -> void:
 	else:subject.ui.action.emit(key,param)
 	await process_frame
 	await process_frame
+	if subject.screen=="ledger":
+		# Aimed use opens the physical clue; take the actual accessible actions
+		# (same controls as touch) before inspecting the next quest marker.
+		for id in ["shift","fold","copy"]:
+			for b in subject.market_ledger.panel.find_children("*","Button",true,false):
+				if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="ledger" and b.get_meta("playtest_arg","")==id:
+					b.pressed.emit()
+					break
+			await process_frame
 func clear_encounters(region: String) -> void:
 	for e in subject.live.duplicate():
 		if is_instance_valid(e) and e.get_meta("region","") == region and not e.get_meta("dead",false):
@@ -105,8 +114,15 @@ func run() -> void:
 		check(subject.screen=="play", "completed investigation returns to play")
 		# The third correct action activates this receiver; no second use is needed.
 		if site=="school":
+			# Let the clue shot close before pressing the first-person pulse.
+			for frame in 60:
+				if subject.context_fire_guard<=0. and not subject.wheel_hold_fire:break
+				await process_frame
 			subject.cooldown=0.;subject.energy=100.
-			await action("pulse")
+			for down in [true,false]:
+				var pulse:=InputEventKey.new();pulse.keycode=KEY_F;pulse.physical_keycode=KEY_F;pulse.pressed=down
+				root.push_input(pulse,true)
+			await process_frame
 		check(subject._alive_at(site)>0,"real hostile instances for "+site)
 		await action("interact")
 		check(not subject.progress[site].done,"live enemies still gate completion")

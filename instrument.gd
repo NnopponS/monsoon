@@ -19,6 +19,8 @@ var fire_tint := Color("#82e9b7")
 var _windup_angle:=0.0
 var _motion_reduced:=false
 var hands:Node3D
+var lowered:=false
+var lower_progress:=0.
 var cell_tray:Node3D
 var overload_style:Node3D
 var regular_parts:Array[Node3D]=[]
@@ -239,6 +241,10 @@ func flare_socket() -> Vector3:
 		return overload_style.tip.global_position
 	return Vector3.INF
 
+func set_holster(state:bool,instant:bool=false)->void:
+	lowered=state
+	if instant or _motion_reduced:lower_progress=1. if state else 0.
+
 func tick(dt: float, moving: float, signal_charge: float, refit_progress:float=-1.) -> void:
 	var pull:=sin(PI*clampf(refit_progress,0.,1.)) if refit_progress>=0. and not _motion_reduced else 0.
 	cell_tray.position=Vector3(0,-pull*.042,pull*.052)
@@ -251,7 +257,8 @@ func tick(dt: float, moving: float, signal_charge: float, refit_progress:float=-
 	var walking:=clampf(moving/8.,0.,1.) if not _motion_reduced else 0.
 	sway=fposmod(sway+dt*(1.3+minf(moving,11.)*1.55),TAU)
 	var bias:=Vector3(sin(sway)*.007,(cos(sway*2.)-.5)*.005,0.)*walking
-	position=offset+bias+Vector3(-recoil*.011,-recoil*.035,recoil*.035)
+	lower_progress=move_toward(lower_progress,1. if lowered else 0.,dt*3.5) if not _motion_reduced else (1. if lowered else 0.)
+	position=offset+bias+Vector3(-recoil*.011,-recoil*.035-.71*smoothstep(0.,1.,lower_progress),recoil*.035)
 	rotation.x=deg_to_rad(-9.0)+recoil*.11
 	rotation.z=deg_to_rad(-7.0)+sin(sway)*.015*walking
 	if is_instance_valid(hands):hands.pose(sway,walking,recoil,_motion_reduced)

@@ -19,6 +19,8 @@ const SAL = preload("res://salvage.gd")
 const CASE = preload("res://salvage_case.gd")
 const QR = preload("res://quest_routes.gd")
 const CG = preload("res://coop_game.gd")
+const MARKET_LEDGER = preload("res://market_ledger.gd")
+const CONTEXT_STOW_SCREENS:=["shop","dialogue","choice","ledger"]
 const WHEEL = preload("res://gear_wheel.gd")
 const WHEEL_STATE = preload("res://gear_wheel_state.gd")
 const FOCUS = preload("res://interaction_focus.gd")
@@ -48,6 +50,12 @@ var field_loop:Node3D
 var normal_save_path := ""
 var field_wheel:=WHEEL_STATE.new()
 var wheel_face:CanvasLayer
+var market_ledger:CanvasLayer
+var ledger_marker:Dictionary={}
+var ledger_key_ready:=false
+var ledger_from_mali:=false
+var context_fire_guard:=0.
+var field_holstered:=false
 var wheel_last_touch:=-1
 var wheel_pad_axis:=Vector2.ZERO
 var wheel_pad_trigger:=false
@@ -172,6 +180,11 @@ func _ready() -> void:
 	add_child(ui)
 	wheel_face=WHEEL.new()
 	add_child(wheel_face)
+	market_ledger=MARKET_LEDGER.new()
+	add_child(market_ledger)
+	market_ledger.completed.connect(_read_market_ledger)
+	market_ledger.closed.connect(_leave_market_ledger)
+	market_ledger.handling.connect(func():sound.cue("clue",-17.))
 	ui.action.connect(_action,CONNECT_DEFERRED)
 	if ui.has_signal("touch_axes"): ui.connect("touch_axes",_touch_axes)
 	ui.set_language(lang)
@@ -260,19 +273,36 @@ func _exit_tree()->void:
 func _screen(name: String, data: Dictionary = {}) -> void:
 	surface_view.present(get_window(),name=="map")
 	if name!="play" and not field_wheel.source.is_empty():_wheel_cancel(false)
+	if screen=="ledger" and name!="ledger" and is_instance_valid(market_ledger):
+		market_ledger.dismiss();ledger_marker.clear();ledger_from_mali=false
 	if not data.has("speaker") and is_instance_valid(conversation_camera):
+		if is_instance_valid(merchant):merchant.converse(false)
 		conversation_camera.queue_free();conversation_camera=null;player.camera.make_current()
+	if name=="play" and screen=="shop" and is_instance_valid(merchant):merchant.leave_counter()
 	if name=="play":story_choice_open=false
-	if is_instance_valid(sound) and sound.has_method("set_listening_focus"):sound.set_listening_focus(name in ["shop","dialogue","choice","skills","legacy","cinematic","ending"])
+	if is_instance_valid(sound) and sound.has_method("set_listening_focus"):sound.set_listening_focus(name in ["shop","dialogue","choice","ledger","skills","legacy","cinematic","ending"])
 	if name=="help": help_from=screen
 	if name=="pause" and is_instance_valid(valley_light):data["enhanced"]=bool(valley_light.high_detail)
+	var resume_context:=screen in CONTEXT_STOW_SCREENS and name=="play"
 	screen = name
-	ui.visible=name!="cinematic"
+	ui.visible=name not in ["cinematic","ledger"]
 	if is_instance_valid(subtitles): subtitles.visible = name=="play"
 	if is_instance_valid(valley_light) and name in ["title","ending","death"]: valley_light.mood(name=="ending")
 	player.active = name == "play"
 	if is_instance_valid(route_trail):route_trail.visible=player.active and route_card.enabled
-	if is_instance_valid(recorder): recorder.visible=player.active
+	if is_instance_valid(recorder):
+		# A staged conversation or evidence inspection never changes the saved
+		# loadout. The hidden device can settle before the separate shot is cut.
+		recorder.visible=player.active
+		var context_stowed:=name in CONTEXT_STOW_SCREENS
+		recorder.set_holster(field_holstered or context_stowed,context_stowed or not player.active)
+	if resume_context:
+		# Mouse / touch UI activation and a trigger held across the shot are
+		# never interpreted as a second world action.
+		context_fire_guard=.18
+		wheel_hold_fire=true
+		player.touch_move=Vector2.ZERO
+		player.touch_look=Vector2.ZERO
 	if player.active:
 		if opened:
 			player.capture()
@@ -291,6 +321,7 @@ func _screen(name: String, data: Dictionary = {}) -> void:
 	_status()
 
 func _action(id: String, arg: String) -> void:
+	if screen=="ledger":return
 	if field_wheel.opened and id=="pause":_wheel_cancel();return
 	if field_wheel.opened and id not in ["gear_hold_end","gear_wheel_toggle"]:return
 	match id:
@@ -298,6 +329,8 @@ func _action(id: String, arg: String) -> void:
 			if screen=="play":_wheel_begin("touch",wheel_last_touch)
 		"gear_hold_end": _wheel_release("touch",wheel_last_touch)
 		"gear_wheel_toggle": _wheel_accessible()
+		"holster":
+			if screen=="play":_set_holstered(not field_holstered)
 		"new","retry":
 			if is_instance_valid(coop) and coop.guest():
 				coop.net.send("respawn",{})
@@ -334,6 +367,12 @@ func _action(id: String, arg: String) -> void:
 				selected_class=arg
 				_title()
 		"talk": _dialogue_choice()
+		"inspect_market_ledger":
+			if screen=="shop" and is_instance_valid(conversation_camera) and market_ledger_available():
+				for note:Dictionary in nodes:
+					if note.id=="market-note-0":
+						_open_market_ledger(note,true)
+						return
 		"trade":
 			if screen=="shop":_show_shop()
 		"equip": _equip(arg); _screen("play")
@@ -399,6 +438,7 @@ func _action(id: String, arg: String) -> void:
 				story_choice_open=false
 				if arg in ["listen","preserve"]:
 					progress["stance"]=arg
+					if is_instance_valid(merchant):merchant.remember_reply(arg)
 					_write()
 				_show_shop()
 			else: _end(arg)
@@ -436,6 +476,7 @@ func _install_pad_menu() -> void:
 	if now.size()>0:_pad_seen(now[0])
 
 func _pad_connection_changed(device:int, connected:bool) -> void:
+	if not connected and Input.get_connected_joypads().is_empty():wheel_pad_trigger=false
 	if not connected and device==field_wheel.owner:
 		wheel_pad_trigger=false
 		_wheel_cancel()
@@ -461,7 +502,7 @@ func _focus_pad() -> void:
 		ui.focus_pad_menu()
 
 func _input(event:InputEvent) -> void:
-	if _wheel_input(event):
+	if _ledger_key(event) or _wheel_input(event):
 		get_viewport().set_input_as_handled();return
 	if event is InputEventJoypadButton and event.pressed:
 		_pad_seen(event.device)
@@ -476,6 +517,8 @@ func _input(event:InputEvent) -> void:
 			_toggle("map")
 		elif event.button_index==JOY_BUTTON_Y and screen in ["play","skills"]:
 			_toggle("skills")
+		elif event.button_index==JOY_BUTTON_B and screen=="play":
+			_set_holstered(not field_holstered)
 		elif event.button_index==JOY_BUTTON_DPAD_UP and screen=="play":
 			_route_toggle()
 		elif event.button_index==JOY_BUTTON_RIGHT_STICK and screen=="gear":
@@ -491,11 +534,14 @@ func _input(event:InputEvent) -> void:
 			_status()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if screen=="ledger":return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
 		KEY_M: _toggle("map")
 		KEY_G: _route_toggle()
+		KEY_H:
+			if screen=="play":_set_holstered(not field_holstered)
 		KEY_I:
 			if screen=="gear": _screen("play")
 		KEY_K,KEY_TAB: _toggle("skills")
@@ -533,6 +579,7 @@ func _wheel_input(event:InputEvent)->bool:
 		match event.physical_keycode:
 			KEY_ESCAPE: _wheel_cancel()
 			KEY_R: _wheel_refit()
+			KEY_H: _wheel_holster()
 			KEY_ENTER,KEY_KP_ENTER: _wheel_commit()
 			KEY_UP,KEY_1: field_wheel.hovered=0
 			KEY_RIGHT,KEY_2: field_wheel.hovered=1
@@ -545,6 +592,7 @@ func _wheel_input(event:InputEvent)->bool:
 			JOY_BUTTON_B,JOY_BUTTON_START,JOY_BUTTON_BACK: _wheel_cancel()
 			JOY_BUTTON_A: _wheel_commit()
 			JOY_BUTTON_Y: _wheel_refit()
+			JOY_BUTTON_X: _wheel_holster()
 			JOY_BUTTON_DPAD_UP: field_wheel.hovered=0
 			JOY_BUTTON_DPAD_RIGHT: field_wheel.hovered=1
 			JOY_BUTTON_DPAD_DOWN: field_wheel.hovered=2
@@ -569,7 +617,9 @@ func _wheel_input(event:InputEvent)->bool:
 	return true
 
 func _notification(what:int)->void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(wheel_face) and not field_wheel.source.is_empty():
+	if what!=NOTIFICATION_APPLICATION_FOCUS_OUT:return
+	wheel_pad_trigger=false
+	if is_instance_valid(wheel_face) and not field_wheel.source.is_empty():
 		wheel_restore_pointer=Input.MOUSE_MODE_VISIBLE
 		_wheel_cancel()
 
@@ -638,7 +688,9 @@ func _wheel_touch_pick(at:Vector2)->void:
 	var face:Control=wheel_face.face
 	var relative:Vector2=at-face.pivot()
 	var r:float=face.radius()
-	if face.centre_controls().has_point(at):
+	if face.holster_control().has_point(at):
+		_wheel_holster()
+	elif face.centre_controls().has_point(at):
 		_wheel_refit()
 	elif relative.length()>=r*.29 and relative.length()<r+22.:
 		field_wheel.aim(relative,3.)
@@ -649,7 +701,68 @@ func _wheel_paint()->void:
 	var rows:Array=[]
 	for id:String in G.ORDER:
 		rows.append({"title":G.title(id,lang),"owned":id in field_wheel.owned,"charge":energy if id==equipped else cells.read(id)})
-	wheel_face.paint(rows,field_wheel,lang,pad_type)
+	wheel_face.paint(rows,field_wheel,lang,pad_type,field_holstered)
+
+func _set_holstered(value:bool)->void:
+	if field_holstered==value:return
+	field_holstered=value
+	recorder.set_holster(value)
+	_status()
+
+func _wheel_holster()->void:
+	_wheel_cancel(false)
+	_set_holstered(not field_holstered)
+
+func market_ledger_available()->bool:
+	return rpg.active and is_instance_valid(coop) and not (coop.host() or coop.guest()) and not progress.get("market",{}).get("read",[]).has("market-note-0")
+
+func _open_market_ledger(note:Dictionary,at_mali:bool)->void:
+	if not market_ledger_available() or note.get("id","")!="market-note-0":return
+	ledger_marker=note.duplicate()
+	ledger_from_mali=at_mali
+	ledger_key_ready=false
+	_screen("ledger")
+	market_ledger.open_book(lang,player.reduced_motion)
+	_ledger_enable_keys.call_deferred()
+
+func _ledger_enable_keys()->void:
+	ledger_key_ready=screen=="ledger"
+
+func _ledger_key(event:InputEvent)->bool:
+	if screen!="ledger" or not is_instance_valid(market_ledger):return false
+	if not ledger_key_ready:return event is InputEventKey or event is InputEventJoypadButton
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_ESCAPE: market_ledger.turn("close");return true
+			KEY_E:
+				if market_ledger.stage in [0,1]:market_ledger.turn("shift" if market_ledger.stage==0 else "fold")
+				return true
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_B: market_ledger.turn("close");return true
+			JOY_BUTTON_X:
+				if market_ledger.stage in [0,1]:market_ledger.turn("shift" if market_ledger.stage==0 else "fold")
+				return true
+	return false
+
+func _leave_market_ledger()->void:
+	if screen!="ledger":return
+	if ledger_from_mali:_greet_mali()
+	else:_screen("play")
+
+func _read_market_ledger()->void:
+	if screen!="ledger":return
+	if ledger_marker.get("id","")!="market-note-0" or not market_ledger_available():
+		_leave_market_ledger()
+		return
+	var at_mali:=ledger_from_mali
+	var note:=ledger_marker.duplicate()
+	# Same clue/XP/save and receiver progression as the original market note.
+	_perform(note,true)
+	if at_mali:
+		if merchant.has_method("notice_evidence"):merchant.notice_evidence()
+		_greet_mali()
+	else:_screen("play")
 
 func _leave_coop() -> void:
 	coop.leave()
@@ -658,6 +771,7 @@ func _leave_coop() -> void:
 		rpg.load_game()
 
 func _new(skip_opening:bool=false) -> void:
+	if is_instance_valid(merchant):merchant.reset_performance()
 	if is_instance_valid(coop) and (coop.host() or coop.guest()):
 		rpg.save_path="user://monsoon_room_progress.json"
 	var durable: Dictionary = rpg.load_game()
@@ -671,6 +785,7 @@ func _new(skip_opening:bool=false) -> void:
 	final_wave = 0
 	final_alive = 0
 	route_card.load_choice()
+	field_holstered=false
 	progress = {}
 	recon_active=""
 	_reset_narrative_view()
@@ -707,6 +822,7 @@ func _continue() -> void:
 		return
 	var s: Dictionary = restored.get("extra",{})
 	route_card.load_choice(s.get("route_card",{}))
+	field_holstered=bool(s.get("field_holstered",false))
 	progress = s.get("progress",{})
 	if not progress.has("market") or not progress.has("records"): _new(); return
 	_reset_narrative_view()
@@ -742,7 +858,7 @@ func _continue() -> void:
 
 func _write() -> void:
 	if not rpg.active or (is_instance_valid(coop) and coop.guest()): return
-	rpg.save_game({"progress":progress,"position":[player.position.x,player.position.y,player.position.z],"yaw":player.yaw,"hp":hp,"equipped":equipped,"cells":cells.snapshot(equipped,energy),"route_card":route_card.choice(),"time":time_played})
+	rpg.save_game({"progress":progress,"position":[player.position.x,player.position.y,player.position.z],"yaw":player.yaw,"hp":hp,"equipped":equipped,"cells":cells.snapshot(equipped,energy),"route_card":route_card.choice(),"field_holstered":field_holstered,"time":time_played})
 
 func _clear() -> void:
 	if is_instance_valid(field_loop):field_loop.reset()
@@ -922,6 +1038,7 @@ func _build_markers() -> void:
 	_refresh_marks()
 
 func _refresh_marks() -> void:
+	_sync_market_water()
 	var tower_restored:=bool(progress.get("tower",{}).get("done",false))
 	if is_instance_valid(village_people):village_people.set_fon_visible(tower_restored)
 	for o in nodes:
@@ -977,6 +1094,9 @@ func _entry(rp: String, key: String) -> String:
 func _use_focused()->void:
 	if screen!="play" or field_wheel.opened or wheel_input_guard>0.:return
 	var o:=_interaction_focus()
+	if o.get("id","")=="market-note-0" and market_ledger_available():
+		_open_market_ledger(o,false)
+		return
 	if not o.is_empty() and o.get("action","use")=="use":_interact(o)
 
 func _focus_candidate(o:Dictionary)->Dictionary:
@@ -1007,7 +1127,7 @@ func _focus_candidate(o:Dictionary)->Dictionary:
 		"note":
 			if progress.get(o.region,{}).get("read",[]).has(id):return {}
 			result["aim"]=Vector3(o.position)+Vector3.UP*.31
-			result["name"]=t("หลักฐาน ","evidence ")+("1" if id.ends_with("-0") else "2")
+			result["name"]=t("บัญชีน้ำแข็ง","ice ledger") if id=="market-note-0" else t("หลักฐาน ","evidence ")+("1" if id.ends_with("-0") else "2")
 			result["verb"]=t("อ่าน","Read")
 		"narrative":
 			result["aim"]=Vector3(o.position)+Vector3.UP*.88
@@ -1100,7 +1220,7 @@ func _interact(target:Dictionary={}) -> void:
 		return
 	_perform(o)
 
-func _perform(o:Dictionary) -> void:
+func _perform(o:Dictionary,quiet_evidence:=false) -> void:
 	var rp: String = o.region
 	match String(o.kind):
 		"test_loop": field_loop.start()
@@ -1142,7 +1262,7 @@ func _perform(o:Dictionary) -> void:
 				pulled.append(o.id)
 				rpg.grant_xp(24)
 				sound.cue("clue")
-			ui.toast(_entry(rp,"line") if pulled.size()==1 else _entry(rp,"reveal"))
+			if not quiet_evidence:ui.toast(_entry(rp,"line") if pulled.size()==1 else _entry(rp,"reveal"))
 			_refresh_marks()
 			_write()
 		"narrative":
@@ -1173,12 +1293,9 @@ func _frame_speaker(actor:Node3D, close_up:=false)->void:
 	if not is_instance_valid(conversation_camera):
 		conversation_camera=Camera3D.new();conversation_camera.name="ConversationLens";add_child(conversation_camera)
 	if actor==merchant:
-		# The kiosk has two real posts. Shoot through the opening, across the
-		# counter, rather than on its centreline (which occludes her face).
-		var offset:=Vector3(.65,1.64,.85) if close_up else Vector3(1.,1.66,1.4)
-		conversation_camera.global_position=actor.to_global(offset)
-		conversation_camera.look_at(actor.to_global(Vector3(.12,1.48,-.05)),Vector3.UP)
-		conversation_camera.fov=54.;conversation_camera.make_current();return
+		merchant.converse(true)
+		merchant.stage_counter_shot(conversation_camera,close_up)
+		return
 	var face:=actor.global_position+Vector3.UP*1.50
 	var approach:=player.global_position-actor.global_position;approach.y=0.
 	if approach.length_squared()<.03:approach=actor.global_transform.basis.z
@@ -1190,7 +1307,10 @@ func _frame_speaker(actor:Node3D, close_up:=false)->void:
 
 func _greet_mali()->void:
 	_frame_speaker(merchant)
-	_screen("shop",{"speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.dialogue(lang,_restored()),"replies":[{"id":"talk","text":t("ถามเรื่องเทป","Ask about the tape")},{"id":"trade","text":t("ดูของที่ขาย","Browse supplies")},{"id":"resume","text":t("ไว้คุยกันใหม่","Take care.")}]})
+	var replies:Array=[{"id":"talk","text":t("ถามเรื่องเทป","Ask about the tape")},{"id":"trade","text":t("ดูของที่ขาย","Browse supplies")},{"id":"resume","text":t("ไว้คุยกันใหม่","Take care.")}]
+	if has_method("market_ledger_available") and bool(call("market_ledger_available")):
+		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับเรือน้ำแข็ง","May I see the ice-boat receipt?")})
+	_screen("shop",{"speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.welcome(lang,_restored()),"replies":replies})
 
 
 # Cache placement is public. Replicate just twelve radii, not the host’s run
@@ -1543,7 +1663,11 @@ func _damage(d: float) -> void:
 		_screen("death",{"title":t("คลื่นดับ","Signal lost"),"body":t("เศษเทปที่เก็บไว้ใช้ข้ามคืนได้","Banked fragments carry over to the next night"),"reward":paid,"shards":rpg.bank,"seconds":int(time_played)})
 
 func _pulse() -> void:
-	if field_wheel.opened or wheel_input_guard>0. or wheel_hold_fire:return
+	if field_wheel.opened or wheel_input_guard>0. or context_fire_guard>0. or wheel_hold_fire:return
+	if screen=="play" and field_holstered:
+		_set_holstered(false)
+		wheel_hold_fire=true
+		return
 	var spec: Dictionary=CL.tool_spec(selected_class,equipped)
 	if screen != "play" or cooldown>0.: return
 	var stats: Dictionary = _stats()
@@ -1739,6 +1863,7 @@ func _film_ended(_kind: String, _skipped: bool) -> void:
 
 func _refit_field_cell() -> void:
 	if field_wheel.opened or screen!="play" or not cells.begin(equipped,energy):return
+	if field_holstered:_set_holstered(false)
 	if is_instance_valid(coop) and coop.guest():coop.request_field_op(equipped,"refit")
 	_status()
 
@@ -1752,6 +1877,7 @@ func _cycle_field_gear(direction:int) -> void:
 func _equip(id: String, quiet: bool = false) -> void:
 	if not G.ITEMS.has(id) or not progress.get("gear",["recorder"]).has(id): return
 	if screen not in ["play","gear"] and not quiet: return
+	if not quiet and field_holstered:_set_holstered(false)
 	if id==equipped and not quiet:return
 	energy=cells.select(equipped,id,energy)
 	equipped=id
@@ -1844,7 +1970,7 @@ func _objective() -> String:
 		if final_wave==3: return t("ฟังเทปสุดท้ายที่เครื่องรับท่าน้ำ","Play the last tape at the landing receiver")
 		if final_wave>0: return t("เปิดระลอกถัดไปที่เครื่องรับท่าน้ำ","Start the next wave at the landing receiver")
 		return t("เปิดเครื่องรับที่ท่าน้ำปลายคลอง","Switch on the receiver at the canal landing")
-	if screen=="play" and nearest_region in PROVINCES and player.position.distance_to(SPOTS[nearest_region])<29.0:
+	if screen in ["play","map"] and nearest_region in PROVINCES and player.position.distance_to(SPOTS[nearest_region])<29.0:
 		var run:Dictionary=progress.get(nearest_region,{})
 		if not run.is_empty() and not bool(run.get("done",false)):
 			var region_name:=loc(nearest_region)
@@ -1860,6 +1986,14 @@ func _objective() -> String:
 			return region_name+" · "+t("ตรวจหลักฐานที่เครื่องรับ","Test the clues at the receiver")
 	return t("คืนสัญญาณหมู่บ้าน ","Restore village signals ")+str(_restored())+"/4"
 
+# Service pins point at a place to stand and use E, never the NPC's model
+# origin beyond the counter. This is the same anchor as the interaction.
+func _mali_route()->Dictionary:
+	for node:Dictionary in nodes:
+		if node.kind=="merchant" and node.id=="mali":
+			return {"id":"mali","title":t("ร้านป้ามะลิ","Mali’s shop"),"position":node.position,"minor":true,"service":true}
+	return {}
+
 func _route_targets() -> Array[Dictionary]:
 	var pins:Array[Dictionary]=[{"id":"","title":t("ภารกิจหลัก","Main story")}]
 	if not rpg.active:return []
@@ -1867,6 +2001,8 @@ func _route_targets() -> Array[Dictionary]:
 		if not bool(progress.get(id,{}).get("done",false)):
 			pins.append({"id":id,"title":loc(id),"position":SPOTS[id]})
 	if _restored()==4:pins.append({"id":"finale","title":loc("finale"),"position":SPOTS.finale})
+	var counter:=_mali_route()
+	if not counter.is_empty():pins.append(counter)
 	if is_instance_valid(areas):
 		for site:Dictionary in areas.SITES:
 			var id:=String(site.id)
@@ -1927,7 +2063,15 @@ func _route_status(pins:Array[Dictionary])->Dictionary:
 		if route_trail.visible:route_trail.show_route(state,route_card,get_world_3d().direct_space_state,player.get_rid())
 	return state
 
+func _sync_market_water() -> void:
+	if not is_instance_valid(world) or not is_instance_valid(player):return
+	var reduce_water:=bool(player.reduced_motion)
+	# The explicit motion preference also applies to world surfaces on resuming.
+	if is_instance_valid(ui):reduce_water=reduce_water or ui._motion_soft()
+	world.set_market_restored(bool(progress.get("market",{}).get("done",false)),reduce_water)
+
 func _status() -> void:
+	_sync_market_water()
 	if not is_instance_valid(ui): return
 	_playtest_snapshot()
 	var stat: Dictionary = _stats()
@@ -1943,6 +2087,15 @@ func _status() -> void:
 		for row:Dictionary in interiors.map_entries(lang):
 			row["color"]=MINT if row.get("done",false) else BRASS
 			map_items.append(row)
+	var counter:=_mali_route()
+	if not counter.is_empty():map_items.append(counter)
+	# This annotation locates the original far-market copy; it appears
+	# only once either authentic inspection route has recorded the clue.
+	if progress.get("market",{}).get("read",[]).has("market-note-0"):
+		for node:Dictionary in nodes:
+			if node.kind=="note" and node.id=="market-note-0":
+				map_items.append({"id":node.id,"title":t("สมุดเรือน้ำแข็ง","Ice-boat ledger"),"position":node.position,"done":true,"minor":true,"clue":true})
+				break
 	for id in NARRATIVE_REGIONS:
 		if NS.seen(_narrative_state(),id):
 			map_items.append({"id":id,"title":NT.clue(id,lang).title,"position":NP.POSITIONS[id],"done":true,"minor":true,"clue":true})
@@ -1953,7 +2106,7 @@ func _status() -> void:
 	var field_threat:bool=_alive_at(nearest_region)>0 or field_loop.running() or (final_wave>0 and final_alive>0) or (is_instance_valid(coop) and coop.nearby_replica(player.global_position))
 	var shot_cost:=float(CL.tool_spec(selected_class,equipped).cost)
 	var route_pins:=_route_targets()
-	ui.set_status({"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+	ui.set_status({"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
 
 func _rain_zone(at:Vector3) -> String:
 	if is_instance_valid(interiors) and not String(interiors.room_at(at)).is_empty():return "rain_eave"
@@ -1980,6 +2133,7 @@ func _process(dt: float) -> void:
 			update_clock=0.0
 			_playtest_snapshot()
 		return
+	context_fire_guard=maxf(0.,context_fire_guard-dt)
 	wheel_input_guard=maxf(0.,wheel_input_guard-dt)
 	if wheel_hold_fire and not wheel_pad_trigger and not Input.is_physical_key_pressed(KEY_F) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):wheel_hold_fire=false
 	if field_wheel.advance(dt):_wheel_open()

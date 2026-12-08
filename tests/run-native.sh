@@ -14,8 +14,8 @@ checked() {
   fi
 }
 checked import --headless --editor --import --path .
-for name in test properties expedition integration routes field_sites equipment roles_story class_profiles narrative_blackbox echo_finale hud_smoke field_audio echo_skeleton merchant_rig coop_avatar_rig recorder_hands salvage_game salvage_gestures score_rules interiors village_npcs monsoon_verge sentinel_counter title_checkpoint_ux cinematic_focus presentation_view coop_interiors receiver_checkpoint guest_salvage coop_salvage_lifecycle \
-  field_loadout scene_presentation grip_detail relief_pier field_ambush hybrid_memory motion_comic pier_print_ui pump_gallery floodworks field_guide field_atlas interaction_focus landing_services gear_wheel building_parcels; do
+for name in test properties expedition integration routes field_sites equipment roles_story class_profiles narrative_blackbox echo_finale hud_smoke field_audio echo_skeleton merchant_rig mali_receipt coop_avatar_rig recorder_hands salvage_game salvage_gestures score_rules interiors village_npcs monsoon_verge sentinel_counter title_checkpoint_ux pause_help_layout mali_touch_layout cinematic_focus presentation_view coop_interiors receiver_checkpoint guest_salvage coop_salvage_lifecycle \
+  field_loadout scene_presentation grip_detail relief_pier field_ambush hybrid_memory motion_comic pier_print_ui pump_gallery floodworks field_guide field_atlas atlas_investigation interaction_focus landing_services gear_wheel building_parcels market_ledger market_runoff; do
   checked "$name" --headless --path . --fixed-fps 60 --script "res://tests/$name.gd"
 done
 # PCM capture uses real elapsed mixer time, even with the Dummy driver.

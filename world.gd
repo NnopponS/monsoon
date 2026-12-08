@@ -6,6 +6,7 @@ const DISTRICT_DETAILS := preload("res://district_detail.gd")
 const VERGE := preload("res://monsoon_verge.gd")
 const FLOODWORKS := preload("res://floodworks.gd")
 const LANDING_SERVICES := preload("res://landing_services.gd")
+const MARKET_RUNOFF := preload("res://market_runoff.gd")
 const STREET := preload("res://street_art.gd")
 const STAGE_LAYOUT := preload("res://areas.gd")
 const SITE_CLEARANCE := 22.5 # 14 m clear footprint plus bent trunk and full leaflet reach
@@ -40,6 +41,7 @@ var rng := RandomNumberGenerator.new()
 var blockers := StaticBody3D.new()
 var built := false
 var roads: Array = []
+var market_runoff:Node3D
 var independent_shells: Array[Dictionary] = []
 
 func build_world() -> void:
@@ -66,6 +68,9 @@ func build_world() -> void:
 	FLOODWORKS.street(self)
 	LANDING_SERVICES.build(self)
 	FLOODWORKS.pump(self)
+	market_runoff=MARKET_RUNOFF.new()
+	add_child(market_runoff)
+	market_runoff.build(self)
 	_finish_mesh(st, false, "PaintedVillage")
 	_finish_mesh(glow, true, "LitWindowsAndLanterns")
 	var street:=STREET.new()
@@ -77,6 +82,9 @@ func build_world() -> void:
 	var verge:=VERGE.new()
 	add_child(verge)
 	verge.build(self)
+
+func set_market_restored(done:bool,reduced_motion:bool=false)->void:
+	if is_instance_valid(market_runoff): market_runoff.set_restored(done,reduced_motion)
 
 func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 	var mat := StandardMaterial3D.new()

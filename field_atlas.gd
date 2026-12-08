@@ -69,6 +69,10 @@ func _key(kind:String,p:Vector2,visited:=false)->void:
 		"side":
 			_poly(p,[Vector2(0,-4),Vector2(4,0),Vector2(0,4),Vector2(-4,0)],PLUM)
 			if not visited:draw_circle(p,1.9,PAPER,true,-1,true)
+		"service":
+			draw_circle(p,5.5,PAPER,true,-1.,true)
+			draw_line(p+Vector2(-3,5),p+Vector2(-3,-5),INK,1.65,true)
+			_poly(p,[Vector2(-2,-5),Vector2(5,-4),Vector2(3,-1),Vector2(-2,-1)],RED)
 		"clue":
 			draw_arc(p,4.5,0,TAU,12,VERDIGRIS,1.5,true)
 			draw_line(p-Vector2(2,0),p+Vector2(0,2),VERDIGRIS,1.4,true)
@@ -152,8 +156,8 @@ func _draw()->void:
 		draw_line(a,b,PAPER,4.,true);draw_dashed_line(a,b,RED,2.2,6.,true,true)
 	draw_texture_rect(ink_texture,Rect2(Vector2.ZERO,size),true)
 	pin_pixels.clear();label_boxes.clear();hit_rects.clear();permitted.clear()
-	var marks:Array=data.get("markers",[]);var eligible:Dictionary={}
-	for row:Dictionary in data.get("route_targets",[]):eligible[row.id]=true;permitted[row.id]=true
+	var marks:Array=data.get("markers",[])
+	for row:Dictionary in data.get("route_targets",[]):permitted[row.id]=true
 	var labels:Array[Dictionary]=[]
 	for m:Dictionary in marks:
 		var id:=str(m.get("id",""));var p:=_pt(_p(m.get("position",Vector3.ZERO)))
@@ -162,16 +166,25 @@ func _draw()->void:
 		var selected:bool=id!="" and id==selected_id
 		var tracked:bool=rt.get("enabled",false) and id!="" and id==rt.get("pin","")
 		var done:bool=m.get("done",false);var surveyed:bool=m.get("surveyed",done)
+		# Notes and services can share the same few metres as a larger
+		# landmark. Offset the ink badge only (not the world pin/route).
+		if m.get("service",false) or m.get("clue",false):
+			var plotted:=_ink_badge(p)
+			if plotted!=p:
+				draw_line(p,plotted,Color("#8d735b"),1.,true)
+				draw_circle(p,1.25,INK,true,-1.,true)
+				p=plotted
 		pin_pixels[id]=p
 		if major:
 			var span:=clampf(unit*38.,35.,78.)
 			hit_rects.append({"id":id,"box":Rect2(p-Vector2(span*.55,span*.77),Vector2(span,span*.8))})
 			if STAMPS.has(id):draw_texture_rect(STAMPS[id],Rect2(p-Vector2(span*.56,span*.79),Vector2(span,span*.84)),false)
 			_key("visited" if surveyed else "main",p)
-		else:_key("clue" if (m.get("clue",false) or done) else "side",p,surveyed)
+		elif m.get("service",false):_key("service",p)
+		else:_key("clue" if m.get("clue",false) else "side",p,surveyed)
 		if tracked:_ring(p,9,RED,2.)
 		if selected:draw_arc(p,12,-PI*.75,PI*.75,27,RED,1.4,true)
-		if major or selected or tracked or magnification>1.72:
+		if major or selected or tracked or magnification>1.72 or (m.get("service",false) and magnification>1.24):
 			labels.append({"id":id,"p":p,"name":str(m.get("title",id)),"priority":4 if selected or tracked else (2 if major else 1),"major":major})
 	labels.sort_custom(func(a:Dictionary,b:Dictionary):return a.priority>b.priority)
 	for desc:Dictionary in labels:_place_label(desc)
@@ -191,7 +204,22 @@ func _draw()->void:
 			for i in cols.size():
 				var at:=Vector2(19.+i*(size.x-24.)/3.,legend_y)
 				_key(cols[i][0],at);_txt(at+Vector2(10.,5.),_str(cols[i][1],cols[i][2]),13,INK)
+			var service:=Vector2(19.,legend_y+23.)
+			_key("service",service);_txt(service+Vector2(10.,5.),_str("Shop / service","ร้านค้า / บริการ"),13,INK)
 	_furniture()
+func _ink_badge(origin:Vector2)->Vector2:
+	# Keep nearby roles individually clickable without moving the world target.
+	if gallery.size.x<=18. or gallery.size.y<=18.:return origin
+	var pane:=gallery.grow(-9.)
+	for offset:Vector2 in [Vector2.ZERO,Vector2(15,-11),Vector2(-15,-11),Vector2(15,11),Vector2(-15,11),Vector2(0,19)]:
+		var pt:=origin+offset
+		if not pane.has_point(pt):continue
+		var free:=true
+		for occupied:Vector2 in pin_pixels.values():
+			if pt.distance_squared_to(occupied)<14.*14.:free=false;break
+		if free:return pt
+	return origin
+
 func _place_label(d:Dictionary)->void:
 	var sz:=15 if d.major else 13
 	var ft:=label_serif if d.major else font
@@ -250,8 +278,8 @@ func _margin(w:float)->void:
 	_txt(Vector2(x,65),_str("The river","ริมสายน้ำ"),28,INK,label_serif)
 	_txt(Vector2(x,91),_str("Village survey","ผังชุมชน"),18,INK,label_serif)
 	draw_texture_rect(ETCH,Rect2(x-4,94,w-32,(w-32)*.84),false)
-	var top:=minf(268.,size.y-130.)
-	var ss:Array=[["main","Signal site","จุดส่งสัญญาณ"],["visited","Surveyed","สำรวจแล้ว"],["side","Side route","งานในชุมชน"],["clue","Filed evidence","หลักฐานที่บันทึก"]]
+	var top:=minf(268.,size.y-169.)
+	var ss:Array=[["main","Signal site","จุดส่งสัญญาณ"],["visited","Surveyed","สำรวจแล้ว"],["side","Side route","งานในชุมชน"],["clue","Filed evidence","หลักฐานที่บันทึก"],["service","Shop / service","ร้านค้า / บริการ"]]
 	if size.y>390:
 		for i in ss.size():
 			var a:Array=ss[i];var yy:=top+i*27.

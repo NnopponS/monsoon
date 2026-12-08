@@ -372,7 +372,8 @@ func map_entries(lang:String) -> Array[Dictionary]:
 	var rows:Array[Dictionary]=[]
 	for id:String in ROOM_DATA:
 		var data:Dictionary=ROOM_DATA[id]
-		rows.append({"id":"interior-"+id,"title":data.title_th if lang=="th" else data.title,"position":data.at,"minor":true,"done":collected.has("ticket:ledger" if id=="ticket" else "annex:drawer")})
+		var filed:=collected.has("ticket:ledger" if id=="ticket" else "annex:drawer")
+		rows.append({"id":"interior-"+id,"title":data.title_th if lang=="th" else data.title,"position":data.at,"minor":true,"done":filed,"clue":filed})
 	return rows
 
 func hint_at(at:Vector3,lang:String,requested_id:String="") -> Dictionary:

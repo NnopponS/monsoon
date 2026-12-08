@@ -30,7 +30,7 @@ func run()->void:
 	check(is_instance_valid(rig) and is_instance_valid(model),"NPC has actual Skeleton3D and skinned mesh")
 	if not is_instance_valid(rig) or not is_instance_valid(model):
 		quit(1);return
-	check(model.get_node_or_null(model.skeleton)==rig and model.skin.get_bind_count()==14,"skin resolves all fourteen bones")
+	check(model.get_node_or_null(model.skeleton)==rig and model.skin.get_bind_count()==16,"skin resolves all sixteen bones")
 	check(rig.get_bone_parent(rig.find_bone("Hand.L"))==rig.find_bone("Forearm.L"),"native left arm joint chain")
 	check(rig.get_bone_parent(rig.find_bone("Brow.R"))==rig.find_bone("Head"),"facial detail follows actual head joint")
 	check(npc.has_node("TeakIceCounter") and not (npc.get_node("TeakIceCounter") as MeshInstance3D).skin,"stall geometry remains static")

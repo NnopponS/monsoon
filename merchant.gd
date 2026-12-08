@@ -34,7 +34,7 @@ func dialogue(lang: String, completed: int) -> String:
 var _brush: StandardMaterial3D
 var _skin_brush: ShaderMaterial
 var _tool: SurfaceTool
-enum {TORSO, ARM_LEFT, ARM_RIGHT, FACE, EYE_LEFT, EYE_RIGHT, BROW_LEFT, BROW_RIGHT}
+enum {TORSO, ARM_LEFT, ARM_RIGHT, FACE, EYE_LEFT, EYE_RIGHT, BROW_LEFT, BROW_RIGHT, IRIS_LEFT, IRIS_RIGHT}
 const COTTON_MAT:=preload("res://assets/merchant/mali_cloth.gdshader")
 const WOVEN_SAMPLE:=preload("res://assets/merchant/mali_weave.png")
 const CHEST_AT := Vector3(0.,1.12,-.12)
@@ -56,6 +56,20 @@ var _gaze := 0.0
 var _t := 0.0
 var _hello := -1.0
 var _inks := {}
+var _slip_fold:Node3D
+var _pending_reply:=""
+var _reply:=""
+var _reply_elapsed:=-1.
+var _welcome_after:=""
+var _activity_mix:=0.
+var _listen_after_proof:=false
+var _notice_elapsed:=-1.
+var _regard_depth:=0.
+var _regard_side:=0.
+var _regard_lid:=0.
+var _conversation:=false
+var _counter_move:Tween
+
 
 func _ready() -> void:
 	_brush = StandardMaterial3D.new()
@@ -69,6 +83,7 @@ func _ready() -> void:
 	_build_kiosk()
 	_make_rig()
 	_build_mali()
+	_make_receipt()
 	if OS.has_feature("web"):
 		var browser=JavaScriptBridge.get_interface("window")
 		if browser!=null: _reduced=bool(browser.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -96,6 +111,8 @@ func _make_rig() -> void:
 	_bone("Hand.R","Forearm.R",RIGHT_HAND-RIGHT_CUFF)
 	_bone("Eyes.L","Head",Vector3(-.075,.168,.147))
 	_bone("Eyes.R","Head",Vector3(.075,.161,.147))
+	_bone("Iris.L","Eyes.L",Vector3(0.,0.,.011))
+	_bone("Iris.R","Eyes.R",Vector3(0.,0.,.011))
 	_bone("Brow.L","Head",Vector3(-.075,.211,.150))
 	_bone("Brow.R","Head",Vector3(.075,.206,.150))
 	_rig.reset_bone_poses()
@@ -136,6 +153,8 @@ func _bind_vertex(p: Vector3) -> void:
 		EYE_RIGHT: _bind2("Head","Eyes.R",1.)
 		BROW_LEFT: _bind2("Head","Brow.L",1.)
 		BROW_RIGHT: _bind2("Head","Brow.R",1.)
+		IRIS_LEFT: _bind2("Head","Iris.L",1.)
+		IRIS_RIGHT: _bind2("Head","Iris.R",1.)
 
 func _finish_mali() -> void:
 	var skin:=Skin.new()
@@ -609,8 +628,10 @@ func _build_face() -> void:
 		var ex:=s*.075; var ey:=.164+asym; var ez:=.147
 		_group(EYE_LEFT if s<0 else EYE_RIGHT,CHEST_AT+HEAD_AT)
 		_oval(Vector3(ex,ey,ez),Vector3(.037,.013,.013),"#d9bda0",16)
+		_group(IRIS_LEFT if s<0 else IRIS_RIGHT,CHEST_AT+HEAD_AT)
 		_oval(Vector3(ex-.002,ey+.001,ez+.012),Vector3(.011,.011,.0035),"#43342d",12)
 		_oval(Vector3(ex-.003,ey+.004,ez+.015),Vector3(.0026,.0026,.0016),"#f5ddb0",8,4)
+		_group(EYE_LEFT if s<0 else EYE_RIGHT,CHEST_AT+HEAD_AT)
 		_stroke([Vector3(s*.033,ey+.000,.157),Vector3(s*.055,ey+.012,.163),Vector3(s*.077,ey+.015,.16),Vector3(s*.095,ey+.013,.153),Vector3(s*.115,ey+.005,.134)],[.0016,.0035,.0042,.0037,.0015],"#614439",7)
 		_stroke([Vector3(s*.043,ey-.003,.155),Vector3(s*.069,ey-.011,.161),Vector3(s*.087,ey-.011,.153),Vector3(s*.111,ey+.001,.137)],[.001,.0027,.0025,.001],"#a76d50")
 		_group(BROW_LEFT if s<0 else BROW_RIGHT,CHEST_AT+HEAD_AT)
@@ -648,6 +669,93 @@ func _build_face() -> void:
 		_stroke([Vector3(cos(a)*.086,.248+sin(a)*.075,-.205),Vector3(cos(a+.45)*.091,.248+sin(a+.45)*.079,-.243),Vector3(cos(a+.86)*.058,.248+sin(a+.86)*.053,-.261)],[.006,.008,.002],"#77746d")
 	_line(Vector3(-.151,.228,-.169),Vector3(.118,.31,-.172),.009,"#a78053",8)
 
+# Two thin, scuffed paper halves meet at a real transverse crease. The
+# thumb grips one end; the second leaf opens and closes around that crease.
+func _paper_corner(x:float,z:float)->Vector3:
+	return Vector3(x,.002*cos(x*56.)-.08*x+.012*z,z)
+func _paper_sheet(parent:Node3D,folded_half:bool)->void:
+	_begin()
+	for i in 4:
+		var x0:float=-.061+.122*i/4.;var x1:float=x0+.122/4.
+		var a:=_paper_corner(x0,0.);var b:=_paper_corner(x1,0.)
+		var c:=_paper_corner(x1,.065);var d:=_paper_corner(x0,.065)
+		_quad(a,d,c,b,"#c9bb92" if folded_half else "#e8d9b3")
+		_quad(b,c,d,a,"#b8ac89")
+	# Stamp dots and ledger ruling are actual ink on the paper; no floating label.
+	for i in 3:
+		var z:=.018+.013*i
+		var a:=_paper_corner(-.043,z)+Vector3.UP*.002
+		var b:=_paper_corner(.035,z)+Vector3.UP*.002
+		_quad(a,a+Vector3.BACK*.0018,b+Vector3.BACK*.0018,b,"#5b7772")
+	if folded_half:
+		var a:=_paper_corner(-.047,.039)+Vector3.UP*.003
+		_quad(a,a+Vector3.BACK*.015,a+Vector3(.015,0,.015),a+Vector3.RIGHT*.015,"#a16154")
+	_end(parent,"RicePaper")
+func _make_receipt()->void:
+	var grip:=BoneAttachment3D.new()
+	grip.name="ReceiptGrip"
+	_rig.add_child(grip);grip.bone_name="Hand.R"
+	var pad:=Node3D.new();pad.name="FoldedSupplierSlip";grip.add_child(pad)
+	pad.position=Vector3(-.011,.012,.044);pad.rotation.z=-.13
+	_paper_sheet(pad,false)
+	_slip_fold=Node3D.new();_slip_fold.name="Crease";pad.add_child(_slip_fold)
+	_slip_fold.position=Vector3(0.,0.,.065)
+	_paper_sheet(_slip_fold,true)
+
+# Confirmed story choices only. Don't let shopping menus consume the
+# acknowledgement before the player can see her again.
+func remember_reply(id:String)->void:
+	if id not in ["listen","preserve"]:return
+	_pending_reply=id;_welcome_after=id
+
+# Two safe rails through the real stall opening. Both reserve right-hand
+# negative space for choice cards; the small opening drift is not a fake video.
+func stage_counter_shot(camera:Camera3D, closer:bool) -> void:
+	if not is_instance_valid(camera):return
+	if _counter_move and _counter_move.is_valid():_counter_move.kill()
+	var finish:=Vector3(.65,1.64,.85) if closer else Vector3(1.,1.66,1.4)
+	var start:=finish+Vector3(.038,.015,.08)
+	var focus:=Vector3(.12,1.48,-.05)
+	camera.global_position=to_global(finish if _reduced else start)
+	camera.look_at(to_global(focus),Vector3.UP)
+	camera.fov=54.
+	camera.make_current()
+	if _reduced:return
+	_counter_move=camera.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_counter_move.tween_method(_slide_counter.bind(camera,to_global(start),to_global(finish),to_global(focus)),0.,1.,.95 if closer else 1.5)
+
+func _slide_counter(mix_value:float, camera:Camera3D, start:Vector3, finish:Vector3, target:Vector3)->void:
+	if not is_instance_valid(camera):return
+	camera.global_position=start.lerp(finish,mix_value)
+	camera.look_at(target,Vector3.UP)
+
+func converse(active:bool)->void:
+	_conversation=active
+	if not active and _counter_move and _counter_move.is_valid():_counter_move.kill()
+
+func notice_evidence()->void:
+	_listen_after_proof=true
+	_notice_elapsed=0.
+	_hello=-1.
+
+func reset_performance()->void:
+	_pending_reply="";_welcome_after="";_reply="";_reply_elapsed=-1.;_hello=-1.
+	_notice_elapsed=-1.;_listen_after_proof=false;_conversation=false
+
+func leave_counter()->void:
+	if _pending_reply.is_empty():return
+	_reply=_pending_reply;_pending_reply="";_reply_elapsed=0.;_hello=-1.
+
+func welcome(lang:String,done:int)->String:
+	if _listen_after_proof:
+		_listen_after_proof=false
+		return "ตรานี้มาจากท่าฝั่งโน้น ขิม… ยังมีคนอยู่หลังรถเที่ยวสุดท้าย" if lang=="th" else "That stamp came from the far landing. Khim… someone was still there after the last bus."
+	if _welcome_after.is_empty():return dialogue(lang,done)
+	var reply:=_welcome_after;_welcome_after=""
+	if reply=="listen":
+		return "ได้ยินอะไรที่ปลายคลอง กลับมาเล่าให้ป้าฟังบ้างนะ" if lang=="th" else "When you get back from the far bank, tell me what you heard."
+	return "เล่มนี้ป้าเว้นที่ไว้ให้แล้วนะขิม ไม่ต้องลงชื่อก็ได้" if lang=="th" else "I left a line in the ledger for you, Khim. No name needed."
+
 func greet() -> void:
 	_hello = 0.
 
@@ -659,6 +767,12 @@ func _pose(label: String, angles: Vector3, offset: Vector3=Vector3.ZERO, scale: 
 
 func _process(delta: float) -> void:
 	_t+=delta
+	if _notice_elapsed>=0.:
+		_notice_elapsed+=delta
+		if _notice_elapsed>=2.8:_notice_elapsed=-1.
+	if _reply_elapsed>=0.:
+		_reply_elapsed+=delta
+		if _reply_elapsed>=2.6:_reply_elapsed=-1.;_reply=""
 	if _hello>=0.0: _hello+=delta
 	var camera:=get_viewport().get_camera_3d()
 	var visitor:=Vector3.ZERO
@@ -670,24 +784,49 @@ func _process(delta: float) -> void:
 	var vigor:=.40 if _reduced else 1.0
 	var breath:=sin(_t*1.62)*vigor
 	var motion:=0.
-	var talking:=0.
 	if _hello>=0.:
 		var greet_phase:=clampf(_hello/2.4,0.,1.)
 		motion=pow(maxf(0.,sin(PI*greet_phase)),1.75)*vigor
-		talking=motion*pow(maxf(0.,sin(_hello*15.4)+sin(_hello*9.2)*.35),2.)
 		if greet_phase>=1.: _hello=-1.
+	# One compositor owns all bone writes. Customer gestures, gaze and the
+	# existing greeting mask the much smaller repeated hand-fold motion.
+	var reply_beat:=0. if _reply_elapsed<0. else smoothstep(0.,.58,_reply_elapsed)*(1.-smoothstep(1.46,2.6,_reply_elapsed))
+	var listening:=reply_beat*vigor if _reply=="listen" else 0.
+	var protecting:=reply_beat*vigor if _reply=="preserve" else 0.
+	# A glance drops first to the receipt, then breaks into a small
+	# recognition. Emotion is carried in eye direction and an uneven brow,
+	# not in repeated lip motion (there is no voiced line).
+	var proof_dip:=0. if _notice_elapsed<0. else smoothstep(0.,.34,_notice_elapsed)*(1.-smoothstep(.68,1.03,_notice_elapsed))
+	var recognition:=0. if _notice_elapsed<0. else smoothstep(.66,1.19,_notice_elapsed)*(1.-smoothstep(1.82,2.78,_notice_elapsed))
+	var task_gate:=1.-maxf(motion,reply_beat)
+	var work_target:=task_gate if not _conversation and _hello<0. and _reply_elapsed<0. and _notice_elapsed<0. else 0.
+	_activity_mix=lerpf(_activity_mix,work_target,1.-exp(-delta*4.))
+	var clock:=fposmod(_t,6.8)
+	var crease:=smoothstep(.65,1.65,clock)*(1.-smoothstep(3.7,4.9,clock))*_activity_mix*vigor
+	if is_instance_valid(_slip_fold):
+		_slip_fold.rotation.x=-.15-crease*2.32-protecting*2.25
 	var lid_phase:=absf(fposmod(_t+1.06,5.4)-2.70)
-	var open:=1.-.89*(1.-smoothstep(.018,.112,lid_phase))
+	var look_down:=clampf(crease*.85+proof_dip*.91,0.,1.)
+	var side_target:=clampf(atan2(visitor.x,maxf(.1,visitor.z))*.7-_gaze-listening*.60,-.55,.55) if visitor.z>.3 and visitor.length_squared()<38. else 0.
+	var eye_speed:=1.-exp(-delta*13.)
+	_regard_depth=lerpf(_regard_depth,look_down,eye_speed)
+	_regard_side=lerpf(_regard_side,side_target,eye_speed)
+	_regard_lid=lerpf(_regard_lid,clampf(recognition*.22-protecting*.14+listening*.045,-.18,.22),eye_speed)
+	var open:=clampf(1.-.89*(1.-smoothstep(.018,.112,lid_phase))+_regard_lid*(1.-.5*look_down),.08,1.23)
 	_pose("Chest",Vector3(.005*breath,0.,sin(_t*.63)*.006*vigor),Vector3(0.,.0045*breath,0.),Vector3(1.+.005*breath,1.,1.+.016*breath))
-	_pose("Head",Vector3(.007*sin(_t*.85)+motion*.073,_gaze+sin(_t*.46)*.041,-motion*.035))
-	_pose("UpperArm.L",Vector3(-motion*.10,-motion*.18,-motion*.77+breath*.010))
+	_pose("Head",Vector3(.007*sin(_t*.85)+motion*.073-crease*.115+protecting*.09-proof_dip*.13+recognition*.068,_gaze+sin(_t*.46)*.041-listening*.27,-motion*.035+protecting*.073))
+	_pose("UpperArm.L",Vector3(-motion*.10-listening*.19,-motion*.18+listening*.18,-motion*.77+breath*.010-listening*.36))
 	_pose("Forearm.L",Vector3(-motion*.18,0.,-motion*.34))
 	_pose("Hand.L",Vector3(-motion*.07,0.,sin(_hello*9.4)*motion*.13))
-	_pose("UpperArm.R",Vector3(.002*breath,.014*motion,.008*breath))
-	_pose("Forearm.R",Vector3(-.009*breath,0.,.009*motion))
-	_pose("Hand.R",Vector3(.016*motion,0.,0.))
+	_pose("UpperArm.R",Vector3(.002*breath-crease*.05+protecting*.18,.014*motion+crease*.15+protecting*.27,.008*breath+protecting*.11))
+	_pose("Forearm.R",Vector3(-.009*breath-crease*.255+protecting*.57,crease*.08-protecting*.49,.009*motion+protecting*.22))
+	_pose("Hand.R",Vector3(.016*motion+crease*.115-protecting*.10,crease*.135,crease*.16+protecting*.25))
 	_pose("Eyes.L",Vector3.ZERO,Vector3.ZERO,Vector3(1.,open,1.))
 	_pose("Eyes.R",Vector3.ZERO,Vector3.ZERO,Vector3(1.,open,1.))
-	_pose("Brow.L",Vector3.ZERO,Vector3(0.,.011*motion,0.))
-	_pose("Brow.R",Vector3.ZERO,Vector3(0.,.006*motion,0.))
-	_pose("Jaw",Vector3(.025*talking,0.,0.),Vector3(0.,-.0037*talking,0.))
+	var iris:=Vector3(_regard_side*.021,-_regard_depth*.006,-absf(_regard_side)*.002)
+	_pose("Iris.L",Vector3.ZERO,iris)
+	_pose("Iris.R",Vector3.ZERO,iris)
+	_pose("Brow.L",Vector3(0.,0.,recognition*.11+protecting*.04),Vector3(0.,.011*motion+.006*listening+.013*recognition,0.))
+	_pose("Brow.R",Vector3(0.,0.,-recognition*.07-protecting*.05),Vector3(0.,.006*motion+.005*recognition-.003*protecting,0.))
+	var exhale:=clampf(recognition*.76+motion*.18,0.,1.)
+	_pose("Jaw",Vector3(.017*exhale,0.,0.),Vector3(0.,-.0037*exhale,0.))
