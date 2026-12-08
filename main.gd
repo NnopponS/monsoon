@@ -526,6 +526,7 @@ func _input(event:InputEvent) -> void:
 			_screen("play")
 		elif event.button_index==JOY_BUTTON_B and screen in ["coop","classes","legacy","help","pause","map","skills","gear","shop","dialogue"]:
 			if screen in ["coop","classes"]:_title()
+			elif screen=="help":_action(help_from if help_from in ["title","pause"] else "resume","")
 			else:_action("resume","")
 		else:consume=false
 		if consume:get_viewport().set_input_as_handled()
@@ -552,7 +553,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_4: _equip("thread")
 		KEY_ESCAPE:
 			if screen == "play": _toggle("pause")
-			elif screen in ["map","skills","help","pause","shop","dialogue","gear"]: _screen("play")
+			elif screen=="help":_action(help_from if help_from in ["title","pause"] else "resume","")
+			elif screen in ["map","skills","pause","shop","dialogue","gear"]: _screen("play")
 
 func _wheel_input(event:InputEvent)->bool:
 	if event is InputEventScreenTouch and event.pressed:
@@ -1331,7 +1333,7 @@ func _greet_mali()->void:
 	_frame_speaker(merchant)
 	var replies:Array=[{"id":"talk","text":t("ถามเรื่องเทป","Ask about the tape")},{"id":"trade","text":t("ดูของที่ขาย","Browse supplies")},{"id":"resume","text":t("ไว้คุยกันใหม่","Take care.")}]
 	if has_method("market_ledger_available") and bool(call("market_ledger_available")):
-		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับเรือน้ำแข็ง","May I see the ice-boat receipt?")})
+		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับน้ำแข็งหน่อยได้ไหม","May I see the ice receipt?")})
 	_screen("shop",{"speaker_id":"mali","speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.welcome(lang,_restored()),"replies":replies})
 
 
@@ -2030,6 +2032,10 @@ func _route_targets() -> Array[Dictionary]:
 			var id:=String(site.id)
 			if not bool(progress.get("districts",{}).get(id,{}).get("done",false)):
 				pins.append({"id":id,"title":String(site.get("title_th" if lang=="th" else "title",id)),"position":site.position})
+	if is_instance_valid(interiors):
+		for entrance:Dictionary in interiors.map_entries(lang):
+			# Filed room records retain their existing Inspect action on the atlas.
+			if not bool(entrance.done):pins.append(entrance)
 	return pins
 
 func _route_toggle()->void:

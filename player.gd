@@ -79,8 +79,18 @@ func leap() -> void:
 		velocity.y = 5.3
 		_lift_ease=.028
 
+func _keyboard_move() -> Vector2:
+	return Vector2(
+		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+	)
+
 func sprint(stick: Vector2=Vector2.ZERO) -> void:
 	if active and last_dash <= 0.0:
+		# Shift / touch Dash use the direction already held at press time,
+		# just as a pad dodge does. Lock it for the duration of the burst.
+		if stick.is_zero_approx():
+			stick=_keyboard_move()+touch_move
 		if stick.length_squared()>.025:
 			dash_vec=Basis(Vector3.UP,yaw)*Vector3(stick.x,0,stick.y).normalized()
 		else:
@@ -201,8 +211,6 @@ func _input(event: InputEvent) -> void:
 func _physics_process(dt: float) -> void:
 	if not active:
 		return
-	var x := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
-	var z := float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 	yaw += (float(Input.is_physical_key_pressed(KEY_LEFT)) - float(Input.is_physical_key_pressed(KEY_RIGHT))) * dt * 1.85
 	yaw -= touch_look.x * dt * 1.65
 	pitch = clampf(pitch - touch_look.y * dt * 1.3, -1.33, 1.33)
@@ -210,7 +218,7 @@ func _physics_process(dt: float) -> void:
 	turn_by(pad_look.x*dt*2.3,pad_look.y*dt*1.75)
 	rotation.y = yaw
 	camera.rotation.x = pitch
-	var movement := Vector2(x, z) + touch_move + gamepad_move()
+	var movement := _keyboard_move() + touch_move + gamepad_move()
 	var flat := Basis(Vector3.UP, yaw) * Vector3(movement.x, 0, movement.y).limit_length(1.0)
 	last_dash = maxf(0.0, last_dash - dt)
 	fast = maxf(0.0, fast - dt)

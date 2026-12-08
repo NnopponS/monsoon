@@ -2,6 +2,7 @@ extends Node3D
 ## Moonlit floodplain. Geometry, signs and scenery are original, generated locally.
 ## All land and shallow canals use the same traversable ground plane; the wooden
 ## crossings and painted routes are visual navigation, not collision bottlenecks.
+const INTERIORS := preload("res://district_interiors.gd")
 const DISTRICT_DETAILS := preload("res://district_detail.gd")
 const VERGE := preload("res://monsoon_verge.gd")
 const FLOODWORKS := preload("res://floodworks.gd")
@@ -370,6 +371,71 @@ func _route_network() -> void:
 		var apron: Vector2 = [Vector2(7.5,6),Vector2(15,12),Vector2(13,12),Vector2(10,8),Vector2(10,10),Vector2(13,10)][i]
 		var base: Color = [Color("#6e6858"),Color("#816b52"),Color("#77766a"),Color("#63685b"),Color("#686960"),Color("#746c59")][i]
 		_flat(z.x,z.y,apron.x,apron.y,base,.042)
+	_school_records_walk()
+
+# A small public school would pour the court walkway in bays. The edges
+# miter around the corner: no stacked road rectangles or raised invisible
+# steps, and the field atlas receives precisely the same three centre lines.
+func _school_records_walk() -> void:
+	var prior_skin:=skin
+	var porch:=INTERIORS.entrance_stand("annex")
+	var pts:Array[Vector2]=[ZONES[2],Vector2(95.5,-95),Vector2(98.5,-98),Vector2(porch.x,porch.z)]
+	var edges:Array[Vector2]=[]
+	const WIDTH:=2.30
+	for i in pts.size():
+		var incoming:Vector2=(pts[i]-pts[i-1]).normalized() if i>0 else pts[0].direction_to(pts[1])
+		var outgoing:Vector2=pts[i].direction_to(pts[i+1]) if i+1<pts.size() else incoming
+		var bisector:Vector2=(incoming.orthogonal()+outgoing.orthogonal()).normalized()
+		edges.append(bisector*(WIDTH*.5)/bisector.dot(incoming.orthogonal()))
+	skin=SurfaceSkin.ASPHALT
+	for i in range(pts.size()-1):
+		var a:=pts[i];var b:=pts[i+1]
+		roads.append([a,b,WIDTH,false])
+		var bays:=maxi(1,ceili(a.distance_to(b)/1.48))
+		for j in bays:
+			var u:=float(j)/bays;var v:=float(j+1)/bays
+			var la:Vector2=(a-edges[i]).lerp(b-edges[i+1],u)
+			var lb:Vector2=(a-edges[i]).lerp(b-edges[i+1],v)
+			var ra:Vector2=(a+edges[i]).lerp(b+edges[i+1],u)
+			var rb:Vector2=(a+edges[i]).lerp(b+edges[i+1],v)
+			var tone:=Color("#a49e89").darkened(.027*posmod(i+j,4))
+			_quad(Vector3(la.x,.059,la.y),Vector3(lb.x,.059,lb.y),Vector3(rb.x,.059,rb.y),Vector3(ra.x,.059,ra.y),tone)
+			if i+j!=0:_path(ra,la,.021,Color("#635f55"),.061)
+	# Enamel wayboard on two creosoted posts beside (not in) the walk.
+	# It faces approaching pupils. A bent arrow painted on the plate points
+	# along the walkway; no HUD or glowing quest symbol is necessary.
+	var at:=Vector3(93.4,1.43,-97.19)
+	var yaw:=-.67;var basis:=Basis(Vector3.UP,yaw)
+	skin=SurfaceSkin.TEAK
+	for x:float in [-.76,.76]:
+		var post:=at+basis*Vector3(x,-.62,-.050)
+		_box(post,Vector3(.097,1.63,.12),DARKWOOD,yaw)
+		_collider(post,Vector3(.14,1.63,.15))
+	skin=SurfaceSkin.TIN
+	_box(at,Vector3(2.11,.63,.065),Color("#344d47"),yaw)
+	for y:float in [-.284,.284]:
+		_box(at+basis*Vector3(0,y,.039),Vector3(2.01,.018,.009),Color("#d3cbb0"),yaw)
+	for x:float in [-.95,.95]:
+		_box(at+basis*Vector3(x,0,.040),Vector3(.014,.55,.008),Color("#d3cbb0"),yaw)
+	var sign:=Label3D.new()
+	sign.name="SchoolRecordsWayboard"
+	sign.font=preload("res://assets/NotoSansThai-Regular.ttf")
+	sign.text="ห้องทะเบียน";sign.font_size=68;sign.outline_size=0
+	sign.pixel_size=.0046;sign.modulate=Color("#f2e9c5")
+	sign.shaded=false;sign.double_sided=false;sign.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+	sign.position=at+basis*Vector3(-.16,.056,.043);sign.rotation.y=yaw
+	add_child(sign)
+	var caption:=Label3D.new();caption.name="English"
+	caption.text="SCHOOL  RECORDS";caption.font=ThemeDB.fallback_font;caption.font_size=32
+	caption.outline_size=0;caption.pixel_size=.00335;caption.modulate=Color("#d0d5b9")
+	caption.double_sided=false;caption.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+	sign.add_child(caption);caption.position=Vector3(0,-.22,.002)
+	# Stencilled arrow, not a Unicode glyph: the waymark works even when
+	# the Thai font has no diagonal arrows or the camera is too far to read.
+	var arrow:=at+basis*Vector3(.63,.029,.046)
+	_beam(arrow+basis*Vector3(-.15,-.06,0),arrow+basis*Vector3(.06,.095,0),.026,WARM)
+	_tri(arrow+basis*Vector3(.147,.163,0),arrow+basis*Vector3(-.011,.121,0),arrow+basis*Vector3(.101,-.017,0),WARM)
+	skin=prior_skin
 
 func _roof(p: Vector3,w: float,d: float,h: float,col: Color,ornate: bool=false) -> void:
 	# Northern Thai two-pitch roofs: eaves, ridge and gable boards are distinct.

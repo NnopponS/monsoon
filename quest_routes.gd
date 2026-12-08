@@ -17,8 +17,8 @@ const MACHINES := {
     ["open","start","Turn back to the till strip","พลิกกลับไปดูตั๋วรถ"],
     ["mirror","stamp","Hold the stamp to the lamp from behind","ยกตราทาบไฟแล้วอ่านจากด้านหลัง"],
     ["guess","-","Write ‘nobody home’ in the margin","เขียนว่า ‘ไม่มีคนอยู่’ ที่ริมกระดาษ","Then who took receipt of the baskets? Read the second pier stamp.","แล้วใครรับเข่งไป? ลองอ่านตราท่าเรือบนใบรับของ"]]],
-   "stamp":["LOWER LANDING. Mali matches the brass token to the receipt. The last bus was not the last crossing. What should the village keep?","ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ เที่ยวข้ามฟากสุดท้ายเกิดหลังรถออก จะเก็บหลักฐานแบบไหนดี",[
-    ["copy","!signal","Pin a copy of the boat route at the landing","ติดสำเนาเส้นทางเรือไว้ที่ท่า"],
+   "stamp":["LOWER LANDING. Mali matches the brass token to the receipt. Three baskets of ice were received here after the last bus. What should the village keep?","ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ หลังรถเที่ยวสุดท้ายออก ที่นี่รับน้ำแข็งสามเข่ง จะเก็บหลักฐานแบบไหนดี",[
+    ["copy","!signal","Post the delivery details, not the thumbprint","ติดเฉพาะรายการรับของ ไม่ลงรอยนิ้วมือ"],
     ["wrap","!seal","Wrap the stamped original for Mali","ห่อใบรับของฉบับจริงไว้ให้ป้ามะลิ"]]]
   }
  },

@@ -95,10 +95,10 @@ func check()->void:
 			test(click_button(game.market_ledger.panel,"playtest_arg",command),"visible evidence command: "+command)
 			await frames()
 		test(not game.progress.market.read.has("market-note-0"),"inspection and comparison alone grant no quest reward")
-		test(click_button(game.market_ledger.panel,"playtest_arg","choose:none_crossed"),"player can test the 'none crossed' premise")
+		test(click_button(game.market_ledger.panel,"playtest_arg","choose:none_crossed"),"player can try the incorrect no-delivery claim")
 		await frames()
 		test(game.market_ledger.stage==3 and not game.progress.market.read.has("market-note-0"),"wrong inference is retriable with no ledger reward")
-		test(click_button(game.market_ledger.panel,"playtest_arg","choose:lower_supply"),"accept only the supported crossing")
+		test(click_button(game.market_ledger.panel,"playtest_arg","choose:lower_supply"),"accept only the supported delivery")
 		await frames()
 		test(game.market_ledger.stage==4 and not game.progress.market.read.has("market-note-0"),"verified conclusion waits for filing")
 		test(click_button(game.market_ledger.panel,"playtest_arg","file:route_only"),"file the verified route without exposing the original")
@@ -112,7 +112,7 @@ func check()->void:
 	for node:Dictionary in game.nodes:
 		if node.id=="market-note-0":matches=filed.get("position",Vector3.INF)==node.position
 	test(filed.get("clue",false) and filed.get("title")=="ใบรับน้ำแข็ง · ท่าล่าง" and matches,"filed evidence maps to physical far-market copy without leaking the entry")
-	test(str(filed.get("detail","")).contains("เรือโดยสารงดเที่ยว") and not str(filed.get("detail","")).contains("รอยนิ้วมือ"),"localized atlas caption separates canceled service from verified delivery without a private fingerprint")
+	test(str(filed.get("detail","")).contains("เรือโดยสารเที่ยวสุดท้ายงด") and str(filed.get("detail","")).contains("น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก") and not str(filed.get("detail","")).contains("รอยนิ้วมือ"),"localized atlas caption separates canceled service from verified delivery without a private fingerprint")
 	test(pin("interior-ticket").get("clue",false)==false,"independent ferry book remains unread")
 	game._action("guide_pin","market")
 	# Explicit completion state to test the routing transition, not a full chapter playthrough.

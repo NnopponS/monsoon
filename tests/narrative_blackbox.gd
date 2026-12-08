@@ -161,6 +161,10 @@ func run()->void:
 	await settle()
 	check(g.rpg.active and str(g.progress.get("ending","")).is_empty(),"guard rejects direct fifth choice before acknowledgement and consent")
 
+	check(await click("choice","witness"),"the four market yards and listening stance unlock the Witness epilogue")
+	check(g.screen=="ending" and g.progress.ending=="witness","the four-yard Witness route concludes")
+	check(all_labels().contains("อีกคนก็ขอพูดบ้าง") and not all_labels().contains("หอดูดาว"),"second voice answers without claiming unrestored observatory or press")
+
 	if not check(await new_scene("completed"),"independent playthrough starts without reusing prior route state"):quit(1);return
 	previous_chapters_fixture()
 	# Consent is immutable once a committed response is saved. Prove both

@@ -61,7 +61,11 @@ func run()->void:
 		ok(await trigger("mark"),"mark the actual stamped receipt")
 		ok(await trigger("compare"),"comparison now available")
 		ok(book.document_nodes.ice_receipt.position.distance_to(book.COMPARE_CENTRES.ice_receipt)<.02 and not book.hinge.visible,"comparison sets three actual sheets side by side")
-		ok(await trigger("choose:none_crossed"),"incorrect interpretation is playable")
+		for opt:Dictionary in book.DEDUCTION.view(book.deduction_snapshot(),book.locale).conclusions:
+			var button:=btn("choose:"+str(opt.id))
+			ok(button!=null and button.text.ends_with(str(opt.title)) and button.accessibility_name==opt.title and button.tooltip_text==opt.title,
+				"visible, accessible and hover text offer the same inference: "+str(opt.id))
+		ok(await trigger("choose:none_crossed"),"no-delivery interpretation is playable")
 		ok(g.screen=="ledger" and g.progress.market.read.is_empty(),"wrong answer remains retriable and grants nothing")
 		ok(await trigger("choose:passengers_confirmed"),"overclaim about named survivors is refused")
 		ok("passenger names" in book.row_label.text or "ชื่อผู้โดยสาร" in book.row_label.text,"retry explains the actual limit of the thumbprint")

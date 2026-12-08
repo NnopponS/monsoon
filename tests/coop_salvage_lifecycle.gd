@@ -119,6 +119,26 @@ func run() -> void:
 	late.coop._guest_world(updated)
 	check(late.progress.records.count(id)==1 and stash(late,id).get("case").is_open,"a fresh seat gets already-open geometry and shared record")
 	check(late.rpg.fragments==0 and late.rpg.xp==0,"late arrival cannot receive opener's private loot")
+	# Reloaded guest starts with the title's default role. The host checkpoint
+	# must restore the actual runner controls, not just the label and tool.
+	var home := Vector3(3.0,1.0,10.0)
+	host.coop.poses["p3"]=seat(home)
+	host.coop.poses.p3.merge({"role":"runner","yaw":0.5,"hp":64.0},true)
+	late.coop.awaiting_checkpoint=true
+	late.coop.reconciled=false
+	late.player.velocity=Vector3(2.0,-3.0,1.0)
+	host.coop._broadcast_world()
+	# Web data crosses a JSON boundary. Keep this test on the same number/array types.
+	var resume:Dictionary=JSON.parse_string(JSON.stringify(source.latest("world")))
+	late.coop._guest_world(resume)
+	check(late.selected_class=="runner" and late.equipped==late.CL.get_role("runner").gear,"reserved guest restores role and role tool")
+	check(late.player.position.is_equal_approx(home) and is_equal_approx(late.player.yaw,0.5) and is_equal_approx(late.hp,64.0),"reserved guest restores location, heading, health")
+	check(is_equal_approx(late.player.speed,float(late._stats().speed)) and is_equal_approx(late.player.dash_delay,float(late._stats().dash_cooldown)) and late.game_stats==late._stats(),"reserved runner restores speed, dash, and actual cached gameplay stats")
+	check(late.player.velocity.is_zero_approx(),"reserved guest does not carry old local motion through the checkpoint")
+	late.player.position+=Vector3.LEFT*2.
+	host.coop._broadcast_world()
+	late.coop._guest_world(JSON.parse_string(JSON.stringify(source.latest("world"))))
+	check(late.player.position.is_equal_approx(home+Vector3.LEFT*2.),"following periodic snapshots do not reapply the checkpoint")
 	host.queue_free()
 	guest.queue_free()
 	late.queue_free()

@@ -368,12 +368,18 @@ func room_at(at:Vector3) -> String:
 		if absf(local.x)<float(room.w)*.5-.1 and absf(local.z)<float(room.d)*.5-.1 and local.y>-0.15 and local.y<HEIGHT:return id
 	return ""
 
+# A route ends where the door can actually be opened. A centre-of-building
+# marker asks the pathfinder to cross the closed slab from the wrong side.
+static func entrance_stand(id:String) -> Vector3:
+	var room:Dictionary=ROOM_DATA[id]
+	return Vector3(room.at)+Vector3(0,0,float(room.depth)*.5+1.20).rotated(Vector3.UP,float(room.yaw))
+
 func map_entries(lang:String) -> Array[Dictionary]:
 	var rows:Array[Dictionary]=[]
 	for id:String in ROOM_DATA:
 		var data:Dictionary=ROOM_DATA[id]
 		var filed:=collected.has("ticket:ledger" if id=="ticket" else "annex:drawer")
-		rows.append({"id":"interior-"+id,"title":data.title_th if lang=="th" else data.title,"position":data.at,"minor":true,"done":filed,"clue":filed})
+		rows.append({"id":"interior-"+id,"title":data.title_th if lang=="th" else data.title,"position":entrance_stand(id),"minor":true,"done":filed,"clue":filed})
 	return rows
 
 func hint_at(at:Vector3,lang:String,requested_id:String="") -> Dictionary:

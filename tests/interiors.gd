@@ -24,6 +24,74 @@ func aim_to(player:Node3D,target:Vector3)->void:
 	var dir:Vector3=(player.position+Vector3.UP*1.61).direction_to(target)
 	player.yaw=atan2(-dir.x,-dir.z);player.pitch=asin(dir.y)
 	player.rotation.y=player.yaw;player.camera.rotation.x=player.pitch
+# Follow the authored court approach and stop at each physical action. Only
+# the initial placement is staged; subsequent movement is the stock player,
+# including the return trip and drawer interaction from the actual aisle.
+func walk_to(player,point:Vector2) -> bool:
+	player.yaw=0.0;player.pitch=0.0
+	for tick in 190:
+		var here:=Vector2(player.position.x,player.position.z)
+		if here.distance_to(point)<.13:
+			player.touch_move=Vector2.ZERO
+			return true
+		player.touch_move=here.direction_to(point)
+		await physics_frame
+	player.touch_move=Vector2.ZERO
+	return false
+
+func verify_school_walk(game) -> void:
+	var halls=game.interiors
+	var frame:Node3D=halls.rooms.annex.root
+	var porch:Vector3=frame.to_global(Vector3(0,0,float(halls.rooms.annex.d)*.5+1.2))
+	var found:Dictionary={}
+	for row:Dictionary in game._route_targets():
+		if row.id=="interior-annex":found=row
+	expect(not found.is_empty(),"annex is an actual selectable route, not just a chart icon")
+	if found.is_empty():return
+	expect(Vector3(found.position).distance_to(porch)<.025 and halls.room_at(found.position)=="","pin ends on the outside porch, never inside a closed annex")
+	var ferry_pin:Dictionary={}
+	for row:Dictionary in game._route_targets():
+		if row.id=="interior-ticket":ferry_pin=row
+	expect(not ferry_pin.is_empty() and halls.hint_at(ferry_pin.position,"en","ticket:door").get("id","")=="ticket:door","rotated ferry pin also lands on its working outer handle")
+	var street:=Vector2(85,-95)
+	var path:Array=[street,Vector2(95.5,-95),Vector2(98.5,-98),Vector2(porch.x,porch.z)]
+	for i in range(1,path.size()):
+		var linked:=false
+		for road:Array in game.world.roads:
+			if Vector2(road[0]).distance_to(path[i-1])<.025 and Vector2(road[1]).distance_to(path[i])<.025:linked=true
+		expect(linked,"visible school walkway leg %s is shared by atlas and world"%[i])
+	var player=game.player
+	player.global_position=Vector3(street.x,.03,street.y);player.velocity=Vector3.ZERO
+	await ticks(4)
+	game._action("map","");game._action("guide_pin","interior-annex")
+	var guide:Dictionary=game.ui.status.route_guidance
+	expect(guide.get("pin","")=="interior-annex" and guide.get("available",false),"atlas Track gives walkable guidance to annex entrance")
+	game._action("resume","")
+	for i in range(1,path.size()):
+		expect(await walk_to(player,path[i]),"normal walking from school court to porch, leg %d"%i)
+	var handle:=frame.to_global(Vector3(.53,1.,float(halls.rooms.annex.d)*.5+.14))
+	aim_to(player,handle);await ticks(12)
+	expect(game._interaction_focus().get("id","")=="annex:door","player can aim at real handle at exact guide destination")
+	await use_key();await ticks(25)
+	expect(halls.rooms.annex.door_open and not halls.collected.has("annex:drawer"),"opening is not a shortcut to evidence")
+	for local:Vector3 in [Vector3(0,0,1.20),Vector3(1.32,0,.78)]:
+		var point:=frame.to_global(local)
+		expect(await walk_to(player,Vector2(point.x,point.z)),"character walks past school jamb and to the map cabinet")
+	expect(halls.room_at(player.global_position)=="annex","actual capsule inside archive")
+	aim_to(player,frame.to_global(Vector3(1.70,.71,-.10)));await ticks(12)
+	expect(game._interaction_focus().get("id","")=="annex:drawer","aimed E targets the cabinet, not the lamp")
+	await use_key();await ticks(35)
+	expect(game.progress.get("indoor_evidence",[]).has("annex:drawer") and halls.rooms.annex.drawer.position.z>.12,"actual E opens drawer and files Fon’s map")
+	var still_trackable:=false
+	for row:Dictionary in game._route_targets():
+		if row.id=="interior-annex":still_trackable=true
+	expect(not still_trackable and not bool(game.progress.school.get("solved",false)),"filed archive is no longer Track; optional map does not solve school story")
+	var exit_aisle:=frame.to_global(Vector3(0,0,1.20))
+	expect(await walk_to(player,Vector2(exit_aisle.x,exit_aisle.z)),"step back to the real exit aisle")
+	for i in range(path.size()-1,-1,-1):
+		expect(await walk_to(player,path[i]),"retrace school walk to courtyard, leg %d"%i)
+	expect(halls.room_at(player.global_position)=="","no warp or separate interior scene needed to leave")
+
 func verify_main() -> void:
 	var game=load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -56,6 +124,7 @@ func verify_main() -> void:
 	expect(game.progress.get("indoor_evidence",[]).has("ticket:ledger") and room.ledger.rotation.z>1.5,"normal title and continue preserve evidence and the opened ledger")
 	game._new(true)
 	expect(not game.progress.has("indoor_evidence") and game.interiors.collected.is_empty(),"normal fresh expedition clears prior evidence")
+	await verify_school_walk(game)
 	var save_path:String=game.rpg.save_path
 	for channel in game.sound.get_children():
 		if channel is AudioStreamPlayer:

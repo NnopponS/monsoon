@@ -325,7 +325,7 @@ func _book()->void:
 	hinge=Node3D.new();scene.add_child(hinge);hinge.position=Vector3(0,.147,-.747)
 	_paper(hinge,Vector3(.55,.004,.782),Vector3(1.20,.023,1.59),Color("#c7ac7b"),.82)
 	_box(hinge,Vector3(.55,.021,.98),Vector3(1.20,.013,.05),PAPER.darkened(.22))
-	_print(hinge,Vector3(.56,.023,.39),tx("FERRY RECEIPT","ใบรับของเรือ"),.0034)
+	_print(hinge,Vector3(.56,.023,.39),tx("DELIVERY RECEIPT","ใบรับของ"),.0034)
 	token=Node3D.new();scene.add_child(token);token.position=TOKEN_AT+Vector3.UP*.038
 	_disc(token,Vector3.ZERO,.198,.043,BRASS,.64)
 	_disc(token,Vector3.UP*.023,.156,.006,BRASS.lightened(.21),.48)
@@ -346,12 +346,6 @@ func _tiny_name(id:String)->String:
 		"bus_strip":return tx("Bus strip","ตั๋วรถ")
 		"ferry_notice":return tx("Ferry notice","ใบแจ้งงดเรือ")
 	return tx("Ice receipt","ใบรับน้ำแข็ง")
-
-func _conclusion_label(id:String)->String:
-	match id:
-		"none_crossed":return tx("Nothing crossed after the bus.","หลังรถออก ไม่มีเรือข้ามอีก")
-		"lower_supply":return tx("Supplies reached the lower landing.","เรือส่งของไปถึงท่าล่าง")
-	return tx("The receipt names the passengers.","ใบรับของระบุชื่อผู้โดยสาร")
 
 func _footer(label:String,id:String)->Button:
 	var button:=_button(label,id)
@@ -399,9 +393,9 @@ func _step()->void:
 		3:
 			row_label.text=paper_feedback if not paper_feedback.is_empty() else tx("What can you prove?","หลักฐานยืนยันข้อไหน?")
 			for option:Dictionary in DEDUCTION.view(deduction_state,locale).conclusions:
-				var short:=_conclusion_label(option.id)
+				var claim:String=option.title
 				var choice_no:int=DEDUCTION.CONCLUSIONS.keys().find(option.id)
-				var decision:=_footer((["ก","ข","ค"] if locale=="th" else ["A","B","C"])[choice_no]+"    "+short,"choose:"+option.id)
+				var decision:=_footer((["ก","ข","ค"] if locale=="th" else ["A","B","C"])[choice_no]+"    "+claim,"choose:"+option.id)
 				decision.accessibility_name=option.title
 				decision.tooltip_text=option.title
 			var review:=_footer(tx("↶  Read again","↶  อ่านเอกสารอีกครั้ง"),"review")

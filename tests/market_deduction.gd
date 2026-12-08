@@ -47,10 +47,15 @@ func run()->void:
 		for id:String in Model.DOC_IDS:
 			var doc:=Model.document(id,lng)
 			check(doc.get("id")==id and str(doc.get("title","")).length()>3 and doc.get("lines",[]).size()==3,"readable physical print in "+lng+" for "+id)
-	var no_trip:=Model.submit(state,"none_crossed",Model.DOC_IDS,"en")
-	check(no_trip.status=="unsupported" and no_trip.state==state and no_trip.feedback.contains("receipt"),"the lower-landing receipt contradicts 'nothing crossed'")
+	var expected_ice:=["Three baskets of ice reached the lower landing after the last bus.","น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
+	for lang:String in ["en","th"]:
+		var options:Dictionary={}
+		for row:Dictionary in Model.view(state,lang).conclusions:options[row.id]=row.title
+		check(options["lower_supply"]==expected_ice[int(lang=="th")],"correct claim records time, cargo and destination, not a vessel: "+lang)
+	var no_delivery:=Model.submit(state,"none_crossed",Model.DOC_IDS,"en")
+	check(no_delivery.status=="unsupported" and no_delivery.state==state and no_delivery.feedback.contains("receipt"),"the lower-landing receipt contradicts 'no ice arrived'")
 	var who:=Model.submit(state,"passengers_confirmed",Model.DOC_IDS,"th")
-	check(who.status=="unsupported" and who.state==state and who.feedback.contains("ชื่อ"),"cargo crossing has no individual passenger identity")
+	check(who.status=="unsupported" and who.state==state and who.feedback.contains("ชื่อ"),"the receiving thumbprint cannot identify a passenger")
 	check(Model.submit(state,"lower_supply",["bus_strip","ice_receipt"],"en").status=="missing","receipt and bus strip don't establish a passenger service cancellation")
 	check(Model.submit(state,"lower_supply",["ferry_notice","bus_strip","ferry_notice"],"en").status=="missing","duplicating a citation cannot replace the receipt")
 	check(Model.submit(state,"lower_supply",["bus_strip","ferry_notice","ice_receipt","ticket:ledger"],"en").status=="missing","unrelated fourth document isn't accepted")
@@ -69,7 +74,7 @@ func run()->void:
 	check(Model.restore({"version":1.0,"seen":safe.state.seen,"verdict":safe.state.verdict,"policy":safe.state.policy})==safe.state,"JSON round-trip restores exact trust and evidence")
 	check(Model.map_record(safe.state,"th").get("kind","")=="filed_evidence","filed evidence supplies a spoiler-safe localized map annotation")
 	var en_pin:=Model.map_record(public.state,"en")
-	check(en_pin.detail.contains("Ice delivery confirmed") and not en_pin.detail.contains("thumbprint") and en_pin==Model.map_record(safe.state,"en"),"a private annotation never exposes the thumbprint or sharing choice")
+	check(en_pin.detail.contains(expected_ice[0]) and not en_pin.detail.contains("thumbprint") and en_pin==Model.map_record(safe.state,"en"),"a private annotation never exposes the thumbprint or sharing choice")
 	check(Model.restore({"version":99,"seen":Model.DOC_IDS,"verdict":"lower_supply","policy":"seal_original"}).verdict=="","unknown version doesn't grant evidence or trust")
 	check(Model.view(Model.fresh(),"en").trust.is_empty(),"a fresh run discards verified deduction and trust")
 	truth_table()

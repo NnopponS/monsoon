@@ -18,20 +18,20 @@ const DOCUMENTS:={
 		"lines":[["LOWER LANDING — after the bus","ท่าล่าง — หลังรถออก"],["Three baskets of ice received","รับน้ำแข็งสามเข่ง"],["Dry receiving thumbprint; no passenger list","รอยนิ้วมือผู้รับแห้งอยู่ใต้รอยพับ ไม่มีรายชื่อผู้โดยสาร"]]}
 }
 const CONCLUSIONS:={
-	"none_crossed":["Nothing crossed after the bus left.","หลังรถออกแล้ว ไม่มีเรือข้ามฟากอีก"],
-	"lower_supply":["A supply boat still reached the lower landing.","เรือส่งของยังข้ามไปถึงท่าล่าง"],
+	"none_crossed":["No ice reached the lower landing after the last bus.","หลังรถเที่ยวสุดท้ายออก ไม่มีน้ำแข็งไปถึงท่าล่าง"],
+	"lower_supply":["Three baskets of ice reached the lower landing after the last bus.","น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"],
 	"passengers_confirmed":["The receipt proves which passengers came home.","ใบรับของยืนยันได้ว่าผู้โดยสารคนไหนกลับถึงบ้าน"]
 }
 const POLICIES:={
-	"route_only":["Copy only the route and delivery.","คัดเฉพาะเส้นทางกับรายการส่งของ"],
+	"route_only":["Copy the landing and the delivery.","คัดเฉพาะชื่อท่ากับรายการรับของ"],
 	"seal_original":["Leave the original with Mali.","ฝากฉบับจริงไว้กับป้ามะลิ"]
 }
 const MALIS_WORDS:=[
-	"The last passenger ferry was canceled. Three baskets of ice still reached the lower landing. Someone took them in. Who made it home? I can’t tell you.",
-	"เรือโดยสารเที่ยวสุดท้ายงด แต่น้ำแข็งสามเข่งยังไปถึงท่าล่าง มีคนรับของจริง ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้"
+	"That last ferry was canceled. But after the last bus left, someone at the lower landing took in three baskets of ice. Who made it home? I can’t tell you.",
+	"เรือโดยสารเที่ยวสุดท้ายงด แต่หลังรถเที่ยวสุดท้ายออก ที่ท่าล่างยังมีคนรับน้ำแข็งสามเข่ง ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้"
 ]
 const RESPONSES:={
-	"route_only":["Mark the lower landing, then. Leave the thumbprint with me. A route is enough to help them look.","งั้นวงท่าล่างไว้ก็พอ รอยนิ้วมือฝากไว้กับป้านะ แค่เส้นทางก็พอให้เขาตามไปดูได้"],
+	"route_only":["Mark the lower landing, then. Leave the thumbprint with me. That gives them somewhere to look.","งั้นวงท่าล่างไว้ก็พอ รอยนิ้วมือฝากไว้กับป้านะ แค่นี้เขาก็รู้แล้วว่าควรไปดูที่ไหน"],
 	"seal_original":["I’ll keep the original locked away. You can mark the lower landing in your own notebook. No names.","ป้าจะเก็บฉบับจริงไว้ในตู้ ลองวงท่าล่างในสมุดของขิมเองก็ได้ ไม่ต้องลงชื่อใคร"]
 }
 
@@ -95,7 +95,7 @@ static func submit(raw:Variant,conclusion:String,cited:Variant,lang:String)->Dic
 		state.verdict=PROOF
 		return _result(state,"verified",_t(MALIS_WORDS,lang),"recognize")
 	if conclusion=="none_crossed":
-		return _result(state,"unsupported",_t(["The notice cancels the scheduled passenger ferry. The receipt still records a later delivery to the lower landing.","ใบแจ้งงดเฉพาะเรือโดยสารตามตาราง แต่ใบรับของยังลงว่าส่งถึงท่าล่างหลังรถออก"],lang),"question")
+		return _result(state,"unsupported",_t(["The upper landing canceled its last passenger ferry. The receipt at the lower landing records three baskets of ice after the last bus.","ท่าบนงดเรือโดยสารเที่ยวสุดท้าย แต่ใบรับของที่ท่าล่างระบุว่ารับน้ำแข็งสามเข่งหลังรถเที่ยวสุดท้ายออก"],lang),"question")
 	if conclusion=="passengers_confirmed":
 		return _result(state,"unsupported",_t(["The thumbprint confirms someone took the ice. There are no passenger names on the receipt.","รอยนิ้วมือยืนยันว่ามีคนรับน้ำแข็ง แต่ในใบรับของไม่มีชื่อผู้โดยสารเลย"],lang),"question")
 	return _result(state,"unsupported",_t(["Choose only what these three papers establish.","เลือกเฉพาะข้อที่เอกสารทั้งสามใบยืนยันได้"],lang),"consider")
@@ -130,5 +130,5 @@ static func map_record(raw:Variant,lang:String)->Dictionary:
 	# thumbprint, roster, or undecided plot inference in the chart itself.
 	return {
 		"id":"market-note-0","kind":"filed_evidence","title":_t(["Ice receipt · Lower landing","ใบรับน้ำแข็ง · ท่าล่าง"],lang),
-		"detail":_t(["Passenger ferry canceled. Ice delivery confirmed at the lower landing.","เรือโดยสารงดเที่ยว แต่มีหลักฐานว่าส่งน้ำแข็งถึงท่าล่าง"],lang)
+		"detail":_t(["Last passenger ferry canceled. Three baskets of ice reached the lower landing after the last bus.","เรือโดยสารเที่ยวสุดท้ายงด น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"],lang)
 	}

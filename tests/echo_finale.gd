@@ -1,5 +1,6 @@
 extends SceneTree
 const E:=preload("res://echo.gd")
+const PLAYER:=preload("res://player.gd")
 const GE:=preload("res://gear.gd")
 const RPG:=preload("res://rpg.gd")
 const FRAME:=1.0/60.0
@@ -29,6 +30,63 @@ func step(e:Node3D, ticks:int) -> void:
 	for i in ticks:
 		await physics_frame
 		e._physics_process(FRAME)
+
+func press_key(code:Key,down:bool)->void:
+	var event:=InputEventKey.new()
+	event.physical_keycode=code
+	event.keycode=code
+	event.pressed=down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func dodge_inputs()->void:
+	# Use the player input path inside a real marked lane. Keeping the enemy
+	# still during the tell isolates direction from pursuit or damage balance.
+	var p:=PLAYER.new()
+	root.add_child(p)
+	p.active=true
+	p.position=Vector3(16,.02,3)
+	p.set_physics_process(false)
+	var sentinel:=E.new()
+	root.add_child(sentinel)
+	sentinel.position=Vector3(16,0,0)
+	sentinel.setup(p,1,4)
+	sentinel.set_physics_process(false)
+	await physics_frame
+	sentinel._begin_warn(E.Pattern.DIAL_BEAM,Vector3.BACK)
+	check(sentinel._inside_telegraph(p.position),"strafe starts inside the live marked beam")
+	press_key(KEY_D,true)
+	press_key(KEY_SHIFT,true)
+	press_key(KEY_SHIFT,false)
+	var start_at:=p.position
+	for i in 10:
+		await physics_frame
+		p._physics_process(FRAME)
+	press_key(KEY_D,false)
+	check(p.position.x-start_at.x>1.0 and absf(p.position.z-start_at.z)<.05 and not sentinel._inside_telegraph(p.position),"holding D + Shift actually escapes sideways instead of dashing along the beam")
+	var before:=p.dash_vec
+	press_key(KEY_S,true)
+	press_key(KEY_SHIFT,true);press_key(KEY_SHIFT,false)
+	check(p.dash_vec.is_equal_approx(before),"a cooldown press cannot redirect an ongoing dash")
+	p.last_dash=0.
+	p.yaw=PI/2.
+	press_key(KEY_SHIFT,true);press_key(KEY_SHIFT,false)
+	press_key(KEY_S,false)
+	check(p.dash_vec.is_equal_approx(Vector3.RIGHT),"backward keyboard dodge follows camera yaw")
+	p.last_dash=0.
+	p.yaw=0.
+	p.touch_move=Vector2(-.6,.6)
+	p.sprint() # same command as the HUD dash button
+	check(p.dash_vec.is_equal_approx(Vector3(-1,0,1).normalized()),"touch diagonal dodge follows the held virtual stick without a speed bonus")
+	p.touch_move=Vector2.ZERO
+	p.last_dash=0.
+	p.sprint()
+	check(p.dash_vec.is_equal_approx(Vector3.FORWARD),"idle dodge keeps the forward fallback")
+	p.last_dash=0.
+	p.sprint(Vector2.RIGHT)
+	check(p.dash_vec.is_equal_approx(Vector3.RIGHT),"controller stick still selects its own dash direction")
+	sentinel.free()
+	p.free()
 
 func run() -> void:
 	stage=StaticBody3D.new()
@@ -137,6 +195,7 @@ func run() -> void:
 	check(replica.health==replica.max_health and replica._boss_phase_number==1,"replica metadata never changes authority or HP")
 	replica.free()
 
+	await dodge_inputs()
 	victim.free()
 	boss._physics_process(FRAME)
 	boss.free()

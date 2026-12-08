@@ -546,8 +546,11 @@ func _guest_world(data:Dictionary) -> void:
 				var restored_gear:=String(profile.gear)
 				g.progress["gear"]=GE.starter_kit(restored_gear)
 				g._equip(restored_gear,true)
+				g._apply_stats()
 			g.progress["class"]=restored_class
 			g.player.position=p;g.player.yaw=float(row.a)
+			g.player.velocity=Vector3.ZERO
+			g.player.fast=0.0
 			g.player.rotation.y=g.player.yaw
 			if _finite(row.get("hp"),0.,200.):
 				g.hp=clampf(float(row.hp),0.,float(g._stats().get("max_hp",100.)))
