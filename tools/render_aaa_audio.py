@@ -139,11 +139,17 @@ def pitch(x, semitones):
     return ff_filter(x, f"asetrate={RATE * ratio:.3f},aresample={RATE}")
 
 
-def save_encoded(key, directory, x, codec="ogg"):
+def save_encoded(key, directory, x, codec="ogg", diet=False):
     directory.mkdir(parents=True, exist_ok=True)
     x = np.asarray(np.clip(x, -1.0, 1.0), dtype="<f4")
     path = directory / f"{key}.{codec}"
-    tail = ["-c:a", "libvorbis", "-q:a", "5", str(path)] if codec == "ogg" else ["-c:a", "libmp3lame", "-b:a", "192k", str(path)]
+    # Long-form score/music renders at the diet rate measured in the payload
+    # pass (~80 kbps): browser payload is dominated by these loops. Short
+    # field foley keeps the high-quality encodes; those files are tiny.
+    if codec == "ogg":
+        tail = ["-c:a", "libvorbis", "-q:a", "2" if diet else "5", str(path)]
+    else:
+        tail = ["-c:a", "libmp3lame", "-b:a", "80k" if diet else "192k", str(path)]
     run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", str(x.shape[1]), "-i", "pipe:0"] + tail, x.tobytes())
     print(f"{path.relative_to(ROOT)}  {len(x)/RATE:.2f}s peak {np.max(np.abs(x)):.2f}")
 
@@ -365,7 +371,7 @@ def render_music():
             piece = rms_level(fade(crop(x, start, seconds), 1.2, 5.5), target)
         else:
             piece = rms_level(looped(crop(x, start, seconds + xfade), seconds, xfade), target)
-        save_encoded(outname, directory, piece, codec)
+        save_encoded(outname, directory, piece, codec, diet=True)
 
 
 def render_legacy_mp3s():
