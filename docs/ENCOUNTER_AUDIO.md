@@ -1,17 +1,23 @@
 # Ambush sound sources
 
-The ambush uses three concise equipment, contact, and approach cues. These are edited field sounds; there is no voice, gunshot recording, new background loop, or loud surprise music.
+The ambush uses three concise equipment, contact and approach cues. They are layered offline from CC0 recorded/designed source samples; there is no voice, gunshot recording, new background loop or loud surprise music.
 
-| Cue | Material and verified provenance |
+| Cue | Current material |
 | --- | --- |
-| `signal_cast` | Dry wood, a 93 ms band-limited slice of radio interference, and pitched sheet metal. |
-| `signal_hit` | Wood and sheet metal. |
-| `threat_scrape` | Lower, softened wood knocks and sheet metal with a pause between knocks. |
+| `signal_cast` | Cassette mechanism, radio transmission squelch and a short interference tail. |
+| `signal_hit` | Cinematic impact front, a restrained metal thud and a short radio confirmation. |
+| `threat_scrape` | Metal foley scrape with pitched distant thunder and a low interference shadow. |
 
-- Wood: RutgerMuller, [Wood_Knocks_Muffled_1.aif](https://freesound.org/people/RutgerMuller/sounds/104002/), **CC0**, preview ID `fs-104002`.
-- Radio: Spectrm, [Radio_Interference.aif](https://freesound.org/people/Spectrm/sounds/154949/), **CC0**, preview ID `fs-154949`.
-- Sheet metal: Stereo Surgeon, [Metal Sheet Hit](https://freesound.org/people/Stereo%20Surgeon/sounds/262516/), **CC0**, reused from the existing [field recording set](FIELD_AUDIO.md).
+The sources are part of the production CC0 sample set documented in [FIELD_AUDIO.md](FIELD_AUDIO.md): cassette buttons, radio interference, radio squelch, metal thud, metal scrape, cinematic impact and distant thunder. They are edited and redistributed under the CC0 terms of the catalog. No credential or paid provider is used.
 
-We retrieved the first two from the [public no-key Lots of Sounds sample API](https://github.com/lotsofsounds/free-sound-effects-api) after separately checking the creators’ listings. Its [CC0 catalog policy](https://www.lotsofsounds.com/license) allows editing and redistribution. The authenticated full-download endpoint returned HTTP 401; we used only the documented public preview endpoint and did not create an account or supply credentials. Temporary signed links are not retained in the repository. No game runtime network dependency was added. Only short edited mono WAVs ship.
+`tools/render_encounter_foley.py` documents the earlier SciPy-based two-source edit and is kept for historical comparison. The shipping WAVs are rendered by:
 
-To re-render: put both preview MP3s (filenames `104002.preview.mp3` and `154949.preview.mp3`) and the existing `metal.recording.mp3` in one folder, then use `python tools/render_encounter_foley.py /path/to/stems audio/encounter` with NumPy, SciPy and ffmpeg.
+```sh
+python tools/render_aaa_audio.py
+```
+
+The output remains mono-compatible, short, and locally stored in `audio/encounter/`; the game never downloads audio at runtime. Validate directionality, peak level and captions with:
+
+```sh
+build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . --script res://tests/encounter_audio.gd
+```

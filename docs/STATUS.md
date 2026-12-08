@@ -32,7 +32,7 @@ Current state in src/core/player.gd:
 - No persistence of any binding/deadzone/sensitivity; PAD_* deadzone constants hardcoded
 
 STAGED PLAN (small verified units):
-- Unit 1: src/systems/controls.gd central registry — action names, default keyboard+pad bindings installed into InputMap at boot; player.gd/main.gd read actions not raw constants; fix mapping to mission spec (B=dodge, Y=skills, LB hold=wheel, RB stays pulse alt, View=map, Menu=pause)
+- Unit 1 IN FLIGHT: controls.gd registry committed (compiles, NOT yet wired). NEXT: migrate player.gd input reading + main.gd menu handling onto InputMap actions, ensure_actions()+restore_bindings() called at boot. Original Unit 1 text: src/systems/controls.gd central registry — action names, default keyboard+pad bindings installed into InputMap at boot; player.gd/main.gd read actions not raw constants; fix mapping to mission spec (B=dodge, Y=skills, LB hold=wheel, RB stays pulse alt, View=map, Menu=pause)
 - Unit 2: persistence user://monsoon-controls.cfg independent of saves; sanitize corrupt configs
 - Unit 3: Settings->Controls rebind UI — capture next input, conflict warning, reset one/all, cancel-safe, pad+keyboard sections
 - Unit 4: analog settings — deadzones, look sensitivity, invert X/Y, trigger threshold, vibration on/off+strength
@@ -74,7 +74,7 @@ STAGED PLAN (small verified units):
 - [ ] Full title+pause settings persisted independently of saves
 
 ## Phase 9 — sound design pass (user priority)
-- [ ] Audit vs ENCOUNTER_AUDIO/FIELD_AUDIO docs; surface-variety footsteps, combat feedback, UI sounds, water/weather layers
+- [x] Production audio pass: 44.1 kHz stereo weather beds, three surface footstep sets, mechanical cassette/selector/UI foley, cinematic encounter layers, mono positional WAVs, dark modal/village-to-boss score progression. score_rules 14/14, field_audio 35/35, listening_mix 20/20, encounter_audio 14/14. Physical-speaker listening remains a separate human check
 
 ## Phase 10 — level design pass (user priority)
 - [ ] Map layout variety/landmarks audit against docs/AREAS.md
@@ -100,7 +100,7 @@ The previous Canvas release is superseded but preserved. This is a new Godot pro
 | Village | 400 × 400 m, six landmarks, ten roads, two canals. Terrain geometry batched for browser use. All 1,252 deterministic physics samples passed including evidence, sampled road points and possible stashes. |
 | RPG | Three paths and nine skills, four relic types, Legacy ranks. Engine simulation tested 6,300 seeded encounter rolls. |
 | Campaign logic | 37 headless integration checks: movement state, buying a skill, road map overlay, four site restores, three finale waves, choice and ending, death, Legacy, fresh seed, resume. Separate release harness exercises the real game system graph. |
-| Sound | Native Godot cues, optional Thai/English sound captions, and the original 30.8-second ACE-Step 1.5 loop. See [generation provenance](MUSIC.md). |
+| Sound | Recorded/layered production cues, optional Thai/English sound captions, and a licensed dark acoustic/world score progression. See [field audio provenance](FIELD_AUDIO.md), [encounter sources](ENCOUNTER_AUDIO.md), [music](MUSIC.md), and [score tracks](SCORE_TRACKS.md). |
 | Cinematics | Three real Godot camera sequences: arrival, radio-tower reveal, and ending. All can be skipped. |
 | Gear & merchant | Four different tools and in-world purchases. The original shop and upgrades use the real game inventory. |
 | Project tools | Studio and document guidance drawn from OhMyGame, and a read-only browser playtest bridge are included. No external MCP connection or commercial asset generation was performed. |

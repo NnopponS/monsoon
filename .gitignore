@@ -5,3 +5,7 @@ export/
 node_modules/
 *.log
 build/
+.devin/tmp-*/
+__pycache__/
+*.pyc
+.ohmygame/build/

@@ -55,15 +55,15 @@ SAMPLES = {
 }
 
 MUSIC_FILE_URL = {
-    "Kevin MacLeod - Thatched Villagers.ogg": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Kevin_MacLeod_-_Thatched_Villagers.ogg",
-    "Atlantean Twilight (ISRC USUAN1100322).mp3": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Atlantean_Twilight_%28ISRC_USUAN1100322%29.mp3",
+    "Eastern Thought (ISRC USUAN1100682).mp3": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Eastern_Thought_%28ISRC_USUAN1100682%29.mp3",
+    "Kevin MacLeod - Temple of the Manes.ogg": "https://upload.wikimedia.org/wikipedia/commons/3/37/Kevin_MacLeod_-_Temple_of_the_Manes.ogg",
     "Drums of the Deep (ISRC USUAN1400021).mp3": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Drums_of_the_Deep_%28ISRC_USUAN1400021%29.mp3",
     "The Descent by Kevin MacLeod.ogg": "https://upload.wikimedia.org/wikipedia/commons/4/49/The_Descent_by_Kevin_MacLeod.ogg",
     "Despair and Triumph (ISRC USUAN1400012).mp3": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Despair_and_Triumph_%28ISRC_USUAN1400012%29.mp3",
 }
 MUSIC = {
-    "village": ("Kevin MacLeod - Thatched Villagers.ogg", 96.0, 3.2, 0.050),
-    "explore": ("Atlantean Twilight (ISRC USUAN1100322).mp3", 96.0, 3.8, 0.043),
+    "village": ("Eastern Thought (ISRC USUAN1100682).mp3", 120.0, 3.4, 0.048),
+    "explore": ("Kevin MacLeod - Temple of the Manes.ogg", 96.0, 3.4, 0.044),
     "tension": ("Drums of the Deep (ISRC USUAN1400021).mp3", 120.0, 3.0, 0.050),
     "boss": ("The Descent by Kevin MacLeod.ogg", 120.0, 3.0, 0.058),
     "ending": ("Despair and Triumph (ISRC USUAN1400012).mp3", 126.0, 0.0, 0.046),
@@ -150,6 +150,8 @@ def save_encoded(key, directory, x, codec="ogg"):
 
 def save_wav(key, directory, x):
     directory.mkdir(parents=True, exist_ok=True)
+    if x.shape[1] > 1:
+        x = x.mean(axis=1, keepdims=True)
     x = np.asarray(np.clip(x, -1.0, 1.0), dtype="<f4")
     path = directory / f"{key}.wav"
     run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", str(x.shape[1]), "-i", "pipe:0", "-c:a", "pcm_s16le", str(path)], x.tobytes())
@@ -232,7 +234,7 @@ def transients(x, count, duration, gap=0.42, pre=0.075):
     chosen = []
     for idx in np.argsort(env)[::-1]:
         t = idx * hop / RATE
-        if t < pre + 0.04 or t + duration > len(x) / RATE:
+        if t < 0.04 or t >= len(x) / RATE - 0.04:
             continue
         if all(abs(t - other) >= gap for other in chosen):
             chosen.append(t)
@@ -240,7 +242,14 @@ def transients(x, count, duration, gap=0.42, pre=0.075):
                 break
     if len(chosen) < count:
         raise RuntimeError(f"only found {len(chosen)} transients")
-    return [fade(crop(x, t - pre, duration), 0.008, min(0.09, duration / 3)) for t in sorted(chosen)]
+    pieces = []
+    need = int(duration * RATE)
+    for t in sorted(chosen):
+        piece = crop(x, t - pre, duration)
+        if len(piece) < need:
+            piece = np.vstack([piece, np.zeros((need - len(piece), x.shape[1]), dtype=np.float32)])
+        pieces.append(fade(piece, 0.008, min(0.09, duration / 3)))
+    return pieces
 
 
 def first_hit(x, duration=0.45, gap=0.3):
@@ -334,7 +343,7 @@ def render_kit_and_encounter():
     save_wav("cell_seated", KIT, mix([(latchhits[0], 0, 0.68), (crop(eq(thud, 50, 1300), 0, 0.32), 0.08, 0.32), (crop(clicks[7], 0, 0.22), 0.27, 0.24)], 0.62))
     save_wav("signal_cast", ENCOUNTER, mix([(clicks[0], 0, 0.55), (squelch, 0.05, 0.54), (crop(radio, 2.5, 0.45), 0.20, 0.24)], 0.58))
     save_wav("signal_hit", ENCOUNTER, mix([(crop(impact, 0, 0.74), 0, 0.58), (crop(thud, 0, 0.34), 0.02, 0.34), (crop(squelch, 0, 0.28), 0.17, 0.18)], 0.61))
-    save_wav("threat_scrape", ENCOUNTER, mix([(scrape, 0, 0.62), (pitch(crop(thunder, 1.0, 0.58), -5), 0.12, 0.28), (crop(radio, 8.0, 0.28), 0.42, 0.10)], 0.54))
+    save_wav("threat_scrape", ENCOUNTER, mix([(scrape, 0, 0.62), (pitch(crop(thunder, 1.0, 0.58), -5), 0.12, 0.28), (crop(radio, 8.0, 0.28), 0.42, 0.10)], 0.88))
 
 
 def render_music():
@@ -347,7 +356,8 @@ def render_music():
     }
     for key, (codec, directory, outname) in plans.items():
         _filename, seconds, xfade, target = MUSIC[key]
-        x = load(next(MATERIALS.glob(f"music-{key}.*")), 2)
+        ext = Path(MUSIC[key][0]).suffix
+        x = load(MATERIALS / f"music-{key}{ext}", 2)
         start = MUSIC_START[key]
         if key == "ending":
             piece = rms_level(fade(crop(x, start, seconds), 1.2, 5.5), target)
