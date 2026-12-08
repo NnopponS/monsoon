@@ -200,9 +200,25 @@ async function testBrowser(){
    await p.keyboard.press('i');await expectScene(p,'play')
    const vendor=(await snap(p)).targets.find(([id])=>id==='mali')
    assert(vendor,'Mali shop marker is instantiated in the world')
-   // Approach the customer side, allow the last physical step to settle, then speak.
-   const near=await walkTo(p,[vendor[1]-.90,vendor[2]+.75],.87)
+   // Enter the customer side using real movement. A focus check uses Mali's
+   // face, not the shop marker, and opening a menu can leave the camera turned.
+   const faceX=vendor[1]-.90, faceZ=vendor[2]-1.98
+   await walkTo(p,[faceX,vendor[2]+.75],.87)
    await p.waitForTimeout(600)
+   let near=await snap(p)
+   const distance=s=>Math.hypot(s.x-faceX,s.z-faceZ)
+   for(let retry=0;retry<2&&distance(near)>3.43;retry++){
+    await walkTo(p,[faceX,faceZ+2.2],.72)
+    await p.waitForTimeout(600);near=await snap(p)
+   }
+   assert(distance(near)<=3.43,'stand within speaking distance of Mali: '+JSON.stringify([near.x,near.z]))
+   const error=s=>{const d=Math.atan2(s.x-faceX,s.z-faceZ)-s.heading;return Math.atan2(Math.sin(d),Math.cos(d))}
+   for(let pulse=0;pulse<24&&Math.abs(error(near))>=.20;pulse++){
+    const d=error(near)
+    await p.keyboard.press(d>0?'ArrowLeft':'ArrowRight',{delay:Math.min(200,Math.abs(d)*1000/1.85)})
+    await p.waitForTimeout(300);near=await snap(p)
+   }
+   assert(Math.abs(error(near))<.20,'turn to face Mali before interacting: '+JSON.stringify([near.heading,error(near)]))
    await p.keyboard.press('e');await expectScene(p,'shop')
    await capture(cdp,'10-mali-shop.png')
    scenes.push('walk to Mali and physically press E to open the shop')
