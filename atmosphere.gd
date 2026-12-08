@@ -40,7 +40,9 @@ var warned:Dictionary = {}
 func _bus(name_key:StringName)->int:
 	var idx:=AudioServer.get_bus_index(name_key)
 	if idx<0:
-		AudioServer.add_bus()
+		# Grow the layout without inserting at -1: Godot Web 4.7.2 can
+		# reorder its sample buses on insertion and disconnect the master output.
+		AudioServer.set_bus_count(AudioServer.bus_count+1)
 		idx=AudioServer.bus_count-1
 		AudioServer.set_bus_name(idx,name_key)
 		AudioServer.set_bus_send(idx,&"Master")
