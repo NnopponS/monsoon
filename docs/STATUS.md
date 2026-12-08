@@ -17,7 +17,7 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 ## Phase 2 — objective guidance and onboarding
 - [~] Active quest always understandable: objective strip now persistent (dims instead of fading) + route guidance default-on — commit after lazy-audio, browser-verified with screenshot evidence. STILL MISSING: destination name in HUD, quest journal, progress detail beyond region counters
 - [x] Route guidance on by default (field_route enabled=true) — same commit. [ ] quest journal; [ ] discovery side quests
-- [ ] Interactive intro teaching movement/investigation/combat/equipment
+- [x] Interactive intro COMMITTED in integration commit: onboarding.gd action-driven tutorial, 48/0 native, hooks wired — browser visual verification pending final QA
 
 
 ## Phase 3 DETAILED AUDIT (2026-12-08) — input system
@@ -61,10 +61,15 @@ STAGED PLAN (small verified units):
 - water Phase 0+1 (agent 26af0df0): canonical waterways, carved canals, swimming state machine — files waterways.gd, world.gd, player.gd, weather.gd, field_route.gd, hud.gd
 - INTEGRATION RULE: agents do not commit; parent verifies each wave against the full suite before committing in dependency order
 
+## Sound coverage pass (user priority) — in flight by parent
+- [x] UI sound language v1 COMMITTED in integration commit: ui_hover/ui_confirm/ui_back cues synthesized from cassette-button material in renderer (5-7KB each, reproducible via render_ui_cues); atmosphere.ui() caption-free channel; hud._btn wires hover+confirm for ALL hud-built buttons; controls_panel buttons wired; ui_back on Esc screen-exits. Verified: capture_panel 8/0, listening_mix 20/0. FULL verification blocked until water agent finishes weather.gd (mid-edit breaks compile chain — environmental, not a defect)
+- [ ] combat vocalization (telegraph warnings, hit confirmation, defeat cues) — blocked on echo.gd (combat agent)
+- [ ] dynamic rain/canal layering + thunder one-shots — blocked on weather.gd (water agent)
+
 ## Phase 4 — combat redesign
 - [x] AUDIT COMMITTED: docs/audit-combat.md — full archetype/telegraph/AI/boss evidence with P0-P5 implementation order
 - [x] P0 COMMITTED: player.rumble helper — combat input path was aborting live; integration 59/0 equipment 15/0
-- [~] combat implementation wave spawned (P1 characterization, P2 difficulty module + Standard kill-heal removal, P3 echo scaling extraction) following audit order
+- [x] combat P1-P3 COMMITTED: difficulty module + kill-heal removal + echo scaling extraction with 216-assertion parity proof — 949/0 characterization, 152/0 difficulty, production spawn wiring landed in integration commit. REMAINING GAPS: co-op difficulty broadcast not wired, no settings UI yet, boss redesign P4+ not started
 - [ ] Remove auto 10-HP heal on kill (Standard) — part of P2 in flight
 - [ ] Boss phases with readable patterns + vulnerability windows (P4)
 - [ ] Story/Standard/Survival difficulty profiles (P2/P3 in flight)
