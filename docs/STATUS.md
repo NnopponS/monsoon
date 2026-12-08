@@ -171,3 +171,11 @@ The score uses the original village track plus licensed exploration, tension, bo
 ### Direct case controls
 
 The optional cases use a diegetic, touch-enabled close-up rather than stacked menu buttons. Turn the dial and test its return, seat the loose connector in its socket, or lift and slide a mechanical latch. The same progression reducer handles keyboard fallback and never awards loot on cancelled gestures. Regular loose pickups and other dialogue screens are unchanged.
+
+## Restart-critical state (updated mid-integration)
+- COMMITTED: difficulty+combat scaling (949/0, 152/0), onboarding+UI sounds+difficulty wiring integration commit, test determinism hardening, water Phase 0+1 (waterways 125/0, routes 3922/0, integration 59/0)
+- IN FLIGHT subagents: quest repairs 1c6ab065 (owns src/story/*, market_deduction.gd, tests/quest_repairs.gd), level impl f7a6529f (owns world.gd, field_route.gd, src/world/* except market_deduction), sound coverage fefdaa13 (owns weather.gd, echo.gd, atmosphere.gd, render_aaa_audio.py), weapon economy e8b0fd97 (owns gear.gd + economy; MAY additively edit main.gd/hud.gd)
+- DO NOT touch contested files until those waves report. Integrate in order: quest -> level -> sound -> economy, wiring each wave's documented main.gd/hud hooks
+- Browser verification PARTIAL: playwright junctions created at node_modules/ (gitignored, pointing into zavora nested install); chromium-1194 binary works via executablePath; probe contract is ?playtest=1 + window.__LAST_NIGHT_TEST_STATE__ (JSON string). Last probe reached title but start-click missed PLAY — unverified whether regression or probe aim; evidence screenshots in build/evidence/
+- OhMyGame GODOT_PATH fixed in .devin/mcp_config.json (was backslash-mangled); user should also set it in the app GUI for durability
+- user://monsoon-controls.cfg contamination deleted; capture_panel.gd now snapshot-restores bindings
