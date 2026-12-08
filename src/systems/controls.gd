@@ -21,16 +21,14 @@ const ACTIONS := {
 	"jump": {"keys": [KEY_SPACE], "pad": [JOY_BUTTON_A]},
 	"dodge": {"keys": [KEY_SHIFT], "pad": [JOY_BUTTON_B]},
 	"interact": {"keys": [KEY_E], "pad": [JOY_BUTTON_X]},
-	"skills": {"keys": [KEY_K], "pad": [JOY_BUTTON_Y]},
+	"skills": {"keys": [KEY_K, KEY_TAB], "pad": [JOY_BUTTON_Y]},
 	"pulse": {"keys": [KEY_F], "pad": [JOY_BUTTON_RIGHT_SHOULDER], "trigger": true},
-	"wheel_hold": {"keys": [KEY_Q], "pad": [JOY_BUTTON_LEFT_SHOULDER]},
-	"cycle_next": {"keys": [KEY_TAB], "pad": [JOY_BUTTON_DPAD_RIGHT]},
+	"wheel_hold": {"keys": [KEY_I], "pad": [JOY_BUTTON_LEFT_SHOULDER]},
+	"cycle_next": {"keys": [KEY_Q], "pad": [JOY_BUTTON_DPAD_RIGHT]},
 	"cycle_prev": {"keys": [], "pad": [JOY_BUTTON_DPAD_LEFT]},
 	"refit": {"keys": [KEY_R], "pad": [JOY_BUTTON_DPAD_DOWN]},
 	"map": {"keys": [KEY_M], "pad": [JOY_BUTTON_BACK]},
 	"pause": {"keys": [KEY_ESCAPE], "pad": [JOY_BUTTON_START]},
-	"guide_toggle": {"keys": [KEY_G], "pad": []},
-	"guide_pin": {"keys": [KEY_V], "pad": []},
 }
 
 # Analog tunables, persisted beside the bindings.
@@ -59,7 +57,10 @@ static func default_events(action: String) -> Array[InputEvent]:
 	var out: Array[InputEvent] = []
 	for keycode: int in spec.get("keys", []):
 		var ev := InputEventKey.new()
+		# Both codes are set deliberately: desktop feeds match on physical, but
+		# some browser keyboard paths populate only keycode - either must bind.
 		ev.physical_keycode = keycode
+		ev.keycode = keycode
 		out.append(ev)
 	for button: int in spec.get("pad", []):
 		var ev := InputEventJoypadButton.new()

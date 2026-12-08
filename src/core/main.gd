@@ -606,7 +606,9 @@ func _input(event:InputEvent) -> void:
 		elif event.button_index==JOY_BUTTON_Y and screen in ["play","skills"]:
 			_toggle("skills")
 		elif event.button_index==JOY_BUTTON_B and screen=="play":
-			_set_holstered(not field_holstered)
+			# B is the pad dodge now (mission mapping); holstering stays in the
+			# equipment wheel (pad X / keyboard H) so the two never fight.
+			consume=false
 		elif event.button_index==JOY_BUTTON_DPAD_UP and screen=="play":
 			_route_toggle()
 		elif event.button_index==JOY_BUTTON_RIGHT_STICK and screen=="gear":
@@ -655,7 +657,8 @@ func _wheel_input(event:InputEvent)->bool:
 			if event.pressed:_wheel_begin("keyboard",-1)
 			else:_wheel_release("keyboard",-1)
 		return true
-	if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_RIGHT_STICK:
+	if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER:
+		# Hold LB/L1 for the equipment wheel (mission mapping; was right-stick).
 		if event.pressed:
 			_pad_seen(event.device);_wheel_begin("pad",event.device)
 		else:_wheel_release("pad",event.device)

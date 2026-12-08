@@ -12,6 +12,7 @@ const PAD_LOOK_DEAD_ZONE:=.22
 const PAD_TRIGGER_ON:=.56
 const PAD_TRIGGER_OFF:=.40
 const PAD_HINT_INTERVAL:=280
+const CONTROLS=preload("res://src/systems/controls.gd")
 
 var camera: Camera3D
 var active := false
@@ -36,6 +37,7 @@ var pad_device: int=-1
 var _pad_axes: Dictionary={}
 var _pad_trigger: Dictionary={}
 var _pad_announce_ms: int=-1000
+var controls: Dictionary={}
 
 func _ready() -> void:
 	collision_layer = 1
@@ -57,6 +59,9 @@ func _ready() -> void:
 	camera.far = 390.0
 	add_child(camera)
 	camera.current = true
+	CONTROLS.ensure_actions()
+	CONTROLS.restore_bindings()
+	controls=CONTROLS.load_settings()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for id: int in Input.get_connected_joypads():
 		_on_joy_connection_changed(id,true)
@@ -79,18 +84,20 @@ func leap() -> void:
 		velocity.y = 5.3
 		_lift_ease=.028
 
-func _keyboard_move() -> Vector2:
-	return Vector2(
-		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
-		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
-	)
+# Unified movement vector: keyboard keys and pad stick are the same InputMap
+# actions, so rebinding one editor surface covers every device. get_vector
+# applies a circular deadzone, which square per-axis zones cannot.
+func _move_vector() -> Vector2:
+	return Input.get_vector("move_left","move_right","move_forward","move_back",float(controls.get("move_deadzone",0.24)))
+func _look_vector() -> Vector2:
+	return Input.get_vector("look_left","look_right","look_up","look_down",float(controls.get("look_deadzone",0.28)))
 
 func sprint(stick: Vector2=Vector2.ZERO) -> void:
 	if active and last_dash <= 0.0:
 		# Shift / touch Dash use the direction already held at press time,
 		# just as a pad dodge does. Lock it for the duration of the burst.
 		if stick.is_zero_approx():
-			stick=_keyboard_move()+touch_move
+			stick=_move_vector()+touch_move
 		if stick.length_squared()>.025:
 			dash_vec=Basis(Vector3.UP,yaw)*Vector3(stick.x,0,stick.y).normalized()
 		else:
@@ -143,7 +150,7 @@ func _on_pad_axis(event: InputEventJoypadMotion) -> void:
 		# Hysteresis makes a held analogue trigger one intentional shot,
 		# including when a frame is missed or the trigger jitters mid-pull.
 		var held:=bool(_pad_trigger.get(event.device,false))
-		if not held and event.axis_value>=PAD_TRIGGER_ON:
+		if not held and event.axis_value>=float(controls.get("trigger_threshold",PAD_TRIGGER_ON)):
 			_pad_trigger[event.device]=true
 			_use_pad(event.device,true)
 			if active: pulse_request.emit()
@@ -167,15 +174,8 @@ func _on_pad_axis(event: InputEventJoypadMotion) -> void:
 func _on_pad_button(event: InputEventJoypadButton) -> void:
 	if not event.pressed: return
 	_use_pad(event.device,true)
-	if not active: return
-	match event.button_index:
-		JOY_BUTTON_A: leap()
-		JOY_BUTTON_X: use_request.emit()
-		JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_LEFT_STICK: sprint(gamepad_move())
-		JOY_BUTTON_RIGHT_SHOULDER: pulse_request.emit()
-		JOY_BUTTON_DPAD_RIGHT: cycle_request.emit(1)
-		JOY_BUTTON_DPAD_LEFT: cycle_request.emit(-1)
-		JOY_BUTTON_DPAD_DOWN: refit_request.emit()
+	# Pad buttons reach gameplay through the same InputMap actions as the
+	# keyboard (dispatched in _input); here we only track the active device.
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
@@ -199,14 +199,14 @@ func _input(event: InputEvent) -> void:
 			capture()
 		else:
 			pulse_request.emit()
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_E: use_request.emit()
-			KEY_F: pulse_request.emit()
-			KEY_Q: cycle_request.emit(1)
-			KEY_R: refit_request.emit()
-			KEY_SPACE: leap()
-			KEY_SHIFT: sprint()
+	if event is InputEventKey and event.echo: return
+	if event.is_action_pressed("jump"): leap()
+	elif event.is_action_pressed("dodge"): sprint(_move_vector()+touch_move)
+	elif event.is_action_pressed("interact"): use_request.emit()
+	elif event.is_action_pressed("pulse"): pulse_request.emit()
+	elif event.is_action_pressed("cycle_next"): cycle_request.emit(1)
+	elif event.is_action_pressed("cycle_prev"): cycle_request.emit(-1)
+	elif event.is_action_pressed("refit"): refit_request.emit()
 
 func _physics_process(dt: float) -> void:
 	if not active:
@@ -215,10 +215,13 @@ func _physics_process(dt: float) -> void:
 	yaw -= touch_look.x * dt * 1.65
 	pitch = clampf(pitch - touch_look.y * dt * 1.3, -1.33, 1.33)
 	var pad_look:=gamepad_look()
-	turn_by(pad_look.x*dt*2.3,pad_look.y*dt*1.75)
+	var sens:=float(controls.get("look_sensitivity",1.0))
+	var ix:float=-1.0 if bool(controls.get("invert_x",false)) else 1.0
+	var iy:float=-1.0 if bool(controls.get("invert_y",false)) else 1.0
+	turn_by(pad_look.x*dt*2.3*sens*ix,pad_look.y*dt*1.75*sens*iy)
 	rotation.y = yaw
 	camera.rotation.x = pitch
-	var movement := _keyboard_move() + touch_move + gamepad_move()
+	var movement := _move_vector() + touch_move
 	var flat := Basis(Vector3.UP, yaw) * Vector3(movement.x, 0, movement.y).limit_length(1.0)
 	last_dash = maxf(0.0, last_dash - dt)
 	fast = maxf(0.0, fast - dt)
