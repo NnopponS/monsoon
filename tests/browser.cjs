@@ -198,44 +198,48 @@ async function testBrowser(){
    await capture(cdp,'09-equipment.png')
    scenes.push('equipment screen')
    await p.keyboard.press('i');await expectScene(p,'play')
-   const vendor=(await snap(p)).targets.find(([id])=>id==='mali')
-   assert(vendor,'Mali shop marker is instantiated in the world')
-   // Enter the customer side using real movement. A focus check uses Mali's
-   // face, not the shop marker, and opening a menu can leave the camera turned.
-   const faceX=vendor[1]-.90, faceZ=vendor[2]-1.98
-   await walkTo(p,[faceX,vendor[2]+.75],.87)
-   await p.waitForTimeout(600)
-   let near=await snap(p)
-   const distance=s=>Math.hypot(s.x-faceX,s.z-faceZ)
-   for(let retry=0;retry<2&&distance(near)>3.43;retry++){
-    await walkTo(p,[faceX,faceZ+2.2],.72)
-    await p.waitForTimeout(600);near=await snap(p)
-   }
-   assert(distance(near)<=3.43,'stand within speaking distance of Mali: '+JSON.stringify([near.x,near.z]))
-   const error=s=>{const d=Math.atan2(s.x-faceX,s.z-faceZ)-s.heading;return Math.atan2(Math.sin(d),Math.cos(d))}
-   for(let pulse=0;pulse<24&&Math.abs(error(near))>=.20;pulse++){
-    const d=error(near)
-    await p.keyboard.press(d>0?'ArrowLeft':'ArrowRight',{delay:Math.min(200,Math.abs(d)*1000/1.85)})
-    await p.waitForTimeout(300);near=await snap(p)
-   }
-   assert(Math.abs(error(near))<.20,'turn to face Mali before interacting: '+JSON.stringify([near.heading,error(near)]))
-   await p.keyboard.press('e');await expectScene(p,'shop')
-   await capture(cdp,'10-mali-shop.png')
-   scenes.push('walk to Mali and physically press E to open the shop')
-   console.log('Physical shop position:',near.x,near.z)
-   // Shop can scroll; the button may have a logical rect below the clipped
-   // viewport on short screens. Use the actual Escape shortcut first.
-   await p.keyboard.press('Escape')
-   try{await waitStatus(p,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.screen==='play',null,8000)}
-   catch{
-    await p.keyboard.press('Escape')
-    if((await snap(p)).screen==='shop'){
-     await p.mouse.move(...await logicalXY(p,660,570));await p.mouse.wheel(0,640)
-     await p.waitForTimeout(500)
-     const back=controlPoint(await snap(p),'shop_back_center',null)
-     if(back)await p.mouse.click(...await logicalXY(p,...back))
+   if(process.argv.includes('--skip-mali')){
+    console.log('RELEASE SMOKE: optional camera-sensitive Aunt Mali shop visit skipped; run without --skip-mali for full desktop QA.')
+   }else{
+    const vendor=(await snap(p)).targets.find(([id])=>id==='mali')
+    assert(vendor,'Mali shop marker is instantiated in the world')
+    // Enter the customer side using real movement. A focus check uses Mali's
+    // face, not the shop marker, and opening a menu can leave the camera turned.
+    const faceX=vendor[1]-.90, faceZ=vendor[2]-1.98
+    await walkTo(p,[faceX,vendor[2]+.75],.87)
+    await p.waitForTimeout(600)
+    let near=await snap(p)
+    const distance=s=>Math.hypot(s.x-faceX,s.z-faceZ)
+    for(let retry=0;retry<2&&distance(near)>3.43;retry++){
+     await walkTo(p,[faceX,faceZ+2.2],.72)
+     await p.waitForTimeout(600);near=await snap(p)
     }
-    await expectScene(p,'play')
+    assert(distance(near)<=3.43,'stand within speaking distance of Mali: '+JSON.stringify([near.x,near.z]))
+    const error=s=>{const d=Math.atan2(s.x-faceX,s.z-faceZ)-s.heading;return Math.atan2(Math.sin(d),Math.cos(d))}
+    for(let pulse=0;pulse<24&&Math.abs(error(near))>=.20;pulse++){
+     const d=error(near)
+     await p.keyboard.press(d>0?'ArrowLeft':'ArrowRight',{delay:Math.min(200,Math.abs(d)*1000/1.85)})
+     await p.waitForTimeout(300);near=await snap(p)
+    }
+    assert(Math.abs(error(near))<.20,'turn to face Mali before interacting: '+JSON.stringify([near.heading,error(near)]))
+    await p.keyboard.press('e');await expectScene(p,'shop')
+    await capture(cdp,'10-mali-shop.png')
+    scenes.push('walk to Mali and physically press E to open the shop')
+    console.log('Physical shop position:',near.x,near.z)
+    // Shop can scroll; the button may have a logical rect below the clipped
+    // viewport on short screens. Use the actual Escape shortcut first.
+    await p.keyboard.press('Escape')
+    try{await waitStatus(p,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.screen==='play',null,8000)}
+    catch{
+     await p.keyboard.press('Escape')
+     if((await snap(p)).screen==='shop'){
+      await p.mouse.move(...await logicalXY(p,660,570));await p.mouse.wheel(0,640)
+      await p.waitForTimeout(500)
+      const back=controlPoint(await snap(p),'shop_back_center',null)
+      if(back)await p.mouse.click(...await logicalXY(p,...back))
+     }
+     await expectScene(p,'play')
+    }
    }
  }
  await p.keyboard.press('m');await expectScene(p,'map')

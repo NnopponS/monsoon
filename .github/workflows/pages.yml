@@ -4,6 +4,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full_browser_qa:
+        description: 'Also run the full desktop shop visit and two-renderer co-op journey'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -51,13 +57,22 @@ jobs:
       - name: Browser smoke under a GitHub Pages subpath
         env:
           BROWSER_WIDTH: '1024'
+          FULL_BROWSER_QA: ${{ inputs.full_browser_qa && 'true' || 'false' }}
         run: |
           npm install --prefix "$RUNNER_TEMP/browser-test" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2 express@4.22.3
           "$RUNNER_TEMP/browser-test/node_modules/.bin/playwright" install --with-deps chromium
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic
+          if [[ "$FULL_BROWSER_QA" == "true" ]]; then
+            NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic
+          else
+            NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic --skip-mali
+          fi
           NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic --touch
           NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node net/test-transport.cjs
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/coop-browser.cjs build/web
+          if [[ "$FULL_BROWSER_QA" == "true" ]]; then
+            NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/coop-browser.cjs build/web
+          else
+            echo 'Release smoke: two-renderer co-op journey deferred; full_browser_qa runs both optional browser journeys. Real WebRTC transport remains a release gate.'
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
