@@ -62,6 +62,7 @@ func build_world() -> void:
 	_school()
 	_pump_station()
 	_radio()
+	preload("res://tower_maintenance.gd").build(self)
 	_finale()
 	_hinterland()
 	_composed_neighborhoods()
