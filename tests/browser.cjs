@@ -200,7 +200,9 @@ async function testBrowser(){
    await p.keyboard.press('i');await expectScene(p,'play')
    const vendor=(await snap(p)).targets.find(([id])=>id==='mali')
    assert(vendor,'Mali shop marker is instantiated in the world')
-   const near=await walkTo(p,vendor.slice(1),3.)
+   // Approach the customer side, allow the last physical step to settle, then speak.
+   const near=await walkTo(p,[vendor[1]-.90,vendor[2]+.75],.87)
+   await p.waitForTimeout(600)
    await p.keyboard.press('e');await expectScene(p,'shop')
    await capture(cdp,'10-mali-shop.png')
    scenes.push('walk to Mali and physically press E to open the shop')
