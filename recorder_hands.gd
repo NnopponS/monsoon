@@ -1,6 +1,7 @@
 extends Node3D
 ## Rigid articulated first-person foley rig. A wrist carries the palm and
 ## fabric cuff; the thumb and four independent fingers articulate at the grip.
+const Grip = preload("res://grip_detail.gd")
 var rig := Skeleton3D.new()
 var wrists: Array[int] = []
 var digits: Array[int] = []
@@ -9,34 +10,59 @@ var tint := Color("#32474a")
 func _ready()->void:
 	rig.name="RecorderGrip"
 	add_child(rig)
-	var skin:=_paint(Color("#b5815d"))
-	var knuckle:=_paint(Color("#a47054"))
-	var cloth:=_paint(tint)
-	var seam:=_paint(Color("#516971"))
+	var skin:=_paint(Color.WHITE)
+	skin.vertex_color_use_as_albedo=true
+	skin.emission=Color("#24150e")
+	var cloth:=_paint(Color.WHITE)
+	cloth.vertex_color_use_as_albedo=true
+	cloth.emission=Color("#141d20")
 	cloth.albedo_texture=load("res://assets/characters/grip-workwear.png")
-	cloth.uv1_scale=Vector3(1.8,1.8,1.)
+	cloth.uv1_scale=Vector3(2.5,2.,1.)
 	for side:float in [-1.,1.]:
-		var wrist:=_bone("WristLeft" if side<0 else "WristRight",-1,Vector3(side*.133,-.107,.018))
+		var wrist:=_bone("WristLeft" if side<0 else "WristRight",-1,Vector3(side*.145,-.087,.058))
 		wrists.append(wrist)
 		var hand:=_socket(wrist)
-		_ellipse(hand,Vector3(side*.012,-.007,.011),Vector3(.058,.065,.061),skin)
-		var sleeve:=_ellipse(hand,Vector3(side*.043,-.079,.087),Vector3(.083,.164,.076),cloth)
-		sleeve.rotation=Vector3(-.64,0,side*.35)
-		var edge:=_ellipse(hand,Vector3(side*.024,-.041,.064),Vector3(.068,.058,.065),seam)
-		edge.rotation=Vector3(-.44,0,side*.26)
+		_build_hand(hand,side,skin,cloth)
 		for f in 4:
-			var x:=side*(.000+.013*f)
-			var y:=.014-.004*f
-			var finger:=_bone(("Left" if side<0 else "Right")+"Finger"+str(f),wrist,Vector3(x,y,.022-.005*f))
-			var joint:=_socket(finger)
-			var phalanx:=_ellipse(joint,Vector3(-side*.009,.014,0),Vector3(.019,.045-.002*f,.017),skin)
-			phalanx.rotation.z=side*.41
+			var finger:=_bone(("Left" if side<0 else "Right")+"Finger"+str(f),wrist,Vector3(side*.012*f,.015-.003*f,.022-.005*f))
+			_build_finger(_socket(finger),side,f,skin)
 			digits.append(finger)
 		var thumb:=_bone("LeftThumb" if side<0 else "RightThumb",wrist,Vector3(side*.028,.010,-.018))
-		var ts:=_socket(thumb)
-		var tip:=_ellipse(ts,Vector3(-side*.008,.017,.006),Vector3(.024,.051,.022),knuckle)
-		tip.rotation.z=side*.56
+		_build_finger(_socket(thumb),side,4,skin)
 		digits.append(thumb)
+
+func _build_finger(socket:Node3D,s:float,f:int,skin:Material)->void:
+	var g:=Grip.new()
+	var long:float=[1.,1.09,1.,.78,1.03][f]
+	var broad:float=[1.,1.06,1.,.86,1.28][f]
+	var z:=1. if f==4 else -1.
+	var bent:float=.013 if f==4 else .011
+	var path:=[Vector3(0,-.006,0),Vector3(0,.003,.001*z),Vector3(-s*.003,.013,.001*z),Vector3(-s*.006,.023,.004*z),Vector3(-s*.010,.029,.009*z),Vector3(-s*.014,.030,.014*z),Vector3(-s*bent*1.5,.027,.019*z)]
+	for i in path.size():path[i]=Vector3(path[i].x,path[i].y*long,path[i].z*long)
+	var radii:=[.006,.009,.0092,.0095,.0074,.0070,.0028]
+	var thick:=[.005,.0086,.0087,.0084,.0068,.0061,.0025]
+	for i in radii.size():radii[i]*=broad;thick[i]*=broad
+	g.sweep(path,radii,thick,Color("#c68d69"),Vector3.RIGHT,14)
+	# Convex nail follows the distal phalanx, not a texture facing the camera.
+	var d:Vector3=(Vector3(path[6])-Vector3(path[4])).normalized()
+	var axis:Vector3=(Vector3.UP-d*d.y).normalized()
+	var tip:Vector3=Vector3(path[5])+axis*.0059*broad
+	g.sweep([tip-d*.004,tip-d*.002,tip+d*.003,tip+d*.0045],[.001,.004*broad,.0038*broad,.0015],[.0007,.0012,.0012,.0008],Color("#dbab8b"),d.cross(axis).normalized(),10)
+	g.skin_mesh(socket,"ThumbPad" if f==4 else "CurledPhalanx",skin)
+
+func _build_hand(hand:Node3D,s:float,skin:Material,cloth:Material)->void:
+	var palm:=Grip.new()
+	palm.sweep([Vector3(s*.017,-.044,.050),Vector3(s*.014,-.028,.032),Vector3(s*.015,-.009,.017),Vector3(s*.016,.009,.010),Vector3(s*.018,.020,.006)],[.021,.027,.032,.031,.021],[.017,.019,.021,.016,.010],Color("#b9805f"),Vector3.RIGHT,22)
+	palm.sweep([Vector3(s*.023,-.021,.025),Vector3(s*.031,-.008,.014),Vector3(s*.033,.005,.000),Vector3(s*.028,.013,-.017)],[.007,.014,.014,.007],[.006,.012,.013,.005],Color("#bb835f"),Vector3.RIGHT,16)
+	palm.skin_mesh(hand,"PalmAndThenar",skin)
+	var sleeve:=Grip.new()
+	var route:=[Vector3(s*.061,-.146,.135),Vector3(s*.053,-.116,.113),Vector3(s*.052,-.099,.099),Vector3(s*.039,-.080,.088),Vector3(s*.033,-.068,.076),Vector3(s*.030,-.055,.066),Vector3(s*.024,-.043,.054)]
+	sleeve.sweep(route,[.046,.049,.043,.049,.043,.038,.032],[.035,.042,.032,.040,.032,.031,.027],tint.lightened(.26),Vector3.RIGHT,22,true)
+	var w:=Vector3(s*.023,-.045,.054);var e:=Vector3(s*.016,-.029,.037)
+	sleeve.sweep([w,w.lerp(e,.18),w.lerp(e,.78),e],[.036,.037,.031,.030],[.030,.031,.026,.025],Color("#66736c"),Vector3.RIGHT,22,true)
+	# Double-turned rolled hem; a faded contrast stitch stops at the cuff placket.
+	sleeve.sweep([w.lerp(e,.77),w.lerp(e,.85),w.lerp(e,.96)],[.032,.032,.0308],[.0263,.027,.0258],Color("#ae9b70"),Vector3.RIGHT,22)
+	sleeve.skin_mesh(hand,"StormCuff",cloth)
 
 func _paint(c:Color)->StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -60,18 +86,6 @@ func _socket(id:int)->BoneAttachment3D:
 	rig.add_child(socket)
 	socket.bone_idx=id
 	return socket
-
-func _ellipse(parent:Node3D,at:Vector3,size:Vector3,mat:Material)->MeshInstance3D:
-	var m:=SphereMesh.new()
-	m.radial_segments=16;m.rings=9;m.radius=.5;m.height=1.
-	var mesh:=MeshInstance3D.new()
-	mesh.mesh=m
-	mesh.position=at
-	mesh.scale=size
-	mesh.material_override=mat
-	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mesh)
-	return mesh
 
 func pose(phase:float,walk:float,recoil:float,reduced:bool)->void:
 	if reduced: return

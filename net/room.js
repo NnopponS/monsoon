@@ -3,17 +3,17 @@
  * The game owns per-action legality; this bridge owns trust direction, seats & limits. */
 (() => {
   "use strict";
-  const V = 2, PREFIX = "lnm-party-v2-", LABEL = "monsoon-v2";
+  const V = 3, PREFIX = "lnm-party-v3-", LABEL = "monsoon-v3";
   const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CODE = /^[A-HJ-NP-Z2-9]{6}$/, SEAT = /^p[1-3]$/;
-  const HOST = new Set(["world","hurt","finish","notice","cinema"]);
-  const GUEST = new Set(["pose","use","fire","respawn","hello_role","cinema_vote"]);
-  const BUDGET = {pose: 15, use: 5, fire: 7, respawn: 3, hello_role: 3, world: 12, hurt: 16, finish: 3, notice: 8, cinema: 6, cinema_vote: 3};
+  const HOST = new Set(["world","hurt","finish","notice","cinema","case_state"]);
+  const GUEST = new Set(["pose","use","fire","kit","respawn","hello_role","cinema_vote","case_step"]);
+  const BUDGET = {pose: 15, use: 5, fire: 7, kit: 8, respawn: 3, hello_role: 3, world: 12, hurt: 16, finish: 3, notice: 8, cinema: 6, cinema_vote: 3, case_step: 8, case_state: 14};
   const CANDIDATE_MS = 45000, SIGNAL_MS = 55000;
   const MAX = 32 * 1024, enc = new TextEncoder(), BLOCK = new Set(["__proto__", "constructor", "prototype"]);
   let lastStatus = "";
   let owner = null, state = "idle", host = false, code = "", me = "", epoch = "", size = 0, timer = 0;
   const HEX=/^[a-f0-9]{32}$/;
-  const KEY="monsoon-seat-v2";
+  const KEY="monsoon-seat-v3";
   let held=new Map(), retryTimer=0;
   const seatFor = room => {
     try{const v=JSON.parse(sessionStorage.getItem(KEY)||"{}");return v.code===room && HEX.test(v.r) && HEX.test(v.z)?v:null;}
@@ -224,7 +224,7 @@
       if (open() && asHost && (type==="peer-unavailable" || type==="webrtc")) {say("One player could not connect. The room remains open.");return;}
       if (open() && type==="network") {say("Signaling is offline; established players may continue.");return;}
       if(type==="webrtc" && upstream)return; // a valid ICE pair may still connect
-      fail(type==="peer-unavailable"?"Host not found. Check the code or ask your friend to reopen the room.":"Connection failed. The signaling service or this network may be unavailable.");
+      fail(type==="peer-unavailable"?"No host found on this game version. Check the code. For an older room, update both games and create a new invite.":"Connection failed. The signaling service or this network may be unavailable.");
     });
     let discoveryTries=0, discoveryRetry=0;
     p.on("open",()=>{discoveryTries=0;clearTimeout(discoveryRetry);});

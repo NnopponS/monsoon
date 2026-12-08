@@ -517,6 +517,7 @@ func _build_mali() -> void:
 			var yy:float=.033+j*.045
 			var xx:float=s*(.177+j%2*.015)
 			_stroke([Vector3(xx,yy,.127),Vector3(xx+s*.016,yy+.02,.126),Vector3(xx+s*.024,yy+.025,.127)],[.002,.007,.001],"#d78d80",5)
+	_market_towel()
 	# A prominent folk-printed ginger sprig is the vendor's maker's mark. Broad where
 	# the eye reads from a few metres, narrow enough to retain the feel of carved wax.
 	_stroke([Vector3(-.086,.006,.199),Vector3(-.042,.027,.204),Vector3(-.005,.066,.207),Vector3(.029,.091,.207),Vector3(.061,.129,.20)],[.0025,.003,.003,.003,.001],"#c4ae81",6)
@@ -551,6 +552,31 @@ func _build_mali() -> void:
 	_hand(Vector3(-.172,-.193,.192),-1)
 	_build_face()
 	_finish_mali()
+
+## A checked market towel loops over Mali's shoulder. The warp and weft
+## are cut into the same skinned surface; no decal layers or transparent passes.
+func _market_towel()->void:
+	var path:=[Vector3(-.173,.142,-.150),Vector3(-.170,.193,-.134),Vector3(-.168,.234,-.081),Vector3(-.169,.251,-.010),Vector3(-.180,.233,.061),Vector3(-.187,.198,.119),Vector3(-.182,.133,.165),Vector3(-.177,.066,.189),Vector3(-.162,-.010,.197),Vector3(-.153,-.074,.209),Vector3(-.147,-.120,.201)]
+	var widths:=[.045,.046,.048,.051,.053,.052,.056,.058,.058,.057,.056]
+	var cols:=[]
+	for j in path.size():
+		var row:=[]
+		for i in 11:
+			var u:=i/10.
+			var centre:Vector3=path[j];centre.x=absf(centre.x)
+			var q:Vector3=centre+Vector3((u-.5)*2.*float(widths[j]),-.007*sin(u*PI),.006*sin(3.8*PI*u+j*.24))
+			if j==path.size()-1:q.y+=.009*cos(u*PI*2.)
+			row.append(q)
+		cols.append(row)
+	for j in range(path.size()-1):
+		for i in 10:
+			var ink:bool=i in [1,4,5,8]
+			var band:bool=j in [2,6,9]
+			var dye:="#704432" if ink and band else ("#b26a4e" if ink else ("#bda27a" if band else "#e1c89d"))
+			_quad(cols[j][i],cols[j+1][i],cols[j+1][i+1],cols[j][i+1],dye)
+	for i in 11:
+		var tip:Vector3=cols[-1][i]
+		_line(tip,tip+Vector3(.001*(i%3-1),-.018-.004*(i%2),.0015),.0018,"#d5bc92",5)
 
 func _hand(p:Vector3,s:float) -> void:
 	_oval(p+Vector3(0,0,.029),Vector3(.042,.027,.052),"#c18b66",22,10)

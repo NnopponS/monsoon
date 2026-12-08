@@ -14,12 +14,35 @@ func _initialize() -> void:
 	run.call_deferred()
 func seek(region: String, kind: String, skip_read := false) -> bool:
 	for spot in subject.nodes:
-		if spot.region == region and spot.kind == kind and (not skip_read or spot.decor.visible):
-			subject.player.position = spot.position + Vector3.UP
+		if spot.region!=region or spot.kind!=kind or (skip_read and not spot.decor.visible):continue
+		var point:Vector3=Vector3(spot.position)+Vector3.UP*(.31 if kind=="note" else .65)
+		if kind=="camp":point=Vector3(3.96,1.07,1.80)
+		var space:=root.world_3d.direct_space_state
+		var cap:=CapsuleShape3D.new();cap.radius=.28;cap.height=1.7
+		for offset:Vector3 in [Vector3(0,0,2.3),Vector3(-2.1,0,1.1),Vector3(2.1,0,1.1),Vector3(0,0,-2.3),Vector3(-2.3,0,0),Vector3(2.3,0,0)]:
+			var floor_at:=Vector3(point.x,.10,point.z)+offset
+			var eye:=floor_at+Vector3.UP*1.61
+			var facing:=eye.direction_to(point)
+			var cast:=PhysicsRayQueryParameters3D.create(eye,point-facing*.105,1,[subject.player.get_rid()])
+			cast.hit_from_inside=true
+			var body:=PhysicsShapeQueryParameters3D.new();body.shape=cap
+			body.transform=Transform3D(Basis.IDENTITY,floor_at+Vector3.UP*.89);body.exclude=[subject.player.get_rid()]
+			if not space.intersect_ray(cast).is_empty() or not space.intersect_shape(body,1).is_empty():continue
+			subject.player.position=floor_at
+			subject.player.velocity=Vector3.ZERO
+			subject.player.yaw=atan2(-facing.x,-facing.z)
+			subject.player.pitch=asin(facing.y)
+			subject.player.rotation.y=subject.player.yaw
+			subject.player.camera.rotation.x=subject.player.pitch
 			return true
 	return false
 func action(key: String, param := "") -> void:
-	subject.ui.action.emit(key,param)
+	if key=="interact":
+		# This is the same native event as E, not the old teleport-to-use shortcut.
+		await physics_frame
+		var ev:=InputEventKey.new();ev.keycode=KEY_E;ev.physical_keycode=KEY_E;ev.pressed=true
+		root.push_input(ev,true)
+	else:subject.ui.action.emit(key,param)
 	await process_frame
 	await process_frame
 func clear_encounters(region: String) -> void:
@@ -66,8 +89,11 @@ func run() -> void:
 		for i in 2:
 			check(seek(site,"note",true),"unread clue");await action("interact")
 		check(subject.progress[site].read.size()==2,"both clues registered")
+		# Let first-approach patrols enter the room before clearing them.
+		seek(site,"altar")
+		for frame in 12: await physics_frame
 		clear_encounters(site)
-		seek(site,"altar");await action("interact")
+		await action("interact")
 		check(subject.screen=="choice", "investigation opens "+site)
 		for verb in {"market":["lift","mirror","copy"],"school":["slide","mast","trace"],"pump":["far","wait","call"],"tower":["cue","splice","monitor"]}[site]:
 			var panel: Dictionary = subject.QR.panel(site,subject.progress.get("recon_"+site,{}),subject.lang)
@@ -77,12 +103,7 @@ func run() -> void:
 			check(not answer.is_empty(), "available clue action "+String(verb))
 			await action("choice",answer)
 		check(subject.screen=="play", "completed investigation returns to play")
-		# Let the first-approach patrol spawn on the live physics clock, then
-		# clear it before testing the separate repair-defense encounter.
-		for frame in 12: await physics_frame
-		clear_encounters(site)
-		seek(site,"altar")
-		await action("interact")
+		# The third correct action activates this receiver; no second use is needed.
 		if site=="school":
 			subject.cooldown=0.;subject.energy=100.
 			await action("pulse")

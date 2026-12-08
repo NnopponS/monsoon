@@ -1,46 +1,53 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform float dawn : hint_range(0.0,1.0)=0.0;
-uniform vec3 moon_dir = vec3(0.52,0.32,-0.79);
+uniform float detail : hint_range(0.0,1.0)=1.0;
+uniform float motion : hint_range(0.0,1.0)=1.0;
+uniform vec3 moon_dir = vec3(.52,.32,-.79);
+uniform vec4 wet_lamps[4];
+uniform vec4 wet_colors[4];
 varying vec3 in_world;
-
-float wave(vec2 p) {
-	float t = TIME;
-	return sin(dot(p,vec2(1.4,0.15))+t*.95)*.107
-		+sin(dot(p,vec2(-2.42,.23))+t*1.33)*.057
-		+sin(dot(p,vec2(.71,.48))-t*.83)*.042
-		+sin(dot(p,vec2(3.97,-.79))+t*2.02)*.011;
-}
-void vertex() {
-	in_world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
-}
-void fragment() {
-	vec2 p=in_world.xz;
-	float lane=min(UV.x,1.-UV.x);
-	float edge=1.-smoothstep(.01,.16,lane);
-	float dy=wave(p);
-	float dx=wave(p+vec2(.26,0.))-dy;
-	float dz=wave(p+vec2(0.,.26))-dy;
-	vec3 n=normalize(vec3(-dx,0.98,-dz));
-	vec3 camera=normalize(CAMERA_POSITION_WORLD-in_world);
-	vec3 ray=reflect(-camera,n);
-	float fresnel=pow(1.-max(0.,dot(camera,n)),3.);
-	vec3 deep=mix(vec3(.039,.145,.157),vec3(.10,.227,.235),dawn);
-	vec3 shallow=mix(vec3(.064,.204,.193),vec3(.175,.30,.236),dawn);
-	vec3 hue=mix(deep,shallow,edge*.75+sin(dy*10.)*.095);
-	float sky_h=clamp(ray.y*2.,0.,1.);
-	vec3 reflect_tone=mix(mix(vec3(.208,.28,.36),vec3(.44,.35,.29),dawn),vec3(.074,.125,.204),sky_h);
-	hue=mix(hue,reflect_tone,min(.83,.08+fresnel*.72));
-	float shimmer=pow(max(dot(ray,normalize(moon_dir)),0.0),34.);
-	float flicker=.24+.76*pow(abs(sin(p.x*.64+p.y*.33+dy*8.0+TIME*.54)),6.0);
-	hue+=mix(vec3(.30,.29,.24),vec3(.46,.30,.16),dawn)*shimmer*flicker*.66;
-	float foam=1.-smoothstep(.001,.013,abs(lane-(.018+.009*sin(p.y*.71+TIME))));
-	hue+=vec3(.024,.053,.047)*foam;
-	// Broken warm bands under the mooring lanterns, not a broad orange hue.
-	float mooring = exp(-abs(p.x+45.2)*.72) * (exp(-pow((p.y+7.0)*.58,2.0))
-		+exp(-pow((p.y-4.0)*.58,2.0))+exp(-pow((p.y-11.0)*.58,2.0)));
-	float steps = pow(abs(sin(p.y*7.5+p.x*.86+dy*13.4+TIME*.62)),5.0);
-	hue += vec3(.42,.21,.074)*mooring*steps*.34*(1.0-dawn*.74);
-	hue-=vec3(.022,.023,.018)*smoothstep(.78,1.,edge);
-	ALBEDO=hue;
+void vertex(){ in_world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment(){
+    vec2 p=in_world.xz;
+    float t=TIME*motion;
+    // Analytic slopes: the four sine waves are each evaluated once, with a
+    // broad down-current under finer crosswind ripples.
+    vec2 axis1=vec2(1.19,.34), axis2=vec2(-2.18,.49), axis3=vec2(.78,-.57), axis4=vec2(4.03,-1.03);
+    vec4 f=vec4(dot(p,axis1)+t*.73, dot(p,axis2)-t*.95, dot(p,axis3)+t*.44, dot(p,axis4)+t*1.12);
+    vec4 w=sin(f);
+    vec4 slope=cos(f)*vec4(.022,.016,.026,.005+detail*.005);
+    vec2 deriv=axis1*slope.x+axis2*slope.y+axis3*slope.z+axis4*slope.w;
+    vec3 norm=normalize(vec3(-deriv.x,1.,-deriv.y));
+    vec3 view=normalize(CAMERA_POSITION_WORLD-in_world);
+    vec3 ray=reflect(-view,norm);
+    float fresnel=pow(1.-max(0.,dot(view,norm)),3.15);
+    float lane=min(UV.x,1.-UV.x);
+    float shallow=1.-smoothstep(.025,.15,lane);
+    vec3 deep=mix(vec3(.027,.105,.118),vec3(.075,.168,.177),dawn);
+    vec3 margin=mix(vec3(.053,.133,.126),vec3(.173,.239,.193),dawn);
+    vec3 water=mix(deep,margin,shallow*.66+.07*w.z);
+    vec3 sky_reflect=mix(mix(vec3(.178,.246,.333),vec3(.44,.339,.273),dawn),vec3(.045,.096,.150),smoothstep(.02,.66,ray.y));
+    water=mix(water,sky_reflect,.095+.74*fresnel);
+    float moon=pow(max(0.,dot(ray,moon_dir)),42.);
+    float breakage=.22+.78*pow(abs(sin(p.x*.68+p.y*4.82+w.x*1.66+w.z*1.1-t*.84)),6.);
+    water+=mix(vec3(.54,.59,.61),vec3(.65,.44,.25),dawn)*moon*breakage*.56;
+    // Each selected practical is reflected in the actual camera ray and its
+    // position. Analytic highlights, not a mirror render of scene geometry.
+    for (int i=0;i<4;i++){
+        vec3 from_lamp=wet_lamps[i].xyz-in_world;
+        float len2=max(.32,dot(from_lamp,from_lamp));
+        if (len2<310. && wet_lamps[i].w>.001){
+            vec3 l=from_lamp*inversesqrt(len2);
+            float b=pow(max(0.,dot(l,ray)),19.+detail*10.);
+            water+=wet_colors[i].rgb * b * breakage * wet_lamps[i].w/(1.4+len2*.075)*.49;
+        }
+    }
+    // Residual reflected paper lamps on the original moorings. Fade in narrow
+    // brushy streaks instead of bright parallel "road marks".
+    float pier=exp(-abs(p.x+45.2)*.82)*(exp(-pow((p.y+7.0)*.74,2.))+exp(-pow((p.y-4.0)*.74,2.))+exp(-pow((p.y-11.0)*.74,2.)));
+    water+=vec3(.38,.20,.07)*pier*breakage*fresnel*.3*(1.-dawn*.8);
+    float edge=1.-smoothstep(.009,.041,abs(lane-(.019+.004*sin(p.y*.81+t*.37))));
+    water+=vec3(.023,.036,.034)*edge*(.24+.56*abs(w.y));
+    ALBEDO=water;
 }

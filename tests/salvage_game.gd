@@ -29,7 +29,15 @@ func run()->void:
 		var old:int=g.rpg.fragments
 		match g.salvage_state.kind:
 			"tuner":
+				var meter:Control=g.ui.case_meter
+				var model:Node3D=meter.model
+				check(is_instance_valid(model) and model.get_viewport() is SubViewport,"case uses a genuinely isolated 3D viewport")
+				var natural:Vector2=model.design_hit(Vector2(230,117))
+				model.orbit(Vector2(100,25))
+				model.object.rotation=model.target_rotation
+				check(natural.distance_to(model.design_hit(Vector2(230,117)))>1.0,"case rotation changes pointer projection")
 				g._action("choice","sal:check")
+				check(g.ui.case_meter==meter and meter.model==model and model.target_rotation.length()>.1,"wrong answer keeps the same viewport and case angle")
 				check(g.salvage_state.stage==0 and not g.salvage_state.feedback.is_empty(),"false signal does not open")
 				g._action("choice","sal:right")
 				g._action("choice","sal:right")

@@ -1,59 +1,57 @@
 shader_type sky;
-
-uniform float dawn : hint_range(0.0, 1.0) = 0.0;
+uniform float dawn : hint_range(0.0,1.0) = 0.0;
+uniform float detail : hint_range(0.0,1.0) = 1.0;
 uniform vec3 moon_dir = vec3(0.52, 0.32, -0.79);
-
 float hash21(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
+    vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
 }
-float memo_noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash21(i), hash21(i + vec2(1., 0.)), f.x),
-		mix(hash21(i + vec2(0., 1.)), hash21(i + vec2(1., 1.)), f.x), f.y);
+float cloud_noise(vec2 x) {
+    vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+    return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),f.x),f.y);
 }
-float breadth(vec2 p) {
-	float s = 0.; float w = 0.54;
-	mat2 r = mat2(vec2(0.8,0.6),vec2(-0.6,0.8));
-	for (int n=0; n<4; n++) {
-		s += memo_noise(p) * w;
-		p = r * p * 1.92 + vec2(15.2,9.4);
-		w *= .51;
-	}
-	return s;
+float banking(vec2 p) {
+    mat2 step_dir=mat2(vec2(.83,.55),vec2(-.55,.83));
+    float s=0.,weight=.55;
+    for(int i=0;i<4;i++){s+=cloud_noise(p)*weight;p=step_dir*p*1.96+vec2(9.3,5.8);weight*=.52;}
+    return s;
 }
-
 void sky() {
-	vec3 e = normalize(EYEDIR);
-	float h = max(0., e.y);
-	float rise = smoothstep(0.,.82,h);
-	vec3 horizon = mix(vec3(.23,.32,.41),vec3(.49,.37,.32),dawn);
-	vec3 zenith = mix(vec3(.023,.049,.112),vec3(.14,.26,.39),dawn);
-	vec3 tone = mix(horizon,zenith,pow(rise,.49));
-	vec3 m = normalize(moon_dir);
-	float toward = max(dot(e,m), 0.0);
-	float sheen = pow(toward,7.) * (1.-rise*.37);
-	tone += mix(vec3(.08,.070,.064),vec3(.34,.173,.065),dawn)*sheen;
-	float angle = atan(e.x,-e.z);
-	vec2 p = vec2(angle*4.5,h*6.7);
-	float veil = breadth(p*1.26 + vec2(2.5,1.4));
-	float high = breadth(p*2.12 + vec2(-2.,0.4));
-	float cover = smoothstep(.431,.666,veil*.83+high*.17);
-	float lit = smoothstep(.37,.59,breadth((p+vec2(.082,.089))*1.44 + vec2(2.5,1.4)));
-	float depth = smoothstep(0.012,.102,h) * (1.-smoothstep(.77,1.,h));
-	vec3 cloud_base = mix(vec3(.088,.123,.18),vec3(.228,.229,.300),dawn);
-	vec3 cloud_rim = mix(vec3(.29,.269,.248),vec3(.6,.355,.223),dawn);
-	vec3 clouds = mix(cloud_base,cloud_rim,clamp(lit*.33+sheen*.46,0.,1.));
-	tone = mix(tone,clouds,cover*depth*.86);
-	tone += clouds*max(0.,cover-depth)*.07;
-	float glow = pow(toward,92.) * (1.-cover*.60);
-	tone += mix(vec3(.25,.27,.29),vec3(.42,.27,.18),dawn)*glow;
-	float disk = smoothstep(.99846,.99905,toward)*(1.-cover*.79);
-	tone = mix(tone,mix(vec3(.88,.79,.60),vec3(1.0,.79,.56),dawn),disk);
-	float star = step(.996,memo_noise(floor(vec2(angle*220.,e.y*240.))+.5));
-	tone += vec3(.17,.193,.245)*star*smoothstep(.35,.8,h)*(1.-cover)*(1.-dawn)*.55;
-	tone = mix(tone,vec3(.126,.201,.221),smoothstep(0.,.24,-e.y));
-	COLOR=tone;
+    vec3 ray=normalize(EYEDIR); vec3 moon=normalize(moon_dir);
+    float h=max(0.,ray.y);
+    float rise=smoothstep(.0,.72,h);
+    float az=atan(ray.x,-ray.z);
+    vec3 horizon=mix(vec3(.151,.214,.298),vec3(.54,.37,.292),dawn);
+    vec3 top=mix(vec3(.014,.033,.081),vec3(.113,.213,.33),dawn);
+    vec3 sky=mix(horizon,top,pow(rise,.51));
+    float alignment=max(0.,dot(ray,moon));
+    float sheen=pow(alignment,7.0);
+    sky+=mix(vec3(.035,.045,.054),vec3(.23,.111,.061),dawn)*sheen*(1.-rise*.58);
+    vec2 p=vec2(az*5.4,h*11.0);
+    float large=banking(p*vec2(.89,1.21)+vec2(6.8,-1.9));
+    float high=banking(p*vec2(1.33,1.96)+vec2(-4.2,3.13));
+    float rag=cloud_noise(p*4.82+vec2(2.5,-6.));
+    float thick=(large*.75+high*.20+rag*.05);
+    float cloud=smoothstep(.386,.653,thick);
+    float fog_deck=(smoothstep(.006,.088,h)*(1.-smoothstep(.7,.94,h)));
+    float top_edge=clamp((thick-(large*.75+banking((p+vec2(.035,.055))*vec2(1.33,1.96)+vec2(-4.2,3.13))*.2+rag*.05))*19.,0.,1.);
+    vec3 cloud_ink=mix(vec3(.048,.065,.096),vec3(.224,.191,.204),dawn);
+    vec3 cloud_edge=mix(vec3(.181,.211,.248),vec3(.51,.309,.213),dawn);
+    vec3 cloud_tone=mix(cloud_ink,cloud_edge,clamp(.26*top_edge+.29*sheen+.10*rag,0.,.64));
+    sky=mix(sky,cloud_tone,fog_deck*cloud*.89);
+    float haze=(1.-smoothstep(.02,.21,h))*(.15+.18*cloud_noise(vec2(az*5.8,h*23.)));
+    sky=mix(sky,horizon,haze*.82);
+    vec3 span=normalize(cross(vec3(0.,1.,0.),moon));
+    vec3 up=cross(moon,span);
+    vec2 lunar=vec2(dot(ray,span),dot(ray,up))*.062/mix(.022,.032,dawn);
+    float radius=length(lunar)/.062;
+    float disk=(1.-smoothstep(.90,1.03,radius))*step(.94,alignment);
+    float moon_marks=cloud_noise(lunar*73.+vec2(3.4,-1.2))*.30*detail;
+    vec3 moon_face=mix(vec3(.82,.86,.88),vec3(.94,.69,.42),dawn)*(1.-moon_marks)*(.84+.16*sqrt(max(0.,1.-radius*radius)));
+    float veil=1.-cloud*fog_deck*.79;
+    sky+=mix(vec3(.16,.20,.24),vec3(.40,.20,.099),dawn)*pow(alignment,126.)*veil*.45;
+    sky=mix(sky,moon_face,disk*veil);
+    float stars=step(.998,hash21(floor(vec2(az*218.,ray.y*244.))));
+    sky+=vec3(.056,.070,.079)*stars*smoothstep(.22,.67,h)*(1.-cloud)*(1.-dawn)*detail;
+    COLOR=mix(sky,vec3(.105,.164,.198),smoothstep(0.,.22,-ray.y));
 }

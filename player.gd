@@ -1,6 +1,8 @@
 extends CharacterBody3D
 signal use_request
 signal pulse_request
+signal cycle_request(direction:int)
+signal refit_request
 signal took_step
 signal dashed
 signal controller_used(device: int)
@@ -161,6 +163,9 @@ func _on_pad_button(event: InputEventJoypadButton) -> void:
 		JOY_BUTTON_X: use_request.emit()
 		JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_LEFT_STICK: sprint(gamepad_move())
 		JOY_BUTTON_RIGHT_SHOULDER: pulse_request.emit()
+		JOY_BUTTON_DPAD_RIGHT: cycle_request.emit(1)
+		JOY_BUTTON_DPAD_LEFT: cycle_request.emit(-1)
+		JOY_BUTTON_DPAD_DOWN: refit_request.emit()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
@@ -171,8 +176,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if not active:
 		return
+	# Godot may synthesize mouse events from a touch gesture for HUD Buttons.
+	# Game touch actions have their own route and must never fire underneath it.
+	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device==InputEvent.DEVICE_ID_EMULATION:return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		turn_by(event.relative.x * 0.0025, event.relative.y * 0.0025)
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP:cycle_request.emit(-1)
+		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:cycle_request.emit(1)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			capture()
@@ -182,6 +193,8 @@ func _input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_E: use_request.emit()
 			KEY_F: pulse_request.emit()
+			KEY_Q: cycle_request.emit(1)
+			KEY_R: refit_request.emit()
 			KEY_SPACE: leap()
 			KEY_SHIFT: sprint()
 

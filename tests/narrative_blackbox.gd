@@ -59,11 +59,24 @@ func press_key(key:int)->void:
 
 func use_marker(id:String,kind:String="narrative")->bool:
 	var at:=lectern(id,kind)
-	if at.is_empty(): return false
-	g.player.position=Vector3(at.position)+Vector3.UP*.28
-	g.player.velocity=Vector3.ZERO
-	await press_key(KEY_E)
-	return true
+	if at.is_empty():return false
+	var point:Vector3=Vector3(at.position)+Vector3.UP*(.88 if kind=="narrative" else .65)
+	var space:=root.world_3d.direct_space_state
+	for offset:Vector3 in [Vector3(0,0,2.4),Vector3(1.8,0,1.5),Vector3(-1.8,0,1.5),Vector3(0,0,-2.4),Vector3(2.4,0,0),Vector3(-2.4,0,0)]:
+		var feet:=Vector3(point.x,.10,point.z)+offset
+		var eye:=feet+Vector3.UP*1.61
+		var dir:=eye.direction_to(point)
+		var cast:=PhysicsRayQueryParameters3D.create(eye,point-dir*.105,1,[g.player.get_rid()])
+		cast.hit_from_inside=true
+		if not space.intersect_ray(cast).is_empty():continue
+		g.player.position=feet;g.player.velocity=Vector3.ZERO
+		g.player.yaw=atan2(-dir.x,-dir.z);g.player.pitch=asin(dir.y)
+		g.player.rotation.y=g.player.yaw;g.player.camera.rotation.x=g.player.pitch
+		await physics_frame
+		if g._interaction_focus().get("id","")!=id:continue
+		await press_key(KEY_E)
+		return true
+	return false
 
 func all_labels()->String:
 	var lines:Array[String]=[]

@@ -50,12 +50,27 @@ def layer(*args):
     for a,t,k in args:
         z=int(RATE*t);dst[z:z+len(a)]+=a*k
     return fade(gain(dst,.74))
-rain=eq(read('rain',2),90,9200)
-roof=eq(read('roof',2),100,6800)
-canal=eq(read('canal',2),82,7500)
-save('rain',loop(rain,9,.74))
-save('rain_eave',loop(crop(roof,5,21),21,.70))
-save('canal',loop(crop(canal,8,23)*.83+np.tile(rain,(3,1))[:int(RATE*23)]*.28,23,.72))
+# Preserve real transients. A ten-second source loop used to place the SAME loud
+# shower on every street. Cut between sheltered and open recorded perspectives.
+rain=eq(read('rain',2),135,3750)
+roof=eq(read('roof',2),125,3850)
+canal=eq(read('canal',2),90,6300)
+length=44
+shower=loop(rain,9.8,.61)
+indices=np.arange(round((length+.6)*RATE))
+t=indices/RATE
+# Irregular long lulls. The joining edit is at a quiet point of the shorter bed.
+gust=np.interp(t,[0,5,12,19,25,31,38,length+.6],[.28,.59,.79,.31,.16,.34,.52,.28])
+outdoors=shower[indices%len(shower)]*gust[:,None]
+# Fine patter on a nearby roof remains audible when the downpour recedes.
+outdoors+=crop(roof,10,length+.6)*.47
+save('rain',loop(outdoors,length+.4,.61))
+save('rain_eave',loop(crop(roof,15,37),37,.59))
+# No rain overlay in the canal bed: leave space between wash and hull knocks.
+save('canal',loop(crop(canal,13,41),41,.64))
+if '--beds-only' in sys.argv:
+    sys.exit(0)
+canal=eq(read('canal',2),82,7500) # unchanged water used in the original spot foley below
 for key,src in [('stone','gravel'),('wood','wood'),('mud','mud')]:
     for i,a in enumerate(transient(eq(read(src),90,8200),3,.29)):
         save(f'step_{key}{i}',gain(a,.60))

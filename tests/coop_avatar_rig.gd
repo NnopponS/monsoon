@@ -41,6 +41,11 @@ func run()->void:
 		for w:float in links:
 			if w>.45 and w<.55: blended=true;break
 		check(blended,id+" elbow mesh includes blended bone weights")
+		var face:MeshInstance3D=skin_rig.get_node("SculptedFace")
+		var face_arrays:Array=face.mesh.surface_get_arrays(0)
+		check(face.skin.get_bind_count()==19 and face.get_node(face.skeleton)==skin_rig,id+" face is genuinely rigged")
+		check(face_arrays[Mesh.ARRAY_VERTEX].size() in range(500,850) and not face_arrays[Mesh.ARRAY_COLOR].is_empty(),id+" bounded sculpt and painted complexion")
+		check(skin_rig.has_node("TrouserYoke"),id+" fitted pants join the waist")
 		var gear:MeshInstance3D=skin_rig.get_node("FittedEquipment")
 		check(gear.mesh.get_surface_count()<=12 and gear.skin.get_bind_count()==19,id+" accessories use bounded material batches and real skin")
 		for mesh_name in ["SleeveR","TrouserL"]:

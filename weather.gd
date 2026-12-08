@@ -4,6 +4,19 @@ extends Node3D
 const SKIN=preload("res://assets/weather/monsoon-sky.gdshader")
 const WATER=preload("res://assets/weather/canal-surface.gdshader")
 const PUDDLE=preload("res://assets/weather/puddle.gdshader")
+const GLOW=preload("res://assets/weather/practical_halo.gdshader")
+const DAWN_LIGHT:=Vector3(.48,.17,-.86)
+# World lamp heads: pole base +1.12 m horizontally and 4.04 m high.
+# Close gate lights come from the measured hanging-paper geometry, not the receiver.
+const PLACEABLE_LIGHTS: Array[Vector3]=[
+	Vector3(-9.88,4.04,-9.),Vector3(12.12,4.04,-9.),
+	Vector3(6.32,2.73,-5.08),Vector3(9.08,2.73,-5.08),Vector3(-6.22,2.73,-8.78),
+	Vector3(-94.88,4.04,-71.),Vector3(-72.88,4.04,-71.),
+	Vector3(71.12,4.04,-77.),Vector3(101.12,4.04,-77.),
+	Vector3(-86.88,4.04,94.),Vector3(84.12,4.04,104.),
+	Vector3(-8.88,4.04,-157.),Vector3(11.12,4.04,-157.),
+	Vector3(-8.88,4.04,-167.),Vector3(11.12,4.04,-167.)
+]
 const SKY_LIGHT := Vector3(.52,.32,-.79)
 const FOREGROUND_PRACTICAL := Vector3(-2.64,2.32,6.12)
 # Drawn as a single small mesh: no subviewport, compute particles, or screen reads.
@@ -32,6 +45,14 @@ void fragment() {
 var env: Environment
 var sky_shader: ShaderMaterial
 var water_shader: ShaderMaterial
+var puddle_shader: ShaderMaterial
+var halo_material: ShaderMaterial
+var halo_node: MeshInstance3D
+var high_detail:=true
+var _quality_selected:=false
+var reduced_motion:=false
+var _practical_tint:Dictionary={}
+var _practical_slots: Array[Vector3]=[]
 var sun: DirectionalLight3D
 var light_pools:Array[OmniLight3D]=[]
 var light_points: Array[Vector3] = []
@@ -50,6 +71,8 @@ func install(source:Node3D, target:Node3D) -> void:
 	if built: return
 	built=true
 	follower=target
+	reduced_motion="reduced_motion" in target and bool(target.reduced_motion)
+	if not _quality_selected: high_detail=not OS.has_feature("mobile") and not DisplayServer.is_touchscreen_available()
 	for node in source.get_children():
 		if node is WorldEnvironment: env=node.environment
 		elif node is DirectionalLight3D: sun=node
@@ -65,12 +88,9 @@ func install(source:Node3D, target:Node3D) -> void:
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled=true
 	env.fog_sky_affect=0.0
-	env.fog_density=.00202
-	env.fog_height=2.8
-	env.fog_height_density=.012
-	env.fog_depth_begin=4.0
-	env.fog_depth_end=165.0
-	sun.rotation_degrees=Vector3(-35,-30,0)
+	env.fog_density=.00230
+	env.fog_height=2.1
+	env.fog_height_density=.0085
 	sun.shadow_enabled=false
 	water_shader=ShaderMaterial.new()
 	water_shader.shader=WATER
@@ -83,7 +103,7 @@ func install(source:Node3D, target:Node3D) -> void:
 	# between adjacent fields; the other fixtures keep their baked glow.
 	light_points = [
 		FOREGROUND_PRACTICAL,Vector3(0,3.31,-4.93),Vector3(6.32,2.69,-5.08),
-		Vector3(0,2.9,1),Vector3(-84,3.05,-85),Vector3(84,2.75,-94),
+			Vector3(0,2.9,1),Vector3(-84,3.05,-85),Vector3(84,2.75,-94),
 		Vector3(-94,2.9,80),Vector3(95,3.25,93),Vector3(0,3.65,-154),
 		Vector3(-1.58,3.64,-4.99),Vector3(1.59,3.66,-4.94),
 		Vector3(-1.58,3.64,-18.88),Vector3(1.53,3.65,-42.55)]
@@ -93,10 +113,16 @@ func install(source:Node3D, target:Node3D) -> void:
 		Vector3(6.32,2.69,-5.08):Vector4(1.37,10.1,1.47,.45),
 		Vector3(0,2.9,1):Vector4(.78,9.45,1.55,.46)
 	}
+	for p: Vector3 in PLACEABLE_LIGHTS:
+		if not light_points.has(p): light_points.append(p)
+		if not warm_map.has(p): warm_map[p]=Vector4(1.53,12.2,1.28,.68)
+		_practical_tint[p]=Color("#ffc793") if p.z>-57. else (Color("#ffba83") if p.z>-112. else Color("#ffe1b0"))
 	for i in source.STAGE_LAYOUT.SITES.size():
-		var row: Dictionary = source.STAGE_LAYOUT.SITES[i]
-		var base: Vector3 = row.position
-		light_points.append(base+Vector3(-6.15 if i%2==0 else 6.15,1.88,4.6+float(i%3)*.19))
+		var row: Dictionary=source.STAGE_LAYOUT.SITES[i]
+		var base: Vector3=row.position
+		var pos:=base+Vector3(-6.15 if i%2==0 else 6.15,1.88,4.6+float(i%3)*.19)
+		light_points.append(pos)
+		_practical_tint[pos]=[Color("#ffcb95"),Color("#f3ba83"),Color("#d4d7aa"),Color("#ffd5ab")][i%4]
 	for i in 4:
 		var lantern:=OmniLight3D.new()
 		lantern.omni_range=13.0
@@ -109,21 +135,49 @@ func install(source:Node3D, target:Node3D) -> void:
 		light_pools.append(lantern)
 		pool_strength.append(.88)
 	_ground_pools()
-	if not ("reduced_motion" in target and bool(target.reduced_motion)):
-		_make_rain()
+	_make_halos()
+	if not reduced_motion: _make_rain()
+	_push_quality()
 	_update_palette()
+	_choose_practicals(get_viewport().get_camera_3d())
 	set_process(true)
 
+func set_quality(enhanced: bool) -> void:
+	# User may select before or after the map is installed. A lower setting
+	# preserves light positions and the night palette, skips the haze billboards.
+	_quality_selected=true
+	high_detail=enhanced
+	_push_quality()
+
+func _push_quality() -> void:
+	for material: ShaderMaterial in [sky_shader,water_shader,puddle_shader]:
+		if is_instance_valid(material): material.set_shader_parameter("detail",1.0 if high_detail else 0.0)
+	for material: ShaderMaterial in [water_shader,puddle_shader]:
+		if is_instance_valid(material): material.set_shader_parameter("motion",0.0 if reduced_motion else 1.0)
+	if is_instance_valid(halo_node): halo_node.visible=high_detail and phase<.96
+	if is_instance_valid(rain_shell): rain_shell.visible=not reduced_motion
+	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*(1. if high_detail else .64))
+
 func _update_palette() -> void:
-	sky_shader.set_shader_parameter("dawn",phase)
-	water_shader.set_shader_parameter("dawn",phase)
-	env.ambient_light_color=Color("#8db2d3").lerp(Color("#d9c5aa"),phase)
-	env.ambient_light_energy=lerpf(.60,.81,phase)
-	env.fog_light_color=Color("#566978").lerp(Color("#b5a2a0"),phase)
-	sun.light_color=Color("#b8d4ee").lerp(Color("#ffd1a1"),phase)
-	sun.light_energy=lerpf(.80,1.14,phase)
-	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.70,.24,phase))
-	if is_instance_valid(ground_spill): ground_spill.visible=phase<.82
+	var light_dir:=SKY_LIGHT.normalized().lerp(DAWN_LIGHT.normalized(),phase).normalized()
+	for material: ShaderMaterial in [sky_shader,water_shader,puddle_shader]:
+		if not is_instance_valid(material): continue
+		material.set_shader_parameter("dawn",phase)
+		material.set_shader_parameter("moon_dir",light_dir)
+	sun.look_at_from_position(sun.global_position,sun.global_position-light_dir,Vector3.UP)
+	env.ambient_light_color=Color("#84a8c8").lerp(Color("#dfd1b9"),phase)
+	env.ambient_light_energy=lerpf(.535,.755,phase)
+	env.fog_light_color=Color("#4d6582").lerp(Color("#beafa4"),phase)
+	env.fog_density=lerpf(.00230,.00310,phase)
+	sun.light_color=Color("#bbd2ed").lerp(Color("#ffe1b5"),phase)
+	sun.light_energy=lerpf(.76,1.10,phase)
+	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*(1. if high_detail else .64))
+	if is_instance_valid(ground_spill):
+		ground_spill.visible=phase<.92
+		ground_spill.material_override.albedo_color=Color(1.,1.,1.,1.-phase*.90)
+	if is_instance_valid(halo_material):
+		halo_material.set_shader_parameter("brilliance",lerpf(.82,.09,phase))
+		halo_node.visible=high_detail and phase<.96
 
 func mood(at_dawn:bool) -> void:
 	goal=1.0 if at_dawn else 0.0
@@ -131,32 +185,70 @@ func mood(at_dawn:bool) -> void:
 func _process(dt:float) -> void:
 	if env==null: return
 	var active_camera:=get_viewport().get_camera_3d()
-	if is_instance_valid(rain_shell) and is_instance_valid(active_camera):
-		rain_shell.global_position=active_camera.global_position
+	if is_instance_valid(rain_shell) and is_instance_valid(active_camera): rain_shell.global_position=active_camera.global_position
 	tick+=dt
-	if tick<.24: return
+	if tick<.20: return
 	if absf(phase-goal)>.002:
 		phase=move_toward(phase,goal,tick/6.2)
 		_update_palette()
-	if is_instance_valid(follower):
-		var target := active_camera.global_position if is_instance_valid(active_camera) else follower.global_position
-		var shortlist: Array[Vector3] = []
-		for p in light_points:
-			if p.distance_squared_to(target)<47.*47.: shortlist.append(p)
-		shortlist.sort_custom(func(a:Vector3,b:Vector3) -> bool:
-			var da:=a.distance_squared_to(target)-(22.0 if warm_map.has(a) else 0.0)
-			var db:=b.distance_squared_to(target)-(22.0 if warm_map.has(b) else 0.0)
-			return da<db)
-		for i in light_pools.size():
-			var pool := light_pools[i]
-			pool.visible = i<shortlist.size()
-			if not pool.visible: continue
-			pool.global_position = shortlist[i]
-			var tuned:Vector4=warm_map.get(shortlist[i],Vector4(pool_strength[i],13.0,1.47,.47))
-			pool.omni_range=tuned.y;pool.omni_attenuation=tuned.z
-			pool.light_color=Color("#ffcd96").lerp(Color("#dda46f"),tuned.w)
-			pool.light_energy=tuned.x*(.986+.016*sin(Time.get_ticks_msec()*.0027+i*1.73))*(1.0-phase*.48)
+	_choose_practicals(active_camera)
 	tick=0.0
+
+func _choose_practicals(camera: Camera3D) -> void:
+	if not is_instance_valid(follower): return
+	var perception:=camera.global_position if is_instance_valid(camera) else follower.global_position
+	var anchor:=perception
+	if is_instance_valid(camera): anchor-=camera.global_transform.basis.z*4.35
+	var shortlist: Array[Vector3] = []
+	var scores: Dictionary = {}
+	for p: Vector3 in light_points:
+		var ds:=p.distance_squared_to(perception)
+		if ds>42.*42.: continue
+		scores[p]=ds*.57+p.distance_squared_to(anchor)*.43-(18. if warm_map.has(p) else 0.)-(5.0 if p in _practical_slots else 0.)
+		shortlist.append(p)
+	shortlist.sort_custom(func(a:Vector3,b:Vector3) -> bool: return float(scores[a])<float(scores[b]))
+	_practical_slots.clear()
+	var specular_positions:=PackedVector4Array()
+	var specular_colors:=PackedVector4Array()
+	for i in light_pools.size():
+		var pool:=light_pools[i]
+		pool.visible=i<shortlist.size()
+		if not pool.visible:
+			specular_positions.append(Vector4.ZERO)
+			specular_colors.append(Vector4.ZERO)
+			continue
+		var p:=shortlist[i]
+		var tuned:Vector4=warm_map.get(p,Vector4(pool_strength[i],13.0,1.47,.47))
+		var tint:Color=_practical_tint.get(p,Color("#ffcd96").lerp(Color("#dda46f"),tuned.w))
+		var blink:=1.0 if reduced_motion else .985+.015*sin(Time.get_ticks_msec()*.0025+p.x*.63+p.z*.17)
+		pool.global_position=p
+		pool.omni_range=tuned.y
+		pool.omni_attenuation=tuned.z
+		pool.light_color=tint
+		pool.light_energy=tuned.x*blink*(1.-phase*.46)
+		_practical_slots.append(p)
+		specular_positions.append(Vector4(p.x,p.y,p.z,pool.light_energy))
+		specular_colors.append(Vector4(tint.r,tint.g,tint.b,1.))
+	for material: ShaderMaterial in [water_shader,puddle_shader]:
+		if not is_instance_valid(material): continue
+		material.set_shader_parameter("wet_lamps",specular_positions)
+		material.set_shader_parameter("wet_colors",specular_colors)
+
+func _make_halos() -> void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in PLACEABLE_LIGHTS.size():
+		var p:=PLACEABLE_LIGHTS[i]
+		var tint:Color=_practical_tint.get(p,Color("#ffc793"))
+		for uv: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+			st.set_uv(uv);st.set_uv2(Vector2(1.03 if i<2 else .84,.56 if i<2 else .37))
+			st.set_color(tint);st.add_vertex(p)
+	halo_material=ShaderMaterial.new();halo_material.shader=GLOW
+	halo_node=MeshInstance3D.new();halo_node.name="VerifiedPaperLampDiffusion"
+	halo_node.mesh=st.commit();halo_node.material_override=halo_material
+	halo_node.extra_cull_margin=1.7
+	halo_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(halo_node)
 
 func _water(x:float,w:float) -> void:
 	var plane:=PlaneMesh.new()
@@ -190,7 +282,7 @@ func _puddles(source:Node3D) -> void:
 				var q:=center + side*(uv.x*2.-1.)*half_w + dir*(uv.y*2.-1.)*half_d
 				st.set_uv(uv)
 				st.add_vertex(Vector3(q.x,.066,q.y))
-	for pond: Vector4 in [Vector4(0.8,7.8,1.19,2.0),Vector4(-.85,-.6,1.01,2.2),Vector4(.65,-14.5,1.18,2.33),Vector4(1.16,3.53,.66,1.74),Vector4(-1.53,2.26,.48,1.06),Vector4(1.92,-4.21,.68,1.70),Vector4(-.63,-7.34,.51,1.25)]:
+	for pond: Vector4 in [Vector4(0.8,7.8,1.19,2.0),Vector4(-.85,-.6,1.01,2.2),Vector4(.65,-14.5,1.18,2.33),Vector4(1.16,3.53,.66,1.74),Vector4(-1.53,2.26,.48,1.06),Vector4(1.92,-4.21,.68,1.70),Vector4(-.63,-7.34,.51,1.25),Vector4(4.53,-5.61,.64,1.21),Vector4(2.06,-6.58,.73,1.10),Vector4(-9.11,-7.46,.53,1.62),Vector4(11.62,-7.31,.44,1.33)]:
 		for j:int in [0,3,1,0,2,3]:
 			var uv:Vector2=[Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)][j]
 			var q:=Vector2(pond.x,pond.y)+Vector2((uv.x*2.-1.)*pond.z,(uv.y*2.-1.)*pond.w)
@@ -198,9 +290,9 @@ func _puddles(source:Node3D) -> void:
 			st.add_vertex(Vector3(q.x,.086,q.y))
 	var node:=MeshInstance3D.new()
 	node.mesh=st.commit()
-	var m:=ShaderMaterial.new()
-	m.shader=PUDDLE
-	node.material_override=m
+	puddle_shader=ShaderMaterial.new()
+	puddle_shader.shader=PUDDLE
+	node.material_override=puddle_shader
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -211,9 +303,10 @@ func _ground_pools() -> void:
 	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var footprints:Array[Vector4]=[
 		Vector4(-2.64,6.12,2.78,2.58),Vector4(0.0,-4.93,3.3,4.1),
-		Vector4(6.32,-5.08,2.44,2.29),Vector4(0.08,.61,1.71,2.18)
+		Vector4(6.32,-5.08,2.44,2.29),Vector4(0.08,.61,1.71,2.18),
+		Vector4(-9.88,-9.,2.34,2.62),Vector4(12.12,-9.,2.49,2.87)
 	]
-	var strengths:=PackedFloat32Array([.25,.21,.20,.080])
+	var strengths:=PackedFloat32Array([.229,.195,.185,.074,.16,.16])
 	for k in footprints.size():
 		var lamp:Vector4=footprints[k]
 		for ring in range(3):

@@ -43,6 +43,12 @@ const OriginalPeer=window.Peer;window.Peer=class extends OriginalPeer {
     assert.equal(await b.evaluate(()=>Object.values(fixturePeer.connections)[0][0].dataChannel.ordered),true);
     assert.equal(await b.evaluate(()=>Object.values(fixturePeer.connections)[0][0].dataChannel.maxRetransmits),null);
     observed.push('two isolated contexts connected via actual reliable, ordered WebRTC');
+    const kit=await b.evaluate(()=>[MonsoonRoom.send("kit",JSON.stringify({op:"select",g:"thread"})),MonsoonRoom.send("kit",JSON.stringify({op:"refit",g:"thread"}))]);
+    assert.deepEqual(kit,[true,true]);
+    await a.waitForFunction(()=>{window.kitInbox=(window.kitInbox||[]).concat(JSON.parse(MonsoonRoom.poll()||'[]'));return kitInbox.filter(e=>e.k==="kit").length===2});
+    const ops=await a.evaluate(()=>kitInbox.filter(e=>e.k==="kit").map(e=>[e.s,e.d.op,e.d.g]));
+    assert.deepEqual(ops,[["p1","select","thread"],["p1","refit","thread"]]);
+    observed.push("guest switch + refit delivered in order to host");
     const packet=await b.evaluate(()=>[MonsoonRoom.send('world','{"bad":true}'),MonsoonRoom.send('pose',JSON.stringify({p:[8,1,5],a:.1})),MonsoonRoom.send('fire',JSON.stringify({d:[0,0,-1],g:'thread'}))]);assert.deepEqual(packet,[false,true,true]);
     await a.waitForFunction(()=>{window.received=(window.received||[]).concat(JSON.parse(MonsoonRoom.poll()||'[]'));return received.some(e=>e.k==='fire')});
     const inp=await a.evaluate(()=>received.filter(x=>x.k==='pose'||x.k==='fire'));assert(inp.every(x=>x.s==='p1'));assert.deepEqual(inp[0].d.p,[8,1,5]);

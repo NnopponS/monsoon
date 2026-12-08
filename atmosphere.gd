@@ -1,9 +1,15 @@
 extends Node
 ## MONSOON sound direction: crossfaded field recordings and recorded foley.
-## No synthesized effects or voice lines in this runtime.
+## Real weather and exterior foley; two offline Bfxr kit cues, no runtime synthesizer or speech.
 signal heard(key: String)
 
-const BED_LEVELS := {"rain":-19.0,"rain_eave":-15.5,"canal":-18.5}
+const BED_LEVELS := {"rain":-22.0,"rain_eave":-21.5,"canal":-20.0}
+const KIT_KEYS := ["gear_select","cell_seated"]
+const ENCOUNTER_KEYS := ["signal_cast","signal_hit","threat_scrape"]
+const WEATHER_BUS := &"MonsoonWeather"
+const MUSIC_BUS := &"MonsoonScore"
+const FOCUS_WEATHER_DB := -9.0
+const FOCUS_MUSIC_DB := -5.5
 const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2"]
 const SCORE_FILE := {"explore":"res://audio/scorepack/explore.ogg","tension":"res://audio/scorepack/tension.ogg","boss":"res://audio/scorepack/boss.ogg","ending":"res://audio/scorepack/ending.ogg"}
 const TRACK_FOR := {"play":"monsoon","explore":"explore","combat":"tension","boss":"boss","ending":"ending"}
@@ -20,6 +26,8 @@ var score_stage:=""
 var effects: Array[AudioStreamPlayer] = []
 var spatial: Array[AudioStreamPlayer3D] = []
 var rng := RandomNumberGenerator.new()
+var listening_focus := false
+var focus_mix: Tween
 var mix: Tween
 var music_mix: Tween
 var bed_name := ""
@@ -27,12 +35,44 @@ var current_mood := ""
 var last_step := -1
 var warned:Dictionary = {}
 
+# Focus gain is separate from crossfades so stepping through a doorway while
+# reading a clue never restores rain over the clue or alters transient foley.
+func _bus(name_key:StringName)->int:
+	var idx:=AudioServer.get_bus_index(name_key)
+	if idx<0:
+		AudioServer.add_bus()
+		idx=AudioServer.bus_count-1
+		AudioServer.set_bus_name(idx,name_key)
+		AudioServer.set_bus_send(idx,&"Master")
+	return idx
+
+func set_listening_focus(active:bool)->void:
+	if listening_focus==active:return
+	listening_focus=active
+	var weather:=_bus(WEATHER_BUS)
+	var score:=_bus(MUSIC_BUS)
+	if focus_mix and focus_mix.is_valid():focus_mix.kill()
+	var from_w:=AudioServer.get_bus_volume_db(weather)
+	var from_s:=AudioServer.get_bus_volume_db(score)
+	var to_w:=FOCUS_WEATHER_DB if active else 0.0
+	var to_s:=FOCUS_MUSIC_DB if active else 0.0
+	focus_mix=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	focus_mix.tween_method(func(t:float):
+		AudioServer.set_bus_volume_db(weather,lerpf(from_w,to_w,t))
+		AudioServer.set_bus_volume_db(score,lerpf(from_s,to_s,t)),0.0,1.0,.38 if active else .88)
+
 func _ready() -> void:
 	rng.randomize()
 	ambience = AudioStreamPlayer.new()
 	tail = AudioStreamPlayer.new()
 	music = AudioStreamPlayer.new()
 	music_tail=AudioStreamPlayer.new()
+	AudioServer.set_bus_volume_db(_bus(WEATHER_BUS),0.0)
+	AudioServer.set_bus_volume_db(_bus(MUSIC_BUS),0.0)
+	ambience.bus=WEATHER_BUS
+	tail.bus=WEATHER_BUS
+	music.bus=MUSIC_BUS
+	music_tail.bus=MUSIC_BUS
 	add_child(ambience)
 	add_child(tail)
 	add_child(music)
@@ -51,12 +91,21 @@ func _ready() -> void:
 	for key:String in FIELD_KEYS:
 		var file:="res://audio/field/%s.ogg"%key
 		if ResourceLoader.exists(file): clips[key]=load(file)
+	for key:String in KIT_KEYS:
+		var file:="res://audio/kit/%s.wav"%key
+		if ResourceLoader.exists(file):clips[key]=load(file)
+	for key:String in ENCOUNTER_KEYS:
+		var file:="res://audio/encounter/%s.wav"%key
+		if ResourceLoader.exists(file):clips[key]=load(file)
 	if ResourceLoader.exists("res://audio/music-monsoon.mp3"):
 		clips["monsoon"]=load("res://audio/music-monsoon.mp3")
 	music.volume_db = -10.5
 
+func _can_mix()->bool:
+	return DisplayServer.get_name()!="headless"
+
 func bed(key: String) -> void:
-	if DisplayServer.get_name()=="headless": return
+	if not _can_mix(): return
 	var scene := String({"frog":"canal"}.get(key,key))
 	var asset: AudioStream=clips.get(scene)
 	if asset==null or bed_name==scene: return
@@ -96,7 +145,7 @@ func _score_asset(key:String)->AudioStream:
 func set_mood(mode:String) -> void:
 	if mode==current_mood or not is_instance_valid(music):return
 	current_mood=mode
-	if DisplayServer.get_name()=="headless":return
+	if not _can_mix():return
 	var key:=key_for_mood(mode)
 	if key.is_empty():
 		# The private tape is intentionally not a fifth music loop.
@@ -130,7 +179,8 @@ func set_mood(mode:String) -> void:
 	music.play()
 	score_key=key
 	score_stage=mode
-	heard.emit("score")
+	# A score crossfade is not an actionable accessibility event.
+	# Threats, impact and near-field weather continue through heard.
 	var next:=music
 	var end_amp:=db_to_linear(target_db)
 	var old_amp:=db_to_linear(old.volume_db)
@@ -141,7 +191,7 @@ func set_mood(mode:String) -> void:
 	score_mix.tween_callback(old.stop)
 
 func start() -> void:
-	if DisplayServer.get_name()=="headless":return
+	if not _can_mix():return
 	if not music.playing: current_mood=""
 	set_mood("play")
 	bed("rain")
@@ -156,7 +206,7 @@ func cue(key: String, loudness: float = -10.0, pitch: float = 1.0) -> void:
 	_play(key,loudness,pitch,key)
 
 func _play(key:String,gain:float,pitch:float,caption:String) -> void:
-	if DisplayServer.get_name()=="headless":return
+	if not _can_mix():return
 	var clip:AudioStream=clips.get(key)
 	if clip==null:return
 	var high:=ESSENTIAL.has(key)
@@ -175,7 +225,7 @@ func _play(key:String,gain:float,pitch:float,caption:String) -> void:
 	heard.emit(caption)
 
 func directional(key:String,at:Vector3,volume:float=-10.0) -> void:
-	if DisplayServer.get_name()=="headless" or not at.is_finite():return
+	if not _can_mix() or not at.is_finite():return
 	var clip:AudioStream=clips.get(key)
 	if clip==null:return
 	var now:=Time.get_ticks_msec()

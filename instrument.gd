@@ -19,6 +19,9 @@ var fire_tint := Color("#82e9b7")
 var _windup_angle:=0.0
 var _motion_reduced:=false
 var hands:Node3D
+var cell_tray:Node3D
+var overload_style:Node3D
+var regular_parts:Array[Node3D]=[]
 
 func _material(tone: Color, glow: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -186,6 +189,17 @@ func _ready() -> void:
 	_rect(self,Vector3(-.051,-.064,.048),Vector3(.171,.017,.008),Color("#151e1e"))
 	meter=_rect(self,Vector3(-.050,-.064,.055),Vector3(.157,.009,.005),Color("#82e9b7"))
 	meter.material_override=_material(Color("#82e9b7"),0.6)
+	# An external field-pack: two ceramic insulators, brass contacts and a
+	# ribbed pull-tab. It slides free of its fixed cradle on a cell change.
+	var cradle:=_case(self,Vector3(.002,-.107,.007),Vector3(.147,.035,.075),.009,.002,Color("#353a35"))
+	cell_tray=Node3D.new()
+	cradle.add_child(cell_tray)
+	_case(cell_tray,Vector3(0,-.009,.014),Vector3(.133,.031,.076),.008,.002,Color("#867550"))
+	for x:float in [-.044,.044]:
+		_disc(cell_tray,Vector3(x,-.008,.055),.010,.006,Color("#c5bfa2"))
+		_disc(cell_tray,Vector3(x,-.008,.059),.005,.004,Color("#b79355"))
+	for n in range(5):
+		_rect(cell_tray,Vector3((n-2)*.008,-.010,.055),Vector3(.003,.015,.005),Color("#404640"))
 	for i in range(3):
 		fire_keys.append(_rect(self,Vector3(-.102+float(i)*.041,.104,-.006),Vector3(.028,.012,.029),Color("#9e8462")))
 	signal_glass=_disc(self,Vector3(.111,-.053,.055),.011,.008,Color("#cb8969"))
@@ -206,7 +220,29 @@ func _ready() -> void:
 			get_parent().add_child.call_deferred(ring)
 			pulse_rings.append(ring);ring_mats.append(tone)
 
-func tick(dt: float, moving: float, signal_charge: float) -> void:
+func set_overload_style(enabled:bool) -> void:
+	if not is_instance_valid(overload_style):
+		if not enabled:return
+		for item:Node in get_children():
+			if item is Node3D and item!=hands:regular_parts.append(item)
+		overload_style=preload("res://signal_cast_viewmodel.gd").new()
+		add_child(overload_style)
+		overload_style.set_tint(fire_tint)
+	if overload_style.visible==enabled and enabled and not regular_parts[0].visible:return
+	overload_style.visible=enabled
+	for item:Node3D in regular_parts:
+		if is_instance_valid(item):item.visible=not enabled
+	if is_instance_valid(attachment):attachment.visible=not enabled
+
+func flare_socket() -> Vector3:
+	if is_instance_valid(overload_style) and overload_style.visible and is_instance_valid(overload_style.tip):
+		return overload_style.tip.global_position
+	return Vector3.INF
+
+func tick(dt: float, moving: float, signal_charge: float, refit_progress:float=-1.) -> void:
+	var pull:=sin(PI*clampf(refit_progress,0.,1.)) if refit_progress>=0. and not _motion_reduced else 0.
+	cell_tray.position=Vector3(0,-pull*.042,pull*.052)
+	cell_tray.rotation.x=-.26*pull
 	charge=clampf(signal_charge/100.0,0.01,1.0)
 	display_charge=lerpf(display_charge,charge,1.-exp(-15.*dt))
 	pulse_t=minf(1.0,pulse_t+dt)
@@ -219,6 +255,7 @@ func tick(dt: float, moving: float, signal_charge: float) -> void:
 	rotation.x=deg_to_rad(-9.0)+recoil*.11
 	rotation.z=deg_to_rad(-7.0)+sin(sway)*.015*walking
 	if is_instance_valid(hands):hands.pose(sway,walking,recoil,_motion_reduced)
+	if is_instance_valid(overload_style) and overload_style.visible:overload_style.present(charge,refit_progress,recoil,_motion_reduced)
 	meter.scale.x=display_charge
 	meter.position.x=-.128+.078*display_charge
 	_windup_angle=fposmod(_windup_angle+dt*(.1+(9.0*exp(-pulse_t*6.6) if fired else .1)),TAU)
@@ -230,7 +267,7 @@ func tick(dt: float, moving: float, signal_charge: float) -> void:
 		fire_keys[idx].position.y=.104-recoil*.007 if idx==0 else .104
 	for i in pulse_rings.size():
 		var ring:=pulse_rings[i]
-		ring.visible=visible and pulse_t>=.028+i*.058 and pulse_t<.37+i*.044
+		ring.visible=visible and (not is_instance_valid(overload_style) or not overload_style.visible) and pulse_t>=.028+i*.058 and pulse_t<.37+i*.044
 		if not ring.visible: continue
 		var u:=clampf((pulse_t-.028-i*.058)/.32,0.,1.)
 		var spread:=1.7 if tool_id=="bell" else (.54 if tool_id=="lantern" else 1.)
@@ -248,12 +285,14 @@ func change_tool(id: String, tint: Color) -> void:
 	if id==tool_id: return
 	tool_id=id
 	fire_tint=tint
+	if is_instance_valid(overload_style):overload_style.set_tint(tint)
 	meter.material_override=_material(tint,0.6)
 	if is_instance_valid(attachment): attachment.queue_free()
 	if id=="recorder": return
 	attachment=Node3D.new()
 	attachment.position=Vector3(-.082,.116,0.027)
 	add_child(attachment)
+	attachment.visible=not is_instance_valid(overload_style) or not overload_style.visible
 	match id:
 		"bell":
 			_disc(attachment,Vector3.ZERO,.043,.038,Color("#aa8050"))

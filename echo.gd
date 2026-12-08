@@ -7,11 +7,14 @@ signal strike(damage: float)
 ## itself is unable to strike. Other enemies in the yard remain active.
 signal boss_phase_changed(phase:int, safe_window:float)
 signal boss_attack_telegraphed(cue:String)
+signal sentinel_cue(cue:String)
 
 # Move is synchronized with co-op; its four existing numeric values are stable.
 enum Move { SEEK, WARN, DIVE, REST }
 enum Pattern { MOTH_DART, REEL_MARK, SHELL_WAVE, DIAL_BEAM, FLOOD_FAN, CHANNEL_RING, CHANNEL_RUSH, FLOOD_DART }
 enum Warning { CIRCLE, LANE, FAN, ANNULUS }
+const SENTINEL_LOCK_BEAT := .62
+const SENTINEL_BROKEN_REST := 1.38
 const FAN_HALF := 0.96
 const CHANNEL_SAFE := 0.46
 const BOSS_PHASE_HP := .55
@@ -33,6 +36,10 @@ var _delay := 0.0
 var _attack := 0
 var _cycle := 0
 var _charged_phase := false
+var _sentinel_broken := false
+var _sentinel_lock_cued := false
+var _remote_sentinel_beat := -1
+var _counter_ring:MeshInstance3D
 var _boss_phase_number := 1
 var _boss_shift_yoke := false
 var _replica_phase := 0
@@ -95,6 +102,9 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1) -> void:
 	_impact = 0.0
 	_cycle = 0
 	_charged_phase = false
+	_sentinel_broken = false
+	_sentinel_lock_cued = false
+	_remote_sentinel_beat = -1
 	_boss_phase_number = 1
 	_boss_shift_yoke = false
 	_replica_phase = 0
@@ -114,8 +124,18 @@ func hit(damage: float) -> bool:
 	_impact = 0.18
 	_wake = true
 	if health > 0.0:
+		# A single existing aimed tool pulse shorts the dial only while its hand
+		# is latched at twelve. A lethal shot is a defeat, never a second reward.
+		if _remote_sentinel_beat<0 and sentinel_beat()==1:
+			_finish_attack()
+			_sentinel_broken=true
+			_clock=SENTINEL_BROKEN_REST
+			_delay=maxf(_delay,_clock+.45)
+			_show_sentinel_beat(2)
+			sentinel_cue.emit("cassette")
 		return false
 	_alive = false
+	if is_instance_valid(_counter_ring):_counter_ring.visible=false
 	set_physics_process(false)
 	_marker.visible = false
 	_set_charge(false)
@@ -160,6 +180,9 @@ func _physics_process(dt: float) -> void:
 	_impact = maxf(0.0, _impact - dt)
 	_delay = maxf(0.0, _delay - dt)
 	_clock = maxf(0.0, _clock - dt)
+	if kind==4 and not _sentinel_lock_cued and sentinel_beat()==1:
+		_sentinel_lock_cued=true
+		sentinel_cue.emit("switch")
 	if kind==3 and _boss_phase_number==1 and _boss_final() and _mode in [Move.SEEK,Move.REST]:
 		_enter_boss_second_phase()
 	var heading := toward / maxf(dist, 0.001)
@@ -221,6 +244,28 @@ func _physics_process(dt: float) -> void:
 		global_position = _home + Vector3.UP
 		velocity = Vector3.ZERO
 	_animate(dt)
+
+# 0 ordinary tracking, 1 stable white ring/needle latch, 2 broken dial.
+# A remote copy can display the beat but cannot make a cast authoritative.
+func sentinel_beat()->int:
+	if kind!=4 or not _alive:return 0
+	if _remote_sentinel_beat>=0:return _remote_sentinel_beat
+	if _mode==Move.WARN and _attack==Pattern.DIAL_BEAM and _clock>0.0 and _clock<=SENTINEL_LOCK_BEAT:return 1
+	if _mode==Move.REST and _sentinel_broken:return 2
+	return 0
+
+func apply_sentinel_beat(beat:int)->void:
+	if kind==4 and not is_physics_processing():
+		_remote_sentinel_beat=clampi(beat,0,2)
+		_show_sentinel_beat(_remote_sentinel_beat)
+
+func _show_sentinel_beat(beat:int)->void:
+	if not is_instance_valid(_counter_ring):return
+	_counter_ring.visible=beat==1
+	_lens.material_override=_counter_glass if beat==1 else (_boss_rest_bead if beat==2 else (_warning_mat if _mode==Move.WARN else _glow))
+	if beat==1:
+		_lens.scale=_lens_size*1.65
+		_charge_band.visible=false
 
 func _boss_final() -> bool:
 	return health <= max_health*BOSS_PHASE_HP
@@ -314,6 +359,8 @@ func _floor_point(p:Vector3) -> Vector3:
 
 func _begin_warn(which: int, direction: Vector3) -> void:
 	_attack = which
+	_sentinel_broken=false
+	_sentinel_lock_cued=false
 	_charged_phase = kind==3 and _boss_phase_number==2
 	_cycle += 1
 	_mode = Move.WARN
@@ -510,6 +557,8 @@ static var _rig_cache: Dictionary = {}
 static var _finish: ShaderMaterial
 static var _warning_bead: StandardMaterial3D
 static var _boss_rest_bead: StandardMaterial3D
+static var _counter_glass:StandardMaterial3D
+static var _counter_mesh:TorusMesh
 static var _warning_floor: StandardMaterial3D
 static var _idle_lens: Dictionary = {}
 static var _pearl: SphereMesh
@@ -959,6 +1008,17 @@ func _build_shape() -> void:
 	_finish_skeleton(cache)
 	_charge_band=_part(_body,cache.charge,HOUSING[kind],Vector3.ONE,_warning_mat)
 	_charge_band.visible=false
+	if kind==4:
+		if not _counter_mesh:
+			_counter_mesh=TorusMesh.new()
+			_counter_mesh.inner_radius=.305;_counter_mesh.outer_radius=.35
+			_counter_mesh.rings=32;_counter_mesh.ring_segments=6
+			_counter_glass=_material(Color("#fff2cd"),true)
+			_counter_glass.emission_energy_multiplier=.84
+		_counter_ring=_part(_body,_counter_mesh,Vector3(0,.17,.217),Vector3.ONE,_counter_glass)
+		_counter_ring.name="TwelveOClockLatch"
+		_counter_ring.rotation.x=PI*.5
+		_counter_ring.visible=false
 	_bins.clear()
 	_paint_origins.clear()
 	_lens_size=[Vector3(.14,.12,.075),Vector3(.24,.07,.09),Vector3(.19,.075,.085),Vector3(.23,.11,.09),Vector3(.16,.09,.1),Vector3(.15,.065,.075)][kind]
@@ -1027,6 +1087,13 @@ func _moth() -> void:
 	for side in [-1.,1.]:
 		var s:float=side
 		_tube("Chassis",[Vector3(s*.08,.22,.16),Vector3(s*.15,.38,.17),Vector3(s*.22,.46,.19),Vector3(s*.27,.47,.22)],[.025,.017,.014,.003],GOLD)
+		# Split, pectinate feelers: a moth silhouette first, recovered radio
+		# components second. The missing tips on one side suggest an old repair.
+		for j in range(6 if s<0. else 8):
+			var u:=float(j)/8.
+			var root:=Vector3(s*(.130+.105*u),.348+.117*u,.166+.030*u)
+			var curl:=Vector3(s*(.025+.031*sin(PI*u)),.037+.063*sin(PI*u),.014)
+			_tube("Chassis",[root,root+curl*.63,root+curl+Vector3(s*.006,.009,-.007)],[.007,.0055,.0013],BRONZE if j%3 else GOLD,6)
 		_oval("Chassis",Vector3(s*.105,.165,.24),Vector3(.048,.044,.04),RED,10,5)
 	_reel("Mechanism",Vector3(0,-.04,.21),.081,Basis.IDENTITY,BRONZE,false)
 
@@ -1222,6 +1289,10 @@ func _dead_channel() -> void:
 		var a:=i*TAU/9;var n:=Vector3(cos(a),sin(a),0);var t:=Vector3(-sin(a),cos(a),0)
 		_tube("Mechanism",[n*.31,n*.47+t*.073,n*.604+t*.030],[.013,.028,.013],BRONZE)
 		_tube("Mechanism",[n*.60,n*.674,n*.72+t*.04],[.030,.023,.003],CREAM)
+	# An unspooling tail rides the turning take-up wheel. Its creased, twisting
+	# oxide face opens the outer silhouette without covering the combat lens.
+	_trace("Mechanism",[Vector3(-.40,.45,-.02),Vector3(-.58,.38,-.04),Vector3(-.71,.27,-.08),Vector3(-.79,.34,-.12),Vector3(-.83,.41,-.09),Vector3(-.92,.37,-.04)],[.021,.031,.029,.025,.024,.006],LEATHER,Vector3.UP)
+	_trace("Mechanism",[Vector3(-.58,.405,-.037),Vector3(-.71,.294,-.077),Vector3(-.79,.36,-.115),Vector3(-.83,.429,-.087)],[.002,.004,.003,.001],GOLD,Vector3.UP)
 	_reel("Mechanism",Vector3.ZERO,.27,Basis.IDENTITY,BRONZE)
 
 func _sentinel() -> void:
@@ -1374,7 +1445,14 @@ func _animate(dt: float) -> void:
 			_clockwork=fmod(_clockwork+dt*turn,TAU)
 			_turn_joint(_rotor,Vector3(0,0,_clockwork))
 		4:
+			var beat:=sentinel_beat()
+			_show_sentinel_beat(beat)
 			var desired:=sin(t*1.7)*.82 if not warn else -1.05+sin(t*16.)*.14
+			if beat==1:desired=0. # Needle locks vertically, not just a color change.
+			elif beat==2:
+				desired=1.30
+				_body.position.y-=.22
+				_body.rotation.z-=.27
 			_dial_angle=lerpf(_dial_angle,desired,minf(1.,dt*19.))
 			_turn_joint(_rotor,Vector3(0,0,_dial_angle))
 			_turn_joint(_hinges[0],Vector3(.055*sin(t*2.),0.,sin(t*2.1-.66)*(.24 if not warn else .095)))

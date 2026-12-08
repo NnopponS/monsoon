@@ -4,6 +4,35 @@ signal action(id: String, argument: String)
 signal touch_axes(move: Vector2, look: Vector2)
 var theme_font: Font
 var talent_key := ""
+var selected_talent := ""
+var speaker_layout_key:=false
+var speaker_compact_key:=false
+var subtitle_reveal_key:=""
+var offer_reveal_key:=""
+var talent_reveal_key:=""
+var selected_offer := {"shop":"heal","gear":""}
+var pier_title_font:Font
+var motion_override:=-1
+const INTERFACE_PREFS:="user://monsoon-interface.cfg"
+var cell_meter_text:Label
+var field_request:Control
+var field_vitals:VBoxContainer
+var field_actions:HBoxContainer
+var field_route_line:Control
+var field_use:Button
+var field_refit:Button
+var field_touch_move:Control
+var field_touch_look:Control
+var field_touch_actions:HBoxContainer
+var objective_t:=0.
+var inflict_t:=0.
+var spend_t:=0.
+var last_objective:=""
+var last_hp:=-1.
+var last_energy:=-1.
+var field_rune_icons:Dictionary={}
+const FIELD_SIGHT:=preload("res://field_sight.gd")
+const FIELD_LIVE_COL:=Color("#dfebe4")
 var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
 const UI_ICONS := {
@@ -14,6 +43,9 @@ const UI_ICONS := {
 	"thread":preload("res://assets/ui/thread.svg"),"help":preload("res://assets/ui/help.svg"),
 	"pause":preload("res://assets/ui/settings.svg")
 }
+const PIER_PRINT := preload("res://thai_pier_stamp.gd")
+const OFFER_ART := preload("res://market_offer_stamp.gd")
+const PIER_TITLE_FONT := preload("res://assets/fonts/NotoSerifThai-Bold.ttf")
 const BINDER := preload("res://assets/ui/field-binder.png")
 const INSET := preload("res://assets/ui/field-inset.png")
 const TAPE_PLATE := preload("res://assets/ui/side-a.png")
@@ -27,9 +59,12 @@ var lang := "en"
 var status: Dictionary = {}
 var active_screen := "title"
 var modal_data: Dictionary = {}
+var title_default: Button
 var stage: Control
 var field: Control
 var overlay: Control
+var case_meter: Control
+var case_key := ""
 var toast_label: Label
 var objective_text: Label
 var prompt_text: Label
@@ -42,6 +77,9 @@ var health: ProgressBar
 var focus: ProgressBar
 var reticle: Control
 var live_map
+var atlas_sheet:Control
+var guide_led:Button
+var guide_readout:Label
 var toast_time := 0.
 var touch_enabled := false
 var _draw_key := ""
@@ -113,123 +151,6 @@ class ThumbPad extends Control:
 			accept_event()
 		elif e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_LEFT and touch_index<0: _pick(e.position);accept_event()
 
-class FieldMap extends Control:
-	var data: Dictionary = {}
-	var small := false
-	var magnification := 1.
-	var pan := Vector2.ZERO
-	var thai := false
-	var drag := false
-	var font: Font
-	func _ready() -> void:
-		clip_contents = true
-		if not font: font = ThemeDB.fallback_font
-		if not small:
-			mouse_default_cursor_shape = Control.CURSOR_DRAG
-	func _xz(v: Variant) -> Vector2:
-		if v is Vector3: return Vector2(v.x,v.z)
-		if v is Vector2: return v
-		return Vector2.ZERO
-	func _plot(v: Vector2, center: Vector2, sc: float) -> Vector2:
-		return size*.5 + (v-center)*sc+pan
-	func _draw() -> void:
-		if not font: font = ThemeDB.fallback_font
-		var dim := minf(size.x,size.y)
-		if dim < 2.: return
-		var base := Color("#13292e")
-		draw_rect(Rect2(Vector2.ZERO,size),base)
-		var player := _xz(data.get("position",Vector3.ZERO))
-		var marks: Array = data.get("markers",[])
-		var low := Vector2.ZERO
-		var high := Vector2.ZERO
-		for m in marks:
-			if m is Dictionary:
-				var p := _xz(m.get("position",Vector3.ZERO))
-				low = low.min(p); high = high.max(p)
-		var cen := (low+high)*.5
-		var bounds := high-low
-		var sc := minf(size.x/maxf(240.,bounds.x+95.),size.y/maxf(240.,bounds.y+95.))*magnification
-		if small:
-			cen = player
-			sc = dim/98.
-		var grid := 32.*sc
-		var origin := _plot(Vector2.ZERO,cen,sc)
-		var xx := fposmod(origin.x,grid)
-		while xx < size.x:
-			draw_line(Vector2(xx,0),Vector2(xx,size.y),Color("#254044"),1.)
-			xx += grid
-		var yy := fposmod(origin.y,grid)
-		while yy < size.y:
-			draw_line(Vector2(0,yy),Vector2(size.x,yy),Color("#254044"),1.)
-			yy += grid
-		# The map reads the same surveyed route segments and canal widths as the world mesh.
-		for canal in data.get("canals",[]):
-			var a:=_plot(Vector2(canal[0],-200.),cen,sc);var b:=_plot(Vector2(canal[0],200.),cen,sc)
-			draw_line(a,b,Color("#345654"),maxf(1.,sc*(canal[1]+1.8)),true)
-			draw_line(a,b,Color("#397c80"),maxf(1.,sc*canal[1]),true)
-		var roads:Array=data.get("roads",[])
-		for rd in roads:
-			if rd is Array and rd.size()>=3:
-				var a:=_plot(_xz(rd[0]),cen,sc);var b:=_plot(_xz(rd[1]),cen,sc)
-				var primary: bool = rd.size()>=4 and bool(rd[3])
-				var width := maxf(1.5,sc*float(rd[2]))
-				draw_line(a,b,Color("#263932"),width+2.0,true)
-				draw_line(a,b,Color("#a99269") if primary else Color("#6f7359"),width,true)
-				draw_circle(a,width*.5,Color("#a99269") if primary else Color("#6f7359"))
-				draw_circle(b,width*.5,Color("#a99269") if primary else Color("#6f7359"))
-		var font_size := 12 if small else 16
-		for itm in marks:
-			if not itm is Dictionary: continue
-			var at := _plot(_xz(itm.get("position",Vector3.ZERO)),cen,sc)
-			var done := bool(itm.get("done",false))
-			var col := Color("#81b8af") if done else Color("#ffcd7e")
-			var minor := bool(itm.get("minor",false))
-			if minor: col=Color("#a69fc9") if not done else Color("#81b8af")
-			var rad := (2.5 if small else 3.5) if minor else (3.5 if small else 6.)
-			draw_colored_polygon(PackedVector2Array([at+Vector2(0,-rad),at+Vector2(rad,0),at+Vector2(0,rad),at+Vector2(-rad,0)]),col)
-			if not small and (not minor or magnification >= 1.5):
-				var label := str(itm.get("title",itm.get("id","")))
-				var max_x := maxf(3.,size.x-font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x-5.)
-				var text_at := Vector2(clampf(at.x+9.,3.,max_x),clampf(at.y-6.,18.,size.y-5.))
-				draw_string_outline(font,text_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color("#142c30"))
-				draw_string(font,text_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,col)
-		var here := _plot(player,cen,sc)
-		var direction := Vector2(-sin(float(data.get("heading",0))),-cos(float(data.get("heading",0))))
-		var right := direction.rotated(PI*.5)
-		draw_circle(here,8.,Color("#15242c"))
-		draw_colored_polygon(PackedVector2Array([here+direction*9.,here-direction*6.+right*5.,here-direction*3.,here-direction*6.-right*5.]),Color("#70ddd0"))
-		draw_rect(Rect2(Vector2.ZERO,size),Color("#496666"),false,2.)
-		if not small:
-			var ruler:=Color("#90a696")
-			for x in range(17,int(size.x)-10,12):
-				var length:=6 if (x-17)%60==0 else 3
-				draw_line(Vector2(x,2),Vector2(x,2+length),ruler);draw_line(Vector2(x,size.y-2),Vector2(x,size.y-2-length),ruler)
-			var chart_scale:=20.0*sc
-			var bar:=Vector2(16,size.y-18)
-			draw_rect(Rect2(bar-Vector2(4,15),Vector2(maxf(chart_scale+11,56),21)),Color("#142b2e"))
-			for i in 4:
-				draw_rect(Rect2(bar+Vector2(i*chart_scale*.25,0),Vector2(chart_scale*.25,3)),Color("#d9c49b") if i%2==0 else Color("#687f76"))
-			draw_string(font,bar-Vector2(0,3),"20 m",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f0dbb3"))
-		var north:=Vector2(15,20)
-		draw_colored_polygon(PackedVector2Array([north+Vector2(0,-9),north+Vector2(-4,5),north+Vector2(0,2)]),Color("#dfbc82"))
-		draw_colored_polygon(PackedVector2Array([north+Vector2(0,-9),north+Vector2(4,5),north+Vector2(0,2)]),Color("#80a39e"))
-		draw_string(font,Vector2(22,23),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#dfd3b8"))
-	func zoom_by(factor: float) -> void:
-		magnification = clampf(magnification*factor,.75,5.)
-		queue_redraw()
-	func reset_view() -> void:
-		magnification=1.;pan=Vector2.ZERO;queue_redraw()
-	func _gui_input(e: InputEvent) -> void:
-		if small: return
-		if e is InputEventMouseButton:
-			if e.pressed and e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom_by(1.25);accept_event()
-			if e.pressed and e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom_by(.8);accept_event()
-			if e.button_index==MOUSE_BUTTON_LEFT: drag=e.pressed;accept_event()
-		if e is InputEventMouseMotion and drag:
-			pan = (pan+e.relative).clamp(-size,size);queue_redraw();accept_event()
-		if e is InputEventScreenDrag:
-			pan = (pan+e.relative).clamp(-size,size);queue_redraw();accept_event()
-
 func _refresh_talents() -> void:
 	if active_screen in ["skills","legacy"]: show_screen(active_screen,modal_data)
 func _t(en: String, th: String) -> String:
@@ -267,16 +188,43 @@ func _btn(s: String, id: String, arg: String="", primary: bool=false) -> Button:
 	b.set_meta("playtest_action",id);b.set_meta("playtest_arg",arg)
 	b.add_theme_font_size_override("font_size",17)
 	b.add_theme_color_override("font_color",INK if primary else PAPER)
-	b.add_theme_color_override("font_hover_color",INK)
+	b.add_theme_color_override("font_hover_color",PAPER)
 	b.add_theme_color_override("font_pressed_color",INK)
-	b.add_theme_stylebox_override("normal",_box(GOLD if primary else Color("#203339"),GOLD if primary else Color("#59716c")))
-	b.add_theme_stylebox_override("hover",_box(SEA,SEA));b.add_theme_stylebox_override("pressed",_box(GOLD,GOLD))
-	b.add_theme_stylebox_override("disabled",_box(Color("#1a292d"),Color("#39474b")))
+	b.add_theme_color_override("font_disabled_color",Color("#b2aea0"))
+	_ticket_button(b,"ticket",primary)
 	if not primary and id in ["map","pause","help","skills","legacy"]:
 		var icon_key:=str({"skills":"Resonance","legacy":"Legacy"}.get(id,id))
 		b.icon=UI_ICONS[icon_key];b.add_theme_constant_override("icon_max_width",18)
-		b.add_theme_color_override("icon_hover_color",Color("#30423c"));b.add_theme_color_override("icon_pressed_color",Color("#30423c"))
-	b.pressed.connect(func(): action.emit(id,arg));return b
+		b.add_theme_color_override("icon_hover_color",GOLD);b.add_theme_color_override("icon_pressed_color",Color("#30423c"))
+	b.pressed.connect(_dispatch_button.bind(id,arg));return b
+
+func _dispatch_button(id: String, arg: String) -> void:
+	if id=="inspect_talent" or id=="inspect_goods":
+		if id=="inspect_talent":selected_talent=arg
+		else:selected_offer[active_screen]=arg
+		show_screen(active_screen,modal_data)
+		for n in overlay.find_children("*","Button",true,false):
+			if n.get_meta("playtest_action","")==id and n.get_meta("playtest_arg","")==arg:n.grab_focus();break
+	elif id=="motion_ui":
+		motion_override=0 if _motion_soft() else 1
+		var pref:=ConfigFile.new();pref.set_value("access","reduce_motion",motion_override);pref.save(INTERFACE_PREFS)
+		show_screen(active_screen,modal_data)
+		focus_pad_menu()
+	elif id in ["review_new_run","keep_checkpoint"]:
+		var next:=modal_data.duplicate()
+		next["review_new_run"]=id=="review_new_run"
+		show_screen("title",next)
+		# Transfer focus to the safe action; a second Enter/A must never overwrite.
+		focus_pad_menu()
+	else: action.emit(id,arg)
+
+func _input(event: InputEvent) -> void:
+	if active_screen!="title" or not bool(modal_data.get("review_new_run",false)): return
+	var cancel: bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE
+	cancel=cancel or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+	if cancel:
+		_dispatch_button("keep_checkpoint","")
+		get_viewport().set_input_as_handled()
 # Exposes geometry only; the browser runner still presses a real visible button.
 func playtest_button_center(id: String, arg: String="") -> Array:
 	for n in stage.find_children("*","Button",true,false):
@@ -289,11 +237,19 @@ func _stack(p: Control, gap:=6) -> VBoxContainer:
 func _row(p: Control, gap:=8) -> HBoxContainer:
 	var h:=HBoxContainer.new();h.add_theme_constant_override("separation",gap);p.add_child(h);return h
 func _meter(col: Color) -> ProgressBar:
-	var b:=ProgressBar.new();b.show_percentage=false;b.custom_minimum_size=Vector2(0,6)
-	b.add_theme_stylebox_override("background",_box(Color("#324851"),Color("#324851"),0))
-	b.add_theme_stylebox_override("fill",_box(col,col,0));b.mouse_filter=Control.MOUSE_FILTER_IGNORE;return b
+	var b:=ProgressBar.new();b.show_percentage=false;b.custom_minimum_size=Vector2(0,4)
+	var trough:=StyleBoxFlat.new();trough.bg_color=Color("#0d1f23dd");trough.border_color=Color("#c6d2cd66")
+	trough.set_border_width_all(1);trough.set_corner_radius_all(2)
+	var live:=StyleBoxFlat.new();live.bg_color=col;live.set_corner_radius_all(2)
+	b.add_theme_stylebox_override("background",trough)
+	b.add_theme_stylebox_override("fill",live)
+	b.mouse_filter=Control.MOUSE_FILTER_IGNORE;return b
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
+	var pref:=ConfigFile.new()
+	if pref.load(INTERFACE_PREFS)==OK:motion_override=clampi(int(pref.get_value("access","reduce_motion",-1)),-1,1)
+	var brass_type:=FontVariation.new();brass_type.base_font=PIER_TITLE_FONT;brass_type.fallbacks=[ThemeDB.fallback_font]
+	pier_title_font=brass_type
 	var thai_path:="res://assets/NotoSansThai-Regular.ttf"
 	if not ResourceLoader.exists(thai_path) and ResourceLoader.exists("res://assets/fonts/NotoSansThai-Regular.ttf"): thai_path="res://assets/fonts/NotoSansThai-Regular.ttf"
 	if ResourceLoader.exists(thai_path):
@@ -302,6 +258,8 @@ func _ready() -> void:
 	stage=Control.new();add_child(stage);stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);stage.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if theme_font:
 		var topo:=Theme.new();topo.default_font=theme_font;stage.theme=topo
+	stage.resized.connect(_resize_speaker_overlay)
+	stage.resized.connect(_layout_field)
 	field=Control.new();stage.add_child(field);field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);field.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	touch_enabled=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 	_build_field()
@@ -309,54 +267,172 @@ func _ready() -> void:
 	toast_label=_label("",19,GOLD,true);stage.add_child(toast_label);_pin(toast_label,.23,.18,.77,.18,0,0,0,64);toast_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.add_theme_constant_override("outline_size",6);toast_label.add_theme_color_override("font_outline_color",INK)
 	show_screen(active_screen,modal_data)
+func _field_disc(ink:Color,rim:Color)->StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=ink
+	style.border_color=rim
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(24)
+	style.content_margin_left=8.;style.content_margin_right=8.;style.content_margin_top=7.;style.content_margin_bottom=7.
+	return style
+
+func _field_rune(id:String)->Texture2D:
+	if field_rune_icons.has(id):return field_rune_icons[id]
+	var contours:Dictionary={
+		"guide_toggle":"M12 3 18 19l-6-3-6 3z M12 20v2",
+		"map":"M2.6 5.7l6.1-2.6 6.6 2.5 6.2-2.4v15l-6.2 2.5-6.6-2.5-6.1 2.5z M8.7 3.8v14.4m6.6-12v14",
+		"skills":"M12 4v4m0 8v4M4 8l4 2m8 4 4 2M4 16l4-2m8-4 4-2m-8 0 4 4-4 4-4-4zm0 3v2",
+		"pause":"M9 5v14m6-14v14",
+		"gear_wheel_toggle":"M4 8h16v11H4zm4 0V6h8v2m-5 4v3m2-3v3",
+		"interact":"M12 4v16m-8-8h16m-3.5-4.5 1 1m-11 7 1 1",
+		"pulse":"M2 12h4l3-5 4 11 3-6h6",
+		"dash":"M5 6l6 6-6 6m7-12 6 6-6 6",
+		"jump":"M12 19V5m-5 5 5-5 5 5M6 21h12",
+		"refit_cell":"M7 6h11v13H7z M10 4h5m-3 5v6m-2-3h4"
+	}
+	if not contours.has(id):return UI_ICONS.get(id)
+	var canvas:=Image.new()
+	var svg:="<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'><path d='%s' fill='none' stroke='#e2ece3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"%contours[id]
+	if canvas.load_svg_from_string(svg)!=OK:return null
+	var icon:=ImageTexture.create_from_image(canvas);field_rune_icons[id]=icon;return icon
+
 func _field_tool(id: String) -> Button:
-	var b:=_btn("",id);b.custom_minimum_size=Vector2(48,46)
+	var b:=_btn("",id)
+	b.custom_minimum_size=Vector2(46,46)
+	b.icon=_field_rune(id)
 	b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	b.add_theme_constant_override("icon_max_width",23)
-	b.add_theme_stylebox_override("normal",_box(Color("#172c31df"),Color("#937e58"),5))
+	b.add_theme_constant_override("icon_max_width",22)
+	var normal:=_field_disc(Color("#0d202481") if touch_enabled else Color.TRANSPARENT,Color("#b2c7bf77") if touch_enabled else Color.TRANSPARENT)
+	b.add_theme_stylebox_override("normal",normal)
+	b.add_theme_stylebox_override("hover",_field_disc(Color("#183234c7"),Color("#b9d5c9")))
+	b.add_theme_stylebox_override("pressed",_field_disc(Color("#244c48d9"),Color("#9ae2d6")))
+	b.add_theme_stylebox_override("hover_pressed",_field_disc(Color("#244c48d9"),Color("#a5f1e4")))
+	b.add_theme_stylebox_override("focus",_field_disc(Color.TRANSPARENT,Color("#e2e8d6")))
+	for state in ["normal","hover","pressed","hover_pressed","focus"]:b.add_theme_color_override("icon_"+state+"_color",FIELD_LIVE_COL)
 	return b
+
 func _reading(p: Control, tint: Color) -> Array:
-	var row:=_row(p,7)
-	var label:=_label("",15,tint);label.custom_minimum_size.x=116
+	var row:=_row(p,8)
+	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var label:=_label("",15,FIELD_LIVE_COL);label.custom_minimum_size.x=95
+	_subtitle_halo(label,4)
 	row.add_child(label)
-	var meter:=_meter(tint);meter.custom_minimum_size.x=73
+	var meter:=_meter(tint);meter.custom_minimum_size.x=65
 	meter.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	row.add_child(meter)
 	return [label,meter]
+
+func _field_label(value:String,pt:int,tone:Color,scope:Control)->Label:
+	var l:=_label(value,pt,tone,true)
+	_subtitle_halo(l,5)
+	scope.add_child(l)
+	return l
+
 func _build_field() -> void:
-	var objective_plate:=_plate(field);_pin(objective_plate,0,0,.51,0,17,15,-10,15)
-	objective_plate.add_theme_stylebox_override("panel",_box(Color("#12292be8"),Color("#887552"),10))
-	objective_text=_label("",20,PAPER,true);objective_text.accessibility_name=_t("Current objective","เป้าหมายปัจจุบัน")
-	objective_plate.add_child(objective_text)
-	var panel:=_plate(field);_pin(panel,0,1,0,1,17,-74,231,-16)
-	panel.add_theme_stylebox_override("panel",_box(Color("#14262ae8"),Color("#746146"),9))
-	var readings:=_stack(panel,3)
-	var hp_line:=_reading(readings,Color("#ffb19a"));vital_text=hp_line[0];health=hp_line[1]
-	var sg_line:=_reading(readings,Color("#a1ede0"));signal_text=sg_line[0];focus=sg_line[1]
-	var cs:=ColorRect.new();cs.color=PAPER;field.add_child(cs);_pin(cs,.5,.5,.5,.5,-2,-2,2,2);cs.mouse_filter=Control.MOUSE_FILTER_IGNORE;reticle=cs
-	prompt_text=_label("",18,PAPER,true);field.add_child(prompt_text);_pin(prompt_text,.21,.61,.79,.61,0,0,0,67);prompt_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;prompt_text.add_theme_constant_override("outline_size",6);prompt_text.add_theme_color_override("font_outline_color",INK)
-	var actions:=HBoxContainer.new();field.add_child(actions);_pin(actions,1,1,1,1,-179,-62,-17,-16);actions.alignment=BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation",6)
-	map_tool_btn=_field_tool("map");actions.add_child(map_tool_btn)
-	talent_tool_btn=_field_tool("skills");actions.add_child(talent_tool_btn)
-	menu_tool_btn=_field_tool("pause");actions.add_child(menu_tool_btn)
+	field_request=_row(field,6);field_request.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	# One mark, one current instruction; no framed mission cards.
+	var needle:=_field_label("›",23,Color("#9fd8cc"),field_request)
+	needle.custom_minimum_size.x=14
+	objective_text=_field_label("",20,FIELD_LIVE_COL,field_request)
+	objective_text.accessibility_name=_t("Current objective","เป้าหมายปัจจุบัน")
+	objective_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	field_vitals=_stack(field,2);field_vitals.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var hp_line:=_reading(field_vitals,Color("#e0a18e"));vital_text=hp_line[0];health=hp_line[1]
+	var sg_line:=_reading(field_vitals,Color("#9bdace"));signal_text=sg_line[0];focus=sg_line[1]
+	cell_meter_text=_field_label("",13,Color("#b5dfd2"),field_vitals);cell_meter_text.visible=false
+	reticle=FIELD_SIGHT.new();field.add_child(reticle)
+	_pin(reticle,.5,.5,.5,.5,-15,-9,15,9)
+	prompt_text=_field_label("",19,FIELD_LIVE_COL,field)
+	prompt_text.name="FocusedAction";prompt_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	prompt_text.accessibility_live=AccessibilityServer.LIVE_POLITE
+	field_actions=_row(field,3);field_actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	field_actions.alignment=BoxContainer.ALIGNMENT_END
+	guide_led=_field_tool("guide_toggle");guide_led.toggle_mode=true;field_actions.add_child(guide_led)
+	map_tool_btn=_field_tool("map");field_actions.add_child(map_tool_btn)
+	talent_tool_btn=_field_tool("skills");field_actions.add_child(talent_tool_btn)
+	menu_tool_btn=_field_tool("pause");field_actions.add_child(menu_tool_btn)
+	field_route_line=Control.new();field.add_child(field_route_line)
+	field_route_line.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	guide_readout=_field_label("",16,Color("#a8ded4"),field_route_line)
+	guide_readout.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	guide_readout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	field_route_line.hide()
+	field_touch_move=null;field_touch_look=null;field_touch_actions=null;field_use=null;field_refit=null
 	if touch_enabled:
-		var move_pad:=ThumbPad.new();field.add_child(move_pad);_pin(move_pad,0,1,0,1,24,-259,139,-136);move_pad.caption=_t("MOVE","เดิน");move_pad.pad_font=theme_font
-		move_pad.changed.connect(func(axis:Vector2): touch_move=axis;touch_axes.emit(touch_move,touch_look));_touch_widgets.append(move_pad)
-		var look_pad:=ThumbPad.new();field.add_child(look_pad);_pin(look_pad,1,1,1,1,-143,-263,-28,-141);look_pad.caption=_t("LOOK","มอง");look_pad.tint=GOLD;look_pad.pad_font=theme_font
-		look_pad.changed.connect(func(axis:Vector2): touch_look=axis;touch_axes.emit(touch_move,touch_look));_touch_widgets.append(look_pad)
-		var t:=HBoxContainer.new();field.add_child(t);_pin(t,1,1,1,1,-310,-117,-18,-69);t.alignment=BoxContainer.ALIGNMENT_END
-		for pair in [[_t("Use","ใช้"),"interact"],[_t("Pulse","คลื่น"),"pulse"],[_t("Dash","พุ่ง"),"dash"],[_t("Jump","โดด"),"jump"]]:
-			t.add_child(_btn(pair[0],pair[1]))
+		var kit:=_field_tool("gear_wheel_toggle");field_actions.add_child(kit)
+		_field_hint(kit,_t("Equipment wheel","วงล้ออุปกรณ์"),"")
+		for wire in kit.pressed.get_connections():kit.pressed.disconnect(wire.callable)
+		kit.button_down.connect(func():action.emit("gear_hold_start","touch"))
+		kit.button_up.connect(func():action.emit("gear_hold_end","touch"))
+		var move:=ThumbPad.new();field.add_child(move);field_touch_move=move
+		move.accessibility_name=_t("Move","เดิน");move.pad_font=theme_font
+		move.changed.connect(func(axis:Vector2):touch_move=axis;touch_axes.emit(touch_move,touch_look));_touch_widgets.append(move)
+		var look:=ThumbPad.new();field.add_child(look);field_touch_look=look
+		look.accessibility_name=_t("Look around","มองรอบตัว");look.pad_font=theme_font
+		look.tint=Color("#d6e4dc")
+		look.changed.connect(func(axis:Vector2):touch_look=axis;touch_axes.emit(touch_move,touch_look));_touch_widgets.append(look)
+		field_touch_actions=_row(field,3);field_touch_actions.alignment=BoxContainer.ALIGNMENT_END
+		field_touch_actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		for item in [[_t("Interact","สำรวจ"),"interact"],[_t("Pulse","คลื่น"),"pulse"],[_t("Dash","พุ่ง"),"dash"],[_t("Jump","โดด"),"jump"]]:
+			var btn:=_field_tool(item[1]);field_touch_actions.add_child(btn);_field_hint(btn,item[0],"")
+			if item[1]=="interact":field_use=btn;field_use.hide()
+		field_refit=_field_tool("refit_cell");field.add_child(field_refit)
+		_field_hint(field_refit,_t("Recharge the active cell","ชาร์จถ่านที่ใช้อยู่"),"")
+	_layout_field()
+	_field_visibility()
+
+func _layout_field()->void:
+	if not is_instance_valid(field_request):return
+	var narrow:=stage.size.x<720. or stage.size.x/maxf(1.,stage.size.y)<1.26
+	_pin(field_request,0.,0.,.86 if narrow else .50,0.,18,16,-16,59)
+	_pin(field_route_line,0.10 if narrow else .53,0.,1.,0.,4,72 if narrow else 18,-20,119 if narrow else 61)
+	_pin(prompt_text,.07 if narrow else .21,.59,.93 if narrow else .79,.59,0.,0.,0.,54.)
+	if touch_enabled and is_instance_valid(field_touch_actions):
+		# Quick actions stay out of the thumb region; the gameplay cluster and
+		# virtual sticks can be pressed simultaneously on compact phones.
+		_pin(field_actions,1.,0.,1.,0.,-260.,122. if narrow else 62.,-16.,168. if narrow else 108.)
+		_pin(field_touch_move,0.,1.,0.,1.,16.,-120.,107.,-20.)
+		_pin(field_touch_look,1.,1.,1.,1.,-107.,-120.,-16.,-20.)
+		var action_top:=minf(stage.size.y*.80-62.,stage.size.y-176.)
+		_pin(field_touch_actions,1.,0.,1.,0.,-216.,action_top,-16.,action_top+48.)
+		_pin(field_refit,0.,1.,0.,1.,112.,-69.,158.,-23.)
+		var vitals_top:=minf(stage.size.y-219.,action_top-60.) if stage.size.x<460. else stage.size.y-219.
+		_pin(field_vitals,0.,0.,0.,0.,18.,vitals_top,180.,vitals_top+53.)
+	else:
+		_pin(field_actions,1.,1.,1.,1.,-215.,-60.,-18.,-14.)
+		_pin(field_vitals,0.,1.,0.,1.,23.,-91.,197.,-15.)
+
+func _field_visibility()->void:
+	if not is_instance_valid(field_request):return
+	var danger:=bool(status.get("field_threat",false))
+	var gear_modal:=bool(status.get("wheel_open",false))
+	field_request.visible=not gear_modal and not objective_text.text.is_empty() and (objective_t>0. or bool(status.get("field_objective_live",false)))
+	var hurt:=health.value<35.0
+	var near_empty:=int(status.get("cell_capacity",0))>0 and int(status.get("cell_shots",0))<=1
+	var refitting:=bool(status.get("cell_refitting",false))
+	var life_visible:=danger or hurt or inflict_t>0.
+	var tool_visible:=not bool(status.get("field_holstered",false)) and (danger or near_empty or refitting or spend_t>0.)
+	vital_text.get_parent().visible=life_visible
+	signal_text.get_parent().visible=tool_visible
+	cell_meter_text.visible=tool_visible and int(status.get("cell_capacity",0))>0
+	field_vitals.visible=not gear_modal and (life_visible or tool_visible)
+	prompt_text.visible=not gear_modal and not prompt_text.text.is_empty()
+	reticle.visible=not gear_modal
+	reticle.aim(prompt_text.visible)
+	if is_instance_valid(field_use):
+		field_use.visible=prompt_text.visible and str(status.get("hint_kind","use"))!="pulse" and not prompt_text.text.begins_with("Pulse  ·") and not prompt_text.text.begins_with("คลื่น  ·")
+	if is_instance_valid(field_refit):field_refit.visible=not gear_modal and tool_visible
 func _field_hint(b: Button, label: String, shortcut: String) -> void:
 	b.accessibility_name=label
 	b.tooltip_text=label if shortcut.is_empty() else label+"  ·  "+shortcut
 func set_status(data: Dictionary) -> void:
 	status.merge(data,true)
 	if not field or not is_instance_valid(objective_text): return
-	objective_text.text=str(status.get("objective",""))
-	objective_text.get_parent().visible=not objective_text.text.is_empty()
-	prompt_text.text=str(status.get("hint",""))
+	var goal:=str(status.get("objective","")).strip_edges()
+	if goal!=last_objective:
+		last_objective=goal;objective_t=7.0 if not goal.is_empty() else 0.
+	objective_text.text=goal
+	prompt_text.text=str(status.get("hint","")).strip_edges()
 	var pad:=bool(status.get("pad_active",false))
 	var ps:=String(status.get("pad_type","xbox"))=="ps"
 	var scheme:="%s:%s" % [str(pad),str(ps)]
@@ -365,11 +441,30 @@ func set_status(data: Dictionary) -> void:
 		_field_hint(map_tool_btn,_t("Field atlas","แผนที่ภาคสนาม"),("Share" if ps else "View") if pad else ("M" if not touch_enabled else ""))
 		_field_hint(talent_tool_btn,_t("Talent paths","สายพรสวรรค์"),("Triangle" if ps else "Y") if pad else ("K" if not touch_enabled else ""))
 		_field_hint(menu_tool_btn,_t("Pause","พัก"),("Options" if ps else "Start") if pad else ("Esc" if not touch_enabled else ""))
+	var route:Dictionary=status.get("route_guidance",{})
+	if is_instance_valid(guide_led):
+		var on:=bool(route.get("enabled",false))
+		guide_led.set_pressed_no_signal(on)
+		_field_hint(guide_led,_t("Toggle route guide","เปิดหรือปิดเส้นทาง"),_t("D-pad up","ปุ่มทิศทางขึ้น") if pad else ("G" if not touch_enabled else ""))
+		var meters:=_t(" m"," ม.")
+		var step:=str(route.get("text",""))
+		if int(route.get("distance",0))>0:step+=" "+str(route.distance)+meters
+		guide_readout.text=str(route.get("target",""))+"  ·  "+step
+		field_route_line.visible=on and not step.is_empty()
 	var mh:=maxf(1.,float(status.get("max_hp",100)));var me:=maxf(1.,float(status.get("max_energy",100)))
-	var hp:=int(status.get("hp",mh));var signal_charge:=int(status.get("energy",me))
-	health.value=100.*float(status.get("hp",mh))/mh;focus.value=100.*float(status.get("energy",me))/me
+	var current_hp:=float(status.get("hp",mh));var energy:=float(status.get("energy",me))
+	var hp:=int(current_hp);var signal_charge:=int(energy)
+	if current_hp<mh-1. and (last_hp<0. or current_hp<last_hp-.35):inflict_t=4.5
+	if energy<me-1. and (last_energy<0. or energy<last_energy-.35):spend_t=4.0
+	# Remember only the sampled resource change, never inferred timing from
+	# an integer percent that may fluctuate during passive regeneration.
+	last_hp=current_hp;last_energy=energy
+	health.value=100.*current_hp/mh;focus.value=100.*energy/me
+	cell_meter_text.text=_t("Tool cell","ถ่านอุปกรณ์")+"  %d/%d"%[int(status.get("cell_shots",0)),int(status.get("cell_capacity",0))]
+	if bool(status.get("cell_refitting",false)):cell_meter_text.text+="  ·  "+_t("Charging","กำลังชาร์จ")
 	vital_text.text=_t("Health","พลังชีวิต")+"  %d" % hp
 	signal_text.text=_t("Signal","พลังคลื่น")+"  %d" % signal_charge
+	_field_visibility()
 	if active_screen in ["skills","legacy"]:
 		var k:=str(status.get("skills",[]))+str(status.get("shards",0))+str(status.get("sp",0))
 		if talent_key!=k:
@@ -377,9 +472,10 @@ func set_status(data: Dictionary) -> void:
 			_refresh_talents.call_deferred()
 	# The expensive map is only drawn on the fullscreen atlas, not every frame.
 	if is_instance_valid(live_map):
-		var redraw_key:="%s:%s:%s" % [str(status.get("position",Vector3.ZERO)).substr(0,70),str(snappedf(float(status.get("heading",0)),.02)),str(status.get("markers",[]))]
-		if redraw_key!=_draw_key:
-			_draw_key=redraw_key;live_map.data=status;live_map.queue_redraw()
+		var key:=str([status.get("position"),status.get("heading"),status.get("markers"),status.get("route_guidance"),status.get("route_targets"),status.get("objective")])
+		if key!=_draw_key:
+			_draw_key=key
+			atlas_sheet.refresh(status)
 func _field_record(p: Control) -> void:
 	var report:=_plate(p);var v:=_stack(report,3)
 	var hd:float=-rad_to_deg(float(status.get("heading",0)));var ix:=posmod(roundi(hd/45.),8)
@@ -403,6 +499,12 @@ func toast(message: String) -> void:
 	if not toast_label: return
 	toast_label.text=message;toast_time=3.8
 func _process(dt: float) -> void:
+	if active_screen=="play" and (objective_t>0. or inflict_t>0. or spend_t>0.):
+		var state:=[objective_t>0.,inflict_t>0.,spend_t>0.]
+		objective_t=maxf(0.,objective_t-dt)
+		inflict_t=maxf(0.,inflict_t-dt)
+		spend_t=maxf(0.,spend_t-dt)
+		if state!=[objective_t>0.,inflict_t>0.,spend_t>0.]:_field_visibility()
 	if toast_time>0.:
 		toast_time-=dt
 		if toast_time<=0.: toast_label.text=""
@@ -413,19 +515,36 @@ func _section(p: Control, eyebrow: String, head: String, detail: String="") -> v
 	p.add_child(_label(eyebrow,15,SEA));p.add_child(_label(head,38,PAPER,true))
 	if not detail.is_empty(): p.add_child(_label(detail,18,MIST,true))
 func show_screen(name: String, data: Dictionary={}) -> void:
-	active_screen=name;modal_data=data
+	if name=="play" and active_screen!="play":objective_t=7.
+	active_screen=name;modal_data=data;title_default=null
 	if not overlay: return
+	var next_case:=String(data.get("mechanism_id",""))
+	if name=="choice" and data.has("mechanism") and not next_case.is_empty() and next_case==case_key and is_instance_valid(case_meter) and case_meter.is_inside_tree():
+		case_meter.present(data.mechanism,lang)
+		return
+	case_key=""
+	case_meter=null
 	coop_note=null;invite_value=null;coop_host_button=null;coop_join_button=null;coop_copy_button=null;coop_leave_button=null;join_field=null
 	for child in overlay.get_children():
 		overlay.remove_child(child)
 		child.queue_free()
-	live_map=null;_draw_key=""
+	live_map=null;atlas_sheet=null;_draw_key=""
 	field.visible=name=="play";overlay.visible=name!="play"
-	if name in ["play","cinematic"]: return
+	toast_label.visible=name=="play"
+	if name in ["play","cinematic"]:
+		if name=="play":_field_visibility()
+		return
 	for pad in _touch_widgets:
 		if is_instance_valid(pad): pad.reset()
 	if name in ["title","coop"] and not bool(data.get("animated_title",false)) and ResourceLoader.exists("res://assets/bus-stop.svg"):
 		var art:=TextureRect.new();art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.texture=load("res://assets/bus-stop.svg");art.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.add_child(art);art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if name=="map":
+		var atlas:=preload("res://atlas_panel.gd").new()
+		atlas.font=theme_font;atlas.title_font=pier_title_font;atlas.thai=lang=="th";atlas.initial=status
+		overlay.add_child(atlas);atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		atlas.request.connect(func(id:String,arg:String):action.emit(id,arg))
+		atlas_sheet=atlas;live_map=atlas.chart
+		return
 	if name=="title":
 		_build_title(data)
 		return
@@ -436,6 +555,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		veil.mouse_filter=Control.MOUSE_FILTER_STOP
 		var meter=preload("res://salvage_meter.gd").new()
+		case_meter=meter;case_key=next_case
 		meter.data=data.mechanism
 		meter.locale=lang
 		meter.add_theme_font_override("font",_get_mechanism_font())
@@ -443,12 +563,23 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		_pin(meter,.05,.06,.95,.94,0,0,0,0)
 		meter.operated.connect(func(verb:String):action.emit("choice","sal:"+verb))
 		return
-	var dark:=ColorRect.new();dark.color=Color("#07141cb6") if name=="coop" else Color("#07141cdb")
+	if data.has("speaker"):
+		_speaker_overlay(data)
+		return
+	subtitle_reveal_key=""
+	if name not in ["shop","gear"]:offer_reveal_key=""
+	if name not in ["skills","legacy"]:talent_reveal_key=""
+	var dark:=ColorRect.new();dark.color=Color("#07141c8f") if name in ["shop","gear","skills","legacy"] else (Color("#07141cb6") if name=="coop" else Color("#07141cdb"))
 	overlay.add_child(dark);dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var paper:=PanelContainer.new();overlay.add_child(paper)
 	paper.add_theme_stylebox_override("panel",_folio(BINDER,24))
-	if name=="map": _pin(paper,.04,.045,.96,.955,0,0,0,0)
-	elif name in ["skills","legacy","gear","shop","classes"]: _pin(paper,.08,.065,.92,.935,0,0,0,0)
+	if name in ["skills","legacy"]:
+		_pin(paper,.11,.16,.89,.84,0,0,0,0) if stage.size.x>=780. else _pin(paper,.035,.045,.965,.955,0,0,0,0)
+		paper.add_theme_stylebox_override("panel",_print("broadsheet",Color("#152728f4"),Color("#9f835a"),24))
+	elif name in ["gear","shop"]:
+		_pin(paper,.12,.105,.88,.895,0,0,0,0) if stage.size.x>=880. else _pin(paper,.035,.05,.965,.95,0,0,0,0)
+		paper.add_theme_stylebox_override("panel",_print("broadsheet",Color("#172b2cf6"),Color("#a88a5d"),24))
+	elif name in ["classes"]: _pin(paper,.08,.065,.92,.935,0,0,0,0)
 	elif name=="coop": _pin(paper,.10,.08,.90,.92,0,0,0,0)
 	else: _pin(paper,.17,.12,.83,.88,0,0,0,0)
 	var scroll:=ScrollContainer.new();paper.add_child(scroll);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -477,55 +608,8 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			join_field.text_submitted.connect(func(_code:String): _join_by_code())
 			join_field.text_changed.connect(func(_code:String): _paint_coop())
 			_coop_controls(v)
-		"map":
-			var row:=_row(v);_glyph(row,"map");var ttl:=_label(_t("Field atlas","แผนที่ภาคสนาม"),29);ttl.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(ttl)
-			_add_button(row,_t("Return","กลับ"),"resume")
-			live_map=FieldMap.new();live_map.font=theme_font;live_map.data=status;live_map.thai=lang=="th";v.add_child(live_map);live_map.custom_minimum_size.y=185;live_map.size_flags_vertical=Control.SIZE_EXPAND_FILL
-			var controls:=_row(v)
-			var legend:=_label(_t("  Signal site     You   ━ Road","  จุดรับคลื่น     คุณ   ━ ถนน"),15,MIST,true);legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL;controls.add_child(legend)
-			var minus:=_btn(" − ","_");for callable in minus.pressed.get_connections(): minus.pressed.disconnect(callable.callable)
-			controls.add_child(minus);minus.pressed.connect(func(): live_map.zoom_by(.8))
-			var plus:=_btn(" + ","_");for callable in plus.pressed.get_connections(): plus.pressed.disconnect(callable.callable)
-			controls.add_child(plus);plus.pressed.connect(func(): live_map.zoom_by(1.25))
-			var reset:=_btn(_t("Fit","พอดี"),"_");for callable in reset.pressed.get_connections(): reset.pressed.disconnect(callable.callable)
-			controls.add_child(reset);reset.pressed.connect(func(): live_map.reset_view())
 		"skills","legacy":
-			var legacy:=name=="legacy"
-			var sr:=_row(v);var st:=_label(_t("Legacy workshop","โรงเก็บเทปข้ามคืน") if legacy else _t("Talent paths","สายพรสวรรค์"),31,PAPER,true);st.size_flags_horizontal=Control.SIZE_EXPAND_FILL;sr.add_child(st);_add_button(sr,_t("Return","กลับ"),"resume")
-			v.add_child(_label((_t("BANKED FRAGMENTS","เศษเทปสะสม") if legacy else _t("AVAILABLE POINTS","แต้มที่ใช้ได้"))+"   %d"%int(status.get("shards" if legacy else "sp",0)),16,SEA))
-			var grouped: Dictionary={}
-			for skill in status.get("skills",[]):
-				if not skill is Dictionary: continue
-				var branch:=str(skill.get("branch",_t("Fieldcraft","ทักษะภาคสนาม")))
-				if not grouped.has(branch): grouped[branch]=[]
-				grouped[branch].append(skill)
-			var tree:=GridContainer.new();v.add_child(tree)
-			tree.columns=clampi(grouped.size(),1,3) if stage.size.x>=780. and not grouped.is_empty() else 1
-			tree.add_theme_constant_override("h_separation",14);tree.add_theme_constant_override("v_separation",12)
-			var names:Dictionary={}
-			for item in status.get("skills",[]):
-				if item is Dictionary: names[item.get("id","")]=item.get("title","")
-			for branch in grouped:
-				var route:=_stack(tree,5);route.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-				var chapter:=_row(route,7);_glyph(chapter,str(branch),22)
-				chapter.add_child(_label(str(({"Resonance":"สายเสียงสะท้อน","Wayfarer":"สายนักเดินทาง","Warden":"สายผู้พิทักษ์","Legacy":"สืบทอด"}.get(branch,branch)) if lang=="th" else branch).to_upper(),18,GOLD))
-				var step:=0
-				for s in grouped[branch]:
-					if step>0 and not legacy:
-						var connector:=_label("│",14,SEA);connector.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;route.add_child(connector)
-					step+=1
-					var pc:=_plate(route);var container:=_stack(pc,5)
-					var copy:=_stack(container,2);copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-					copy.add_child(_label(str(s.get("title",s.get("id",""))),19,PAPER,true))
-					copy.add_child(_label(str(s.get("description","")),15,MIST,true))
-					var n:=int(s.get("level",0));var cap:=maxi(1,int(s.get("max_level",1)))
-					var caption:="%d/%d"%[n,cap]
-					if n<cap:
-						caption+="   ·   "+(_t("Train: %d","ฝึก: %d")%int(s.get("cost",1)))
-						if not bool(s.get("available",false)):
-							var req:=str(s.get("prerequisite",""))
-							if not req.is_empty(): copy.add_child(_label(_t("Requires: ","ต้องมี: ")+str(names.get(req,req)),14,GOLD,true))
-					var buy:=_add_button(container,caption,"buy_skill",str(s.get("id","")));buy.disabled=n>=cap or not bool(s.get("available",false))
+			_talent_board(v,name=="legacy")
 		"classes":
 			_section(v,_t("FIELD ASSIGNMENT","หน้าที่ภาคสนาม"),str(data.get("title",_t("Choose a role","เลือกบทบาท"))))
 			for item in data.get("items",[]):
@@ -540,22 +624,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(v,_t("Back","กลับ"),"title")
 
 		"shop","gear":
-			var shop := name=="shop"
-			_section(v,_t("VILLAGE FIELD GEAR","อุปกรณ์ภาคสนาม"),_t("Mali’s shop","ร้านป้ามะลิ") if shop else _t("Equipment","อุปกรณ์"),str(data.get("line","")))
-			if shop: v.add_child(_label(_t("Tape fragments: ","เศษเทป: ")+str(data.get("balance",0)),17,SEA))
-			if shop and bool(data.get("talk",false)):
-				_add_button(v,_t("Talk to Mali","คุยกับป้ามะลิ"),"talk")
-			for item in data.get("items",[]):
-				var row := _row(v)
-				_glyph(row,str(item.id),34)
-				var words := _stack(row,3)
-				words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-				words.add_child(_label(str(item.title),19,PAPER,true))
-				words.add_child(_label(str(item.description),16,MIST,true))
-				var id := String(item.id)
-				var b := _add_button(row,(str(item.get("price",0))+"  ·  "+_t("Buy","ซื้อ")) if shop else _t("Equip","เลือกใช้"),"buy" if shop else "equip",id)
-				b.disabled=bool(item.get("disabled",false)) if shop else (not bool(item.get("owned",false)) or id==str(data.get("active","")))
-			_add_button(v,_t("Back to field","กลับสู่การสำรวจ"),"resume","",true)
+			_offer_counter(v,name,data)
 		"pause":
 			_section(v,_t("FIELD RADIO","วิทยุภาคสนาม"),_t("Signal on hold","พักสัญญาณ"))
 			_add_button(v,_t("Return to expedition","กลับสู่การสำรวจ"),"resume","",true)
@@ -566,6 +635,8 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(opts,_t("Equipment","อุปกรณ์"),"gear");_add_button(opts,_t("Controls","วิธีเล่น"),"help")
 			_add_button(opts,_t("Sound: off","เสียง: ปิด") if AudioServer.is_bus_mute(0) else _t("Sound: on","เสียง: เปิด"),"mute")
 			_add_button(opts,_t("Sound captions","คำบรรยายเสียง"),"captions")
+			_add_button(opts,_t("Motion: reduced","ภาพเคลื่อนไหว: ลดลง") if _motion_soft() else _t("Motion: normal","ภาพเคลื่อนไหว: ปกติ"),"motion_ui")
+			_add_button(opts,_t("Graphics: Enhanced","กราฟิก: ละเอียด") if bool(data.get("enhanced",false)) else _t("Graphics: Balanced","กราฟิก: สมดุล"),"quality")
 			_add_button(opts,"EN / TH","language","en" if lang=="th" else "th")
 			for option in opts.get_children(): option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_coop_controls(v)
@@ -613,12 +684,24 @@ func _build_title(data: Dictionary) -> void:
 	var sub:=_label(_t("A voice in the storm knows your name.","เสียงในพายุเรียกชื่อคุณ"),compact_wrap(16,20,compact),PAPER,true);v.add_child(sub)
 	var gap:=Control.new();gap.custom_minimum_size.y=compact_wrap(3,9,compact);v.add_child(gap)
 	var actions:=_stack(v,5 if compact else 7)
-	var cta:=_add_button(actions,_t("Begin expedition","เริ่มออกสำรวจ"),"new","",true);cta.custom_minimum_size.x=compact_wrap(224,278,compact)
-	for b:Button in [cta]:
+	var has_checkpoint:=bool(data.get("can_continue",data.get("has_save",false)))
+	var review:=has_checkpoint and bool(data.get("review_new_run",false))
+	var next_action: Button
+	if review:
+		actions.add_child(_label(_t("Replace your checkpoint?","เริ่มใหม่แทนจุดบันทึกเดิมไหม"),compact_wrap(20,26,compact),GOLD,true))
+		actions.add_child(_label(_t("This expedition and its evidence will be lost.","ความคืบหน้าและหลักฐานที่พบในการสำรวจครั้งนี้จะหายไป"),compact_wrap(16,18,compact),PAPER,true))
+		title_default=_add_button(actions,_t("Keep my checkpoint","เก็บจุดบันทึกเดิม"),"keep_checkpoint","",true)
+		next_action=_add_button(actions,_t("Replace and begin","เริ่มใหม่แทนที่เดิม"),"new")
+	elif has_checkpoint:
+		title_default=_add_button(actions,_t("Continue expedition","เล่นต่อจากจุดบันทึก"),"continue","",true)
+		next_action=_add_button(actions,_t("Begin new expedition","เริ่มการสำรวจใหม่"),"review_new_run")
+	else:
+		title_default=_add_button(actions,_t("Begin expedition","เริ่มออกสำรวจ"),"new","",true)
+	for b: Button in [title_default,next_action]:
+		if not is_instance_valid(b): continue
+		b.custom_minimum_size.x=compact_wrap(224,278,compact)
 		b.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-	if bool(data.get("can_continue",data.get("has_save",false))):
-		var keep:=_add_button(actions,_t("Continue expedition","เล่นต่อ"),"continue")
-		keep.custom_minimum_size.x=cta.custom_minimum_size.x;keep.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;keep.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	if review: return
 	var quick:=GridContainer.new();v.add_child(quick)
 	quick.columns=3 if stage.size.x<625. else 5
 	quick.add_theme_constant_override("h_separation",6 if compact else 9);quick.add_theme_constant_override("v_separation",4)
@@ -689,6 +772,9 @@ func focus_pad_menu() -> void:
 	if not is_instance_valid(overlay) or not overlay.visible: return
 	var focused:=get_viewport().gui_get_focus_owner()
 	if focused!=null and overlay.is_ancestor_of(focused) and focused.is_visible_in_tree(): return
+	if active_screen=="title" and is_instance_valid(title_default):
+		title_default.grab_focus()
+		return
 	var stack0: Array[Node]=[overlay]
 	while not stack0.is_empty():
 		var branch:Node=stack0.pop_front()
@@ -702,3 +788,244 @@ func _get_mechanism_font()->Font:
 	bilingual.base_font=ThemeDB.fallback_font
 	bilingual.fallbacks=[preload("res://assets/NotoSansThai-Regular.ttf")]
 	return bilingual
+
+
+func _talent_board(v:Control,legacy:bool)->void:
+	var head:=_row(v)
+	var heading:=_label(_t("Legacy workshop","โรงเก็บเทปข้ามคืน") if legacy else _t("Field tuning","ปรับคลื่นภาคสนาม"),30,PAPER,true)
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(heading)
+	_engrave(heading)
+	_stamp_balance(head,int(status.get("shards" if legacy else "sp",0)),_t("Tape fragments","เศษเทป") if legacy else _t("Training points","แต้มฝึก"))
+	_add_button(head,_t("Back","กลับ"),"resume")
+	var rows:Dictionary={};var by_id:Dictionary={}
+	for skill in status.get("skills",[]):
+		if not skill is Dictionary:continue
+		var branch:=str(skill.get("branch","Legacy"));by_id[str(skill.id)]=skill
+		if not rows.has(branch):rows[branch]=[]
+		rows[branch].append(skill)
+	if by_id.is_empty():return
+	if not by_id.has(selected_talent):selected_talent=str(by_id.keys()[0])
+	var split:BoxContainer=HBoxContainer.new() if stage.size.x>=780. else VBoxContainer.new()
+	v.add_child(split);split.add_theme_constant_override("separation",16);split.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var paths:=_stack(split,9);paths.size_flags_horizontal=Control.SIZE_EXPAND_FILL;paths.alignment=BoxContainer.ALIGNMENT_CENTER
+	for branch in rows:
+		var row:=_row(paths,4)
+		var branch_label:=_label(str({"Resonance":_t("Resonance","เสียงสะท้อน"),"Wayfarer":_t("Wayfarer","นักเดินทาง"),"Warden":_t("Warden","ผู้พิทักษ์"),"Legacy":_t("Legacy","สืบทอด")}.get(branch,branch)),16,SEA,true)
+		branch_label.custom_minimum_size.x=98;row.add_child(branch_label)
+		var broad:=stage.size.x>=1080.
+		var first:=true
+		for skill:Dictionary in rows[branch]:
+			if not first and not legacy:
+				var wire:=ColorRect.new();wire.color=Color("#8a8165");wire.custom_minimum_size=Vector2(26 if broad else 15,2);wire.size_flags_vertical=Control.SIZE_SHRINK_CENTER;wire.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(wire)
+			first=false
+			var k:=str(skill.id);var pick:=_add_button(row,"","inspect_talent",k);pick.custom_minimum_size=Vector2(74,74) if broad else Vector2(58,58)
+			pick.accessibility_name=str(skill.title);pick.tooltip_text=str(skill.title)
+			_ticket_button(pick,"seal",false,k==selected_talent)
+			pick.add_theme_constant_override("icon_max_width",38)
+			var med:=preload("res://talent_medallion.gd").new();med.code=k;med.rank=int(skill.get("level",0));med.limit=int(skill.get("max_level",1));med.chosen=k==selected_talent
+			var req:=str(skill.get("prerequisite",""));med.locked=not req.is_empty() and int(by_id.get(req,{}).get("level",0))==0
+			pick.add_child(med);med.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);med.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var inset:=PanelContainer.new();split.add_child(inset);inset.add_theme_stylebox_override("panel",_print("cutout",Color("#192926"),Color("#958157"),20));inset.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var details:=_stack(inset,10);details.alignment=BoxContainer.ALIGNMENT_CENTER;var current:Dictionary=by_id[selected_talent]
+	var emblem:=preload("res://talent_medallion.gd").new();emblem.code=selected_talent;emblem.rank=int(current.get("level",0));emblem.limit=int(current.get("max_level",1));emblem.chosen=true;emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if stage.size.x>=780.:details.add_child(emblem);emblem.custom_minimum_size=Vector2(96,96);emblem.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	else:emblem.free()
+	var detail_head:=_row(details);var title:=_label(str(current.title),23,PAPER,true);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;detail_head.add_child(title)
+	var level:=int(current.get("level",0));var cap:=int(current.get("max_level",1));detail_head.add_child(_label("%d / %d"%[level,cap],17,GOLD))
+	var tuning_copy:=_label(str(current.get("description","")),17,MIST,true)
+	details.add_child(tuning_copy)
+	if talent_reveal_key!=selected_talent:_ink_in(tuning_copy)
+	talent_reveal_key=selected_talent
+	if level<cap:
+		var stat_key:=str(current.id)
+		var scale_bonus:Dictionary={"echo":4.,"overtone":10.,"thunder":10.,"stride":6.,"slip":15.,"compass":12.,"vital":15.,"ward":8.,"mend":.7,"vessel":8.,"wick":2.,"lesson":1.}
+		if scale_bonus.has(stat_key):
+			var amount:float=scale_bonus[stat_key]
+			var unit:="%" if stat_key in ["overtone","stride","slip","ward"] else (" m" if stat_key=="compass" and lang!="th" else (" ม." if stat_key=="compass" else ""))
+			var relation:=_row(details,14)
+			relation.add_child(_label(_t("Current","ตอนนี้")+":  +"+_num(level*amount)+unit,16,MIST))
+			relation.add_child(_label("›",19,GOLD))
+			relation.add_child(_label(_t("Next rank","ขั้นถัดไป")+":  +"+_num((level+1)*amount)+unit,17,GOLD))
+		else:details.add_child(_label(_t("Next rank","ขั้นถัดไป")+"  %d"%min(cap,level+1),16,GOLD))
+	var req:=str(current.get("prerequisite",""));var locked:=not req.is_empty() and int(by_id.get(req,{}).get("level",0))==0
+	var verb:=_t("Train","ฝึก")+"  ·  %d"%int(current.get("cost",1))
+	if level>=cap:verb=_t("Mastered","เต็มขั้นแล้ว")
+	elif locked:verb=_t("Requires: ","ต้องมี: ")+str(by_id.get(req,{}).get("title",req))
+	elif not bool(current.get("available",false)):verb=_t("Not enough fragments","เศษเทปไม่พอ") if legacy else _t("No points available","แต้มไม่พอ")
+	var buy:=_add_button(details,verb,"buy_skill",selected_talent,true)
+	buy.disabled=not bool(current.get("available",false)) or level>=cap
+
+func _motion_soft()->bool:
+	if bool(status.get("reduce_motion",false)):return true
+	if motion_override>=0:return motion_override==1
+	if OS.get_environment("MONSOON_REDUCE_MOTION")=="1":return true
+	if OS.has_feature("web"):
+		var win=JavaScriptBridge.get_interface("window")
+		return win!=null and bool(win.matchMedia("(prefers-reduced-motion: reduce)").matches)
+	return false
+
+func _ink_in(node:CanvasItem)->void:
+	if _motion_soft():return
+	node.modulate.a=.53
+	node.create_tween().tween_property(node,"modulate:a",1.,.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _print(form:String,paper:Color,rim:Color,pad:int,highlight:=false,focus_only:=false)->StyleBox:
+	var b:=PIER_PRINT.new();b.form=form;b.ground=paper;b.edge=rim;b.mark=rim;b.highlight=highlight;b.focus_only=focus_only
+	b.content_margin_left=28. if form=="reply" else float(pad)
+	b.content_margin_right=float(pad)
+	b.content_margin_top=float(pad)*.52
+	b.content_margin_bottom=float(pad)*.52
+	return b
+
+func _ticket_button(btn:Button,form:String,primary:=false,selected:=false)->void:
+	var shell:=Color("#152d30ed")
+	var metal:=Color("#8c785b")
+	if primary:shell=Color("#d2ac73");metal=Color("#f1ce91")
+	elif selected:shell=Color("#3a4136");metal=Color("#e7bd79")
+	btn.add_theme_stylebox_override("normal",_print(form,shell,metal,13,primary or selected))
+	btn.add_theme_stylebox_override("hover",_print(form,Color("#473b2c"),Color("#ffce87"),13,true))
+	btn.add_theme_stylebox_override("pressed",_print(form,Color("#d8b079"),Color("#f3d8a6"),13,true))
+	btn.add_theme_stylebox_override("disabled",_print(form,Color("#16272a"),Color("#65746e"),13))
+	btn.add_theme_stylebox_override("focus",_print(form,Color.TRANSPARENT,GOLD,13,false,true))
+
+func _num(value:float)->String:
+	return str(roundi(value)) if is_equal_approx(value,roundf(value)) else "%.1f"%value
+
+func _engrave(label:Label)->Label:
+	if is_instance_valid(pier_title_font):label.add_theme_font_override("font",pier_title_font)
+	return label
+
+func _stamp_balance(parent:Control,num:int,meaning:String)->void:
+	var badge:=PanelContainer.new()
+	badge.add_theme_stylebox_override("panel",_print("cutout",Color("#302d23"),Color("#a58457"),12,true))
+	parent.add_child(badge)
+	var contents:=_row(badge,6)
+	contents.add_child(_engrave(_label("%02d"%num,22,GOLD)))
+	contents.add_child(_label(meaning,14,PAPER))
+
+func _offer_counter(v:Control,mode:String,data:Dictionary)->void:
+	var shop:=mode=="shop"
+	var wide:=stage.size.x>=850. and stage.size.x/maxf(1.,stage.size.y)>=1.21
+	var title_row:=_row(v,10)
+	var mark:=OFFER_ART.new();mark.item="heal" if shop else "recorder";mark.custom_minimum_size=Vector2(56,56);mark.mouse_filter=Control.MOUSE_FILTER_IGNORE;title_row.add_child(mark)
+	var heading:=_stack(title_row,0);heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_child(_label(_t("THA KHIT · MARKET COUNTER","ท่าขีด · แผงหน้าตลาด") if shop else _t("FIELD KIT","ชุดภาคสนาม"),13,SEA,true))
+	heading.add_child(_engrave(_label(_t("Mali’s supplies","ของใช้ร้านป้ามะลิ") if shop else _t("Equipment","อุปกรณ์"),31,PAPER,true)))
+	if shop and wide:_stamp_balance(title_row,int(data.get("balance",0)),_t("Tape fragments","เศษเทป"))
+	_add_button(title_row,_t("Back","กลับ"),"resume")
+	if shop and not wide:_stamp_balance(v,int(data.get("balance",0)),_t("Tape fragments","เศษเทป"))
+	if not shop:
+		v.add_child(_label(_t("Cycle: Q or ←/→   ·   Recharge: R or ↓","สลับ: Q หรือ ←/→   ·   ชาร์จ: R หรือ ↓"),15,SEA,true))
+	var items:Array=data.get("items",[])
+	var found:Dictionary={}
+	for value in items:
+		if value is Dictionary:found[str(value.id)]=value
+	if found.is_empty():return
+	var key:=str(selected_offer.get(mode,""))
+	if not found.has(key):key=str(data.get("active",found.keys()[0]))
+	if not found.has(key):key=str(found.keys()[0])
+	selected_offer[mode]=key
+	var selected:Dictionary=found[key]
+	var split:BoxContainer=HBoxContainer.new() if wide else VBoxContainer.new()
+	split.add_theme_constant_override("separation",18)
+	split.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	v.add_child(split)
+	var shelf:=_stack(split,5);shelf.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for id in found:
+		var item:Dictionary=found[id]
+		var label:=str(item.title)
+		var price:=str(item.get("price",0))
+		var affordable:=int(data.get("balance",0))>=int(item.get("price",0))
+		var tag:=price if shop else (_t("In hand","กำลังถือ") if str(data.get("active",""))==id else (_t("Locked","ล็อก") if not bool(item.get("owned",false)) else _t("Packed","มีแล้ว")))
+		var btn:=_add_button(shelf,"","inspect_goods",id)
+		_ticket_button(btn,"reply",false,id==key)
+		btn.accessibility_name=label+"  ·  "+tag;btn.tooltip_text=btn.accessibility_name;btn.custom_minimum_size.y=44
+		var contents:=HBoxContainer.new();btn.add_child(contents);_pin(contents,0,0,1,1,35,0,-15,0);contents.add_theme_constant_override("separation",6);contents.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var stamp:=OFFER_ART.new();stamp.item=id;stamp.mouse_filter=Control.MOUSE_FILTER_IGNORE;stamp.custom_minimum_size=Vector2(34,38);contents.add_child(stamp)
+		var name_label:=_label(label,16,PAPER);name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;name_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;contents.add_child(name_label)
+		var tag_label:=_label(tag,15,GOLD if affordable or not shop else MIST);tag_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;contents.add_child(tag_label)
+	var counter:=PanelContainer.new();split.add_child(counter)
+	counter.add_theme_stylebox_override("panel",_print("cutout",Color("#192927"),Color("#9d825a"),19))
+	counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var details:=_stack(counter,8);details.alignment=BoxContainer.ALIGNMENT_CENTER
+	var item_head:=_row(details,10)
+	var poster:=OFFER_ART.new();poster.item=key;poster.custom_minimum_size=Vector2(104,97) if wide else Vector2(66,66);poster.mouse_filter=Control.MOUSE_FILTER_IGNORE;item_head.add_child(poster)
+	var words:=_stack(item_head,2);words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;words.alignment=BoxContainer.ALIGNMENT_CENTER
+	words.add_child(_label(_t("SUPPLIES","ของใช้") if shop else _t("FIELD TOOL","เครื่องมือ"),13,SEA))
+	words.add_child(_engrave(_label(str(selected.title),27,PAPER,true)))
+	var item_copy:=_label(str(selected.get("description","")),17,MIST,true)
+	details.add_child(item_copy)
+	if offer_reveal_key!=mode+":"+key:_ink_in(item_copy)
+	offer_reveal_key=mode+":"+key
+	var price:=int(selected.get("price",0))
+	var equipped:=str(data.get("active",""))==key
+	var owns:=bool(selected.get("owned",false))
+	var disabled:=bool(selected.get("disabled",false)) if shop else not owns or equipped
+	var reason:=_t("Use now","ใช้ทันที") if key in ["heal","charge"] else _t("Keep in field kit","เก็บในชุดภาคสนาม")
+	if shop and disabled:
+		if key=="heal" and float(status.get("hp",0.))>=float(status.get("max_hp",100.))-.001:reason=_t("Health is full","พลังชีวิตเต็มแล้ว")
+		elif key=="charge" and float(status.get("energy",0.))>=99.999:reason=_t("Signal is full","พลังคลื่นเต็มแล้ว")
+		elif int(data.get("balance",0))<price:reason=_t("Need more fragments","เศษเทปไม่พอ")
+		else:reason=_t("Already in your kit","มีในชุดแล้ว")
+	if not shop:reason=_t("In hand","กำลังถือ") if equipped else (_t("Packed","มีแล้ว") if owns else _t("Not unlocked","ยังไม่ปลดล็อก"))
+	details.add_child(_label(reason,15,GOLD,true))
+	var take:=_add_button(details,(_t("Buy","ซื้อ")+"   ·   %d "%price+_t("fragments","เศษเทป")) if shop else _t("Equip","เลือกใช้"),"buy" if shop else "equip",key,true)
+	take.disabled=disabled
+	if shop and bool(data.get("talk",false)):
+		var ask:=_add_button(v,_t("Ask Mali about the tape","ถามป้ามะลิเรื่องเทป"),"talk")
+		ask.size_flags_horizontal=Control.SIZE_SHRINK_END
+
+func _speaker_compact()->bool:
+	return stage.size.x<690. or stage.size.x/maxf(1.,stage.size.y)<1.25
+
+func _choice_beside_mali(data:Dictionary)->bool:
+	return active_screen=="choice" and stage.size.x>=760. and not _speaker_compact() and data.get("replies",[]).size()==2
+
+func _resize_speaker_overlay()->void:
+	if modal_data.has("speaker") and (_choice_beside_mali(modal_data)!=speaker_layout_key or _speaker_compact()!=speaker_compact_key):
+		var had_focus:=is_instance_valid(get_viewport().gui_get_focus_owner())
+		show_screen(active_screen,modal_data)
+		if had_focus:focus_pad_menu.call_deferred()
+
+func _subtitle_halo(l:Label,size_px:int)->void:
+	l.add_theme_constant_override("outline_size",size_px)
+	l.add_theme_color_override("font_outline_color",Color("#081316"))
+	l.add_theme_constant_override("shadow_offset_y",3)
+	l.add_theme_constant_override("shadow_offset_x",1)
+	l.add_theme_constant_override("shadow_outline_size",size_px+1)
+	l.add_theme_color_override("font_shadow_color",Color(0,0,0,.76))
+
+func _speaker_overlay(data:Dictionary)->void:
+	var compact:=_speaker_compact()
+	speaker_compact_key=compact
+	speaker_layout_key=_choice_beside_mali(data)
+	var wide_anchor:bool=not compact and not speaker_layout_key and data.get("replies",[]).size()>1
+	# No plate behind dialogue: opaque ivory glyph + thin double silhouette
+	# is readable over the darkest roofs and the market's bright lanterns.
+	var float_box:=MarginContainer.new();overlay.add_child(float_box)
+	float_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_pin(float_box,.075 if compact else .16,0.,.925 if compact else .84,1.,0,0,0,-18)
+	var bottom:=_stack(float_box,3);bottom.alignment=BoxContainer.ALIGNMENT_END;bottom.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var replies:VBoxContainer
+	if speaker_layout_key or wide_anchor:
+		replies=_stack(overlay,8)
+		_pin(replies,.596,.156 if speaker_layout_key else .46,.879,.156 if speaker_layout_key else .46,0,0,0,0)
+	else:
+		replies=_stack(bottom,5)
+		replies.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+		replies.custom_minimum_size.x=220 if compact else 210
+	replies.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for item:Dictionary in data.get("replies",[]):
+		var btn:=_add_button(replies,str(item.text),str(item.id),str(item.get("arg","")))
+		btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		btn.accessibility_name=str(item.text);btn.custom_minimum_size.y=48
+		_ticket_button(btn,"reply")
+	var name_tag:=_label(str(data.speaker),17,GOLD,true);name_tag.name="FloatingSpeaker";name_tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var line:=_label(str(data.body),21 if compact else 25,PAPER,true);line.name="FloatingDialogue";line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_halo(name_tag,6);_subtitle_halo(line,7)
+	bottom.add_child(name_tag);bottom.add_child(line)
+	var token:=name_tag.text+":"+line.text
+	if subtitle_reveal_key!=token:
+		_ink_in(name_tag);_ink_in(line)
+	subtitle_reveal_key=token

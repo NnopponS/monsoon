@@ -8,5 +8,10 @@ const ITEMS := {
 }
 const ORDER := ["recorder","bell","lantern","thread"]
 
+static func starter_kit(primary:String) -> Array:
+	# The engineer also carries a short-range spool; the other three roles get
+	# their specialist instrument and a spare recorder.
+	return ["recorder","thread"] if primary=="recorder" else ["recorder",primary]
+
 static func title(id: String, lang: String) -> String:
 	return str(ITEMS.get(id,ITEMS.recorder).get(lang,""))
