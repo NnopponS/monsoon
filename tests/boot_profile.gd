@@ -1,0 +1,48 @@
+extends SceneTree
+## Boot-stage profiler: times each construction system natively.
+## Run: godot --headless --path . --script res://tests/boot_profile.gd
+func _init() -> void:
+	var marks: Array = []
+	var t0 := Time.get_ticks_usec()
+	var W = load("res://world.gd")
+	var world: Node3D = W.new()
+	root.add_child(world)
+	var t1 := Time.get_ticks_usec()
+	marks.append(["instantiate world", t1 - t0])
+	world.build_world()
+	var t2 := Time.get_ticks_usec()
+	marks.append(["world.build_world", t2 - t1])
+	var INTERIORS = load("res://district_interiors.gd")
+	var interiors = INTERIORS.new()
+	root.add_child(interiors)
+	interiors.build()
+	var t3 := Time.get_ticks_usec()
+	marks.append(["interiors.build", t3 - t2])
+	var PEOPLE = load("res://village_npcs.gd")
+	var people = PEOPLE.new()
+	root.add_child(people)
+	people.build()
+	var t4 := Time.get_ticks_usec()
+	marks.append(["village_people.build", t4 - t3])
+	var areas = load("res://areas.gd").new()
+	root.add_child(areas)
+	areas.build_sites(23917)
+	var t5 := Time.get_ticks_usec()
+	marks.append(["areas.build_sites", t5 - t4])
+	var NP = load("res://narrative_props.gd")
+	var props = NP.new()
+	root.add_child(props)
+	props.build()
+	var t6 := Time.get_ticks_usec()
+	marks.append(["narrative_props.build", t6 - t5])
+	var merchant = load("res://merchant.gd").new()
+	root.add_child(merchant)
+	var t7 := Time.get_ticks_usec()
+	marks.append(["merchant", t7 - t6])
+	print("BOOT PROFILE (native microseconds; wasm is several x slower, ratios hold):")
+	var total := 0
+	for m in marks:
+		total += m[1]
+		print("  %-24s %8.0f us" % [m[0], m[1]])
+	print("  %-24s %8.0f us" % ["TOTAL", total])
+	quit()
