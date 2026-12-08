@@ -2,6 +2,7 @@ extends SceneTree
 const E:=preload("res://src/core/echo.gd")
 const PLAYER:=preload("res://src/core/player.gd")
 const GE:=preload("res://src/systems/gear.gd")
+const CONTROLS:=preload("res://src/systems/controls.gd")
 const RPG:=preload("res://src/core/rpg.gd")
 const FRAME:=1.0/60.0
 var checks:=0
@@ -45,6 +46,14 @@ func dodge_inputs()->void:
 	var p:=PLAYER.new()
 	root.add_child(p)
 	p.active=true
+	# Persisted rebinding state may strip or remap keyboard input. Tests that
+	# drive keys must reset every action to the full default event set AFTER
+	# the player boot has run ensure_actions/restore_saved.
+	for action: String in CONTROLS.ACTIONS:
+		if not InputMap.has_action(action): continue
+		InputMap.action_erase_events(action)
+		for ev: InputEvent in CONTROLS.default_events(action):
+			InputMap.action_add_event(action,ev)
 	p.position=Vector3(16,.02,3)
 	p.set_physics_process(false)
 	var sentinel:=E.new()

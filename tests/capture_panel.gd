@@ -1,4 +1,5 @@
 extends SceneTree
+var _reset_snapshot = null
 
 # Headless capture-flow verification: instantiate the real panel, simulate
 # a binding-button activation, feed a synthetic F9 key event through the
@@ -15,6 +16,12 @@ func _check(label: String, cond: bool) -> void:
 func _init() -> void:
 	var CONTROLS = load("res://src/systems/controls.gd")
 	CONTROLS.ensure_actions()
+	# The capture flow persists bindings to the real user config; snapshot and
+	# restore so the test cannot contaminate the shared input environment.
+	var snapshot := {}
+	for action: String in CONTROLS.ACTIONS:
+		snapshot[action] = InputMap.action_get_events(action).duplicate()
+	_reset_snapshot = snapshot
 	var panel = load("res://src/systems/controls_panel.gd").new()
 	root.add_child(panel)
 	panel.thai = false
@@ -62,4 +69,11 @@ func _init() -> void:
 	var fwd_after: String = panel._binding_text("move_forward", false)
 	_check("conflicting binding cleared from move_forward", fwd_after != "F9")
 	print("CAPTURE PANEL CHECKS done, failures: ", failures)
+	if _reset_snapshot != null:
+		var CONTROLS2 = load("res://src/systems/controls.gd")
+		for action: String in _reset_snapshot:
+			InputMap.action_erase_events(action)
+			for saved_ev: InputEvent in _reset_snapshot[action]:
+				InputMap.action_add_event(action, saved_ev)
+		CONTROLS2.persist_bindings()
 	quit(1 if failures else 0)
