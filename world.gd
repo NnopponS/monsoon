@@ -85,6 +85,9 @@ func build_world() -> void:
 	var verge:=VERGE.new()
 	add_child(verge)
 	verge.build(self)
+	var meadow:=preload("res://monsoon_meadow.gd").new()
+	add_child(meadow)
+	meadow.build(self)
 
 func set_market_restored(done:bool,reduced_motion:bool=false)->void:
 	if is_instance_valid(market_runoff): market_runoff.set_restored(done,reduced_motion)
