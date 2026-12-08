@@ -175,6 +175,12 @@ async function testBrowser(){
  await p.keyboard.press('k');await expectScene(p,'skills');await capture(cdp,'04-skill-tree.png')
  await p.mouse.click(...await logicalXY(p,...controlPoint(await snap(p),'skill_button_center',[288,282])));await p.waitForFunction(()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__).skill_points===0,null,{timeout:25000})
  if(process.env.BROWSER_LOG)console.log('Resonance node purchased by mouse')
+ // With the pointer unlocked, neutralize the last absolute UI click before
+ // keyboard play recaptures it. Chromium's headless pointer-lock transition
+ // can otherwise deliver that click position as a spurious relative turn.
+ await p.waitForFunction(()=>!document.pointerLockElement,null,{timeout:7000})
+ await p.mouse.move(...await logicalXY(p,1,1))
+ await p.waitForTimeout(450)
  await p.keyboard.press('k');await expectScene(p,'play')
  await p.keyboard.press('f')
  await p.waitForFunction(()=>(JSON.parse(window.__LAST_NIGHT_TEST_STATE__)).energy<97,null,{timeout:25000})
@@ -200,7 +206,45 @@ async function testBrowser(){
    await p.keyboard.press('i');await expectScene(p,'play')
    const vendor=(await snap(p)).targets.find(([id])=>id==='mali')
    assert(vendor,'Mali shop marker is instantiated in the world')
-   const near=await walkTo(p,vendor.slice(1),3.)
+   // Enter the customer side using real movement. A focus check uses Mali's
+   // face, not the shop marker, and opening a menu can leave the camera turned.
+   const faceX=vendor[1]-.90, faceZ=vendor[2]-1.98
+   const distance=s=>Math.hypot(s.x-faceX,s.z-faceZ)
+   // A real player brakes before the counter. Holding WASD while polling a
+   // slow software renderer overshoots, even after the target was observed.
+   // Pulse one physical key at a time and use the settled position to steer.
+   async function stepToward(x,z,done){
+    const normalized=(r)=>Math.atan2(Math.sin(r),Math.cos(r))
+    for(let n=0;n<12;n++){
+     const s=await snap(p)
+     if(done(s))return s
+     const angle=normalized(Math.atan2(x-s.x,z-s.z)-s.heading)
+     const key=Math.abs(Math.sin(angle))>Math.abs(Math.cos(angle))
+       ?(Math.sin(angle)>0?'d':'a'):(Math.cos(angle)>0?'s':'w')
+     const separation=Math.hypot(x-s.x,z-s.z)
+     const stride=Math.max(.15,Math.min(.70,separation*.38))
+     await p.keyboard.down(key)
+     try{await p.waitForFunction(([sx,sz,step])=>{
+      const a=JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')
+      return a&&Math.hypot(a.x-sx,a.z-sz)>=step
+     },[s.x,s.z,stride],{polling:32,timeout:1600}).catch(e=>{if(e.name!=='TimeoutError')throw e})}
+     finally{await p.keyboard.up(key)}
+     await p.waitForTimeout(550)
+    }
+    return snap(p)
+   }
+   // Walk across the public aisle first, then toward the customer edge.
+   const aisle=await snap(p)
+   await stepToward(faceX,Math.max(aisle.z,faceZ+2.1),s=>Math.abs(s.x-faceX)<1.35)
+   let near=await stepToward(faceX,faceZ+1.8,s=>distance(s)<3.12&&s.z>faceZ+.45)
+   assert(distance(near)<=3.43,'stand within speaking distance of Mali: '+JSON.stringify([near.x,near.z]))
+   const error=s=>{const d=Math.atan2(s.x-faceX,s.z-faceZ)-s.heading;return Math.atan2(Math.sin(d),Math.cos(d))}
+   for(let pulse=0;pulse<24&&Math.abs(error(near))>=.20;pulse++){
+    const d=error(near)
+    await p.keyboard.press(d>0?'ArrowLeft':'ArrowRight',{delay:Math.min(200,Math.abs(d)*1000/1.85)})
+    await p.waitForTimeout(300);near=await snap(p)
+   }
+   assert(Math.abs(error(near))<.20,'turn to face Mali before interacting: '+JSON.stringify([near.heading,error(near)]))
    await p.keyboard.press('e');await expectScene(p,'shop')
    await capture(cdp,'10-mali-shop.png')
    scenes.push('walk to Mali and physically press E to open the shop')
