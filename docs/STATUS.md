@@ -40,6 +40,10 @@ STAGED PLAN (small verified units):
 - [ ] Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
 
 ## Phase 3 — gamepad and keybinding (CRITICAL)
+- [x] CAPTURE FIX COMMITTED: inverted capture_keyboard flags made all rebinding impossible — fixed + press-twice conflict confirmation added; native 8/8 (tests/capture_panel.gd), browser-verified end-to-end (build/evidence/rebind-mouse-f9.png), integration 59/0
+- KNOWN GAP: equipment wheel (I/LB), number-key equip 1-4, K/Tab skills bypass InputMap — rebind of wheel_hold/cycle actions does not move these listeners yet
+- KNOWN GAP: bespoke controller button ICON set not built (text labels in use)
+- AUDITS LANDED (committed): audit-level/quests/sound/water .md in docs/ — combat audit still running. Key facts: pck regression to 17.9MB is AUDIO (14.05 MiB media: score 7.2 + monsoon.mp3 2.75 + 1.645 unreachable legacy mp3 dupes); route guidance silently disabled by empty load_choice in main.gd:929; only 5/20 yards get approach spurs; QR complete-field defect at main.gd:1282
 - NOTE: 5 parallel audit subagents launched 2026-12-08 (combat/water/sound/level/quests) writing docs/audit-*.md — implementation follows their evidence
 - [ ] Centralized InputMap actions replacing hardcoded joypad/keys
 - [ ] Xbox/PS/generic detection + manual style override

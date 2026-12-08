@@ -30,10 +30,12 @@ func install(body:CharacterBody3D,road_segments:Array,canal_bands:Array)->void:
 	canals=canal_bands
 
 func load_choice(data:Variant={}) -> void:
-	enabled=false
+	# Fresh expeditions (empty data) default guidance ON for new players;
+	# a saved explicit choice always wins, including a saved false.
+	enabled=true
 	target_id=""
 	if data is Dictionary:
-		enabled=bool(data.get("enabled",false))
+		enabled=bool(data.get("enabled",true))
 		var val:Variant=data.get("target")
 		if val is String and val.length()<=44:target_id=val
 	clear_route()
