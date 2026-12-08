@@ -1,7 +1,7 @@
 extends SceneTree
 ## No game/network dependency; verifies all four real models and the runtime skin.
-const ROLE=preload("res://classes.gd")
-const AV=preload("res://coop_avatar.gd")
+const ROLE=preload("res://src/systems/classes.gd")
+const AV=preload("res://src/systems/coop_avatar.gd")
 var failures:=0
 var checks:=0
 var party:Array[Node3D]=[]

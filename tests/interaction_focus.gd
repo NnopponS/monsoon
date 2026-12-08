@@ -1,5 +1,5 @@
 extends SceneTree
-const Focus:=preload("res://interaction_focus.gd")
+const Focus:=preload("res://src/systems/interaction_focus.gd")
 var g
 var checks:=0
 var failures:=0

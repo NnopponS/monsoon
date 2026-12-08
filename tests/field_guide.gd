@@ -1,5 +1,5 @@
 extends SceneTree
-const Guide:=preload("res://field_route.gd")
+const Guide:=preload("res://src/systems/field_route.gd")
 var g
 var n:=0
 var failures:=0

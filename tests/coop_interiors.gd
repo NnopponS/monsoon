@@ -1,8 +1,8 @@
 extends SceneTree
 ## Rule-level test with real interior meshes, hinges, tween and door collider.
 ## Captures outgoing messages only; browser transport is exercised separately.
-const Interiors=preload("res://district_interiors.gd")
-const Coop=preload("res://coop_game.gd")
+const Interiors=preload("res://src/world/district_interiors.gd")
+const Coop=preload("res://src/systems/coop_game.gd")
 class Mailbox extends Node:
 	var sent:Array=[]
 	func send(kind:String,payload:Dictionary,dst:String)->void:sent.append([kind,payload,dst])

@@ -1,6 +1,6 @@
 extends SceneTree
-const CLASS_DB=preload("res://classes.gd")
-const STORY_DB=preload("res://story_arc.gd")
+const CLASS_DB=preload("res://src/systems/classes.gd")
+const STORY_DB=preload("res://src/story/story_arc.gd")
 var checks:=0
 var failing:=0
 func _initialize():

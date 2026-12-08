@@ -1,7 +1,7 @@
 extends Node3D
 ## Rigid articulated first-person foley rig. A wrist carries the palm and
 ## fabric cuff; the thumb and four independent fingers articulate at the grip.
-const Grip = preload("res://grip_detail.gd")
+const Grip = preload("res://src/systems/grip_detail.gd")
 var rig := Skeleton3D.new()
 var wrists: Array[int] = []
 var digits: Array[int] = []

@@ -47,8 +47,8 @@ godot --headless --path . --script /tmp/lastnight-audit.gd
 
 ```gdscript
 extends SceneTree
-const Site=preload("res://areas.gd")
-const World=preload("res://world.gd")
+const Site=preload("res://src/core/areas.gd")
+const World=preload("res://src/core/world.gd")
 var checks:=0
 var failures:=0
 func _initialize():

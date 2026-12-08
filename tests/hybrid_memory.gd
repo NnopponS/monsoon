@@ -28,7 +28,7 @@ func run()->void:
 	g._new(true)
 	g.player.set_physics_process(false)
 	if not is_instance_valid(g.film):
-		g.film=load("res://cinematic.gd").new();g.add_child(g.film);g.film.finished.connect(g._film_ended);g.film.skip_guard=g._request_film_skip
+		g.film=load("res://src/story/cinematic.gd").new();g.add_child(g.film);g.film.finished.connect(g._film_ended);g.film.skip_guard=g._request_film_skip
 	g.player.position=g.SPOTS.market+Vector3.UP*.25
 	var pose:Transform3D=g.player.transform
 	# Set up just the already-cleared battle. Route the final tap through the

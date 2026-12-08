@@ -3,7 +3,7 @@ extends RefCounted
 ## retain their class and tool. Every profile uses a different existing tool
 ## and specializes it without changing its inputs or enabling it for new roles.
 
-const GE:=preload("res://gear.gd")
+const GE:=preload("res://src/systems/gear.gd")
 const CLASSES := [
 	{
 		"id":"listener","slug":"signal_engineer","en":"Signal Engineer","th":"วิศวกรสัญญาณ",

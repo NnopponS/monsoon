@@ -1,6 +1,6 @@
 extends SceneTree
-const W=preload("res://world.gd")
-const D=preload("res://district_detail.gd")
+const W=preload("res://src/core/world.gd")
+const D=preload("res://src/world/district_detail.gd")
 var n:=0
 var errors:=0
 func ck(ok:bool,msg:String)->void:

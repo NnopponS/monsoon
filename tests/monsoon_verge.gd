@@ -1,6 +1,6 @@
 extends SceneTree
-const W=preload("res://world.gd")
-const V=preload("res://monsoon_verge.gd")
+const W=preload("res://src/core/world.gd")
+const V=preload("res://src/world/monsoon_verge.gd")
 var checks:=0
 var fails:=0
 func _initialize()->void:run.call_deferred()

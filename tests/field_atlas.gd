@@ -1,7 +1,7 @@
 extends SceneTree
 ## Real game, route solver and live scene. Capture only takes place if explicitly
 ## requested on a rendered native client; null renderer is not visual evidence.
-const Atlas:=preload("res://field_atlas.gd")
+const Atlas:=preload("res://src/systems/field_atlas.gd")
 var checks:=0
 var fails:=0
 var game

@@ -283,7 +283,7 @@ func _soft_foot(socket:Node3D,offset:float,leather:Material,ink:Material,trim:Ma
 ## Field-kit hand, baked into the existing equipment batch. A relaxed left
 ## hand hangs open and the right tool hand turns its fingers toward the grip.
 func _field_hand(socket:Node3D,s:float,closed:bool,mat:Material)->void:
-	var g:=preload("res://grip_detail.gd").new()
+	var g:=preload("res://src/systems/grip_detail.gd").new()
 	g.sweep([Vector3(0,.024,0),Vector3(0,.006,-.003),Vector3(0,-.019,-.009),Vector3(s*.002,-.045,-.014),Vector3(s*.003,-.058,-.017)],[.029,.033,.043,.045,.036],[.024,.029,.027,.024,.015],Color.WHITE,Vector3.RIGHT,16)
 	for i in 4:
 		var x:=s*(-.027+.017*i)

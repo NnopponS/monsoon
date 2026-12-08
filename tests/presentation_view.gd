@@ -1,7 +1,7 @@
 extends SceneTree
 ## Layout policy for the full-screen field atlas; native mode exercises actual
 ## portrait/landscape windows. Test builds restore pre-existing user settings.
-const Adapter=preload("res://presentation_view.gd")
+const Adapter=preload("res://src/systems/presentation_view.gd")
 var checks:=0
 var failures:=0
 var native:=false

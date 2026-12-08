@@ -1,8 +1,8 @@
 extends SceneTree
-const E:=preload("res://echo.gd")
-const PLAYER:=preload("res://player.gd")
-const GE:=preload("res://gear.gd")
-const RPG:=preload("res://rpg.gd")
+const E:=preload("res://src/core/echo.gd")
+const PLAYER:=preload("res://src/core/player.gd")
+const GE:=preload("res://src/systems/gear.gd")
+const RPG:=preload("res://src/core/rpg.gd")
 const FRAME:=1.0/60.0
 var checks:=0
 var fails:=0

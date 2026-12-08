@@ -149,7 +149,7 @@ func _ready() -> void:
 	var holder:=get_parent().get_parent()
 	_motion_reduced=bool(holder.reduced_motion) if holder!=null and "reduced_motion" in holder else false
 	rotation=Vector3(deg_to_rad(-9.0),deg_to_rad(-13.0),deg_to_rad(-7.0))
-	hands=preload("res://recorder_hands.gd").new()
+	hands=preload("res://src/systems/recorder_hands.gd").new()
 	add_child(hands)
 	_case(self,Vector3.ZERO,Vector3(.324,.191,.069),.026,.009,Color("#252824"))
 	_case(self,Vector3(0,.005,.038),Vector3(.315,.181,.015),.024,.004,Color("#565747"))
@@ -227,7 +227,7 @@ func set_overload_style(enabled:bool) -> void:
 		if not enabled:return
 		for item:Node in get_children():
 			if item is Node3D and item!=hands:regular_parts.append(item)
-		overload_style=preload("res://signal_cast_viewmodel.gd").new()
+		overload_style=preload("res://src/systems/signal_cast_viewmodel.gd").new()
 		add_child(overload_style)
 		overload_style.set_tint(fire_tint)
 	if overload_style.visible==enabled and enabled and not regular_parts[0].visible:return

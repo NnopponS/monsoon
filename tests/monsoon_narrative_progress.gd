@@ -1,7 +1,7 @@
 extends SceneTree
 ## The three optional signal clues may be found out of order. They must not
 ## replace the current investigation or the mandatory finale on the shared HUD.
-const Story := preload("res://narrative_progress.gd")
+const Story := preload("res://src/story/narrative_progress.gd")
 
 var passes := 0
 var failures := 0

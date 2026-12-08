@@ -2,7 +2,7 @@ extends Control
 ## Full-bleed field notebook with one route strip. The paper, selection and
 ## chase view are local UI. Only an accepted pin changes the real route.
 signal request(id:String,arg:String)
-const CHART:=preload("res://field_atlas.gd")
+const CHART:=preload("res://src/systems/field_atlas.gd")
 const TEAL:=Color("#203c36")
 const CREAM:=Color("#f0e5c9")
 var thai:=false

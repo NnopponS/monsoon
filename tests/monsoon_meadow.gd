@@ -1,6 +1,6 @@
 extends SceneTree
 
-const WORLD := preload("res://world.gd")
+const WORLD := preload("res://src/core/world.gd")
 const DISTRICTS := ["landing", "market", "school", "pump", "radio", "finale"]
 var errors := 0
 var checks := 0

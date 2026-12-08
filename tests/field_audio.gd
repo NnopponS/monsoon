@@ -1,5 +1,5 @@
 extends SceneTree
-const DECK = preload("res://atmosphere.gd")
+const DECK = preload("res://src/systems/atmosphere.gd")
 var n:=0
 var failures:=0
 func _initialize()->void:

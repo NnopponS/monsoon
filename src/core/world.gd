@@ -2,15 +2,15 @@ extends Node3D
 ## Moonlit floodplain. Geometry, signs and scenery are original, generated locally.
 ## All land and shallow canals use the same traversable ground plane; the wooden
 ## crossings and painted routes are visual navigation, not collision bottlenecks.
-const INTERIORS := preload("res://district_interiors.gd")
-const DISTRICT_DETAILS := preload("res://district_detail.gd")
-const VERGE := preload("res://monsoon_verge.gd")
-const FLOODWORKS := preload("res://floodworks.gd")
-const LANDING_SERVICES := preload("res://landing_services.gd")
-const MALI_SHOP_SET := preload("res://mali_shop_set.gd")
-const MARKET_RUNOFF := preload("res://market_runoff.gd")
-const STREET := preload("res://street_art.gd")
-const STAGE_LAYOUT := preload("res://areas.gd")
+const INTERIORS := preload("res://src/world/district_interiors.gd")
+const DISTRICT_DETAILS := preload("res://src/world/district_detail.gd")
+const VERGE := preload("res://src/world/monsoon_verge.gd")
+const FLOODWORKS := preload("res://src/world/floodworks.gd")
+const LANDING_SERVICES := preload("res://src/world/landing_services.gd")
+const MALI_SHOP_SET := preload("res://src/world/mali_shop_set.gd")
+const MARKET_RUNOFF := preload("res://src/world/market_runoff.gd")
+const STREET := preload("res://src/world/street_art.gd")
+const STAGE_LAYOUT := preload("res://src/core/areas.gd")
 const SITE_CLEARANCE := 22.5 # 14 m clear footprint plus bent trunk and full leaflet reach
 const HALF := 200.0
 const ZONES := [Vector2(0,0), Vector2(-85,-85), Vector2(85,-95), Vector2(-95,80), Vector2(95,95), Vector2(0,-155)]
@@ -114,7 +114,7 @@ func _build_verge() -> void:
 	verge.build(self)
 
 func _build_meadow() -> void:
-	var meadow:=preload("res://monsoon_meadow.gd").new()
+	var meadow:=preload("res://src/world/monsoon_meadow.gd").new()
 	add_child(meadow)
 	meadow.build(self)
 
@@ -426,7 +426,7 @@ func _route_network() -> void:
 		var base: Color = [Color("#6e6858"),Color("#816b52"),Color("#77766a"),Color("#63685b"),Color("#686960"),Color("#746c59")][i]
 		_flat(z.x,z.y,apron.x,apron.y,base,.042)
 	_school_records_walk()
-	preload("res://school_grounds.gd").build(self)
+	preload("res://src/world/school_grounds.gd").build(self)
 
 # A small public school would pour the court walkway in bays. The edges
 # miter around the corner: no stacked road rectangles or raised invisible
@@ -945,7 +945,7 @@ func _pump_station() -> void:
 	var p := Vector3(-114,0,79)
 	_record_shell("pump-gallery",Vector2(p.x,p.z),Vector2(10.0,16.0),Vector2(11.7,17.7))
 	# Keep the old skyline, manifold and trial yard; open its service gallery.
-	var gallery:=preload("res://pump_gallery.gd").new()
+	var gallery:=preload("res://src/world/pump_gallery.gd").new()
 	gallery.name="StormPumpGallery";gallery.position=p;add_child(gallery);gallery.build()
 	_pump_threshold(p)
 	_roof(p+Vector3.UP*4.7,11.5,17.5,2.02,Color("#657883"))

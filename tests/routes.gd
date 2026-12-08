@@ -1,6 +1,6 @@
 extends SceneTree
 ## Inspect the built village's physics and the same graph exposed to the atlas.
-const WORLD = preload("res://world.gd")
+const WORLD = preload("res://src/core/world.gd")
 var failures := 0
 var checks := 0
 

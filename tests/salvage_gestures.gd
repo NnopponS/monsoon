@@ -1,5 +1,5 @@
 extends SceneTree
-const M=preload("res://salvage_meter.gd")
+const M=preload("res://src/systems/salvage_meter.gd")
 var hits:Array[String]=[]
 var fail:=0
 var n:=0

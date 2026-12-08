@@ -1,7 +1,7 @@
 extends SceneTree
-const V:=preload("res://village_npcs.gd")
-const WORLD:=preload("res://world.gd")
-const A:=preload("res://narrative_props.gd")
+const V:=preload("res://src/world/village_npcs.gd")
+const WORLD:=preload("res://src/core/world.gd")
+const A:=preload("res://src/story/narrative_props.gd")
 var checks:=0
 var fail:=0
 func c(ok:bool,key:String)->void:

@@ -2,7 +2,7 @@ extends Node3D
 ## Rain-laid grasses on the open ground between village buildings. Each entry
 ## follows a real verge or field edge, rather than scattering over the map.
 ## Low runners fringe maintained paths; taller seed heads sit further out.
-const VERGE := preload("res://monsoon_verge.gd")
+const VERGE := preload("res://src/world/monsoon_verge.gd")
 const SOD := 0
 const FOXTAIL := 1
 const DITCH := 2

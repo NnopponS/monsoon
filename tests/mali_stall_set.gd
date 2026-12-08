@@ -1,6 +1,6 @@
 extends SceneTree
 ## Geography of a real scene: collision, wet records, lighting and focus.
-const LAND:=preload("res://landing_services.gd")
+const LAND:=preload("res://src/world/landing_services.gd")
 var g
 var checks:=0
 var failures:=0

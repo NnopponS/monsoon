@@ -21,7 +21,7 @@ func _skinned_point(source: Vector3, index: int, bones: PackedInt32Array, weight
 	return value
 
 func run()->void:
-	var npc=load("res://merchant.gd").new()
+	var npc=load("res://src/world/merchant.gd").new()
 	root.add_child(npc)
 	await process_frame
 	npc.set_process(false)

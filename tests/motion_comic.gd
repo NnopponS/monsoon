@@ -1,6 +1,6 @@
 extends SceneTree
 ## Verifies concrete trajectory sampling, animation holds and actual dialogue geometry.
-const Plate=preload("res://monsoon_motion_plate.gd")
+const Plate=preload("res://src/world/monsoon_motion_plate.gd")
 var failures:=0
 var checks:=0
 var game
@@ -73,7 +73,7 @@ func run()->void:
 	game._screen("play")
 	await resize_at(Vector2i(1280,720))
 	if not is_instance_valid(game.film):
-		game.film=load("res://cinematic.gd").new();game.add_child(game.film);game.film.finished.connect(game._film_ended)
+		game.film=load("res://src/story/cinematic.gd").new();game.add_child(game.film);game.film.finished.connect(game._film_ended)
 	game._film("market","play");game.film.set_process(false)
 	var memory:Control=game.film._market_memory
 	for i in 4:

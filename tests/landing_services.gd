@@ -1,6 +1,6 @@
 extends SceneTree
 
-const LANDING:=preload("res://landing_services.gd")
+const LANDING:=preload("res://src/world/landing_services.gd")
 var checks:=0
 var errors:=0
 var g

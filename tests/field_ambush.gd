@@ -1,5 +1,5 @@
 extends SceneTree
-const FIELD:=preload("res://field_ambush.gd")
+const FIELD:=preload("res://src/systems/field_ambush.gd")
 var g
 var n:=0
 var failures:=0

@@ -46,7 +46,7 @@ func _ready()->void:
 	viewport.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
 	viewport.msaa_3d=Viewport.MSAA_DISABLED
 	add_child(viewport)
-	model=preload("res://salvage_inspector.gd").new()
+	model=preload("res://src/systems/salvage_inspector.gd").new()
 	viewport.add_child(model)
 	model.build(String(data.get("kind","tuner")))
 	model_texture=TextureRect.new()

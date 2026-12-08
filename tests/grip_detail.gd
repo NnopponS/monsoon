@@ -6,7 +6,7 @@ func check(ok:bool,why:String)->void:
 	if not ok: failures+=1;printerr(why)
 func _initialize()->void: run.call_deferred()
 func run()->void:
-	var hands:=preload("res://recorder_hands.gd").new()
+	var hands:=preload("res://src/systems/recorder_hands.gd").new()
 	root.add_child(hands)
 	var indices:=0
 	var draws:=0

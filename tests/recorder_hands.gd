@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize()->void:
 	check_scene.call_deferred()
 func check_scene()->void:
-	var hands=preload("res://recorder_hands.gd").new()
+	var hands=preload("res://src/systems/recorder_hands.gd").new()
 	root.add_child(hands)
 	await process_frame
 	var ok:bool=hands.rig.get_bone_count()==12 and hands.rig.get_child_count()==12

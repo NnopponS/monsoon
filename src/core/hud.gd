@@ -33,7 +33,7 @@ var last_objective:=""
 var last_hp:=-1.
 var last_energy:=-1.
 var field_rune_icons:Dictionary={}
-const FIELD_SIGHT:=preload("res://field_sight.gd")
+const FIELD_SIGHT:=preload("res://src/systems/field_sight.gd")
 const FIELD_LIVE_COL:=Color("#dfebe4")
 var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
@@ -45,8 +45,8 @@ const UI_ICONS := {
 	"thread":preload("res://assets/ui/thread.svg"),"help":preload("res://assets/ui/help.svg"),
 	"pause":preload("res://assets/ui/settings.svg")
 }
-const PIER_PRINT := preload("res://thai_pier_stamp.gd")
-const OFFER_ART := preload("res://market_offer_stamp.gd")
+const PIER_PRINT := preload("res://src/world/thai_pier_stamp.gd")
+const OFFER_ART := preload("res://src/world/market_offer_stamp.gd")
 const PIER_TITLE_FONT := preload("res://assets/fonts/NotoSerifThai-Bold.ttf")
 const BINDER := preload("res://assets/ui/field-binder.png")
 const INSET := preload("res://assets/ui/field-inset.png")
@@ -559,7 +559,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 	if name in ["title","coop"] and not bool(data.get("animated_title",false)) and ResourceLoader.exists("res://assets/bus-stop.svg"):
 		var art:=TextureRect.new();art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.texture=load("res://assets/bus-stop.svg");art.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.add_child(art);art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if name=="map":
-		var atlas:=preload("res://atlas_panel.gd").new()
+		var atlas:=preload("res://src/systems/atlas_panel.gd").new()
 		atlas.font=theme_font;atlas.title_font=pier_title_font;atlas.thai=lang=="th";atlas.initial=status
 		overlay.add_child(atlas);atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		atlas.request.connect(func(id:String,arg:String):action.emit(id,arg))
@@ -574,7 +574,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		overlay.add_child(veil)
 		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		veil.mouse_filter=Control.MOUSE_FILTER_STOP
-		var meter=preload("res://salvage_meter.gd").new()
+		var meter=preload("res://src/systems/salvage_meter.gd").new()
 		case_meter=meter;case_key=next_case
 		meter.data=data.mechanism
 		meter.locale=lang
@@ -904,12 +904,12 @@ func _talent_board(v:Control,legacy:bool)->void:
 			pick.accessibility_name=str(skill.title);pick.tooltip_text=str(skill.title)
 			_ticket_button(pick,"seal",false,k==selected_talent)
 			pick.add_theme_constant_override("icon_max_width",38)
-			var med:=preload("res://talent_medallion.gd").new();med.code=k;med.rank=int(skill.get("level",0));med.limit=int(skill.get("max_level",1));med.chosen=k==selected_talent
+			var med:=preload("res://src/systems/talent_medallion.gd").new();med.code=k;med.rank=int(skill.get("level",0));med.limit=int(skill.get("max_level",1));med.chosen=k==selected_talent
 			var req:=str(skill.get("prerequisite",""));med.locked=not req.is_empty() and int(by_id.get(req,{}).get("level",0))==0
 			pick.add_child(med);med.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);med.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var inset:=PanelContainer.new();split.add_child(inset);inset.add_theme_stylebox_override("panel",_print("cutout",Color("#192926"),Color("#958157"),20));inset.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var details:=_stack(inset,10);details.alignment=BoxContainer.ALIGNMENT_CENTER;var current:Dictionary=by_id[selected_talent]
-	var emblem:=preload("res://talent_medallion.gd").new();emblem.code=selected_talent;emblem.rank=int(current.get("level",0));emblem.limit=int(current.get("max_level",1));emblem.chosen=true;emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var emblem:=preload("res://src/systems/talent_medallion.gd").new();emblem.code=selected_talent;emblem.rank=int(current.get("level",0));emblem.limit=int(current.get("max_level",1));emblem.chosen=true;emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if stage.size.x>=780.:details.add_child(emblem);emblem.custom_minimum_size=Vector2(96,96);emblem.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	else:emblem.free()
 	var detail_head:=_row(details);var title:=_label(str(current.title),23,PAPER,true);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;detail_head.add_child(title)

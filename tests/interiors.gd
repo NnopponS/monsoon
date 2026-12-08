@@ -1,10 +1,10 @@
 extends SceneTree
 ## Integrates the actual world, site geometry and playable CharacterBody. The
 ## test never removes the door collider and drives the normal movement axes.
-const W=preload("res://world.gd")
-const S=preload("res://areas.gd")
-const P=preload("res://player.gd")
-const IN=preload("res://district_interiors.gd")
+const W=preload("res://src/core/world.gd")
+const S=preload("res://src/core/areas.gd")
+const P=preload("res://src/core/player.gd")
+const IN=preload("res://src/world/district_interiors.gd")
 var t:=0
 var f:=0
 func _initialize() -> void:

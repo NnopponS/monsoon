@@ -1,6 +1,6 @@
 extends SceneTree
-const W := preload("res://world.gd")
-const GROUNDS := preload("res://school_grounds.gd")
+const W := preload("res://src/core/world.gd")
+const GROUNDS := preload("res://src/world/school_grounds.gd")
 var errors:=0
 var n:=0
 func ck(condition:bool,reason:String)->void:

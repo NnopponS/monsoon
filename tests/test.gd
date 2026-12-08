@@ -1,5 +1,5 @@
 extends SceneTree
-const RPG := preload("res://rpg.gd")
+const RPG := preload("res://src/core/rpg.gd")
 var errors:int=0
 var n:int=0
 func c(v:bool,why:String):

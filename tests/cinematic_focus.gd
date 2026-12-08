@@ -40,7 +40,7 @@ func run() -> void:
 	# Godot does not attach the film on a headless display; use the same
 	# controller and callbacks that are wired by the real main scene.
 	if not is_instance_valid(game.film):
-		game.film = load("res://cinematic.gd").new()
+		game.film = load("res://src/story/cinematic.gd").new()
 		game.add_child(game.film)
 		game.film.finished.connect(game._film_ended)
 	game.film.skip_guard = game._request_film_skip

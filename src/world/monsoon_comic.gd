@@ -1,7 +1,7 @@
 extends Control
 ## Authored print panels for the far-bank memory. Uses the parent film's clock
 ## so pausing/skipping, reduced motion and co-op catch-up use one timeline.
-const MotionPlate:=preload("res://monsoon_motion_plate.gd")
+const MotionPlate:=preload("res://src/world/monsoon_motion_plate.gd")
 const PAGE_EN := [
 	"The last bus crossed the rise. Everyone thought the far bank had emptied.",
 	"I wrote out the delivery anyway. Three baskets. The rain had taken the rest of the ink.",

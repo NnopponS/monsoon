@@ -1,36 +1,36 @@
 extends Node3D
 
-const P = preload("res://player.gd")
-const W = preload("res://world.gd")
-const R = preload("res://rpg.gd")
-const H = preload("res://hud.gd")
-const E = preload("res://echo.gd")
-const A = preload("res://atmosphere.gd")
-const I = preload("res://instrument.gd")
-const G = preload("res://gear.gd")
-const C = preload("res://captions.gd")
-const V = preload("res://weather.gd")
-const CL = preload("res://classes.gd")
-const ST = preload("res://story_arc.gd")
-const NT = preload("res://narrative_text.gd")
-const NS = preload("res://narrative_progress.gd")
-const NP = preload("res://narrative_props.gd")
-const SAL = preload("res://salvage.gd")
-const CASE = preload("res://salvage_case.gd")
-const QR = preload("res://quest_routes.gd")
-const CG = preload("res://coop_game.gd")
-const MARKET_LEDGER = preload("res://market_ledger.tscn")
-const MARKET_DEDUCTION = preload("res://market_deduction.gd")
+const P = preload("res://src/core/player.gd")
+const W = preload("res://src/core/world.gd")
+const R = preload("res://src/core/rpg.gd")
+const H = preload("res://src/core/hud.gd")
+const E = preload("res://src/core/echo.gd")
+const A = preload("res://src/systems/atmosphere.gd")
+const I = preload("res://src/systems/instrument.gd")
+const G = preload("res://src/systems/gear.gd")
+const C = preload("res://src/systems/captions.gd")
+const V = preload("res://src/systems/weather.gd")
+const CL = preload("res://src/systems/classes.gd")
+const ST = preload("res://src/story/story_arc.gd")
+const NT = preload("res://src/story/narrative_text.gd")
+const NS = preload("res://src/story/narrative_progress.gd")
+const NP = preload("res://src/story/narrative_props.gd")
+const SAL = preload("res://src/systems/salvage.gd")
+const CASE = preload("res://src/systems/salvage_case.gd")
+const QR = preload("res://src/story/quest_routes.gd")
+const CG = preload("res://src/systems/coop_game.gd")
+const MARKET_LEDGER = preload("res://src/world/market_ledger.tscn")
+const MARKET_DEDUCTION = preload("res://src/world/market_deduction.gd")
 const CONTEXT_STOW_SCREENS:=["shop","dialogue","choice","ledger"]
-const WHEEL = preload("res://gear_wheel.gd")
-const WHEEL_STATE = preload("res://gear_wheel_state.gd")
-const FOCUS = preload("res://interaction_focus.gd")
-const ROUTE_CARD = preload("res://field_route.gd")
-const FAR_SHORE_LOOP = preload("res://field_ambush.gd")
-const INTERIORS = preload("res://district_interiors.gd")
-const PEOPLE = preload("res://village_npcs.gd")
+const WHEEL = preload("res://src/systems/gear_wheel.gd")
+const WHEEL_STATE = preload("res://src/systems/gear_wheel_state.gd")
+const FOCUS = preload("res://src/systems/interaction_focus.gd")
+const ROUTE_CARD = preload("res://src/systems/field_route.gd")
+const FAR_SHORE_LOOP = preload("res://src/systems/field_ambush.gd")
+const INTERIORS = preload("res://src/world/district_interiors.gd")
+const PEOPLE = preload("res://src/world/village_npcs.gd")
 const DISPLAY_PREFS := "user://monsoon_display.cfg"
-const Q = preload("res://quest_data.gd")
+const Q = preload("res://src/story/quest_data.gd")
 const SPOTS = {
 	"hub":Vector3(0,0,0),"market":Vector3(-85,0,-85),"school":Vector3(85,0,-95),
 	"pump":Vector3(-95,0,80),"tower":Vector3(95,0,95),"finale":Vector3(0,0,-155)
@@ -64,7 +64,7 @@ var wheel_input_guard:=0.
 var wheel_hold_fire:=false
 var wheel_restore_pointer:=Input.MOUSE_MODE_VISIBLE
 var wheel_restore_process:=Vector2i.ONE
-var atlas_survey:=preload("res://atlas_survey.gd").new()
+var atlas_survey:=preload("res://src/systems/atlas_survey.gd").new()
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var pad_used := false
@@ -105,7 +105,7 @@ var lang := "th"
 var screen := "title"
 var hp := 100.0
 var energy := 100.0
-var cells:=preload("res://field_cells.gd").new()
+var cells:=preload("res://src/systems/field_cells.gd").new()
 var cooldown := 0.0
 var time_played := 0.0
 var update_clock := 0.0
@@ -194,17 +194,17 @@ func _boot_collect() -> void:
 		boot_units.append(world_steps[i])
 	boot_units.append(_boot_interiors)
 	boot_units.append(_boot_people)
-	if ResourceLoader.exists("res://areas.gd"):
-		var area_script: Script=load("res://areas.gd")
+	if ResourceLoader.exists("res://src/core/areas.gd"):
+		var area_script: Script=load("res://src/core/areas.gd")
 		if area_script!=null and area_script.can_instantiate():
 			areas=area_script.new()
 			add_child(areas)
 			for unit in areas.site_steps():
 				boot_units.append(unit)
 	boot_units.append(_boot_props)
-	if ResourceLoader.exists("res://merchant.gd"):
+	if ResourceLoader.exists("res://src/world/merchant.gd"):
 		boot_units.append(_boot_merchant)
-	if ResourceLoader.exists("res://cinematic.gd") and DisplayServer.get_name()!="headless":
+	if ResourceLoader.exists("res://src/story/cinematic.gd") and DisplayServer.get_name()!="headless":
 		boot_units.append(_boot_film)
 	boot_cursor = 0
 
@@ -224,12 +224,12 @@ func _boot_props() -> void:
 	narrative_art.build()
 
 func _boot_merchant() -> void:
-	merchant=load("res://merchant.gd").new()
+	merchant=load("res://src/world/merchant.gd").new()
 	add_child(merchant)
 	merchant.position=Vector3(-3.4,0,5.2)
 
 func _boot_film() -> void:
-	film=load("res://cinematic.gd").new()
+	film=load("res://src/story/cinematic.gd").new()
 	add_child(film)
 	film.finished.connect(_film_ended)
 	film.skip_guard=_request_film_skip
@@ -341,7 +341,7 @@ func _title() -> void:
 	var invite: Dictionary = coop.menu() if is_instance_valid(coop) else {}
 	_screen("title",{"continue":rpg.has_save() and rpg.active,"can_continue":rpg.has_save() and rpg.active,"shards":rpg.bank,"seed":rpg.run_seed,"subtitle":t("บ้านท่าขีด · พ.ศ. ๒๕๔๗","Ban Tha Khit · 2004"),"role":CL.get_role(selected_class).get(lang,""),"invite_code":invite.get("invite_code","")})
 
-var surface_view:=preload("res://presentation_view.gd").new()
+var surface_view:=preload("res://src/systems/presentation_view.gd").new()
 
 func _exit_tree()->void:
 	surface_view.release()
@@ -2204,7 +2204,7 @@ func _status() -> void:
 	if progress.get("market",{}).get("read",[]).has("market-note-0"):
 		for node:Dictionary in nodes:
 			if node.kind=="note" and node.id=="market-note-0":
-				var record:Dictionary=preload("res://market_deduction.gd").map_record(progress.get("market_deduction",{}),lang)
+				var record:Dictionary=preload("res://src/world/market_deduction.gd").map_record(progress.get("market_deduction",{}),lang)
 				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือน้ำแข็ง","Ice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
 				break
 	for id in NARRATIVE_REGIONS:

@@ -1,5 +1,5 @@
 extends SceneTree
-const E:=preload("res://echo.gd")
+const E:=preload("res://src/core/echo.gd")
 const EXPECTED := [
 	["Chassis","Mechanism","WingL","HindwingL","WingR","HindwingR"],
 	["Chassis","Mechanism","AxleL","AxleR"],

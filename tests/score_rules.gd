@@ -1,5 +1,5 @@
 extends SceneTree
-const A = preload("res://atmosphere.gd")
+const A = preload("res://src/systems/atmosphere.gd")
 func _initialize()->void:
 	run.call_deferred()
 func run()->void:

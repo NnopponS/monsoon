@@ -1,7 +1,7 @@
 extends SceneTree
 ## Match the named environment geometry to physics, not the old world edge.
-const BANK := preload("res://floodworks.gd")
-const FAR_SHORE := preload("res://field_ambush.gd")
+const BANK := preload("res://src/world/floodworks.gd")
+const FAR_SHORE := preload("res://src/systems/field_ambush.gd")
 var checks:=0
 var failed:=0
 var g

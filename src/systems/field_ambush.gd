@@ -5,7 +5,7 @@ extends Node3D
 const POINT := Vector3(-95.0, 0.08, 68.0)
 const ANCHOR := Vector3(-95.0, 0.10, 78.0)
 const REG := "far-shore-overload"
-const ECHO := preload("res://echo.gd")
+const ECHO := preload("res://src/core/echo.gd")
 const WAVE_SHAPES := [[0,0,1],[5,0,1]]
 const WAVE_POINTS := [
 	[Vector3(-4.8,0,-.7),Vector3(4.5,0,2.5),Vector3(1.5,0,7.5)],

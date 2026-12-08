@@ -1,7 +1,7 @@
 extends SceneTree
-const CL:=preload("res://classes.gd")
-const GE:=preload("res://gear.gd")
-const R:=preload("res://rpg.gd")
+const CL:=preload("res://src/systems/classes.gd")
+const GE:=preload("res://src/systems/gear.gd")
+const R:=preload("res://src/core/rpg.gd")
 var checks:=0
 var failures:=0
 

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ohmygame-studio": {
+      "command": "C:\Users\LT02\AppData\Local\Programs\OhMyGame\OhMyGame.exe",
+      "args": ["C:\Users\LT02\AppData\Local\Programs\OhMyGame\resources\app.asar\dist\desktop\external-mcp-main.js"],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
+    }
+  }
+}

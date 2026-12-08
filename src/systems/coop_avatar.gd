@@ -1,6 +1,6 @@
 extends Node3D
 ## Remote expedition member. Cosmetic rig; all game outcomes are host-owned.
-const RIG=preload("res://player_avatar_rig.gd")
+const RIG=preload("res://src/systems/player_avatar_rig.gd")
 const CLASS_BY_COLOR: Dictionary={"#92e0cd":"listener","#e6aaca":"keeper","#f2bd7c":"warden","#c9dda4":"runner"}
 var target_pos:=Vector3.ZERO
 var target_yaw:=0.0

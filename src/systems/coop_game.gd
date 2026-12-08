@@ -1,10 +1,10 @@
 extends Node
 ## Low-stakes, invite-only expedition. Transport ID and seat are authoritative;
 ## a guest cannot transition story, manufacture loot or address another guest.
-const CL=preload("res://classes.gd")
-const AV=preload("res://coop_avatar.gd")
-const GE=preload("res://gear.gd")
-const EE=preload("res://echo.gd")
+const CL=preload("res://src/systems/classes.gd")
+const AV=preload("res://src/systems/coop_avatar.gd")
+const GE=preload("res://src/systems/gear.gd")
+const EE=preload("res://src/core/echo.gd")
 var g
 var net:Node
 var peers:Dictionary={}
@@ -29,7 +29,7 @@ var cinema_votes:Dictionary={}
 var cinema_serial:=0
 var cinema_seen:=0
 var checkpoints:Dictionary={}
-const SAL=preload("res://salvage.gd")
+const SAL=preload("res://src/systems/salvage.gd")
 const CASE_ACTIONS=["left","right","dial-0","dial-1","dial-2","dial-3","check","open","cut","return","send","lift","slide","pull","leave"]
 var open_cases:Dictionary={}
 var case_serial:=0
@@ -40,8 +40,8 @@ var awaiting_checkpoint:=false
 
 func install(game:Node) -> void:
 	g=game
-	if not ResourceLoader.exists("res://network.gd"):return
-	var script:Script=load("res://network.gd")
+	if not ResourceLoader.exists("res://src/systems/network.gd"):return
+	var script:Script=load("res://src/systems/network.gd")
 	if script==null or not script.can_instantiate():return
 	net=script.new()
 	add_child(net)
@@ -425,7 +425,7 @@ func _kit_allowed(role_id:String,id:String) -> bool:
 func _remote_cell(pid:String,id:String,now:int) -> Dictionary:
 	var row:Dictionary=remote_charge.get(pid,{})
 	if row.is_empty():
-		row={"cells":preload("res://field_cells.gd").new(),"at":now,"id":id,"energy":100.}
+		row={"cells":preload("res://src/systems/field_cells.gd").new(),"at":now,"id":id,"energy":100.}
 		remote_charge[pid]=row
 	var rate:=float(_role(str(poses[pid].role)).energy)
 	row.energy=row.cells.advance(maxf(0.,(now-int(row.at))/1000.),row.id,row.energy,rate)

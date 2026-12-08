@@ -46,7 +46,7 @@ func run()->void:
 		pose=g.player.transform;g._talk_in_village(id);check(g.screen=="dialogue" and g.conversation_camera.current and not g.ui.modal_data.body.is_empty(),id+" live scene and readable line")
 		await hit("resume");check(g.player.camera.current and g.player.transform==pose,id+" close restores camera and transform")
 	if not is_instance_valid(g.film):
-		g.film=load("res://cinematic.gd").new();g.add_child(g.film);g.film.finished.connect(g._film_ended)
+		g.film=load("res://src/story/cinematic.gd").new();g.add_child(g.film);g.film.finished.connect(g._film_ended)
 	for id in ["market","pump"]:
 		pose=g.player.transform;g._film(id,"play");check(g.film.running and g.film._shot.current,id+" real Camera3D")
 		g.film.toggle_pause();var held:float=g.film.elapsed;g.film._process(1.);check(is_equal_approx(g.film.elapsed,held),id+" pause freezes elapsed time")

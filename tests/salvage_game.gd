@@ -1,5 +1,5 @@
 extends SceneTree
-const S = preload("res://salvage.gd")
+const S = preload("res://src/systems/salvage.gd")
 var count:=0
 var failed:=0
 func _initialize()->void:

@@ -45,7 +45,7 @@ jobs:
           mkdir -p build/evidence/native build/web
           godot --headless --editor --import --path . 2>&1 | tee build/evidence/native/import.log
           if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/import.log; then exit 1; fi
-          godot --headless --path . --check-only --script res://main.gd 2>&1 | tee build/evidence/native/main-check.log
+          godot --headless --path . --check-only --script res://src/core/main.gd 2>&1 | tee build/evidence/native/main-check.log
           if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/main-check.log; then exit 1; fi
           godot --headless --path . --export-release Web build/web/index.html 2>&1 | tee build/evidence/native/export.log
           mkdir -p build/web/net

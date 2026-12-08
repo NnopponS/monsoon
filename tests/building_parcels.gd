@@ -2,7 +2,7 @@ extends SceneTree
 ## Independent building envelopes, strong proof of closed collision and scoped
 ## input-driven assessment of the relocated survey. Attached soffits and
 ## arcades are deliberately part of their parent building.
-const SITES:=preload("res://areas.gd")
+const SITES:=preload("res://src/core/areas.gd")
 var checks:=0
 var errs:=0
 var g

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Uses the real Godot software mix (no display or physical output required).
 ## Do NOT use --fixed-fps here: Dummy audio and capture buffers run on wall time.
-class TestDeck extends "res://atmosphere.gd":
+class TestDeck extends "res://src/systems/atmosphere.gd":
 	func _can_mix()->bool:return true
 
 var n:=0
@@ -37,7 +37,7 @@ func run()->void:
 		check(peak>.015 and peak<.5,"safe actual master transient: "+key)
 		check(notices.has(key),"subtitle emitted: "+key)
 		print("PCM ",key," peak dBFS ",linear_to_db(peak))
-	var captions=load("res://captions.gd").new()
+	var captions=load("res://src/systems/captions.gd").new()
 	root.add_child(captions);captions.language="th"
 	deck.heard.connect(captions.note)
 	deck.start()

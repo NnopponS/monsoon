@@ -1,5 +1,5 @@
 extends SceneTree
-const Model:=preload("res://market_deduction.gd")
+const Model:=preload("res://src/world/market_deduction.gd")
 var tests:=0
 var failed:=0
 func check(condition:bool,message:String)->void:

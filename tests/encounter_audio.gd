@@ -1,7 +1,7 @@
 extends SceneTree
 ## Real Godot mix with a real 3D listener and PCM output; no display required.
 ## The mixer runs in wall time; do not set --fixed-fps.
-class TestDeck extends "res://atmosphere.gd":
+class TestDeck extends "res://src/systems/atmosphere.gd":
 	func _can_mix()->bool:return true
 
 var deck:TestDeck
@@ -41,8 +41,8 @@ func run()->void:
 	for key in deck.ENCOUNTER_KEYS:
 		var clip:AudioStream=deck.clips.get(key)
 		verify(clip is AudioStreamWAV and clip.get_length()>.13 and clip.get_length()<.82,"short imported mono asset: "+key)
-		verify(load("res://captions.gd").WORDS[key].size()==2,"both caption languages present: "+key)
-	var subtitles=load("res://captions.gd").new()
+		verify(load("res://src/systems/captions.gd").WORDS[key].size()==2,"both caption languages present: "+key)
+	var subtitles=load("res://src/systems/captions.gd").new()
 	staging.add_child(subtitles)
 	subtitles.language="en"
 	subtitles.note("threat_scrape")

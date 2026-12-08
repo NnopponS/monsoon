@@ -1,6 +1,6 @@
 extends SceneTree
 ## Exercises visible Godot Controls through the HUD's normal screen/status API.
-const HUD=preload("res://hud.gd")
+const HUD=preload("res://src/core/hud.gd")
 var failures:=0
 var checks:=0
 func _initialize() -> void:

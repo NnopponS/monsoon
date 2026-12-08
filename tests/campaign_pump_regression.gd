@@ -1,7 +1,7 @@
 extends SceneTree
 ## In solo play a lethal strike synchronously turns off the encounter root.
 ## Exercise that production callback and inspect the attacker's motion after it.
-const E:=preload("res://echo.gd")
+const E:=preload("res://src/core/echo.gd")
 var failed:=0
 var checks:=0
 func _initialize()->void:run.call_deferred()

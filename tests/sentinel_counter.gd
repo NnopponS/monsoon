@@ -1,5 +1,5 @@
 extends SceneTree
-const E:=preload("res://echo.gd")
+const E:=preload("res://src/core/echo.gd")
 const STEP:=1.0/60.0
 var n:=0
 var fails:=0
