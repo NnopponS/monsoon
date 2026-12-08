@@ -41,23 +41,32 @@ STAGED PLAN (small verified units):
 
 ## Phase 3 — gamepad and keybinding (CRITICAL)
 - [x] CAPTURE FIX COMMITTED: inverted capture_keyboard flags made all rebinding impossible — fixed + press-twice conflict confirmation added; native 8/8 (tests/capture_panel.gd), browser-verified end-to-end (build/evidence/rebind-mouse-f9.png), integration 59/0
-- KNOWN GAP: equipment wheel (I/LB), number-key equip 1-4, K/Tab skills bypass InputMap — rebind of wheel_hold/cycle actions does not move these listeners yet
+- FIXED: wheel/skills/map now dispatch through rebindable actions (edc7bfc); number-key equip 1-4 intentionally remains hardcoded convenience alternates
 - KNOWN GAP: bespoke controller button ICON set not built (text labels in use)
 - AUDITS LANDED (committed): audit-level/quests/sound/water .md in docs/ — combat audit still running. Key facts: pck regression to 17.9MB is AUDIO (14.05 MiB media: score 7.2 + monsoon.mp3 2.75 + 1.645 unreachable legacy mp3 dupes); route guidance silently disabled by empty load_choice in main.gd:929; only 5/20 yards get approach spurs; QR complete-field defect at main.gd:1282
 - NOTE: 5 parallel audit subagents launched 2026-12-08 (combat/water/sound/level/quests) writing docs/audit-*.md — implementation follows their evidence
-- [ ] Centralized InputMap actions replacing hardcoded joypad/keys
-- [ ] Xbox/PS/generic detection + manual style override
-- [ ] Full rebind UI with conflict detection, reset, persistence
-- [ ] Analog settings: deadzones, sensitivity, inversion, vibration
-- [ ] Hot-plug, multi-controller, co-op input separation
-- [ ] Cohesive Xbox/PS button prompts across all screens
-- [ ] Physical controller test matrix (UNVERIFIED without hardware)
+- [x] Centralized InputMap actions replacing hardcoded joypad/keys — incl. wheel/skills/map migration commit edc7bfc
+- [x] Xbox/PS/generic detection + manual style override — prompt-style cycler commit e9d9dc6
+- [x] Full rebind UI with conflict detection, reset, persistence — commit d556eca + capture fix 7f76ac0
+- [x] Analog settings: deadzones, sensitivity, inversion, vibration — live in player.gd + vibration wired e5841fd/af29f69
+- [~] Hot-plug detection exists pre-launch + joy-device events; disconnect/reconnect and multi-pad co-op separation PARTIAL — browser verification outstanding, physical matrix unverified
+- [ ] Cohesive Xbox/PS button ICON set across all screens (text labels in use, bespoke icons not built)
+- [ ] Physical controller test matrix (UNVERIFIED without hardware — must stay honest)
+
+## PARALLEL IMPLEMENTATION WAVES (2026-12-09, agents in flight — nothing committed yet, parent integrates)
+- audio payload diet + loop-edge fix (agent 72dc8b17): legacy mp3 elimination, score re-encode, renderer loop fix — files audio/**, tools/render_aaa_audio.py
+- onboarding tutorial module (agent b0211d35): src/systems/onboarding.gd + tests/onboarding.gd — parent wires main.gd hooks after
+- combat P1-P3 (agent b654cdb4): characterization, difficulty module, kill-heal removal, echo scaling extraction — files echo.gd, difficulty.gd, one main.gd line
+- water Phase 0+1 (agent 26af0df0): canonical waterways, carved canals, swimming state machine — files waterways.gd, world.gd, player.gd, weather.gd, field_route.gd, hud.gd
+- INTEGRATION RULE: agents do not commit; parent verifies each wave against the full suite before committing in dependency order
 
 ## Phase 4 — combat redesign
-- [ ] Enemy archetype/telegraph/AI audit
-- [ ] Remove auto 10-HP heal on kill (Standard)
-- [ ] Boss phases with readable patterns + vulnerability windows
-- [ ] Story/Standard/Survival difficulty profiles
+- [x] AUDIT COMMITTED: docs/audit-combat.md — full archetype/telegraph/AI/boss evidence with P0-P5 implementation order
+- [x] P0 COMMITTED: player.rumble helper — combat input path was aborting live; integration 59/0 equipment 15/0
+- [~] combat implementation wave spawned (P1 characterization, P2 difficulty module + Standard kill-heal removal, P3 echo scaling extraction) following audit order
+- [ ] Remove auto 10-HP heal on kill (Standard) — part of P2 in flight
+- [ ] Boss phases with readable patterns + vulnerability windows (P4)
+- [ ] Story/Standard/Survival difficulty profiles (P2/P3 in flight)
 
 ## Phase 5 — finite weapon resources
 - [ ] Finite reserve cells + consumable refits + pickups/merchant supply
