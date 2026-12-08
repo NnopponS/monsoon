@@ -31,7 +31,7 @@ func verify() -> void:
 	hud.set_status({"hint":""})
 	expect(not hud.prompt_text.is_visible_in_tree() and not hud.reticle.targeted,"looking away clears the actionable prompt")
 	hud._process(8.)
-	expect(not hud.objective_text.is_visible_in_tree() and not hud.field_vitals.is_visible_in_tree(),"safe exploration clears objective and resource clutter after a short display")
+	expect(hud.objective_text.is_visible_in_tree() and hud.field_request.modulate.a<0.6 and not hud.field_vitals.is_visible_in_tree(),"safe exploration keeps a dim objective while resource clutter clears")
 	hud.set_status({"field_threat":true,"field_objective_live":true})
 	expect(hud.objective_text.is_visible_in_tree() and hud.field_vitals.is_visible_in_tree(),"combat keeps instruction and resource strips visible")
 	hud.set_status({"field_threat":false,"field_objective_live":false,"hp":26.0,"energy":10.0,"cell_capacity":5,"cell_shots":0})
