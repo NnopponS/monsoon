@@ -5,6 +5,7 @@ const SKIN=preload("res://assets/weather/monsoon-sky.gdshader")
 const WATER=preload("res://assets/weather/canal-surface.gdshader")
 const PUDDLE=preload("res://assets/weather/puddle.gdshader")
 const GLOW=preload("res://assets/weather/practical_halo.gdshader")
+const WATERWAYS=preload("res://src/systems/waterways.gd")
 const DAWN_LIGHT:=Vector3(.48,.17,-.86)
 # World lamp heads: pole base +1.12 m horizontally and 4.04 m high.
 # Close gate lights come from the measured hanging-paper geometry, not the receiver.
@@ -95,8 +96,11 @@ func install(source:Node3D, target:Node3D) -> void:
 	water_shader=ShaderMaterial.new()
 	water_shader.shader=WATER
 	water_shader.set_shader_parameter("moon_dir",SKY_LIGHT)
-	_water(-46.0,7.0)
-	_water(147.0,10.0)
+	if "waterways" in source:
+		for spec: Dictionary in source.waterways.specs:
+			_water(float(spec.x),float(spec.width),float(spec.water_y),float(spec.z_min),float(spec.z_max))
+	else:
+		for row: Array in WATERWAYS.LEGACY_CANALS: _water(float(row[0]),float(row[1]))
 	_puddles(source)
 	# Integrated bulb positions: six story stops, the landing festoons and the
 	# low entrance lamp of each survey yard. A four-light budget holds even
@@ -262,11 +266,11 @@ func _make_halos() -> void:
 	halo_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(halo_node)
 
-func _water(x:float,w:float) -> void:
+func _water(x:float,w:float,level:float=-.22,z_min:float=-200.0,z_max:float=200.0) -> void:
 	var plane:=PlaneMesh.new()
-	plane.size=Vector2(w-.05,399.0)
+	plane.size=Vector2(w-.05,z_max-z_min)
 	var node:=MeshInstance3D.new()
-	node.position=Vector3(x,.023,0)
+	node.position=Vector3(x,level,(z_min+z_max)*.5)
 	node.mesh=plane
 	node.material_override=water_shader
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -285,8 +289,15 @@ func _puddles(source:Node3D) -> void:
 		var side:Vector2=dir.orthogonal()
 		for i in range(clampi(int(a.distance_to(b)/11.),2,13)):
 			var center:Vector2=a.lerp(b,rng.randf_range(.06,.94))+side*rng.randf_range(-2.5,2.5)
-			# The real canals remain a single clean surface; no white rectangular seam.
-			if absf(center.x+46.)<4.4 or absf(center.x-147.)<6.3:continue
+			# The real canals remain a single clean surface; keep puddles outside
+			# the nominal waterline plus the canonical bank/crest work zone.
+			var in_canal_bank := false
+			if "waterways" in source:
+				for canal_spec: Dictionary in source.waterways.specs:
+					if absf(center.x-float(canal_spec.x))<float(canal_spec.width)*.5+float(canal_spec.bank_width): in_canal_bank=true
+			else:
+				in_canal_bank=absf(center.x+46.)<5.9 or absf(center.x-147.)<7.4
+			if in_canal_bank:continue
 			var half_w:=rng.randf_range(.5,1.35)
 			var half_d:=rng.randf_range(.56,2.6)
 			for j:int in [0,3,1,0,2,3]:

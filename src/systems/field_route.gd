@@ -312,7 +312,7 @@ class EastCrossing extends Node3D:
 			var x:=WEST+span*(float(index)+.5)/33.
 			var wood:=STOCK.lightened(float(posmod(index*23,7)-3)*.031)
 			_box(Vector3(x,.029,depth),Vector3(span/33.-.022,.058,WIDTH),wood)
-		_box(Vector3(center,.012,depth),Vector3(span,.060,WIDTH),Color.TRANSPARENT,true)
+		_box(Vector3(center,.029,depth),Vector3(span,.058,WIDTH),Color.TRANSPARENT,true)
 		for side in [-1,1]:
 			var z:=depth+WIDTH*.5*float(side)
 			_box(Vector3(center,.71,z),Vector3(span-.4,.091,.094),STOCK)

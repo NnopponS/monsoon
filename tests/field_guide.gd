@@ -1,5 +1,6 @@
 extends SceneTree
 const Guide:=preload("res://src/systems/field_route.gd")
+const CONTROLS:=preload("res://src/systems/controls.gd")
 var g
 var n:=0
 var failures:=0
@@ -28,6 +29,15 @@ func check_path(path:Array,source:Vector2,goal:String)->void:
 		prev=p
 func _initialize()->void:run.call_deferred()
 func run()->void:
+	# Rebinding tests can leave a user-specific InputMap behind; include the
+	# default keyboard bindings so this physical traversal test is deterministic.
+	for action: String in CONTROLS.ACTIONS:
+		var has_key:=false
+		for ev: InputEvent in InputMap.action_get_events(action):
+			if ev is InputEventKey: has_key=true
+		if not has_key:
+			for ev: InputEvent in CONTROLS.default_events(action):
+				if ev is InputEventKey: InputMap.action_add_event(action,ev)
 	g=load("res://main.tscn").instantiate();root.add_child(g);await process_frame
 	g.rpg.save_path="user://guide-qa-%d.json"%OS.get_process_id()
 	g._new(true)
@@ -94,6 +104,9 @@ func run()->void:
 	g.player.yaw=-PI*.5;g.player.rotation.y=-PI*.5
 	await physics_frame
 	g.player.set_physics_process(true)
+	for action: String in CONTROLS.ACTIONS:
+		InputMap.action_erase_events(action)
+		for ev: InputEvent in CONTROLS.default_events(action): InputMap.action_add_event(action,ev)
 	hold(KEY_W,true)
 	for i in 230:await physics_frame
 	hold(KEY_W,false)

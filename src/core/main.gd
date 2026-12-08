@@ -2277,7 +2277,7 @@ func _status() -> void:
 	var route_pins:=_route_targets()
 	onboarding.set_language(lang)
 	onboarding.set_prompt_style(pad_type if pad_used else ("touch" if ui.touch_enabled else "keyboard"))
-	ui.set_status({"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+	ui.set_status({"water_state":player.water_state,"stamina":player.stamina,"oxygen":player.oxygen,"water_depth":player.water_depth,"underwater":player.head_submerged,"water_volume":player.water_volume_id,"water_exit":player.water_exit_text,"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
 
 func _rain_zone(at:Vector3) -> String:
 	if is_instance_valid(interiors) and not String(interiors.room_at(at)).is_empty():return "rain_eave"
@@ -2305,6 +2305,9 @@ func _process(dt: float) -> void:
 			update_clock=0.0
 			_playtest_snapshot()
 		return
+	var _drown: float = player.take_drowning_damage(dt)
+	if _drown > 0.0:
+		_damage(_drown)
 	context_fire_guard=maxf(0.,context_fire_guard-dt)
 	wheel_input_guard=maxf(0.,wheel_input_guard-dt)
 	if wheel_hold_fire and not wheel_pad_trigger and not Input.is_physical_key_pressed(KEY_F) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):wheel_hold_fire=false

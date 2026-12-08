@@ -13,10 +13,16 @@ func verify(ok: bool, label: String) -> void:
 		failures += 1
 		if failures <= 20: printerr("FAIL: route ",label)
 
-func clear_floor(space: PhysicsDirectSpaceState3D, at: Vector2) -> bool:
+func clear_floor(space: PhysicsDirectSpaceState3D, world: Node3D, at: Vector2) -> bool:
 	var p := Vector3(at.x,0.0,at.y)
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*8.,p-Vector3.UP*.15))
-	return not hit.is_empty() and absf(hit.position.y)<.025
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*8.,p+Vector3.DOWN*3.2))
+	if hit.is_empty(): return false
+	var terrain: float = world.waterways.terrain_height(at.x,at.y)
+	if absf(hit.position.y-terrain)<.025: return true
+	# Across carved water the supporting road surface is the thin timber deck,
+	# not the old continuous y=0 lid.
+	var sample: Dictionary = world.waterways.sample_water(Vector3(at.x,0.0,at.y))
+	return (bool(sample.in_volume) or float(sample.overhead_y)<1.0) and absf(hit.position.y-0.065)<.012
 
 func check_routes() -> void:
 	var world := WORLD.new()
@@ -33,7 +39,7 @@ func check_routes() -> void:
 	var space := root.world_3d.direct_space_state
 	for spot:Vector2 in WORLD.ZONES:
 		verify(share.has(spot),"landmark is reachable from shelter on atlas: "+str(spot))
-		verify(clear_floor(space,spot),"landmark has clear floor: "+str(spot))
+		verify(clear_floor(space,world,spot),"landmark has clear floor: "+str(spot))
 	var directions_from_shelter := 0
 	var crossings := 0
 	for r:Array in world.roads:
@@ -50,10 +56,10 @@ func check_routes() -> void:
 		for i in 101:
 			var t:=i/100.0
 			var p:=a.lerp(b,t)
-			verify(clear_floor(space,p),"clear lane center near "+str(p))
+			verify(clear_floor(space,world,p),"clear lane center near "+str(p))
 			if i>2 and i<98 and i%4==0:
 				var tangent:Vector2=(b-a).normalized().orthogonal()*width*.28
-				verify(clear_floor(space,p+tangent) and clear_floor(space,p-tangent),"walking clearance near "+str(p))
+				verify(clear_floor(space,world,p+tangent) and clear_floor(space,world,p-tangent),"walking clearance near "+str(p))
 	verify(directions_from_shelter==2,"shelter road is a through street, not a radial junction")
 	verify(crossings==2,"two deliberate cross-bank connections")
 	world.queue_free()

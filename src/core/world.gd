@@ -1,7 +1,7 @@
 extends Node3D
 ## Moonlit floodplain. Geometry, signs and scenery are original, generated locally.
-## All land and shallow canals use the same traversable ground plane; the wooden
-## crossings and painted routes are visual navigation, not collision bottlenecks.
+## Canal corridors are carved from the canonical waterway cross-section; dry land,
+## decks, hulls and banks are real collision while the shader surface stays visual.
 const INTERIORS := preload("res://src/world/district_interiors.gd")
 const DISTRICT_DETAILS := preload("res://src/world/district_detail.gd")
 const VERGE := preload("res://src/world/monsoon_verge.gd")
@@ -11,10 +11,13 @@ const MALI_SHOP_SET := preload("res://src/world/mali_shop_set.gd")
 const MARKET_RUNOFF := preload("res://src/world/market_runoff.gd")
 const STREET := preload("res://src/world/street_art.gd")
 const STAGE_LAYOUT := preload("res://src/core/areas.gd")
+const WATERWAYS := preload("res://src/systems/waterways.gd")
 const SITE_CLEARANCE := 22.5 # 14 m clear footprint plus bent trunk and full leaflet reach
 const HALF := 200.0
 const ZONES := [Vector2(0,0), Vector2(-85,-85), Vector2(85,-95), Vector2(-95,80), Vector2(95,95), Vector2(0,-155)]
-const CANALS := [[-46.0,7.0],[147.0,10.0]]
+# Legacy consumers read these x/width pairs directly; the canonical specs own
+# every other water property and project the same centerlines/widths.
+const CANALS := WATERWAYS.LEGACY_CANALS
 const SOIL := Color("#34504c")
 const ROAD := Color("#70665a")
 const WOOD := Color("#794e34")
@@ -43,6 +46,7 @@ var rng := RandomNumberGenerator.new()
 var blockers := StaticBody3D.new()
 var built := false
 var roads: Array = []
+var waterways := WATERWAYS.new()
 var market_runoff:Node3D
 var independent_shells: Array[Dictionary] = []
 var _st_dirty := false
@@ -79,7 +83,7 @@ func build_steps() -> Array[Callable]:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	return [
-		_environment, _ground, _route_network, _flush_meshes,
+		_environment, _ground, _water_terrain, _route_network, _flush_meshes,
 		_harbour, _market, _flush_meshes,
 		_school, _pump_station, _flush_meshes,
 		_radio, _finale, _flush_meshes,
@@ -222,12 +226,13 @@ func _frustum(base: Vector3,top: Vector3,r0: float,r1: float,col: Color,sides: i
 func _beam(a: Vector3,b: Vector3,r: float,col: Color,lit: bool=false) -> void:
 	_frustum(a,b,r,r,col,4,lit)
 
-func _collider(p: Vector3,size: Vector3) -> void:
+func _collider(p: Vector3,size: Vector3,yaw: float=0.0) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var col := CollisionShape3D.new()
 	col.shape = shape
 	col.position = p
+	col.rotation.y = yaw
 	blockers.add_child(col)
 
 func _flat(x: float,z: float,w: float,d: float,col: Color,y: float=0.025) -> void:
@@ -270,35 +275,100 @@ func _environment() -> void:
 	moon.shadow_enabled = false
 	add_child(moon)
 
+func _canal_cuts() -> Array[Vector2]:
+	var cuts: Array[Vector2] = []
+	for spec: Dictionary in waterways.specs:
+		var reach := float(spec.width)*.5+float(spec.bank_width)
+		cuts.append(Vector2(float(spec.x)-reach,float(spec.x)+reach))
+	cuts.sort_custom(func(a: Vector2,b: Vector2) -> bool: return a.x<b.x)
+	return cuts
+
+func _land_intervals(extent: float) -> Array[Vector2]:
+	# The carved strip owns the exact outer-bank line. Flat land overlaps it by
+	# six centimetres so downward queries never find a razor seam at the join.
+	var out: Array[Vector2] = []
+	var left := -extent
+	for cut: Vector2 in _canal_cuts():
+		out.append(Vector2(left,cut.x+.06))
+		left=cut.y-.06
+	out.append(Vector2(left,extent))
+	return out.filter(func(span: Vector2) -> bool: return span.y-span.x>.01)
+
 func _ground() -> void:
 	skin = SurfaceSkin.TURF
-	_flat(0,0,440,440,SOIL,-.006)
-	_collider(Vector3(0,-.75,0),Vector3(420,1.5,420))
+	for span: Vector2 in _land_intervals(220.0):
+		_flat((span.x+span.y)*.5,0,span.y-span.x,440,SOIL,-.006)
+	for cut: Vector2 in _canal_cuts():
+		for zside: float in [-1.0,1.0]:
+			var z0 := 200.0*zside
+			var z1 := 220.0*zside
+			_flat((cut.x+cut.y)*.5,(z0+z1)*.5,cut.y-cut.x,absf(z1-z0),SOIL,-.006)
+	for span: Vector2 in _land_intervals(210.0):
+		_collider(Vector3((span.x+span.y)*.5,-.75,0),Vector3(span.y-span.x,1.5,420))
+	for cut: Vector2 in _canal_cuts():
+		for zside: float in [-1.0,1.0]:
+			var z0 := 200.0*zside
+			var z1 := 210.0*zside
+			_collider(Vector3((cut.x+cut.y)*.5,-.75,(z0+z1)*.5),Vector3(cut.y-cut.x,1.5,absf(z1-z0)))
 	for side in [-1,1]:
 		_collider(Vector3(side*201,2,0),Vector3(2,7,402))
 		_collider(Vector3(0,2,side*201),Vector3(402,7,2))
-	# Shallow irrigation channels running through two sides of the valley.
-	for canal: Array in CANALS:
-		var x: float = canal[0]
-		var w: float = canal[1]
-		_flat(x,0,w+1.8,399,Color("#737353"),.012)
-		skin = SurfaceSkin.RIVER
-		_flat(x,0,w,399,WATER,.018)
-		# Bank shallows, a deeper central thread and broken reflections where
-		# lanterns actually stand. Geometry sits below bridges; never a collider.
-		for sgn in [-1,1]:
-			_flat(x+sgn*(w*.5-.23),0,.46,399,Color("#59887a"),.019)
-			_flat(x+sgn*(w*.5-.62),0,.33,399,Color("#38766f"),.020)
-		_flat(x+.15,0,w*.42,399,Color("#286168"),.0205)
-		if x < 0:
-			for lamp_z: float in [-7, 4, 11]:
-				for k in 7:
-					var cz := lamp_z + sin(k*2.1)*.33
-					_flat(x+1.0+k*.31,cz,.13+.28*(1-k/7.0),.07+.017*(k%2),Color("#a3af87"),.024)
-		for i in 94:
-			var z := rng.randf_range(-198,198)
-			_flat(x+rng.randf_range(-w*.38,w*.38),z,rng.randf_range(.23,1.15),rng.randf_range(.05,.12),Color("#62aaa2"),.022)
 	_karst_backdrop()
+
+func _canal_offsets(spec: Dictionary) -> Array[float]:
+	var distances := WATERWAYS.control_distances(spec)
+	var offsets: Array[float] = []
+	for i in range(distances.size()-1,0,-1): offsets.append(-distances[i])
+	offsets.append(0.0)
+	for i in range(1,distances.size()): offsets.append(distances[i])
+	return offsets
+
+func _water_terrain() -> void:
+	# Low-triangle extruded cross-sections. Collision chunks are short along z
+	# for broadphase/raycast precision, while every vertex height comes from the
+	# same sampler used by movement, placement and tests.
+	var prior_skin := skin
+	for spec: Dictionary in waterways.specs:
+		var offsets := _canal_offsets(spec)
+		var chunk := 16.0
+		var z := float(spec.z_min)
+		var part := 0
+		while z<float(spec.z_max)-.001:
+			var z1 := minf(z+chunk,float(spec.z_max))
+			var faces := PackedVector3Array()
+			for i in range(offsets.size()-1):
+				var o0: float = offsets[i]
+				var o1: float = offsets[i+1]
+				var x0 := float(spec.x)+o0
+				var x1 := float(spec.x)+o1
+				var y00 := WATERWAYS.cross_section_height(spec,o0)
+				var y01 := WATERWAYS.cross_section_height(spec,o1)
+				var a := Vector3(x0,y00,z)
+				var b := Vector3(x0,y00,z1)
+				var c := Vector3(x1,y01,z1)
+				var d := Vector3(x1,y01,z)
+				faces.append_array(PackedVector3Array([a,c,b,a,d,c]))
+				var middle := (absf(o0)+absf(o1))*.5
+				var half := float(spec.width)*.5
+				var bed := WATERWAYS.cross_section_height(spec,(o0+o1)*.5)
+				if middle<=half:
+					skin=SurfaceSkin.RIVER
+					var depth := maxf(0.0,float(spec.water_y)-bed)
+					var tone := WATER.darkened(clampf(depth/2.35,0.0,1.0)*.36)
+					_quad(a,b,c,d,tone)
+				else:
+					skin=SurfaceSkin.TURF
+					var bank_tone := Color("#737353") if middle<half+float(spec.crest_width) else SOIL.lightened(.035)
+					_quad(a,b,c,d,bank_tone)
+			var shape := ConcavePolygonShape3D.new()
+			shape.set_faces(faces)
+			var col := CollisionShape3D.new()
+			col.name="CanalBed_%s_%02d"%[String(spec.id),part]
+			col.shape=shape
+			blockers.add_child(col)
+			part+=1
+			z=z1
+	skin=prior_skin
 
 func _karst_backdrop() -> void:
 	# The floodplain is enclosed visually by separate ranges, not a polygon
@@ -345,11 +415,48 @@ func _karst_backdrop() -> void:
 			_quad(land_p,land_q,cliff_q,cliff_p,base_col.darkened(.14+strata))
 			_quad(cliff_p,cliff_q,q,p,base_col.lightened(.035+strata))
 
+func _canal_paint_gaps(a: Vector2,b: Vector2) -> Array[Vector2]:
+	var gaps: Array[Vector2] = []
+	var dx := b.x-a.x
+	if absf(dx)<.001: return gaps
+	for spec: Dictionary in waterways.specs:
+		var x := float(spec.x)
+		if (a.x-x)*(b.x-x)>=0.0: continue
+		var reach := float(spec.width)*.5+1.15
+		var t0 := (x-reach-a.x)/dx
+		var t1 := (x+reach-a.x)/dx
+		if t0>t1:
+			var swap := t0;t0=t1;t1=swap
+		t0=clampf(t0,0.0,1.0);t1=clampf(t1,0.0,1.0)
+		if t1-t0>.001: gaps.append(Vector2(t0,t1))
+	gaps.sort_custom(func(left: Vector2,right: Vector2) -> bool: return left.x<right.x)
+	return gaps
+
+func _path_canal_safe(a: Vector2,b: Vector2,width: float,col: Color,y: float) -> void:
+	var cursor := 0.0
+	for gap: Vector2 in _canal_paint_gaps(a,b):
+		if gap.x>cursor+.001:
+			var u0 := a.lerp(b,cursor)
+			var u1 := a.lerp(b,gap.x)
+			if u0.distance_to(u1)>.03: _path(u0,u1,width,col,y)
+		cursor=maxf(cursor,gap.y)
+	if cursor<.999:
+		var u0 := a.lerp(b,cursor)
+		if u0.distance_to(b)>.03: _path(u0,b,width,col,y)
+
+func _in_canal_paint_gap(a: Vector2,b: Vector2,p: Vector2) -> bool:
+	var length2 := a.distance_squared_to(b)
+	if length2<.001: return false
+	var t := (p-a).dot(b-a)/length2
+	for gap: Vector2 in _canal_paint_gaps(a,b):
+		if t>=gap.x-.01 and t<=gap.y+.01: return true
+	return false
+
 func _add_road(a: Vector2,b: Vector2,w: float,primary: bool) -> void:
 	roads.append([a,b,w,primary])
 	skin = SurfaceSkin.ASPHALT
-	_path(a,b,w+.72,Color("#666953"),.033)
-	_path(a,b,w,ROAD if primary else Color("#68604c"),.039)
+	_path_canal_safe(a,b,w+.72,Color("#666953"),.033)
+	_path_canal_safe(a,b,w,ROAD if primary else Color("#68604c"),.039)
 	var segments := int(a.distance_to(b)/10.0)
 	for i in range(1,segments):
 		var t := float(i)/segments
@@ -358,11 +465,12 @@ func _add_road(a: Vector2,b: Vector2,w: float,primary: bool) -> void:
 		var side := dir.orthogonal()
 		# A chalk seam with a three-point irregular repair; beside the grade a
 		# catchpit has an actual frame and six visible iron slots.
-		if i%2==1:
+		var in_water_gap := _in_canal_paint_gap(a,b,p)
+		if i%2==1 and not in_water_gap:
 			var q := p-side*w*.27
 			_path(q,q+side*.85+dir*.14,.042,Color("#4b514e"),.047)
 			_path(q+side*.85+dir*.14,q+side*1.62-dir*.09,.046,Color("#4b514e"),.047)
-		if primary and i%3==0:
+		if primary and i%3==0 and not in_water_gap:
 			var edge := p-side*(w*.5-.28)
 			_path(edge-dir*.58,edge+dir*.58,.55,Color("#343e3e"),.05)
 			for k in 6:
@@ -372,23 +480,50 @@ func _add_road(a: Vector2,b: Vector2,w: float,primary: bool) -> void:
 			# a long white painted lane stripe.
 			_path(edge+dir*.88,edge+dir*2.35,.11,Color("#92978b"),.0475)
 	skin = SurfaceSkin.TEAK
-	# Low crossings over water. All boards are flush with the gameplay plane.
-	for canal: Array in CANALS:
-		var x: float = canal[0]
+	# Low crossings over water: a real thin deck, underside y=0, with rail
+	# blockers. The opening beneath is a deliberate dive gate, never a curtain.
+	for spec: Dictionary in waterways.specs:
+		var x := float(spec.x)
 		if (a.x-x)*(b.x-x)<0:
 			var p := a.lerp(b,(x-a.x)/(b.x-a.x))
 			var axis := (b-a).normalized()
-			var crosswide := (float(canal[1])*.5+1.15)/maxf(.25,absf(axis.x))
-			for j in range(-int(crosswide),int(crosswide)+1):
+			var crosswide := (float(spec.width)*.5+1.15)/maxf(.25,absf(axis.x))
+			var reach := maxi(1,ceili(crosswide))
+			var deck_half := float(reach)+.49
+			var deck_width := w+.6
+			for j in range(-reach,reach+1):
 				var v := p+axis*j
-				_path(v-axis*.49,v+axis*.49,w+.6,WOOD.lightened(float(posmod(j,3))*.06),.065)
+				_path(v-axis*.49,v+axis*.49,deck_width,WOOD.lightened(float(posmod(j,3))*.06),WATERWAYS.CROSSING_TOP)
+			var yaw := atan2(-axis.y,axis.x)
+			_collider(Vector3(p.x,WATERWAYS.CROSSING_TOP*.5,p.y),Vector3(deck_half*2.0,WATERWAYS.CROSSING_TOP,deck_width),yaw)
+			var end_a := p-axis*deck_half
+			var end_b := p+axis*deck_half
+			var lateral := axis.orthogonal()*(deck_width*.5)
+			var minx := minf(minf(end_a.x+lateral.x,end_a.x-lateral.x),minf(end_b.x+lateral.x,end_b.x-lateral.x))-.05
+			var maxx := maxf(maxf(end_a.x+lateral.x,end_a.x-lateral.x),maxf(end_b.x+lateral.x,end_b.x-lateral.x))+.05
+			var minz := minf(minf(end_a.y+lateral.y,end_a.y-lateral.y),minf(end_b.y+lateral.y,end_b.y-lateral.y))-.05
+			var maxz := maxf(maxf(end_a.y+lateral.y,end_a.y-lateral.y),maxf(end_b.y+lateral.y,end_b.y-lateral.y))+.05
+			waterways.register_overhead(String(spec.id),{"id":"road_deck_"+str(roads.size()),"x_min":minx,"x_max":maxx,"z_min":minz,"z_max":maxz,"y":0.0})
+			for end_sign: float in [-1.0,1.0]:
+				var end_point := p+axis*deck_half*end_sign
+				var approach := end_point-axis*(end_sign*.72)
+				waterways.register_exit(String(spec.id),{
+					"id":"road_deck_%d_%d"%[roads.size(),int(end_sign)],
+					"kind":"deck",
+					"position":Vector3(end_point.x,WATERWAYS.CROSSING_TOP,end_point.y),
+					"stand_position":Vector3(end_point.x,WATERWAYS.CROSSING_TOP-WATERWAYS.CAPSULE_BOTTOM_OFFSET,end_point.y),
+					"approach":Vector3(approach.x,float(spec.water_y),approach.y),
+					"radius":1.15
+				})
 			for sign_i in [-1,1]:
 				var l: Vector2 = axis.orthogonal()*(w*.5+.42)*sign_i
-				var start: Vector2 = p-axis*crosswide+l
-				var end: Vector2 = p+axis*crosswide+l
+				var start: Vector2 = p-axis*deck_half+l
+				var end: Vector2 = p+axis*deck_half+l
 				var s := Vector3(start.x,0,start.y)
 				var e := Vector3(end.x,0,end.y)
 				_beam(s+Vector3.UP*.85,e+Vector3.UP*.85,.11,LIGHTWOOD)
+				var rail_center := (s+e)*.5
+				_collider(Vector3(rail_center.x,.51,rail_center.z),Vector3(deck_half*2.0,1.02,.14),yaw)
 				for k in 4:
 					var v := s.lerp(e,k/3.0)
 					_box(v+Vector3.UP*.52,Vector3(.32,1.04,.32),DARKWOOD)
@@ -663,8 +798,10 @@ func _harbour() -> void:
 	_house(22,3,8,11,4,Color("#937a59"),Color("#416c71"),true)
 	for s in [-1,1]: _lamp_post(Vector3(s*11,0,-9))
 	_bunting(Vector3(-11,4.45,-9),Vector3(11,4.45,-9),12)
-	# Landing's river skiffs, tethered parallel to the bank.
-	for z in [-7,4,11]: _boat(Vector3(-46,.16,z),_wood_tint(z))
+	# Landing's river skiffs, tethered parallel to the bank and waterlined with
+	# a shallow draft rather than hovering over the canonical surface.
+	var west_water := float(waterways.find_spec("west_canal").water_y)
+	for z in [-7,4,11]: _boat(Vector3(-46,west_water-.12,z),_wood_tint(z))
 	_sign(Vector3(0,4.48,23.3),20)
 
 func _wood_tint(n: int) -> Color:
@@ -703,6 +840,10 @@ func _boat(p: Vector3,col: Color) -> void:
 	for i in 4: _box(engine+Vector3(0,.20,i*.105-.16),Vector3(.43,.04,.036),Color("#b4aea0"))
 	_beam(engine+Vector3(.19,.03,.16),engine+Vector3(.62,-.65,2.07),.051,LIGHTWOOD)
 	_beam(engine+Vector3(0,.17,0),engine+Vector3(-.46,.37,-.63),.046,INK)
+	# Three narrow hull sections follow the rescue-boat precedent: swimmers are
+	# stopped by the planked volume without one oversized invisible canal block.
+	for station: Array in [[-1.55,.68,1.55],[0.0,1.10,2.10],[1.75,.72,1.55]]:
+		_collider(Vector3(p.x,p.y+.22,p.z+float(station[0])),Vector3(float(station[1]),.48,float(station[2])))
 	skin = SurfaceSkin.TEAK
 
 func _stall(p: Vector3,col: Color) -> void:
@@ -1416,8 +1557,8 @@ func _water_jar(p:Vector3,scale:float)->void:
 	skin=SurfaceSkin.TEAK
 
 func _river_approaches() -> void:
-	# Berm-to-boardwalk edges only raise the visual grade by 13 cm; all
-	# collision and walking surfaces continue to use the existing plane.
+	# Berm-to-boardwalk edges sit just above the canonical bank crest. Their
+	# planks are real thin collision surfaces and double as validated exit landings.
 	skin = SurfaceSkin.ASPHALT
 	for row in STAGE_LAYOUT.SITES:
 		var at: Vector3 = row.position
@@ -1444,14 +1585,39 @@ func _river_approaches() -> void:
 	skin = SurfaceSkin.TEAK
 	for bank_x: float in [-41.2,-50.6,140.6,153.8]:
 		for region: Vector2 in [Vector2(-18.,16.),Vector2(23.,43.),Vector2(-47.,-25.)]:
-			_flat(bank_x,(region.x+region.y)*.5,1.69,region.y-region.x,WOOD,.118)
+			_flat(bank_x,(region.x+region.y)*.5,1.69,region.y-region.x,WOOD,WATERWAYS.BOARDWALK_TOP)
 			_box(Vector3(bank_x,.053,(region.x+region.y)*.5),Vector3(1.71,.107,region.y-region.x),DARKWOOD)
+			_collider(Vector3(bank_x,WATERWAYS.BOARDWALK_TOP*.5,(region.x+region.y)*.5),Vector3(1.71,WATERWAYS.BOARDWALK_TOP,region.y-region.x))
 			for i in range(int(region.x*2.3),int(region.y*2.3)):
 				_flat(bank_x,float(i)/2.3,1.65,.021,INK,.122)
 			for y in range(int(region.x)+3,int(region.y)-1,5):
 				if not _parcel_clear(Vector2(bank_x+signf(bank_x+46)*2.1,y),.24,false): continue
 				var post := Vector3(bank_x,0,y)
 				_box(post+Vector3.UP*.22,Vector3(.15,.43,.18),DARKWOOD)
+	_water_access_details()
+
+func _water_access_details() -> void:
+	# Visible lowered ladders at the three skiff moorings. They are deliberately
+	# light geometry; the mantle itself is validated against the solid boardwalk.
+	var previous := skin
+	skin=SurfaceSkin.TEAK
+	for spec: Dictionary in waterways.specs:
+		for exit: Dictionary in spec.get("exits",[]):
+			if String(exit.get("kind",""))!="ladder": continue
+			var deck: Vector3 = exit.position
+			var approach: Vector3 = exit.approach
+			var dir := signf(approach.x-deck.x)
+			if dir==0.0: continue
+			var bottom_y := float(spec.water_y)-.55
+			for side_z: float in [-1.0,1.0]:
+				var z := deck.z+side_z*.28
+				_beam(Vector3(deck.x+dir*.58,WATERWAYS.BOARDWALK_TOP+.025,z),Vector3(deck.x+dir*1.36,bottom_y,z),.035,LIGHTWOOD)
+			for r in 5:
+				var u := (float(r)+1.0)/6.0
+				var x := lerpf(deck.x+dir*.67,deck.x+dir*1.31,u)
+				var y := lerpf(WATERWAYS.BOARDWALK_TOP-.02,bottom_y+.055,u)
+				_beam(Vector3(x,y,deck.z-.31),Vector3(x,y,deck.z+.31),.028,WOOD.lightened(.12))
+	skin=previous
 
 func _terraced_paddies() -> void:
 	# Contoured high/dry ridges and settled rice rows alternate. The fields
@@ -1534,7 +1700,7 @@ func _hand_placed_plants() -> void:
 			Vector2(-56.6,40.5),Vector2(20.7,46.5),Vector2(17.1,-53.9),
 			Vector2(37.,-52.),Vector2(-61.,-77.),Vector2(-65.,93.),Vector2(120.,-57.)]:
 		if _parcel_clear(p,1.0,false) and not _near_structure(p,4.0):
-			_banana(Vector3(p.x,0,p.y),1.8+.6*absf(sin(p.x*.8)),p.x*.37)
+			_banana(Vector3(p.x,waterways.terrain_height(p.x,p.y),p.y),1.8+.6*absf(sin(p.x*.8)),p.x*.37)
 	for p: Vector2 in [
 			Vector2(-16.7,-34.1),Vector2(20.7,-32.1),Vector2(-22.3,-42.1),Vector2(24.0,-47.4),
 			Vector2(-21.5,-71.3),Vector2(-34.8,-50.1),Vector2(25.0,-74.5),Vector2(34.9,-49.1),
@@ -1545,13 +1711,13 @@ func _hand_placed_plants() -> void:
 			Vector2(-63.9,91.),Vector2(-65.7,95.),Vector2(-116.7,97.),Vector2(84.5,53.),
 			Vector2(-27.2,9.0),Vector2(-27.9,5.3),Vector2(31.9,12.1),Vector2(34.4,14.2)]:
 		if _parcel_clear(p,3.75) and not _near_structure(p,5.5):
-			_orchard_tree(Vector3(p.x,0,p.y),5.2+3.0*absf(sin(p.y*.142)),p.x*.219)
+			_orchard_tree(Vector3(p.x,waterways.terrain_height(p.x,p.y),p.y),5.2+3.0*absf(sin(p.y*.142)),p.x*.219)
 	for i in 48:
 		var z := -68.+i*2.9
 		for x: float in [-40.4,-51.3,141.,153.0]:
 			var pt := Vector2(x+sin(i*2.1)*.55,z)
 			if not _parcel_clear(pt,.22) or _near_structure(pt,5.0): continue
-			var base := Vector3(pt.x,0,z)
+			var base := Vector3(pt.x,waterways.terrain_height(pt.x,z),z)
 			if i%3==0: _reed_fan(base,.77+absf(sin(i))*1.1)
 			elif i%6!=0: _reed_fan(base,.41+absf(sin(i))*.52)
 
