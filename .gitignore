@@ -4,3 +4,4 @@ export/
 .playwright/
 node_modules/
 *.log
+build/
