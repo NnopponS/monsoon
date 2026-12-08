@@ -1,16 +1,16 @@
 # MONSOON combat audit
 
-Audit snapshot: 2026-12-08 working tree. This was a read-only audit; the only file written by this audit is this report. Line citations refer to the working tree at the snapshot time.
+Audit snapshot: evidence was collected on 2026-12-08. This was a read-only audit; the only file written by this audit is this report. Unless a section explicitly says “concurrent” or “at finalization,” line citations refer to the committed pre-implementation baseline at finalization. Combat implementation files appearing concurrently are annotated in section 7 rather than treated as part of the audited baseline.
 
 ## Executive findings
 
 1. **The codebase has six numeric enemy forms total, not six regular species plus a separate boss.** `kind` is clamped to `0..5`, and the six titles are Splice moth, Reel skater, Carrier shell, The dead channel, Dial sentinel, and Flood ribbon (`src/core/echo.gd:24`, `src/core/echo.gd:91-95`). The Dead Channel (`kind == 3`) is both the finale boss and a high-tier enemy in four side sites. If the mission literally expects six non-boss species plus a boss, one regular species is missing from the current game.
-2. **The automatic 10-HP kill heal is one unconditional line in the shared defeat path:** `hp = minf(hp+10, max_hp)` at `src/core/main.gd:1783`. Every normal, boss, side-site, and Far Shore kill routed through `_defeated` receives it; it is not difficulty-aware.
+2. **The automatic 10-HP kill heal is one unconditional line in the shared defeat path:** `hp = minf(hp+10, max_hp)` at `src/core/main.gd:1786`. Every normal, boss, side-site, and Far Shore kill routed through `_defeated` receives it; it is not difficulty-aware.
 3. **The combat core already has a strong readable foundation:** committed telegraph geometry, one-hit-per-attack state, a Sentinel timing counter, and a two-phase boss transition. Those are assets to preserve, not evidence that a rewrite is needed (`src/core/echo.gd:388-468`, `src/core/echo.gd:122-153`, `src/core/echo.gd:314-324`).
-4. **There is no difficulty system.** Enemy HP/speed/damage/cooldowns are hardcoded in `echo.gd`; RPG stats and class modifiers affect only the player (`src/core/echo.gd:95`, `src/core/echo.gd:221`, `src/core/echo.gd:467`, `src/core/echo.gd:482-483`; `src/core/rpg.gd:118-125`; `src/systems/classes.gd:76-86`). `docs/STATUS.md:56-60` already tracks the missing mission items.
+4. **There is no difficulty system.** Enemy HP/speed/damage/cooldowns are hardcoded in `echo.gd`; RPG stats and class modifiers affect only the player (`src/core/echo.gd:95`, `src/core/echo.gd:221`, `src/core/echo.gd:467`, `src/core/echo.gd:482-483`; `src/core/rpg.gd:118-125`; `src/systems/classes.gd:76-86`). `docs/STATUS.md:63-69` tracks the mission items and their implementation status.
 5. **Group coordination is emergent only.** Enemies do not collide with one another (`src/core/echo.gd:78-89`), use direct steering rather than navigation (`src/core/echo.gd:217-235`, `src/core/echo.gd:269-270`), and have no shared attack tokens, role assignments, focus-fire protection, or squad positions. The one deliberate stagger is localized to the Far Shore trial (`src/systems/field_ambush.gd:95-97`).
 6. **The boss currently has two phases, but phase two is primarily the same two attacks with larger/faster parameters.** There is a safe transition pose, yet no positive damage vulnerability, no third distinct pattern set, and no environmental interaction (`src/core/echo.gd:20-22`, `src/core/echo.gd:326-348`, `src/core/echo.gd:388-430`, `src/core/echo.gd:470-484`).
-7. **Immediate integration defect:** the current `_pulse` path calls `player.rumble(...)` at `src/core/main.gd:1825` and dash connects another call at `src/core/main.gd:152`, but `src/core/player.gd` contains no `rumble` method in its complete 267-line file (`src/core/player.gd:1-267`). Unless another pending change adds it, this will raise a runtime error on the combat input path before the shot logic completes. Treat this as a P0 integration fix separate from the combat redesign.
+7. **Incidental integration defect found during the audit, now repaired in the working tree:** the audit snapshot had `_pulse`/dash calls to a missing `player.rumble`, which put a runtime error directly on the combat input path. The current tree implements the helper at `src/core/player.gd:42-50`, while the calls remain at `src/core/main.gd:152` and `src/core/main.gd:1828`. Keep the pulse smoke check as a permanent acceptance gate, but do not count this repair as combat redesign work.
 
 ---
 
@@ -56,14 +56,32 @@ Wake logic uses a 52 m base radius with a 14 m hysteresis once awake. Ordinary d
 
 ### 1.4 Player offense, defense, and movement
 
-- Pulse input is emitted from mouse/controller/InputMap paths in `src/core/player.gd:147-157` and `src/core/player.gd:196-205`.
-- `_pulse` checks screen/cooldown/refit/energy, spends the tool cost, computes cooldown, then selects targets by range, aim cone, and occlusion ray. Hits deal `stats.damage × tool.power` (`src/core/main.gd:1807-1849`).
+- Pulse input is emitted from mouse/controller/InputMap paths in `src/core/player.gd:157-168` and `src/core/player.gd:203-218`.
+- `_pulse` checks screen/cooldown/refit/energy, spends the tool cost, computes cooldown, then selects targets by range, aim cone, and occlusion ray. Hits deal `stats.damage × tool.power` (`src/core/main.gd:1810-1852`).
 - Tool costs/ranges/cones/powers/target limits are defined in `src/systems/gear.gd:3-8`; class modifications are applied in `src/systems/classes.gd:90-100`.
-- Incoming damage is reduced multiplicatively by `ward` but always costs at least 1 HP; there is no invulnerability window, hit-stun protection, or simultaneous-hit compression (`src/core/main.gd:1796-1805`).
-- Passive regeneration is continuous whenever `regen` is nonzero (`src/core/main.gd:2299`). `mend`, relics, armor, max HP, damage, speed, and cooldown progression are fixed RPG stats (`src/core/rpg.gd:118-125`) and class modifiers (`src/systems/classes.gd:76-86`).
-- The player moves at `player.speed` with acceleration and can dash at `2.4×` speed for 0.23 s (`src/core/player.gd:95-107`, `src/core/player.gd:223-231`). `_apply_stats` clamps speed to at least 6.0 (`src/core/main.gd:2089-2093`). Because regular enemies move at roughly 2.15-4.15 plus at most 1.15 from strength (`src/core/echo.gd:221`), open-field kiting is heavily favored.
-- Induction cells are not a long-term finite resource. Active cells recover at `rate × 0.40` per second, inactive cells at `rate × 0.12`, and a 1.45 s manual refit refills the active cell to 100 (`src/systems/field_cells.gd:30-50`; passive advance is wired at `src/core/main.gd:2293-2299`). This is relevant because firing discipline currently carries little long-term cost.
-- Co-op host-side guest shots use a fixed base damage of 20 times role/tool modifiers rather than the full RPG-stat damage path used by the host (`src/systems/coop_game.gd:449-487`). Separately, `remote_hurt` mirrors guest HP using only base role armor (`_role(row.role).armor`), while the guest's own `_damage` uses full `game_stats.ward`, including skill/relic modifiers (`src/systems/coop_game.gd:657-669`, `src/core/main.gd:1796-1799`). Those parallel calculations can diverge and must be reconciled before difficulty scaling is added.
+
+  | Tool | Cost | Range m | Aim cosine | Power | Cooldown factor | Target limit |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Reel Recorder | 18 | 36 | .92 | 1.00 | 1.00 | 1 |
+  | Storm Bell | 31 | 15 | .65 | .76 | 1.25 | 4 |
+  | Mirror Lantern | 32 | 57 | .972 | 1.86 | 1.60 | 1 |
+  | Jade Spool | 11 | 20 | .87 | .62 | .64 | 1 |
+
+- Base RPG stats before role modifiers are 100 HP, 20 damage, 6.0 speed, 2.0 s dash cooldown, 0.65 s pulse cooldown, zero regen, zero ward, and 24 m scan radius (`src/core/rpg.gd:118-125`). Role modifiers are exact rather than difficulty-dependent (`src/systems/classes.gd:7-56`, application at `src/systems/classes.gd:76-86`):
+
+  | Role | HP delta | Speed × | Damage × | Armor + | Regen + | Dash × | Energy rate | Signature-tool modification |
+  |---|---:|---:|---:|---:|---:|---:|---:|---|
+  | Signal Engineer | 0 | 1.00 | 1.20 | 0 | .20 | 1.00 | 27 | Recorder cost ×.82, range ×1.16 |
+  | Photographer | +4 | 1.00 | 1.03 | .04 | .24 | .92 | 25 | Lantern range ×1.18, power ×1.07, aim −.009 |
+  | Mechanic | +24 | .90 | .96 | .15 | .45 | 1.09 | 21 | Bell range ×1.14, cooldown factor ×.94, +1 target |
+  | River Scout | −16 | 1.18 | .94 | 0 | .10 | .66 | 22 | Thread cost ×.87, cooldown factor ×.86 |
+
+  At zero skills/relics, single-target damage per hit is therefore 24.0 for the Engineer recorder, about 41.0 for the Photographer lantern, 14.6 per target for the Mechanic bell, and 11.7 for the Scout thread. Signature ranges become 41.76 m for the Engineer recorder and 67.26 m for the Photographer lantern. Against strength-1 kinds 0/1/2/4/5, zero-progression hits-to-kill are therefore Engineer [2,2,3,2,2] and Photographer [1,1,2,2,1], before cooldown or energy constraints. Also note that the Mechanic's ×.90 nominal speed is mostly erased at baseline because `_apply_stats` clamps the result to at least 6.0 (`src/core/main.gd:2092-2096`).
+- Incoming damage is reduced multiplicatively by `ward` but always costs at least 1 HP; there is no invulnerability window, hit-stun protection, or simultaneous-hit compression (`src/core/main.gd:1799-1808`).
+- Passive regeneration is continuous whenever `regen` is nonzero (`src/core/main.gd:2302`). `mend`, relics, armor, max HP, damage, speed, and cooldown progression are fixed RPG stats (`src/core/rpg.gd:118-125`) and class modifiers (`src/systems/classes.gd:76-86`).
+- The player moves at `player.speed` with acceleration and can dash at `2.4×` speed for 0.23 s (`src/core/player.gd:105-117`, `src/core/player.gd:233-241`). `_apply_stats` clamps speed to at least 6.0 (`src/core/main.gd:2092-2096`). Because regular enemies move at roughly 2.15-4.15 plus at most 1.15 from strength (`src/core/echo.gd:221`), open-field kiting is heavily favored.
+- Induction cells are not a long-term finite resource. Active cells recover at `rate × 0.40` per second, inactive cells at `rate × 0.12`, and a 1.45 s manual refit refills the active cell to 100 (`src/systems/field_cells.gd:30-50`; passive advance is wired at `src/core/main.gd:2296-2302`). This is relevant because firing discipline currently carries little long-term cost.
+- Co-op host-side guest shots use a fixed base damage of 20 times role/tool modifiers rather than the full RPG-stat damage path used by the host (`src/systems/coop_game.gd:449-487`). Separately, `remote_hurt` mirrors guest HP using only base role armor (`_role(row.role).armor`), while the guest's own `_damage` uses full `game_stats.ward`, including skill/relic modifiers (`src/systems/coop_game.gd:657-669`, `src/core/main.gd:1799-1802`). Those parallel calculations can diverge and must be reconciled before difficulty scaling is added.
 - **Range mismatch:** regular enemies cannot begin attacks beyond 9.65 m (the Reel skater reach at `src/core/echo.gd:339-348`), while player tools reach 15, 20, 36, or 57 m depending on equipment (`src/systems/gear.gd:3-8`). Enemy ranged pressure is an instantaneous shape test after a lock-on telegraph, not a projectile, persistent zone, or area-denial attack (`src/core/echo.gd:238-248`). Combined with the speed mismatch, this makes open-field retreat an unusually dominant strategy.
 
 ---
@@ -99,7 +117,7 @@ Wake logic uses a 52 m base radius with a 14 m hysteresis once awake. Ordinary d
 
 ### 2.4 The dead channel (`kind 3`, current boss form)
 
-- **Stats:** 112 base HP +12 per strength step, then party scaling. Finale setup uses strength 3 and passes party size; ordinary side-site use does not pass party size and therefore defaults to solo scaling (`src/core/main.gd:1761-1765`, `src/core/main.gd:1930`). Base speed 3.15; base damage 14 plus strength scaling, plus +2 when `_charged_phase` is true (`src/core/echo.gd:464-468`).
+- **Stats:** 112 base HP +12 per strength step, then party scaling. Finale setup uses strength 3 and passes party size; ordinary side-site use does not pass party size and therefore defaults to solo scaling (`src/core/main.gd:1760-1768`, `src/core/main.gd:1933`). Base speed 3.15; base damage 14 plus strength scaling, plus +2 when `_charged_phase` is true (`src/core/echo.gd:464-468`).
 - **Attack selection:** phase one alternates ring/rush. Phase two uses ring → rush → rush because `_choose_attack` returns ring when `_cycle % 3 == 0` (`src/core/echo.gd:326-337`). The regression test pins that cadence (`tests/echo_finale.gd:270-278`).
 - **Reach:** ring 4.80 in phase one and 5.65 in phase two; rush 6.45 in phase one and 7.20 in phase two (`src/core/echo.gd:339-348`).
 - **Ring:** annulus radius 5.0/6.20, warning 1.24/1.34 s. The inner safe radius is 46% of the outer radius (`src/core/echo.gd:370-376`, `src/core/echo.gd:424-426`, `src/core/echo.gd:453-456`).
@@ -107,7 +125,7 @@ Wake logic uses a 52 m base radius with a 14 m hysteresis once awake. Ordinary d
 - **Recovery/cadence:** rest 1.25/1.18 s; next-attack gate 1.91/1.72 s (`src/core/echo.gd:474-480`).
 - **Phase transition:** at or below 55% HP, but only between attacks or while seeking/resting. The transition resets `_cycle`, forces `REST` for at least 1.85 s, hides the warning/charge visuals, delays the next attack by another 0.25 s, and emits `boss_phase_changed` (`src/core/echo.gd:20-22`, `src/core/echo.gd:211-212`, `src/core/echo.gd:314-324`, `src/core/echo.gd:479-480`).
 - **Vulnerability reality:** the transition is safe from boss attacks and the boss can be damaged, but damage is not increased. The test explicitly verifies that a 4-point hit removes exactly 4 HP during the phase breath (`tests/echo_finale.gd:247-250`). The comment at `src/core/echo.gd:6-7` also warns that other yard enemies remain active during this “safe” window.
-- **Presentation:** rest/exposure uses a green-blue bead and lowered pose (`src/core/echo.gd:1455-1474`). Ring/rush audio cues are emitted at `src/core/echo.gd:429` and connected for the finale boss at `src/core/main.gd:1762-1764`.
+- **Presentation:** rest/exposure uses a green-blue bead and lowered pose (`src/core/echo.gd:1455-1474`). Ring/rush audio cues are emitted at `src/core/echo.gd:429` and connected for the finale boss at `src/core/main.gd:1765-1767`.
 
 ### 2.5 Dial sentinel (`kind 4`)
 
@@ -129,24 +147,28 @@ Wake logic uses a 52 m base radius with a 14 m hysteresis once awake. Ordinary d
 - **Recovery/cadence:** rest 0.68 s; next-attack gate 2.27 s (`src/core/echo.gd:482-483`).
 - **Counterplay:** high mobility but short range; both attacks are committed and single-hit. No active interrupt exists.
 
+### 2.7 Cross-archetype counterplay gap
+
+`Echo.hit` subtracts health and starts only a 0.18 s visual impact for all forms. The sole non-lethal mechanical branch is the Dial Sentinel latch break; no other species is slowed, interrupted, exposed, or disarmed by a well-timed pulse (`src/core/echo.gd:122-138`). Consequently, outside the Sentinel encounter, the dominant input is usually “shoot on cooldown while moving out of the shape,” not a species-specific timing decision. This is the main regular-combat counterplay gap even though the underlying dodge geometry is honest.
+
 ---
 
 ## 3. Encounter wiring inventory
 
 ### 3.1 Main receiver encounters and finale
 
-The six landmark anchors are in `src/core/main.gd:34-39`. District patrols spawn once when the player comes within 26 m of an incomplete receiver: 2 enemies at market/school, 3 at pump/tower (`src/core/main.gd:2315-2319`). Receiver defense packs are spawned after the investigation is solved (`src/core/main.gd:1557-1559`).
+The six landmark anchors are in `src/core/main.gd:34-39`. District patrols spawn once when the player comes within 26 m of an incomplete receiver: 2 enemies at market/school, 3 at pump/tower (`src/core/main.gd:2318-2322`). Receiver defense packs are spawned after the investigation is solved (`src/core/main.gd:1555-1561`).
 
 `_spawn_pack`:
 
-- places enemies radially around the receiver at radius 6.5 plus a random 0-2 m (`src/core/main.gd:1744-1751`);
-- connects every enemy to the shared `_defeated` and `_enemy_hit` handlers (`src/core/main.gd:1752-1756`);
-- makes finale wave 3 index 0 the boss, tower index 0 a Sentinel, pump index 0 a Ribbon, and all other forms random among kinds 0-2 (`src/core/main.gd:1757-1765`);
-- uses strength 3 for the boss, 2 for tower/finale enemies, 1 otherwise (`src/core/main.gd:1765`).
+- places enemies radially around the receiver at radius 6.5 plus a random 0-2 m (`src/core/main.gd:1747-1754`);
+- connects every enemy to the shared `_defeated` and `_enemy_hit` handlers (`src/core/main.gd:1758-1759`);
+- makes finale wave 3 index 0 the boss, tower index 0 a Sentinel, pump index 0 a Ribbon, and all other forms random among kinds 0-2 (`src/core/main.gd:1760-1768`);
+- uses strength 3 for the boss, 2 for tower/finale enemies, 1 otherwise (`src/core/main.gd:1768`).
 
 The only normal-pack timing variation is incidental: Echo setup derives `_phase` from home coordinates and sets an initial `_delay` of 0.45-0.89 s (`src/core/echo.gd:114-117`). It is not role-aware, target-aware, or squad-coordinated.
 
-The finale starts only after all four signals are restored. Waves contain 3, 4, and 5 enemies respectively; wave 3 therefore contains the boss plus four regular enemies under current rules (`src/core/main.gd:1724-1733`, `src/core/main.gd:1757-1765`). This many simultaneous regular attackers directly conflicts with the mission demand for readable boss patterns.
+The finale starts only after all four signals are restored. Waves contain 3, 4, and 5 enemies respectively; wave 3 therefore contains the boss plus four regular enemies under current rules (`src/core/main.gd:1727-1740`, `src/core/main.gd:1760-1768`). This many simultaneous regular attackers directly conflicts with the mission demand for readable boss patterns.
 
 ### 3.2 Twenty authored side sites
 
@@ -175,9 +197,9 @@ The finale starts only after all four signals are restored. Waves contain 3, 4, 
 |  | relay | collect | 4 | [1,2,0,1] | 0 |
 |  | antenna | purge | 5 | [0,2,2,3] | 0 |
 
-Across these 59 side-site enemies, the raw counts are kind 0 ×19, kind 1 ×20, kind 2 ×16, kind 3 ×4. No side site uses kind 4 or 5. The four kind-3 appearances are full Dead Channel actors, including the 55% phase transition, but `_begin_area` does not connect boss audio signals or pass a party size (`src/core/main.gd:1928-1930`). Because side sites use tier as strength, these are strength-5 Dead Channels: 160 HP and 18.8 uncharged damage before multiplication/armor, versus the strength-3 finale boss at 136 solo HP and 16.4 uncharged damage before party HP scaling. That inversion further weakens the finale boss's uniqueness.
+Across these 59 side-site enemies, the raw counts are kind 0 ×19, kind 1 ×20, kind 2 ×16, kind 3 ×4. No side site uses kind 4 or 5. The four kind-3 appearances are full Dead Channel actors, including the 55% phase transition, but `_begin_area` does not connect boss audio signals or pass a party size (`src/core/main.gd:1908-1934`). Because side sites use tier as strength, these are strength-5 Dead Channels: 160 HP and 18.8 uncharged damage before multiplication/armor, versus the strength-3 finale boss at 136 solo HP and 16.4 uncharged damage before party HP scaling. That inversion further weakens the finale boss's uniqueness.
 
-Side-site spawning is a fixed 5 m ring around the site center, not per-archetype placement (`src/core/main.gd:1917-1931`). Progress requires all listed kills plus kind-specific objective completion (`src/core/areas.gd:74-97`). Defend progress accumulates merely while the player is within 7 m of the site anchor (`src/core/main.gd:2289-2292`). The construction path creates visual site meshes and rings but no collision shapes in `areas.gd` (`src/core/areas.gd:118-136`; grep found no `CollisionShape3D` or `StaticBody3D` in that file), so side-site set dressing currently provides little physical cover or environmental counterplay.
+Side-site spawning is a fixed 5 m ring around the site center, not per-archetype placement (`src/core/main.gd:1920-1934`). Progress requires all listed kills plus kind-specific objective completion (`src/core/areas.gd:74-97`). Defend progress accumulates merely while the player is within 7 m of the site anchor (`src/core/main.gd:2292-2295`). The construction path creates visual site meshes and rings but no collision shapes in `areas.gd` (`src/core/areas.gd:118-136`; grep found no `CollisionShape3D` or `StaticBody3D` in that file), so side-site set dressing currently provides little physical cover or environmental counterplay.
 
 `tests/field_sites.gd:26-50` verifies that each of the twenty sites spawns its authored foe list and can be completed; it does not verify combat quality, spacing, or difficulty.
 
@@ -189,7 +211,7 @@ This is the only encounter with explicit attack stagger: `foe._delay = .12 + .34
 
 ### 3.4 Encounter audio/readability support
 
-The encounter-specific audio set contains only `signal_cast`, `signal_hit`, and `threat_scrape` (`src/systems/atmosphere.gd:8`; documented in `docs/ENCOUNTER_AUDIO.md:5-10`). Boss cue keys are registered in the general `FIELD_KEYS` list (`src/systems/atmosphere.gd:13`) and are connected only for the finale boss (`src/core/main.gd:1762-1764`). Sentinels get directional cues in main packs (`src/core/main.gd:1763-1764` in the current tree); `_begin_area` also contains Sentinel cue wiring, but it is currently dormant because no authored side site uses kind 4 (`src/core/main.gd:1931-1933`, compositions at `src/core/areas.gd:6-26`). Regular moth/skater/shell/ribbon attacks have no unique audio telegraph.
+The encounter-specific audio set contains only `signal_cast`, `signal_hit`, and `threat_scrape` (`src/systems/atmosphere.gd:8`; documented in `docs/ENCOUNTER_AUDIO.md:5-10`). Boss cue keys are registered in the general `FIELD_KEYS` list (`src/systems/atmosphere.gd:13`) and are connected only for the finale boss (`src/core/main.gd:1765-1767`). Sentinels get directional cues in main packs (`src/core/main.gd:1763-1764` in the current tree); `_begin_area` also contains Sentinel cue wiring, but it is currently dormant because no authored side site uses kind 4 (`src/core/main.gd:1931-1933`, compositions at `src/core/areas.gd:6-26`). Regular moth/skater/shell/ribbon attacks have no unique audio telegraph.
 
 The audio test validates clip duration, captions, stereo directionality, falloff, and accessibility events (`tests/encounter_audio.gd:41-64`). It does not validate gameplay timing or species-specific attack cues.
 
@@ -199,18 +221,18 @@ The audio test validates clip duration, captions, stereo directionality, falloff
 
 ### Exact implementation
 
-`src/core/main.gd:1774-1790` is the shared defeat handler. In order, it:
+`src/core/main.gd:1777-1793` is the shared defeat handler. In order, it:
 
-1. rejects invalid or already-marked enemies (`1775-1776`);
-2. advances side-site kill progress (`1777-1778`);
-3. awards XP/fragments/relics through `rpg.award_encounter` (`1780`; implementation at `src/core/rpg.gd:73-90`);
-4. sends nearby co-op XP notices (`1781`; implementation at `src/systems/coop_game.gd:671-675`);
-5. recomputes player stats (`1782`);
-6. **heals exactly 10 HP at `1783`**;
-7. counts down finale waves (`1784-1788`);
-8. plays audio and updates the HUD (`1789-1790`).
+1. rejects invalid or already-marked enemies (`1778-1779`);
+2. advances side-site kill progress (`1780-1781`);
+3. awards XP/fragments/relics through `rpg.award_encounter` (`1783`; implementation at `src/core/rpg.gd:73-90`);
+4. sends nearby co-op XP notices (`1784`; implementation at `src/systems/coop_game.gd:671-675`);
+5. recomputes player stats (`1785`);
+6. **heals exactly 10 HP at `1786`**;
+7. counts down finale waves (`1787-1791`);
+8. plays audio and updates the HUD (`1792-1793`).
 
-The enemy-side `defeated` signal is emitted once, after health reaches zero and collision/physics are disabled (`src/core/echo.gd:139-153`). Every production spawn path connects to this handler: normal/finale packs at `src/core/main.gd:1755`, side sites at `src/core/main.gd:1926`, and Far Shore at `src/systems/field_ambush.gd:92-93`.
+The enemy-side `defeated` signal is emitted once, after health reaches zero and collision/physics are disabled (`src/core/echo.gd:139-153`). Every production spawn path connects to this handler: normal/finale packs at `src/core/main.gd:1758`, side sites at `src/core/main.gd:1929`, and Far Shore at `src/systems/field_ambush.gd:92-93`.
 
 ### What depends on it
 
@@ -218,11 +240,11 @@ Nothing depends on the healing itself as a progression signal. It is independent
 
 Important adjacent healing sources remain available and are more decision-driven:
 
-- shelter rest fills HP and energy (`src/core/main.gd:1385-1388`);
-- receiver restoration grants +42 HP and full energy (`src/core/main.gd:1561-1565`);
-- Mali sells a +60 HP heal for fragments (`src/core/main.gd:2063-2064`; catalog entry at `src/world/merchant.gd:5-7`);
+- shelter rest fills HP and energy (`src/core/main.gd:1387-1390`);
+- receiver restoration grants +42 HP and full energy (`src/core/main.gd:1564-1568`);
+- Mali sells a +60 HP heal for fragments (`src/core/main.gd:2066-2067`; catalog entry at `src/world/merchant.gd:5-7`);
 - skill purchase currently grants an incidental +8 HP regardless of skill (`src/core/main.gd:523-527`);
-- `mend`, relics, and class passives provide continuous regeneration (`src/core/rpg.gd:118-125`, `src/core/main.gd:2299`).
+- `mend`, relics, and class passives provide continuous regeneration (`src/core/rpg.gd:118-125`, `src/core/main.gd:2302`).
 
 No test directly asserts the +10 kill heal. `tests/field_sites.gd:38-49` and `tests/expedition.gd:57-60` kill enemies through the real path but make no HP assertion, so removing the heal should not require weakening their intended contracts. New tests should still be added because those integration paths can currently mask damage taken before kills.
 
@@ -245,11 +267,11 @@ Co-op is inconsistent: the heal affects only the host player's `hp` in `_defeate
 | Mission requirement | Current gap |
 |---|---|
 | Distinct boss phases | Two phases exist, but both use the same two attacks. Phase two is an intensified version, not a distinct moveset. There is no phase three. `apply_boss_phase` and co-op replication also clamp phases to 1..2 (`src/core/echo.gd:309-312`, `src/systems/coop_game.gd:610-614`). |
-| Readable attack patterns | Geometry is honest, but wave 3 adds four regular enemies to the boss (`src/core/main.gd:1724-1733`, `src/core/main.gd:1757-1765`), making the pattern hard to read. Regular enemies have no unique attack audio. There is no temporal countdown in floor telegraphs. |
+| Readable attack patterns | Geometry is honest, but wave 3 adds four regular enemies to the boss (`src/core/main.gd:1727-1740`, `src/core/main.gd:1760-1768`), making the pattern hard to read. Regular enemies have no unique attack audio. There is no temporal countdown in floor telegraphs. |
 | Vulnerability windows | The transition is safe but not mechanically rewarding beyond normal damage; ordinary post-attack recovery is also just a firing window. No damage multiplier, counter state, or script-completion exposure exists (`tests/echo_finale.gd:247-266`). |
 | Environmental interaction | `DIVE` already stops on wall contact (`src/core/echo.gd:249-257`) but treats it as an ordinary attack end. No stagger, destructible object, conductive water, arena trigger, or positional punishment exists. The finale dressing has tall posts, lamps, pavilion geometry, and runoff visuals (`src/core/world.gd:998-1024`), but `_finale` does not call `_collider`; those arena objects are visual rather than local rush-breaking colliders. The world does support collision volumes elsewhere (`src/core/world.gd:225-231`). |
 | Difficulty profiles | None. Boss HP is scaled only by party size; damage intentionally does not scale (`tests/echo_finale.gd:219-225`). |
-| Decision-making rather than damage spikes | The player's normal movement outruns every enemy's normal pursuit speed, while uncoordinated simultaneous enemy attacks can still create spike damage. There is no multi-hit compression (`src/core/main.gd:1796-1805`) and no attack-slot director. |
+| Decision-making rather than damage spikes | The player's normal movement outruns every enemy's normal pursuit speed, while uncoordinated simultaneous enemy attacks can still create spike damage. There is no multi-hit compression (`src/core/main.gd:1799-1808`) and no attack-slot director. |
 
 ---
 
@@ -364,17 +386,17 @@ const PROFILES := {
 Field semantics:
 
 - `enemy_hp_mult`, `enemy_damage_mult`, `enemy_speed_mult`: applied after archetype/strength calculation for kinds 0,1,2,4,5.
-- `boss_hp_mult`, `boss_damage_mult`: same idea for kind 3. Survival deliberately keeps boss damage at 1.0; pressure comes from scripting, adds, and resources.
+- `boss_hp_mult`, `boss_damage_mult`: the kind-3 replacements for the generic enemy HP/damage fields; they do not stack with `enemy_hp_mult` or `enemy_damage_mult`. Survival deliberately keeps boss damage at 1.0; pressure comes from scripting, adds, and resources.
 - `telegraph_mult`: scales warning clocks only, not hit shape size.
 - `recovery_mult`: scales post-attack `_clock` and `_delay`.
 - `initial_delay_mult`: scales the spawn/wave wake-up delay.
 - `ranged_delay_mult`: additional cadence multiplier for kinds 1 and 4, used to tune ranged pressure without adding projectiles.
 - `attack_budget_*` and `min_attack_gap`: inputs to the encounter director below.
 - `kill_heal`: exact flat heal in `_defeated`; this is 10 in Story, 0 in Standard, 0 in Survival.
-- `regen_mult` and `energy_rate_mult`: player recovery economy, applied at `src/core/main.gd:2294-2299`.
+- `regen_mult` and `energy_rate_mult`: player recovery economy, applied at `src/core/main.gd:2297-2302`.
 - `overlap_grace_seconds` and `overlap_damage_mult`: if another enemy hit lands within the grace window, multiply the later hit by the overlap multiplier. This compresses accidents without granting invulnerability.
 - `counter_recovery_bonus`: extra post-attack recovery earned by hitting a non-boss enemy during `WARN`; it never cancels the attack. Sentinel keeps its stronger specialized break.
-- `boss_script_time_mult`: phase-script pacing multiplier.
+- `boss_script_time_mult`: boss-only multiplier applied to scripted warning and recovery durations after the generic telegraph/recovery multipliers. Standard is exactly 1.0; Story is slower, Survival slightly faster.
 - `boss_adds_cap`: maximum live non-boss escorts in finale wave 3.
 - vulnerability/environment fields are defined in the boss design below.
 
@@ -410,12 +432,12 @@ Implementation can be small:
 
 - Track `_exposure_clock` and `_exposure_mult` on the boss; `hit()` multiplies incoming damage only while either is active (`src/core/echo.gd:122-153` is the single authoritative place).
 - Use the existing rest bead/lowered pose for exposure, but make ordinary rests visually dimmer so exposure is unambiguous (`src/core/echo.gd:1455-1474`).
-- Detect the wall-break only for kind 3, `DIVE`, `CHANNEL_RUSH`, sufficient travel speed, and an 8 s per-wall-break cooldown. The existing `is_on_wall()` branch at `src/core/echo.gd:249-257` is the integration point.
+- Detect the wall-break only for kind 3, `DIVE`, `CHANNEL_RUSH`, sufficient travel speed, and a global 8 s environmental-break cooldown. The existing `is_on_wall()` branch at `src/core/echo.gd:249-257` is the integration point.
 - The finale arena already has readable vertical posts and lamps near the fight space (`src/core/world.gd:1002-1019`) plus seasonal runoff visuals (`src/core/world.gd:1021-1024`), but they currently have no local collision volumes. Add two or three low, clearly marked collision collars/bollards at those existing visual anchors, then use collision-based baiting around them. Do not attempt water-propagation gameplay in the first environmental unit.
 
 #### Boss-wave composition and adds
 
-Current wave 3 is boss + four random regular enemies drawn from kinds 0-2 (`src/core/main.gd:1724-1733`, `src/core/main.gd:1757-1765`). Change it in two verified steps:
+Current wave 3 is boss + four random regular enemies drawn from kinds 0-2 (`src/core/main.gd:1727-1740`, `src/core/main.gd:1760-1768`). Change it in two verified steps:
 
 1. **Composition cleanup:** cap initial wave-3 escorts to `boss_adds_cap` (0/1/2 by profile). Prefer one Reel skater in Standard; in Survival use one Reel skater and one Dial sentinel. This converts chaotic melee clutter into readable ranged pressure.
 2. **Phase reinforcement:** after composition cleanup is stable, spawn those escorts shortly *after* phase-transition exposure ends rather than at wave start. They must enter the encounter director and respect the same attack budget.
@@ -439,13 +461,14 @@ Algorithm:
    - at least `min_attack_gap` has elapsed since the last granted token in this squad.
 4. Release on `_finish_attack`, death, target disconnect/reset, or a conservative timeout. `src/core/echo.gd:470-484` and `src/core/echo.gd:139-153` are the release points.
 5. The boss does not consume ordinary fodder tokens, but fodder tokens are still capped while the boss is active. This keeps the boss readable without making it passive.
+6. Measure `min_attack_gap` with squad-local time accumulated from physics `dt`, never wall-clock time. This keeps tests deterministic and prevents pause/frame-hitches from changing attack sequencing.
 
 This preserves individual enemy cadence while preventing exact simultaneous wind-ups. It also turns the current Far Shore stagger (`src/systems/field_ambush.gd:95-97`) into a general system.
 
 #### Formation anchors and separation
 
 - Assign each spawned enemy a stable squad slot. Alternate flank sign instead of deriving orbit side only from home-position parity (`src/core/echo.gd:114-117`).
-- Melee preferred radius: 4.2 m. Ranged preferred radius: 7.4 m. Use each profile's `flank_angle_deg` as the base offset, with additional slots stepping outward by about 65° rather than stacking behind the first attacker.
+- Melee preferred radius: 4.2 m. Ranged preferred radius: 7.4 m. For zero-based squad slot `i`, compute `side = -1` for even slots and `+1` for odd slots, `ring = floor(i/2)`, and `theta = side × (flank_angle_deg + 65° × ring)`. Measure `theta` from the direction running from the encounter spawn centroid toward the target. This is exact but still steering-only, so enemies can yield rather than rigidly locking to a formation.
 - Enemies without attack tokens steer toward their anchor and strafe instead of crowding the target. Token holders commit to pursuit/attack normally.
 - Add a soft separation force within a 1.25 m radius. This should be steering-only, not a physics collision-layer change, because co-op replays motion cosmetically (`src/systems/coop_game.gd:592-625`) and browser performance matters.
 - Do not implement full navmesh pathfinding in the first pass. Keep the current direct steering plus wall detour (`src/core/echo.gd:217-235`, `src/core/echo.gd:269-270`) and measure whether anchors eliminate the worst stacking. A navmesh is a separate high-risk migration.
@@ -459,7 +482,7 @@ This preserves individual enemy cadence while preventing exact simultaneous wind
 #### Counterplay and spike compression
 
 - During `WARN`, a non-lethal hit on a non-boss enemy marks that attack as countered. The attack still resolves, but `_finish_attack` adds `counter_recovery_bonus` to the recovery. This rewards timing and ammunition decisions without deleting the incoming threat. Sentinel keeps its existing stronger latch/cancel rules.
-- Implement overlap compression in `_damage`: if a hit arrives within `overlap_grace_seconds` of the previous enemy hit, multiply it by `overlap_damage_mult`. This is not invulnerability and does not erase the cost of bad positioning; it only prevents frame-aligned token accidents from becoming unexplained deaths (`src/core/main.gd:1796-1805`).
+- Implement overlap compression in `_damage`: if a hit arrives within `overlap_grace_seconds` of the previous enemy hit, multiply it by `overlap_damage_mult`. This is not invulnerability and does not erase the cost of bad positioning; it only prevents frame-aligned token accidents from becoming unexplained deaths (`src/core/main.gd:1799-1808`).
 - Expose waiting/active states visually: active attacker uses the current bright charge tabs (`src/core/echo.gd:1066-1070`); token-waiting enemies should keep a dim lens and continue orbiting. This uses state the player can read rather than hidden RNG.
 
 ### 6.5 Cross-cutting implementation constraints
@@ -473,23 +496,29 @@ This preserves individual enemy cadence while preventing exact simultaneous wind
 
 ## 7. Prioritized implementation order and risks
 
-### P0 — Repair the current pulse-path integration defect
+### P0 — Pulse-path repair verification gate (already repaired)
 
-**Work:** either implement `player.rumble` correctly or remove/guard the two calls at `src/core/main.gd:152` and `src/core/main.gd:1825`. Verify a real pulse still spends energy, hits an echo, and does not produce a script error.
+**Status:** the missing `player.rumble` helper found during the audit is now present at `src/core/player.gd:42-50`; the call sites are `src/core/main.gd:152` and `src/core/main.gd:1828`.
 
-**Risk:** low in isolation, but **blocking** because the undefined method sits in the combat input path. Do this before balance tests or all subsequent measurements are invalid.
+**Remaining work:** before any balance measurement, run one smoke check proving that a real pulse spends energy, hits an echo, produces no script error, and still triggers vibration only when a pad and preference allow it. This is a verification gate, not new combat design work.
+
+**Risk:** low now, but it was a useful warning that input/presentation changes can silently break combat measurement. Do not begin tuning while this smoke check fails.
 
 ### P1 — Baseline characterization tests
 
-**Work:** add a small test that instantiates each kind at strength 1/2/5 and records HP, opener, warning time, reach, rest, delay, speed, and damage. Pin the current Standard values before touching them. Keep existing contracts in `tests/echo_finale.gd`, `tests/sentinel_counter.gd`, `tests/field_ambush.gd`, and `tests/field_sites.gd` running.
+**Status at finalization:** a concurrent implementation pass has already added `tests/echo_characterization.gd` in the working tree (`tests/echo_characterization.gd:1-84`). It pins HP, opener, warning, reach, rest, attack gate, pursuit speed, and damage at strengths 1/2/5. Run and review it before merging rather than duplicating it.
 
-**Risk:** low. The main risk is over-pinning incidental values and making later intentional tuning noisy; mark the test as characterization, not immutable design.
+**Remaining work:** keep the test explicitly characterized as a baseline, not immutable design policy; make sure its numbers match the table in section 1.1 and the archetype section before Echo scaling changes land. Keep existing contracts in `tests/echo_finale.gd`, `tests/sentinel_counter.gd`, `tests/field_ambush.gd`, and `tests/field_sites.gd` running.
+
+**Risk:** low. The main risk is over-pinning incidental values and making later intentional tuning noisy.
 
 ### P2 — Pure difficulty profile module + Standard kill-heal removal
 
-**Work:** implement `difficulty.gd` exactly as a pure data/validation module; wire `progress["difficulty"]` with Standard fallback; replace `src/core/main.gd:1783` with `hp = minf(hp + profile.kill_heal, max_hp)`. Test: Standard kill heals 0, Story kills heal 10 and clamp at max, Survival kills heal 0; XP/fragments/finale countdown still occur.
+**Status at finalization:** a concurrent implementation pass has added the pure module and tests (`src/systems/difficulty.gd:1-194`, `tests/difficulty.gd:1-176`) and changed the working-tree defeat line at `src/core/main.gd:1786` to read `kill_heal` from the profile. Do not duplicate that work. It is still incomplete until the player-facing difficulty choice, run snapshot/migration, and co-op broadcast exist; in the audited baseline the same line was the unconditional +10 heal.
 
-**Risk:** low for solo; medium for co-op because the host must broadcast the profile and guests need consistent incoming damage. Do not yet scale enemy stats in the same unit.
+**Remaining work:** verify Story kills heal exactly 10 and clamp, Standard/Survival kills heal 0, malformed/missing IDs fall back to Standard, and XP/fragments/finale countdown still occur. Then wire difficulty selection and replication. Do not scale enemy stats in this same unit.
+
+**Risk:** low for the pure module; medium for integration/co-op because the host must broadcast the profile and guests need consistent incoming damage. The current inline `preload(...)` lookup in the defeat path should also be replaced with a single cached/profile helper before it becomes a pattern.
 
 ### P3 — Extract Echo scaling without behavior change
 
