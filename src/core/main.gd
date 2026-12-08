@@ -69,6 +69,7 @@ var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var pad_used := false
 var pad_type := "xbox"
+var pad_detected := "xbox"
 var sound: Node
 var recorder: Node3D
 var subtitles: CanvasLayer
@@ -446,6 +447,10 @@ func _action(id: String, arg: String) -> void:
 			_screen("controls",{"back":screen})
 		"controls_done":
 			player.controls=load("res://src/systems/controls.gd").load_settings()
+			var restyle:=_prompt_style_resolved()
+			if restyle!=pad_type:
+				pad_type=restyle
+				_status()
 			if controls_from=="title": _title()
 			elif controls_from=="help": _screen("help",{"back":"pause"})
 			else: _screen("pause")
@@ -587,13 +592,23 @@ func _pad_connection_changed(device:int, connected:bool) -> void:
 func _pad_seen(device:int) -> void:
 	if device<0: return
 	var n:=Input.get_joy_name(device).to_lower()
-	var next:="ps" if n.contains("dualsense") or n.contains("dualshock") or n.contains("playstation") else "xbox"
+	# Name-based detection is a hint, never a certainty: browsers often expose
+	# PlayStation pads as generic or Xbox-compatible devices. The player's
+	# manual prompt-style choice always wins over whatever we guess.
+	pad_detected="ps" if n.contains("dualsense") or n.contains("dualshock") or n.contains("playstation") or n.strip_edges()=="wireless controller" else "xbox"
+	var next:=_prompt_style_resolved()
 	var changed:=not pad_used or next!=pad_type
 	pad_type=next
 	pad_used=true
 	if changed:
 		_status()
 		_focus_pad.call_deferred()
+
+func _prompt_style_resolved() -> String:
+	var cfg:Dictionary=load("res://src/systems/controls.gd").load_settings()
+	var style:=str(cfg.get("prompt_style","auto"))
+	if style in ["xbox","ps","generic"]: return style
+	return pad_detected
 
 func _focus_pad() -> void:
 	if is_instance_valid(ui) and ui.has_method("focus_pad_menu") and screen not in ["play","cinematic"]:

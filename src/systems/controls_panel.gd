@@ -281,6 +281,28 @@ func _build_analog(parent: VBoxContainer) -> void:
 	_toggle("invert_y", _t("Invert camera Y", "กลับแกน Y กล้อง"))
 	_toggle("vibration", _t("Vibration", "การสั่น"))
 	_slider("vibration_strength", _t("Vibration strength", "แรงสั่น"), 0.2, 1.0)
+	# Prompt style: auto detection plus manual override, since browsers often
+	# report PlayStation pads as generic or Xbox-compatible devices.
+	var row := HBoxContainer.new()
+	analog_box.add_child(row)
+	var label := Label.new()
+	label.text = _t("Button prompt style", "รูปแบบป้ายปุ่ม")
+	label.custom_minimum_size.x = 190
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color("#cfe0d8"))
+	row.add_child(label)
+	var cycler := Button.new()
+	var styles := ["auto", "xbox", "ps", "generic"]
+	var labels := {"auto": _t("Auto-detect", "อัตโนมัติ"), "xbox": "Xbox", "ps": "PlayStation", "generic": _t("Generic", "ทั่วไป")}
+	cycler.text = str(labels.get(str(settings.get("prompt_style", "auto")), "Auto"))
+	cycler.pressed.connect(func():
+		var cur := styles.find(str(settings.get("prompt_style", "auto")))
+		var next: String = str(styles[(cur + 1) % styles.size()])
+		settings["prompt_style"] = next
+		cycler.text = str(labels.get(next, next))
+		CONTROLS.save_settings(settings)
+		_rebuild_rows())
+	row.add_child(cycler)
 
 func _slider(key: String, label_text: String, lo: float, hi: float) -> void:
 	var row := HBoxContainer.new()

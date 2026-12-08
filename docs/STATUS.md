@@ -35,11 +35,12 @@ STAGED PLAN (small verified units):
 - [x] Unit 1 COMMITTED+VERIFIED: player.gd on InputMap actions, mission mapping fixed (B=dodge, LB=wheel, holster in wheel), browser walk/pulse/dodge verified. LESSON: verify node .replace() applied — silent failures caused a broken intermediate state; use edit tool for tab-indented GDScript
 - [x] Unit 2 COMMITTED in rebind-UI commit: persistence + corruption sanitize, 7 native checks pass
 - [x] Unit 3 COMMITTED: controls_panel.gd full rebind UI, browser-verified rendering, pause menu entry. Polish note: capture-flow clickthrough not yet browser-verified end-to-end
-- [~] Unit 4 PARTIAL: sliders+toggles persist and deadzone/sensitivity/invert/trigger are LIVE in player.gd; vibration NOT yet wired to any gameplay event (Input.start_joy_vibration never called)
+- [x] Unit 4 COMMITTED: analog settings live + vibration wired to damage/pulse/dash — commit after rebind UI. Physical feel unverified without hardware
 - Unit 5: prompt styles — device detection + manual Xbox/PS/Generic override; cohesive icons
 - Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
 
 ## Phase 3 — gamepad and keybinding (CRITICAL)
+- NOTE: 5 parallel audit subagents launched 2026-12-08 (combat/water/sound/level/quests) writing docs/audit-*.md — implementation follows their evidence
 - [ ] Centralized InputMap actions replacing hardcoded joypad/keys
 - [ ] Xbox/PS/generic detection + manual style override
 - [ ] Full rebind UI with conflict detection, reset, persistence
