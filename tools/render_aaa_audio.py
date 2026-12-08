@@ -354,6 +354,20 @@ def render_kit_and_encounter():
     save_wav("threat_scrape", ENCOUNTER, mix([(scrape, 0, 0.62), (pitch(crop(thunder, 1.0, 0.58), -5), 0.12, 0.28), (crop(radio, 8.0, 0.28), 0.42, 0.10)], 0.88))
 
 
+def render_ui_cues():
+    # Coherent menu language: a near-silent hover tick, a warmer confirm, and a
+    # lower softer back-out. Tiny files, one family of cassette-button material
+    # so the UI sounds like one instrument (sound audit: semantic clarity).
+    buttons = eq(source("cassette_buttons"), 300, 8200)
+    clicks = transients(buttons, 8, 0.34, gap=0.45)
+    hover = fade(crop(clicks[2], 0, 0.07), 0.004, 0.045)
+    confirm = mix([(crop(clicks[0], 0, 0.16), 0, 0.72), (crop(clicks[5], 0, 0.11), 0.035, 0.30)], 0.5)
+    back = mix([(pitch(crop(clicks[1], 0, 0.17), -3), 0, 0.62)], 0.44)
+    save_encoded("ui_hover", FIELD, peak(hover, 0.30))
+    save_encoded("ui_confirm", FIELD, confirm)
+    save_encoded("ui_back", FIELD, back)
+
+
 def render_music():
     plans = {
         "village": ("mp3", ROOT / "audio", "music-monsoon"),
@@ -388,6 +402,7 @@ def main():
     render_field_foley()
     render_kit_and_encounter()
     render_music()
+    render_ui_cues()
     render_legacy_mp3s()
     print("MONSOON production audio render complete")
 

@@ -28,6 +28,7 @@ const FOCUS = preload("res://src/systems/interaction_focus.gd")
 const ROUTE_CARD = preload("res://src/systems/field_route.gd")
 const FAR_SHORE_LOOP = preload("res://src/systems/field_ambush.gd")
 const INTERIORS = preload("res://src/world/district_interiors.gd")
+const ONBOARDING = preload("res://src/systems/onboarding.gd")
 const PEOPLE = preload("res://src/world/village_npcs.gd")
 const DISPLAY_PREFS := "user://monsoon_display.cfg"
 const Q = preload("res://src/story/quest_data.gd")
@@ -67,6 +68,7 @@ var wheel_restore_process:=Vector2i.ONE
 var atlas_survey:=preload("res://src/systems/atlas_survey.gd").new()
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
+var onboarding: CanvasLayer
 var pad_used := false
 var pad_type := "xbox"
 var pad_detected := "xbox"
@@ -152,6 +154,10 @@ func _ready() -> void:
 	player.dashed.connect(func(): player.rumble(0.22,0.34,0.18))
 	ui = H.new()
 	add_child(ui)
+	onboarding = ONBOARDING.new()
+	add_child(onboarding)
+	onboarding.install(player)
+	onboarding.finished.connect(func(_reason: String): _write())
 	wheel_face=WHEEL.new()
 	add_child(wheel_face)
 	market_ledger=MARKET_LEDGER.instantiate()
@@ -161,6 +167,10 @@ func _ready() -> void:
 	market_ledger.handling.connect(func():sound.cue("clue",-17.))
 	ui.action.connect(_action,CONNECT_DEFERRED)
 	if ui.has_signal("touch_axes"): ui.connect("touch_axes",_touch_axes)
+	ui.ui_tone.connect(func(kind:String):
+		if kind=="hover": sound.ui("ui_hover",-22.)
+		elif kind=="back": sound.ui("ui_back",-17.)
+		else: sound.ui("ui_confirm",-15.))
 	ui.set_language(lang)
 	world = W.new()
 	add_child(world)
@@ -604,6 +614,9 @@ func _pad_seen(device:int) -> void:
 		_status()
 		_focus_pad.call_deferred()
 
+func _difficulty_id() -> String:
+	return str(progress.get("difficulty","standard"))
+
 func _prompt_style_resolved() -> String:
 	var cfg:Dictionary=load("res://src/systems/controls.gd").load_settings()
 	var style:=str(cfg.get("prompt_style","auto"))
@@ -676,7 +689,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if screen == "play": _toggle("pause")
 			elif screen=="help":_action(help_from if help_from in ["title","pause"] else "resume","")
 			elif screen=="controls":_action("controls_done","")
-			elif screen in ["map","skills","pause","shop","dialogue","gear"]: _screen("play")
+			elif screen in ["map","skills","pause","shop","dialogue","gear"]:
+				sound.ui("ui_back",-17.)
+				_screen("play")
 
 func _wheel_input(event:InputEvent)->bool:
 	if event is InputEventScreenTouch and event.pressed:
@@ -942,6 +957,7 @@ func _new(skip_opening:bool=false) -> void:
 	var starting:=String(CL.get_role(selected_class).gear)
 	progress["gear"] = G.starter_kit(starting)
 	progress["stance"]=""
+	if not progress.has("difficulty"): progress["difficulty"]="standard"
 	progress["class"]=selected_class
 	progress["districts"]={}
 	active_area=""
@@ -956,6 +972,7 @@ func _new(skip_opening:bool=false) -> void:
 	opened = true
 	sound.start()
 	_screen("play")
+	onboarding.begin()
 	ui.toast(t("เทปของฝนชี้ไปสี่จุด เปิดแผนที่ด้วย M","Fon’s tape points to four sites. Open the map with M."))
 	_write()
 	if not skip_opening: _film("intro","play")
@@ -1000,10 +1017,11 @@ func _continue() -> void:
 	opened = true
 	sound.start()
 	_screen("play")
+	onboarding.restore(s.get("onboarding",null))
 
 func _write() -> void:
 	if not rpg.active or (is_instance_valid(coop) and coop.guest()): return
-	rpg.save_game({"progress":progress,"position":[player.position.x,player.position.y,player.position.z],"yaw":player.yaw,"hp":hp,"equipped":equipped,"cells":cells.snapshot(equipped,energy),"route_card":route_card.choice(),"field_holstered":field_holstered,"time":time_played})
+	rpg.save_game({"progress":progress,"position":[player.position.x,player.position.y,player.position.z],"yaw":player.yaw,"hp":hp,"equipped":equipped,"cells":cells.snapshot(equipped,energy),"route_card":route_card.choice(),"onboarding":onboarding.serialize(),"field_holstered":field_holstered,"time":time_played})
 
 func _clear() -> void:
 	if is_instance_valid(field_loop):field_loop.reset()
@@ -1364,6 +1382,7 @@ func _interact(target:Dictionary={}) -> void:
 		coop.request_use(String(o.id))
 		return
 	_perform(o)
+	onboarding.notify_interacted()
 
 func _perform(o:Dictionary,quiet_evidence:=false) -> void:
 	var rp: String = o.region
@@ -1765,7 +1784,7 @@ func _spawn_pack(rp: String, count: int) -> void:
 		if boss:
 			e.boss_phase_changed.connect(func(_phase:int,_safe:float): sound.directional("boss_breath",e.global_position+Vector3.UP,-9.0))
 			e.boss_attack_telegraphed.connect(func(key:String): sound.directional(key,e.global_position+Vector3.UP,-8.0))
-		e.setup(coop.target_for(e) if is_instance_valid(coop) else player, 3 if boss else (2 if rp in ["tower","finale"] else 1),shape,squad)
+		e.setup(coop.target_for(e) if is_instance_valid(coop) else player, 3 if boss else (2 if rp in ["tower","finale"] else 1),shape,squad,_difficulty_id())
 		live.append(e)
 
 func _alive_at(rp: String) -> int:
@@ -1783,7 +1802,7 @@ func _defeated(at: Vector3, strength: int, e: Node3D) -> void:
 	rpg.award_encounter(String(e.get_meta("reward",rp+"-"+str(final_wave)+"-"+str(live.find(e)))),strength)
 	if is_instance_valid(coop): coop.reward(at,strength)
 	_apply_stats()
-	hp = minf(hp+10,float(_stats().get("max_hp",100.0)))
+	hp = minf(hp+float(preload("res://src/systems/difficulty.gd").profile_for(_difficulty_id()).get("kill_heal",0.0)),float(_stats().get("max_hp",100.0)))
 	if rp=="finale" and final_alive>0:
 		final_alive-=1
 		if final_alive==0:
@@ -1823,6 +1842,7 @@ func _pulse() -> void:
 		return
 	if not cells.refit_id.is_empty() or energy<float(spec.cost):return
 	energy -= float(spec.cost)
+	onboarding.notify_pulse()
 	cooldown = clampf(float(stats.get("pulse_cooldown",0.42))*float(spec.factor)*(0.66 if field_loop.running() else 1.0),0.15,2.5)
 	var overload:bool=field_loop.running()
 	player.rumble(0.1,0.55 if overload else 0.3,0.22)
@@ -1930,7 +1950,7 @@ func _begin_area(id: String) -> void:
 			enemy.strike.connect(_enemy_hit.bind(enemy))
 			if int(list[k])==4:
 				enemy.sentinel_cue.connect(func(key:String): sound.directional(key,enemy.global_position+Vector3.UP,-13.0))
-			enemy.setup(coop.target_for(enemy) if is_instance_valid(coop) else player,int(s.get("tier",1)),int(list[k]))
+			enemy.setup(coop.target_for(enemy) if is_instance_valid(coop) else player,int(s.get("tier",1)),int(list[k]),1,_difficulty_id())
 			live.append(enemy)
 	ui.toast(String(s.get("goal_th" if lang=="th" else "goal",id)))
 	_refresh_marks()
@@ -2255,6 +2275,8 @@ func _status() -> void:
 	var field_threat:bool=_alive_at(nearest_region)>0 or field_loop.running() or (final_wave>0 and final_alive>0) or (is_instance_valid(coop) and coop.nearby_replica(player.global_position))
 	var shot_cost:=float(CL.tool_spec(selected_class,equipped).cost)
 	var route_pins:=_route_targets()
+	onboarding.set_language(lang)
+	onboarding.set_prompt_style(pad_type if pad_used else ("touch" if ui.touch_enabled else "keyboard"))
 	ui.set_status({"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
 
 func _rain_zone(at:Vector3) -> String:
@@ -2312,6 +2334,8 @@ func _process(dt: float) -> void:
 			if d<best:
 				nearest_region=rp
 				best=d
+		if nearest_region in PROVINCES and best<29.0:
+			onboarding.notify_objective_reached()
 		sound.bed(_rain_zone(player.global_position))
 		var threat:bool=(_alive_at(nearest_region)>0 or field_loop.running()) or (is_instance_valid(coop) and coop.nearby_replica(player.global_position))
 		sound.set_mood("boss" if final_wave==3 and final_alive>0 else ("combat" if threat else A.field_mood(time_played,_restored())))

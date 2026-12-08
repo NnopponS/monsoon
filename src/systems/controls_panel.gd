@@ -9,6 +9,12 @@ signal closed
 
 const CONTROLS = preload("res://src/systems/controls.gd")
 
+signal ui_tone(kind: String)
+
+# Every button in the panel gets the shared menu language: quiet hover tick and
+# a confirm press. main.gd connects this signal onto the same sound bus as the
+# HUD's own ui_tone.
+
 var thai := false
 var font: Font
 var settings: Dictionary = {}
@@ -164,20 +170,27 @@ func _rebuild_rows() -> void:
 		name_label.add_theme_font_size_override("font_size", 15)
 		name_label.add_theme_color_override("font_color", Color("#e8d9b8"))
 		row.add_child(name_label)
-		var key_button := Button.new()
+		var key_button := _menu_button()
 		key_button.text = _binding_text(action, false)
 		key_button.custom_minimum_size.x = 150
 		key_button.pressed.connect(_start_capture.bind(action, true))
 		row.add_child(key_button)
-		var pad_button := Button.new()
+		var pad_button := _menu_button()
 		pad_button.text = _binding_text(action, true)
 		pad_button.custom_minimum_size.x = 150
 		pad_button.pressed.connect(_start_capture.bind(action, false))
 		row.add_child(pad_button)
-		var reset := Button.new()
+		var reset := _menu_button()
 		reset.text = _t("Reset", "คืนค่า")
 		reset.pressed.connect(_on_reset_one.bind(action))
 		row.add_child(reset)
+
+func _menu_button() -> Button:
+	var b := Button.new()
+	b.mouse_entered.connect(func(): ui_tone.emit("hover"))
+	b.focus_entered.connect(func(): ui_tone.emit("hover"))
+	b.pressed.connect(func(): ui_tone.emit("confirm"))
+	return b
 
 func _start_capture(action: String, keyboard: bool) -> void:
 	capturing_for = action

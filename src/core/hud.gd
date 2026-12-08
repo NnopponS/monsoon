@@ -2,6 +2,7 @@ extends CanvasLayer
 ## The field radio, travel journal and topographic map belong to the player.
 signal action(id: String, argument: String)
 signal touch_axes(move: Vector2, look: Vector2)
+signal ui_tone(kind: String)
 var theme_font: Font
 var talent_key := ""
 var selected_talent := ""
@@ -74,11 +75,15 @@ var objective_text: Label
 var prompt_text: Label
 var vital_text: Label
 var signal_text: Label
+var stamina_text: Label
+var oxygen_text: Label
 var map_tool_btn: Button
 var talent_tool_btn: Button
 var menu_tool_btn: Button
 var health: ProgressBar
 var focus: ProgressBar
+var stamina_meter: ProgressBar
+var oxygen_meter: ProgressBar
 var reticle: Control
 var live_map
 var atlas_sheet:Control
@@ -205,7 +210,11 @@ func _btn(s: String, id: String, arg: String="", primary: bool=false) -> Button:
 		var icon_key:=str({"skills":"Resonance","legacy":"Legacy"}.get(id,id))
 		b.icon=UI_ICONS[icon_key];b.add_theme_constant_override("icon_max_width",18)
 		b.add_theme_color_override("icon_hover_color",GOLD);b.add_theme_color_override("icon_pressed_color",Color("#30423c"))
-	b.pressed.connect(_dispatch_button.bind(id,arg));return b
+	b.pressed.connect(_dispatch_button.bind(id,arg))
+	b.mouse_entered.connect(func(): ui_tone.emit("hover"))
+	b.focus_entered.connect(func(): ui_tone.emit("hover"))
+	b.pressed.connect(func(): ui_tone.emit("confirm"))
+	return b
 
 func _dispatch_button(id: String, arg: String) -> void:
 	if id=="inspect_talent" or id=="inspect_goods":
@@ -349,6 +358,9 @@ func _build_field() -> void:
 	field_vitals=_stack(field,2);field_vitals.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var hp_line:=_reading(field_vitals,Color("#e0a18e"));vital_text=hp_line[0];health=hp_line[1]
 	var sg_line:=_reading(field_vitals,Color("#9bdace"));signal_text=sg_line[0];focus=sg_line[1]
+	var st_line:=_reading(field_vitals,Color("#d7c86e"));stamina_text=st_line[0];stamina_meter=st_line[1]
+	var ox_line:=_reading(field_vitals,Color("#78aee8"));oxygen_text=ox_line[0];oxygen_meter=ox_line[1]
+	stamina_text.get_parent().visible=false;oxygen_text.get_parent().visible=false
 	cell_meter_text=_field_label("",13,Color("#b5dfd2"),field_vitals);cell_meter_text.visible=false
 	reticle=FIELD_SIGHT.new();field.add_child(reticle)
 	_pin(reticle,.5,.5,.5,.5,-15,-9,15,9)
@@ -430,7 +442,11 @@ func _field_visibility()->void:
 	vital_text.get_parent().visible=life_visible
 	signal_text.get_parent().visible=tool_visible
 	cell_meter_text.visible=tool_visible and int(status.get("cell_capacity",0))>0
-	field_vitals.visible=not gear_modal and (life_visible or tool_visible)
+	var water_visible:=int(status.get("water_state",0))!=0 or float(status.get("stamina",100.0))<99.5 or float(status.get("oxygen",100.0))<99.5
+	if is_instance_valid(stamina_text):
+		stamina_text.get_parent().visible=water_visible
+		oxygen_text.get_parent().visible=water_visible
+	field_vitals.visible=not gear_modal and (life_visible or tool_visible or water_visible)
 	prompt_text.visible=not gear_modal and not prompt_text.text.is_empty()
 	reticle.visible=not gear_modal
 	reticle.aim(prompt_text.visible)
@@ -479,6 +495,12 @@ func set_status(data: Dictionary) -> void:
 	if bool(status.get("cell_refitting",false)):cell_meter_text.text+="  ·  "+_t("Charging","กำลังชาร์จ")
 	vital_text.text=_t("Health","พลังชีวิต")+"  %d" % hp
 	signal_text.text=_t("Signal","พลังคลื่น")+"  %d" % signal_charge
+	var stamina_value:=clampf(float(status.get("stamina",100.0)),0.0,100.0)
+	var oxygen_value:=clampf(float(status.get("oxygen",100.0)),0.0,100.0)
+	stamina_meter.value=stamina_value
+	oxygen_meter.value=oxygen_value
+	stamina_text.text=_t("Stamina","พลังกาย")+"  %d"%int(stamina_value)
+	oxygen_text.text=_t("Oxygen","ออกซิเจน")+"  %d"%int(oxygen_value)
 	_field_visibility()
 	if active_screen in ["skills","legacy"]:
 		var k:=str(status.get("skills",[]))+str(status.get("shards",0))+str(status.get("sp",0))
@@ -577,6 +599,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 		var controls_panel:=preload("res://src/systems/controls_panel.gd").new()
 		controls_panel.thai=lang=="th"
 		controls_panel.font=theme_font
+		controls_panel.ui_tone.connect(func(kind:String): ui_tone.emit(kind))
 		overlay.add_child(controls_panel)
 		controls_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		controls_panel.closed.connect(func():action.emit("controls_done",""))

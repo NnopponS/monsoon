@@ -10,7 +10,7 @@ const WEATHER_BUS := &"MonsoonWeather"
 const MUSIC_BUS := &"MonsoonScore"
 const FOCUS_WEATHER_DB := -9.0
 const FOCUS_MUSIC_DB := -5.5
-const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2"]
+const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2","ui_hover","ui_confirm","ui_back"]
 const SCORE_FILE := {"explore":"res://audio/scorepack/explore.ogg","tension":"res://audio/scorepack/tension.ogg","boss":"res://audio/scorepack/boss.ogg","ending":"res://audio/scorepack/ending.ogg"}
 const TRACK_FOR := {"play":"monsoon","explore":"explore","combat":"tension","boss":"boss","ending":"ending"}
 const SCORE_DB := {"play":-10.5,"explore":-12.0,"combat":-15.5,"boss":-13.0,"ending":-15.0}
@@ -241,6 +241,20 @@ func footstep(surface:String) -> void:
 
 func cue(key: String, loudness: float = -10.0, pitch: float = 1.0) -> void:
 	_play(key,loudness,pitch,key)
+
+# Interface tones use the same voice pool but never emit captions: a hover tick
+# is not dialogue and must not spam the subtitle plate (sound audit coverage).
+func ui(key: String, loudness: float = -16.0, pitch: float = 1.0) -> void:
+	if not _can_mix():return
+	var clip:AudioStream=_clip(key)
+	if clip==null:return
+	for voice in effects:
+		if not voice.playing:
+			voice.stream=clip
+			voice.volume_db=clampf(loudness,-45.,-6.)
+			voice.pitch_scale=clampf(pitch,.7,1.45)
+			voice.play()
+			return
 
 func _play(key:String,gain:float,pitch:float,caption:String) -> void:
 	if not _can_mix():return
