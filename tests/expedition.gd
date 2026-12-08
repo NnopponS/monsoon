@@ -48,7 +48,7 @@ func action(key: String, param := "") -> void:
 	if subject.screen=="ledger":
 		# Aimed use opens the physical clue; take the actual accessible actions
 		# (same controls as touch) before inspecting the next quest marker.
-		for id in ["shift","fold","copy"]:
+		for id in ["shift","fold","inspect:bus_strip","mark","turn","mark","turn","mark","compare","choose:lower_supply","file:route_only"]:
 			for b in subject.market_ledger.panel.find_children("*","Button",true,false):
 				if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="ledger" and b.get_meta("playtest_arg","")==id:
 					b.pressed.emit()

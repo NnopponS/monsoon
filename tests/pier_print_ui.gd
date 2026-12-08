@@ -28,12 +28,19 @@ func text_list()->String:
 	for n in ui.overlay.find_children("*","Label",true,false):
 		if n.is_visible_in_tree():copy+=n.text+"\n"
 	return copy
+func resize_at(size0:Vector2i)->void:
+	root.size=size0
+	for i in 5:await process_frame
+
 func run()->void:
 	out=OS.get_environment("MONSOON_PIER_UI_PROOF")
 	g=load("res://main.tscn").instantiate();root.add_child(g);await process_frame
 	g.rpg.save_path="user://pier-ui-test-%s.json"%OS.get_process_id()
 	g.lang="th";g.ui.set_language("th");g._new(true);g.player.set_physics_process(false)
 	ui=g.ui;ui.motion_override=0
+	# Native headless starts at 64×64. Exercise the normal window adapter
+	# with real sizes, not an artificial override of the HUD child rect.
+	await resize_at(Vector2i(1280,720))
 	g._greet_mali()
 	var body:Label=ui.overlay.find_child("FloatingDialogue",true,false)
 	ck(is_instance_valid(body) and ui.overlay.find_children("*","PanelContainer",true,false).is_empty(),"speech text floats over unboxed gameplay")
@@ -41,14 +48,16 @@ func run()->void:
 	await act("talk")
 	var reply:Button=button("choice","listen")
 	var theme:StyleBox=reply.get_theme_stylebox("normal")
-	ck(theme.form=="reply" and ui.speaker_layout_key,"raised ferry-ticket replies use custom contour")
+	ck(root.content_scale_size==Vector2i(1280,720) and theme.form=="reply" and ui.speaker_layout_key,"raised desktop ferry-ticket replies use custom contour")
 	await capture("01-floating-replies-th")
-	ui.stage.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	ui.stage.size=Vector2(560,720);await process_frame;await process_frame
+	await resize_at(Vector2i(560,720))
 	reply=button("choice","listen")
-	ck(not ui.speaker_layout_key and reply.get_global_rect().position.y>ui.stage.size.y*.62,"portrait moves replies away from face")
+	var face:Vector2=g.conversation_camera.unproject_position(g.merchant.to_global(g.merchant.COUNTER_FACE))
+	var r:=reply.get_global_rect()
+	var caption:=ui.overlay.find_child("FloatingDialogue",true,false) as Label
+	ck(root.content_scale_size==Vector2i(560,720) and not ui.speaker_layout_key and r.position.y>ui.stage.size.y*.62 and root.get_visible_rect().encloses(r) and not r.has_point(face) and not r.intersects(caption.get_global_rect()),"portrait keeps reply in reach below face and clear of caption")
 	ck(ui.overlay.find_children("*","PanelContainer",true,false).is_empty(),"portrait subtitles also have no backing plate")
-	ui.stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);await process_frame
+	await resize_at(Vector2i(1280,720))
 	g.rpg.fragments=14
 	await act("choice","listen")
 	ck(g.progress.stance=="listen" and g.screen=="shop","existing story results still save before shop")

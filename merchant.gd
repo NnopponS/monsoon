@@ -63,12 +63,22 @@ var _reply_elapsed:=-1.
 var _welcome_after:=""
 var _activity_mix:=0.
 var _listen_after_proof:=false
+var _proof_line:=""
+var _proof_nod:=false
 var _notice_elapsed:=-1.
 var _regard_depth:=0.
 var _regard_side:=0.
 var _regard_lid:=0.
 var _conversation:=false
 var _counter_move:Tween
+var _counter_camera:Camera3D
+var _counter_port:Viewport
+var _counter_kind:=""
+var _counter_compact:=false
+var _counter_reduced:=false
+var _counter_reframe_queued:=false
+const COUNTER_FACE := Vector3(0.,1.64,.039)
+const COUNTER_LEDGER := Vector3(.44,1.033,.50)
 
 
 func _ready() -> void:
@@ -708,39 +718,110 @@ func remember_reply(id:String)->void:
 	if id not in ["listen","preserve"]:return
 	_pending_reply=id;_welcome_after=id
 
-# Two safe rails through the real stall opening. Both reserve right-hand
-# negative space for choice cards; the small opening drift is not a fake video.
-func stage_counter_shot(camera:Camera3D, closer:bool) -> void:
+# Safe family of moving placements across one open stall aisle. Stay on the
+# continuous lens when the player asks a question; the ledger cut gets its own
+# insert that starts on the actual object and returns toward Mali's eyes.
+func stage_counter_shot(camera:Camera3D, closer:bool, reduced:bool=false) -> void:
 	if not is_instance_valid(camera):return
-	if _counter_move and _counter_move.is_valid():_counter_move.kill()
-	var finish:=Vector3(.65,1.64,.85) if closer else Vector3(1.,1.66,1.4)
-	var start:=finish+Vector3(.038,.015,.08)
-	var focus:=Vector3(.12,1.48,-.05)
-	camera.global_position=to_global(finish if _reduced else start)
-	camera.look_at(to_global(focus),Vector3.UP)
-	camera.fov=54.
-	camera.make_current()
-	if _reduced:return
-	_counter_move=camera.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_counter_move.tween_method(_slide_counter.bind(camera,to_global(start),to_global(finish),to_global(focus)),0.,1.,.95 if closer else 1.5)
+	var was_current:=is_instance_valid(_counter_camera) and camera==_counter_camera and camera.current
+	var next_kind:= "proof" if _listen_after_proof else ("question" if closer else "counter")
+	var use_reduced:=reduced or _reduced
+	if was_current and _counter_kind==next_kind and use_reduced==_counter_reduced:return
+	_drop_counter_camera()
+	_counter_camera=camera
+	_counter_port=camera.get_viewport()
+	_counter_kind=next_kind
+	_counter_reduced=use_reduced
+	var size0:=_counter_port.get_visible_rect().size
+	_counter_compact=size0.x<480. or size0.x/maxf(1.,size0.y)<1.35
+	_counter_port.size_changed.connect(_on_counter_viewport)
+	_build_counter_rail(was_current)
 
-func _slide_counter(mix_value:float, camera:Camera3D, start:Vector3, finish:Vector3, target:Vector3)->void:
-	if not is_instance_valid(camera):return
-	camera.global_position=start.lerp(finish,mix_value)
-	camera.look_at(target,Vector3.UP)
+func _on_counter_viewport() ->void:
+	if not is_inside_tree() or _counter_reframe_queued:return
+	_counter_reframe_queued=true
+	_refit_counter.call_deferred()
+
+func _refit_counter()->void:
+	_counter_reframe_queued=false
+	if not is_inside_tree() or not is_instance_valid(_counter_camera) or not _counter_camera.is_inside_tree():return
+	var size0:=_counter_port.get_visible_rect().size
+	_counter_compact=size0.x<480. or size0.x/maxf(1.,size0.y)<1.35
+	# Reframe immediately; orientation changes should not replay discovery.
+	if _counter_move and _counter_move.is_valid():_counter_move.kill()
+	var pos:=_counter_finish()
+	_apply_counter_lens(1.,pos,pos,Vector3.ZERO)
+
+func _counter_finish()->Vector3:
+	match _counter_kind:
+		"question": return Vector3(.65,1.64,.85)
+		"proof":return Vector3(.81,1.67,1.05)
+		_:return Vector3(1.,1.66,1.40)
+
+func _counter_focus(pos:Vector3)->Vector3:
+	# Keep the right rail open on wide layouts. On portrait the face sits in
+	# the top third so multiline captions and four 48px replies never cover it.
+	var size0:=_counter_port.get_visible_rect().size
+	var anchor:=Vector2(.49,.27) if _counter_compact else Vector2(.44,.35)
+	var forward:=pos.direction_to(COUNTER_FACE)
+	var right:=forward.cross(Vector3.UP).normalized()
+	var up:=right.cross(forward).normalized()
+	var half_y:=pos.distance_to(COUNTER_FACE)*tan(deg_to_rad(_counter_camera.fov*.5))
+	var half_x:=half_y*size0.x/maxf(1.,size0.y)
+	return COUNTER_FACE - right*(2.*anchor.x-1.)*half_x - up*(1.-2.*anchor.y)*half_y
+
+func _build_counter_rail(continuous:bool)->void:
+	var finish:=_counter_finish()
+	var start:=finish+Vector3(.041,.019,.085)
+	var old_aim_offset:=Vector3.ZERO
+	_counter_camera.keep_aspect=Camera3D.KEEP_HEIGHT
+	_counter_camera.fov=54.
+	if continuous:
+		var prior:=_counter_camera.global_transform
+		start=to_local(prior.origin)
+		var range0:=start.distance_to(COUNTER_FACE)
+		old_aim_offset=to_local(prior.origin-prior.basis.z*range0)-_counter_focus(start)
+	elif _counter_kind=="proof":
+		old_aim_offset=(COUNTER_LEDGER-COUNTER_FACE)*.18
+	if _counter_reduced:
+		_apply_counter_lens(1.,finish,finish,Vector3.ZERO)
+	elif not continuous:
+		_apply_counter_lens(0.,start,finish,old_aim_offset)
+	_counter_camera.make_current()
+	if _counter_reduced:return
+	_counter_move=_counter_camera.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var shot_time:=1.20 if _counter_kind=="proof" else (.74 if continuous else 1.34)
+	_counter_move.tween_method(_apply_counter_lens.bind(start,finish,old_aim_offset),0.,1.,shot_time)
+
+func _apply_counter_lens(blend:float,start:Vector3,finish:Vector3,aim_offset:Vector3)->void:
+	if not is_inside_tree() or not is_instance_valid(_counter_camera) or not _counter_camera.is_inside_tree():return
+	var pos:=start.lerp(finish,blend)
+	_counter_camera.global_position=to_global(pos)
+	_counter_camera.look_at(to_global(_counter_focus(pos)+aim_offset*(1.-blend)),Vector3.UP)
+
+func _exit_tree()->void:
+	_drop_counter_camera()
+
+func _drop_counter_camera()->void:
+	if _counter_move and _counter_move.is_valid():_counter_move.kill()
+	if is_instance_valid(_counter_port) and _counter_port.size_changed.is_connected(_on_counter_viewport):
+		_counter_port.size_changed.disconnect(_on_counter_viewport)
+	_counter_camera=null;_counter_port=null;_counter_kind=""
 
 func converse(active:bool)->void:
 	_conversation=active
-	if not active and _counter_move and _counter_move.is_valid():_counter_move.kill()
+	if not active:_drop_counter_camera()
 
-func notice_evidence()->void:
+func notice_evidence(testimony:String="",reaction:String="recognize")->void:
 	_listen_after_proof=true
+	_proof_line=testimony
+	_proof_nod=reaction=="acknowledge"
 	_notice_elapsed=0.
 	_hello=-1.
 
 func reset_performance()->void:
 	_pending_reply="";_welcome_after="";_reply="";_reply_elapsed=-1.;_hello=-1.
-	_notice_elapsed=-1.;_listen_after_proof=false;_conversation=false
+	_notice_elapsed=-1.;_listen_after_proof=false;_proof_line="";_proof_nod=false;converse(false)
 
 func leave_counter()->void:
 	if _pending_reply.is_empty():return
@@ -749,6 +830,9 @@ func leave_counter()->void:
 func welcome(lang:String,done:int)->String:
 	if _listen_after_proof:
 		_listen_after_proof=false
+		if not _proof_line.is_empty():
+			var line:=_proof_line;_proof_line=""
+			return line
 		return "ตรานี้มาจากท่าฝั่งโน้น ขิม… ยังมีคนอยู่หลังรถเที่ยวสุดท้าย" if lang=="th" else "That stamp came from the far landing. Khim… someone was still there after the last bus."
 	if _welcome_after.is_empty():return dialogue(lang,done)
 	var reply:=_welcome_after;_welcome_after=""
@@ -798,6 +882,7 @@ func _process(delta: float) -> void:
 	# not in repeated lip motion (there is no voiced line).
 	var proof_dip:=0. if _notice_elapsed<0. else smoothstep(0.,.34,_notice_elapsed)*(1.-smoothstep(.68,1.03,_notice_elapsed))
 	var recognition:=0. if _notice_elapsed<0. else smoothstep(.66,1.19,_notice_elapsed)*(1.-smoothstep(1.82,2.78,_notice_elapsed))
+	var nod:=0. if not _proof_nod or _notice_elapsed<0. else smoothstep(1.03,1.37,_notice_elapsed)*(1.-smoothstep(1.46,1.78,_notice_elapsed))*vigor
 	var task_gate:=1.-maxf(motion,reply_beat)
 	var work_target:=task_gate if not _conversation and _hello<0. and _reply_elapsed<0. and _notice_elapsed<0. else 0.
 	_activity_mix=lerpf(_activity_mix,work_target,1.-exp(-delta*4.))
@@ -807,14 +892,16 @@ func _process(delta: float) -> void:
 		_slip_fold.rotation.x=-.15-crease*2.32-protecting*2.25
 	var lid_phase:=absf(fposmod(_t+1.06,5.4)-2.70)
 	var look_down:=clampf(crease*.85+proof_dip*.91,0.,1.)
+	var ledger_turn:=proof_dip*signf(COUNTER_LEDGER.x)*.24
 	var side_target:=clampf(atan2(visitor.x,maxf(.1,visitor.z))*.7-_gaze-listening*.60,-.55,.55) if visitor.z>.3 and visitor.length_squared()<38. else 0.
+	side_target=lerpf(side_target,ledger_turn,proof_dip)
 	var eye_speed:=1.-exp(-delta*13.)
 	_regard_depth=lerpf(_regard_depth,look_down,eye_speed)
 	_regard_side=lerpf(_regard_side,side_target,eye_speed)
 	_regard_lid=lerpf(_regard_lid,clampf(recognition*.22-protecting*.14+listening*.045,-.18,.22),eye_speed)
 	var open:=clampf(1.-.89*(1.-smoothstep(.018,.112,lid_phase))+_regard_lid*(1.-.5*look_down),.08,1.23)
 	_pose("Chest",Vector3(.005*breath,0.,sin(_t*.63)*.006*vigor),Vector3(0.,.0045*breath,0.),Vector3(1.+.005*breath,1.,1.+.016*breath))
-	_pose("Head",Vector3(.007*sin(_t*.85)+motion*.073-crease*.115+protecting*.09-proof_dip*.13+recognition*.068,_gaze+sin(_t*.46)*.041-listening*.27,-motion*.035+protecting*.073))
+	_pose("Head",Vector3(.007*sin(_t*.85)+motion*.073-crease*.115+protecting*.09-proof_dip*.13+recognition*.068+nod*.125,_gaze+sin(_t*.46)*.041-listening*.27+ledger_turn*.30,-motion*.035+protecting*.073))
 	_pose("UpperArm.L",Vector3(-motion*.10-listening*.19,-motion*.18+listening*.18,-motion*.77+breath*.010-listening*.36))
 	_pose("Forearm.L",Vector3(-motion*.18,0.,-motion*.34))
 	_pose("Hand.L",Vector3(-motion*.07,0.,sin(_hello*9.4)*motion*.13))

@@ -8,6 +8,7 @@ var selected_talent := ""
 var speaker_layout_key:=false
 var speaker_compact_key:=false
 var speaker_short_key:=false
+var speaker_counter_rail_key:=false
 var subtitle_reveal_key:=""
 var offer_reveal_key:=""
 var talent_reveal_key:=""
@@ -1011,11 +1012,29 @@ func _choice_beside_mali(data:Dictionary)->bool:
 func _speaker_short()->bool:
 	return stage.size.y<510.
 
+func _counter_side_rail(data:Dictionary)->bool:
+	return data.get("speaker_id","")=="mali" and stage.size.x>=480. and stage.size.x/maxf(1.,stage.size.y)>=1.35
+
 func _resize_speaker_overlay()->void:
-	if modal_data.has("speaker") and (_choice_beside_mali(modal_data)!=speaker_layout_key or _speaker_compact()!=speaker_compact_key or _speaker_short()!=speaker_short_key):
-		var had_focus:=is_instance_valid(get_viewport().gui_get_focus_owner())
+	if modal_data.has("speaker") and (_choice_beside_mali(modal_data)!=speaker_layout_key or _speaker_compact()!=speaker_compact_key or _speaker_short()!=speaker_short_key or _counter_side_rail(modal_data)!=speaker_counter_rail_key):
+		var current:=get_viewport().gui_get_focus_owner()
+		var had_focus:=is_instance_valid(current)
+		var focused_action:=str(current.get_meta("playtest_action","")) if had_focus else ""
+		var focused_arg:=str(current.get_meta("playtest_arg","")) if had_focus else ""
+		var on_counter:bool=modal_data.get("speaker_id","")=="mali"
 		show_screen(active_screen,modal_data)
-		if had_focus:focus_pad_menu.call_deferred()
+		if had_focus:
+			if on_counter and not focused_action.is_empty():
+				_restore_speaker_focus.call_deferred(focused_action,focused_arg)
+			else:focus_pad_menu.call_deferred()
+
+func _restore_speaker_focus(id:String,arg:String)->void:
+	if modal_data.get("speaker_id","")!="mali":return
+	for node in overlay.find_children("*","Button",true,false):
+		if node.is_visible_in_tree() and not node.disabled and node.get_meta("playtest_action","")==id and node.get_meta("playtest_arg","")==arg:
+			node.grab_focus()
+			return
+	focus_pad_menu()
 
 func _subtitle_halo(l:Label,size_px:int)->void:
 	l.add_theme_constant_override("outline_size",size_px)
@@ -1029,6 +1048,7 @@ func _speaker_overlay(data:Dictionary)->void:
 	var compact:=_speaker_compact()
 	speaker_compact_key=compact
 	speaker_short_key=_speaker_short()
+	speaker_counter_rail_key=_counter_side_rail(data)
 	speaker_layout_key=_choice_beside_mali(data)
 	var wide_anchor:bool=not compact and not speaker_layout_key and data.get("replies",[]).size()>1
 	# No plate behind dialogue: opaque ivory glyph + thin double silhouette
@@ -1038,12 +1058,15 @@ func _speaker_overlay(data:Dictionary)->void:
 	_pin(float_box,.075 if compact else .16,0.,.925 if compact else .84,1.,0,0,0,-18)
 	var bottom:=_stack(float_box,3);bottom.alignment=BoxContainer.ALIGNMENT_END;bottom.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var replies:VBoxContainer
-	if speaker_layout_key or wide_anchor:
-		replies=_stack(overlay,8)
+	if speaker_layout_key or wide_anchor or speaker_counter_rail_key:
+		replies=_stack(overlay,5 if speaker_counter_rail_key and speaker_short_key else 8)
 		# Four replies beside a speaker need the whole right-hand rail on a
 		# short landscape window; preserve the caption strip below them.
 		var top:=.156 if speaker_layout_key or speaker_short_key else .46
-		_pin(replies,.596,top,.879,top,0,0,0,0)
+		if speaker_counter_rail_key and stage.size.x<690.:
+			top=.075
+			_pin(replies,.555,top,.970,top,0,0,0,0)
+		else:_pin(replies,.596,top,.879,top,0,0,0,0)
 	else:
 		replies=_stack(bottom,5)
 		replies.size_flags_horizontal=Control.SIZE_SHRINK_CENTER

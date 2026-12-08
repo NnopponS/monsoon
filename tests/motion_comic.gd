@@ -13,6 +13,26 @@ func frame(file:String)->void:
 	for n in 3:await process_frame
 	await RenderingServer.frame_post_draw
 	check(root.get_texture().get_image().save_png(OS.get_environment("MONSOON_MOTION_PROOF").path_join(file+".png"))==OK,"capture "+file)
+func resize_at(size0:Vector2i)->void:
+	root.size=size0
+	for i in 5:await process_frame
+
+func reply_clearances()->bool:
+	var ui:CanvasLayer=game.ui
+	var lens:Camera3D=game.conversation_camera
+	var caption:=ui.overlay.find_child("FloatingDialogue",true,false) as Label
+	if not is_instance_valid(lens) or not is_instance_valid(caption):return false
+	var eye:=lens.unproject_position(game.merchant.to_global(game.merchant.COUNTER_FACE))
+	var face_area:=Rect2(eye-Vector2(16,20),Vector2(32,40))
+	var count:=0
+	var view:=root.get_visible_rect()
+	for b:Button in ui.overlay.find_children("*","Button",true,false):
+		if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="choice":
+			count+=1
+			var r:=b.get_global_rect()
+			if not view.encloses(r) or r.size.y<44. or r.intersects(caption.get_global_rect()) or r.intersects(face_area):return false
+	return count==2
+
 func run()->void:
 	var from:Dictionary=Plate.pose(0,.2)
 	var to:Dictionary=Plate.pose(0,4.0)
@@ -32,6 +52,9 @@ func run()->void:
 	game=load("res://main.tscn").instantiate();root.add_child(game);await process_frame
 	game.rpg.save_path="user://motion-comic-check-%d.json"%OS.get_process_id()
 	game._new(true)
+	# A headless Godot window physically starts at 64×64. Request the sizes
+	# under test and let the same responsive bridge as the player build react.
+	await resize_at(Vector2i(1280,720))
 	game._greet_mali()
 	game._dialogue_choice()
 	var ui:CanvasLayer=game.ui
@@ -39,19 +62,16 @@ func run()->void:
 	var wide:Array=ui.playtest_button_center("choice","listen")
 	var w:float=ui.stage.size.x
 	var h:float=ui.stage.size.y
-	check(ui.speaker_layout_key and wide[0]>w*.59 and wide[0]<w*.88 and wide[1]<h*.36,"desktop response beside Mali's head, not the subtitle")
+	check(root.content_scale_size==Vector2i(1280,720) and wide.size()==2 and ui.speaker_layout_key and wide[0]>w*.59 and wide[0]<w*.88 and wide[1]<h*.36 and reply_clearances(),"desktop replies beside Mali, clear of face and captions")
 	ui.focus_pad_menu()
 	check(root.gui_get_focus_owner().get_meta("playtest_action","")=="choice","raised choices retain controller focus")
 	await frame("mali-choices-wide")
-	# Force a narrow layout in design coordinates whether X11 or headless.
-	ui.stage.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	ui.stage.size=Vector2(580.,720.)
-	await process_frame;await process_frame
+	await resize_at(Vector2i(580,720))
 	var narrow:Array=ui.playtest_button_center("choice","listen")
-	check(not ui.speaker_layout_key and narrow[1]>ui.stage.size.y*.64,"narrow viewport falls back to readable dialogue stack")
+	check(root.content_scale_size==Vector2i(580,720) and narrow.size()==2 and not ui.speaker_layout_key and narrow[1]>ui.stage.size.y*.64 and reply_clearances(),"narrow replies remain tappable below the live portrait, clear of captions")
 	await frame("mali-choices-narrow")
-	ui.stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game._screen("play")
+	await resize_at(Vector2i(1280,720))
 	if not is_instance_valid(game.film):
 		game.film=load("res://cinematic.gd").new();game.add_child(game.film);game.film.finished.connect(game._film_ended)
 	game._film("market","play");game.film.set_process(false)

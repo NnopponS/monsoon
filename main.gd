@@ -19,7 +19,8 @@ const SAL = preload("res://salvage.gd")
 const CASE = preload("res://salvage_case.gd")
 const QR = preload("res://quest_routes.gd")
 const CG = preload("res://coop_game.gd")
-const MARKET_LEDGER = preload("res://market_ledger.gd")
+const MARKET_LEDGER = preload("res://market_ledger.tscn")
+const MARKET_DEDUCTION = preload("res://market_deduction.gd")
 const CONTEXT_STOW_SCREENS:=["shop","dialogue","choice","ledger"]
 const WHEEL = preload("res://gear_wheel.gd")
 const WHEEL_STATE = preload("res://gear_wheel_state.gd")
@@ -180,7 +181,7 @@ func _ready() -> void:
 	add_child(ui)
 	wheel_face=WHEEL.new()
 	add_child(wheel_face)
-	market_ledger=MARKET_LEDGER.new()
+	market_ledger=MARKET_LEDGER.instantiate()
 	add_child(market_ledger)
 	market_ledger.completed.connect(_read_market_ledger)
 	market_ledger.closed.connect(_leave_market_ledger)
@@ -271,7 +272,7 @@ func _exit_tree()->void:
 	surface_view.release()
 
 func _screen(name: String, data: Dictionary = {}) -> void:
-	surface_view.present(get_window(),name=="map")
+	surface_view.present(get_window(),name in ["map","ledger"] or data.get("speaker_id","")=="mali")
 	if name!="play" and not field_wheel.source.is_empty():_wheel_cancel(false)
 	if screen=="ledger" and name!="ledger" and is_instance_valid(market_ledger):
 		market_ledger.dismiss();ledger_marker.clear();ledger_from_mali=false
@@ -713,8 +714,11 @@ func _wheel_holster()->void:
 	_wheel_cancel(false)
 	_set_holstered(not field_holstered)
 
+func _market_deduction_state()->Dictionary:
+	return MARKET_DEDUCTION.restore(progress.get(MARKET_DEDUCTION.STATE_KEY),progress.get("market",{}).get("read",[]))
+
 func market_ledger_available()->bool:
-	return rpg.active and is_instance_valid(coop) and not (coop.host() or coop.guest()) and not progress.get("market",{}).get("read",[]).has("market-note-0")
+	return rpg.active and is_instance_valid(coop) and not (coop.host() or coop.guest()) and not MARKET_DEDUCTION.view(_market_deduction_state(),lang).filed
 
 func _open_market_ledger(note:Dictionary,at_mali:bool)->void:
 	if not market_ledger_available() or note.get("id","")!="market-note-0":return
@@ -722,7 +726,7 @@ func _open_market_ledger(note:Dictionary,at_mali:bool)->void:
 	ledger_from_mali=at_mali
 	ledger_key_ready=false
 	_screen("ledger")
-	market_ledger.open_book(lang,player.reduced_motion)
+	market_ledger.open_book(lang,player.reduced_motion,_market_deduction_state())
 	_ledger_enable_keys.call_deferred()
 
 func _ledger_enable_keys()->void:
@@ -736,12 +740,23 @@ func _ledger_key(event:InputEvent)->bool:
 			KEY_ESCAPE: market_ledger.turn("close");return true
 			KEY_E:
 				if market_ledger.stage in [0,1]:market_ledger.turn("shift" if market_ledger.stage==0 else "fold")
+				elif market_ledger.stage==2:market_ledger.turn("turn" if market_ledger.document_id.is_empty() else "mark")
 				return true
+			KEY_BRACKETLEFT: market_ledger.turn("back_page");return true
+			KEY_BRACKETRIGHT: market_ledger.turn("turn");return true
+			KEY_EQUAL,KEY_KP_ADD: market_ledger.adjust_zoom(1.25);return true
+			KEY_MINUS,KEY_KP_SUBTRACT: market_ledger.adjust_zoom(.8);return true
 	elif event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
 			JOY_BUTTON_B: market_ledger.turn("close");return true
 			JOY_BUTTON_X:
 				if market_ledger.stage in [0,1]:market_ledger.turn("shift" if market_ledger.stage==0 else "fold")
+				elif market_ledger.stage==2:market_ledger.turn("turn" if market_ledger.document_id.is_empty() else "mark")
+				return true
+			JOY_BUTTON_LEFT_SHOULDER: market_ledger.turn("back_page");return true
+			JOY_BUTTON_RIGHT_SHOULDER: market_ledger.turn("turn");return true
+			JOY_BUTTON_Y:
+				market_ledger.turn("compare")
 				return true
 	return false
 
@@ -755,12 +770,19 @@ func _read_market_ledger()->void:
 	if ledger_marker.get("id","")!="market-note-0" or not market_ledger_available():
 		_leave_market_ledger()
 		return
+	var result:Dictionary=market_ledger.deduction_snapshot()
+	if not MARKET_DEDUCTION.view(result,lang).filed:return
 	var at_mali:=ledger_from_mali
 	var note:=ledger_marker.duplicate()
-	# Same clue/XP/save and receiver progression as the original market note.
+	progress[MARKET_DEDUCTION.STATE_KEY]=result
+	# Preserve this exact note and collectible ownership for older checkpoints;
+	# no rewards/trust state are minted before a real deduction is filed.
 	_perform(note,true)
 	if at_mali:
-		if merchant.has_method("notice_evidence"):merchant.notice_evidence()
+		if merchant.has_method("notice_evidence"):
+			if merchant.get_method_argument_count("notice_evidence")>=2:
+				merchant.notice_evidence(MARKET_DEDUCTION.view(result,lang).testimony,"acknowledge")
+			else:merchant.notice_evidence()
 		_greet_mali()
 	else:_screen("play")
 
@@ -1294,7 +1316,7 @@ func _frame_speaker(actor:Node3D, close_up:=false)->void:
 		conversation_camera=Camera3D.new();conversation_camera.name="ConversationLens";add_child(conversation_camera)
 	if actor==merchant:
 		merchant.converse(true)
-		merchant.stage_counter_shot(conversation_camera,close_up)
+		merchant.stage_counter_shot(conversation_camera,close_up,player.reduced_motion)
 		return
 	var face:=actor.global_position+Vector3.UP*1.50
 	var approach:=player.global_position-actor.global_position;approach.y=0.
@@ -1310,7 +1332,7 @@ func _greet_mali()->void:
 	var replies:Array=[{"id":"talk","text":t("ถามเรื่องเทป","Ask about the tape")},{"id":"trade","text":t("ดูของที่ขาย","Browse supplies")},{"id":"resume","text":t("ไว้คุยกันใหม่","Take care.")}]
 	if has_method("market_ledger_available") and bool(call("market_ledger_available")):
 		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับเรือน้ำแข็ง","May I see the ice-boat receipt?")})
-	_screen("shop",{"speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.welcome(lang,_restored()),"replies":replies})
+	_screen("shop",{"speaker_id":"mali","speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.welcome(lang,_restored()),"replies":replies})
 
 
 # Cache placement is public. Replicate just twelve radii, not the host’s run
@@ -1941,7 +1963,7 @@ func _side_count() -> int:
 func _dialogue_choice() -> void:
 	story_choice_open=true
 	_frame_speaker(merchant,true)
-	_screen("choice",{"speaker":t("ป้ามะลิ","Aunt Mali"),"body":t("คนที่อยู่ในเทปยังอยู่แถวนี้นะขิม ถ้าจะให้ใครฟัง ลองถามเขาก่อนดีไหมลูก","The people on that tape still live here, Khim. Before you play it for anyone… could you ask them?"),"replies":[{"id":"choice","arg":"listen","text":t("ผมจะไปฟังคนปลายคลองก่อน","I’ll listen to the far bank first.")},{"id":"choice","arg":"preserve","text":t("ผมจะจดไว้โดยไม่เอ่ยชื่อ","I’ll write it down without names.")}]})
+	_screen("choice",{"speaker_id":"mali","speaker":t("ป้ามะลิ","Aunt Mali"),"body":t("คนที่อยู่ในเทปยังอยู่แถวนี้นะขิม ถ้าจะให้ใครฟัง ลองถามเขาก่อนดีไหมลูก","The people on that tape still live here, Khim. Before you play it for anyone… could you ask them?"),"replies":[{"id":"choice","arg":"listen","text":t("ผมจะไปฟังคนปลายคลองก่อน","I’ll listen to the far bank first.")},{"id":"choice","arg":"preserve","text":t("ผมจะจดไว้โดยไม่เอ่ยชื่อ","I’ll write it down without names.")}]})
 
 func _apply_stats() -> void:
 	var stats: Dictionary = _stats()
@@ -2094,7 +2116,8 @@ func _status() -> void:
 	if progress.get("market",{}).get("read",[]).has("market-note-0"):
 		for node:Dictionary in nodes:
 			if node.kind=="note" and node.id=="market-note-0":
-				map_items.append({"id":node.id,"title":t("สมุดเรือน้ำแข็ง","Ice-boat ledger"),"position":node.position,"done":true,"minor":true,"clue":true})
+				var record:Dictionary=preload("res://market_deduction.gd").map_record(progress.get("market_deduction",{}),lang)
+				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือน้ำแข็ง","Ice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
 				break
 	for id in NARRATIVE_REGIONS:
 		if NS.seen(_narrative_state(),id):

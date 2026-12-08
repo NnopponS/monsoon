@@ -90,8 +90,18 @@ func check()->void:
 	if game.screen=="ledger":
 		press(KEY_E);await frames()
 		press(KEY_E);await frames()
-		test(game.market_ledger.stage==2,"physical ledger exposes the receipt only after the token and paper move")
-		test(click_button(game.market_ledger.panel,"playtest_arg","copy"),"copy the authentic ledger clue using its real control")
+		test(game.market_ledger.stage==2,"physical desk exposes three documents only after moving the token and paper")
+		for command:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare"]:
+			test(click_button(game.market_ledger.panel,"playtest_arg",command),"visible evidence command: "+command)
+			await frames()
+		test(not game.progress.market.read.has("market-note-0"),"inspection and comparison alone grant no quest reward")
+		test(click_button(game.market_ledger.panel,"playtest_arg","choose:none_crossed"),"player can test the 'none crossed' premise")
+		await frames()
+		test(game.market_ledger.stage==3 and not game.progress.market.read.has("market-note-0"),"wrong inference is retriable with no ledger reward")
+		test(click_button(game.market_ledger.panel,"playtest_arg","choose:lower_supply"),"accept only the supported crossing")
+		await frames()
+		test(game.market_ledger.stage==4 and not game.progress.market.read.has("market-note-0"),"verified conclusion waits for filing")
+		test(click_button(game.market_ledger.panel,"playtest_arg","file:route_only"),"file the verified route without exposing the original")
 		await frames()
 	test(game.progress.market.read.has("market-note-0"),"active investigation records the original clue ID")
 	test(game.screen=="shop","inspection returns to the same Aunt Mali conversation")
@@ -101,7 +111,8 @@ func check()->void:
 	var matches:bool=false
 	for node:Dictionary in game.nodes:
 		if node.id=="market-note-0":matches=filed.get("position",Vector3.INF)==node.position
-	test(filed.get("clue",false) and filed.get("title")=="สมุดเรือน้ำแข็ง" and matches,"filed evidence maps to physical far-market copy without leaking the entry")
+	test(filed.get("clue",false) and filed.get("title")=="ใบรับน้ำแข็ง · ท่าล่าง" and matches,"filed evidence maps to physical far-market copy without leaking the entry")
+	test(str(filed.get("detail","")).contains("เรือโดยสารงดเที่ยว") and not str(filed.get("detail","")).contains("รอยนิ้วมือ"),"localized atlas caption separates canceled service from verified delivery without a private fingerprint")
 	test(pin("interior-ticket").get("clue",false)==false,"independent ferry book remains unread")
 	game._action("guide_pin","market")
 	# Explicit completion state to test the routing transition, not a full chapter playthrough.

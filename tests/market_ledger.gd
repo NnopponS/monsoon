@@ -43,6 +43,10 @@ func face_mali()->bool:
 		if g._interaction_focus().get("id","")=="mali":return true
 	return false
 
+func file_supported_receipt(policy:String)->void:
+	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare","choose:lower_supply","file:"+policy]:
+		buy_key(id)
+
 func face(p:Vector3)->void:
 	for offset:Vector3 in [Vector3.BACK*2.4,Vector3.RIGHT*2.2,Vector3.LEFT*2.2,Vector3.FORWARD*2.4]:
 		var feet:=Vector3(p.x,.05,p.z)+offset
@@ -54,6 +58,10 @@ func face(p:Vector3)->void:
 		if g._interaction_focus().get("id","")=="market-note-0":return
 func _initialize()->void:run.call_deferred()
 func run()->void:
+	# Use a real representative window: the headless server initially reports
+	# 64x64, smaller than a pointer target in the responsive shop and ledger.
+	root.size=Vector2i(1280,720)
+	await settle()
 	g=load("res://main.tscn").instantiate();root.add_child(g);await process_frame
 	g.rpg.save_path="user://market-ledger-%d.json"%OS.get_process_id()
 	g._new(true)
@@ -88,9 +96,9 @@ func run()->void:
 	page._desk_down(paper)
 	page._desk_up(paper+Vector2(0,-40))
 	ok(page.stage==2 and page.hinge.rotation.x< -2.5,"affordance lifts actual flap to expose receipt")
-	buy_key("bus")
-	ok(page.stage==2 and g.progress.market.read.is_empty(),"unmarked bus strip is not a valid receipt")
-	buy_key("copy")
+	page.turn("copy")
+	ok(page.stage==2 and g.progress.market.read.is_empty(),"unmarked receipt cannot substitute for all three documents")
+	file_supported_receipt("route_only")
 	ok(g.screen=="play" and g.progress.market.read==["market-note-0"] and g.progress.get("recon_market",{}).get("seen",0)==1,"copy commits the existing ledger clue once and restores player")
 	var earned:int=g.rpg.xp
 	g._write();g._title();g._continue()
@@ -118,18 +126,21 @@ func run()->void:
 	ok(g.screen=="shop" and is_instance_valid(g.conversation_camera) and g.recorder.lowered and not g.field_holstered,"Aunt Mali opens live camera and automatically stows drawn tool")
 	var inspect:Array=g.ui.playtest_button_center("inspect_market_ledger")
 	ok(not inspect.is_empty(),"Mali exposes optional receipt through the actual conversation")
-	# Normal screen key and pointer path, not a test escape from the screen.
-	if not inspect.is_empty():
-		var center:=Vector2(inspect[0],inspect[1])
+	# The same viewport bounds that constrain a real player's pointer.
+	var center:=Vector2(inspect[0],inspect[1]) if inspect.size()==2 else Vector2(-1.,-1.)
+	var hittable:=root.get_visible_rect().has_point(center)
+	ok(root.content_scale_size==Vector2i(1280,720) and hittable,"visible inspect reply lies in the actual desktop viewport")
+	if hittable:
 		mouse_at(center,true);mouse_at(center,false);await settle()
 	ok(g.screen=="ledger","visible inspect reply receives an actual pointer click")
 	if g.screen!="ledger":
-		# This test still reports the missing/broken real control independently.
-		g._action("inspect_market_ledger","");await settle()
+		g.queue_free();await settle()
+		print("MARKET LEDGER & HOLSTER CHECKS ",n," FAILURES ",bad)
+		quit(1);return
 	ok(g.screen=="ledger" and g.ledger_from_mali and g.recorder.lowered,"shop opens physical inspection without drawing the device")
 	shoulder(true)
 	key(KEY_E);key(KEY_E)
-	buy_key("copy")
+	file_supported_receipt("seal_original")
 	ok(g.screen=="shop" and is_instance_valid(g.conversation_camera) and g.progress.market.read==["market-note-0"],"actual proof returns to Mali shot and marks one market note")
 	ok(g.ui.playtest_button_center("inspect_market_ledger").is_empty(),"proof reply cannot be replayed from the shop")
 	var after_proof:float=g.energy

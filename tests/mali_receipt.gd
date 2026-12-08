@@ -35,6 +35,12 @@ func visit()->void:
 	ck(focused,"body is real focused merchant")
 	key(KEY_E);await frames()
 	ck(game.screen=="shop" and game.ui.modal_data.has("speaker"),"E opens actual counter conversation")
+func ledger_action(id:String)->void:
+	for b:Button in game.market_ledger.panel.find_children("*","Button",true,false):
+		if b.is_visible_in_tree() and not b.disabled and b.get_meta("playtest_arg","")==id:
+			b.grab_focus();key(KEY_ENTER);await frames();return
+	ck(false,"visible dossier action "+id)
+
 func snap(id:String)->void:
 	if out.is_empty() or DisplayServer.get_name()=="headless":return
 	await RenderingServer.frame_post_draw
@@ -77,12 +83,15 @@ func run()->void:
 	ck(game.screen=="ledger" and game.ledger_from_mali,"Mali’s own dialogue opens actual 3D evidence")
 	key(KEY_E);key(KEY_E);await frames()
 	ck(game.market_ledger.stage==2,"pressing E reveals the folded receipt and transit stamp")
-	for b:Button in game.market_ledger.panel.find_children("*","Button",true,false):
-		if b.is_visible_in_tree() and b.get_meta("playtest_arg","")=="copy":
-			b.grab_focus();key(KEY_ENTER);break
-	await frames()
+	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare"]:
+		await ledger_action(id)
+	await ledger_action("choose:passengers_confirmed")
+	ck(game.screen=="ledger" and game.progress.market.read.is_empty() and npc._notice_elapsed<0.,"rejecting an overclaim does not cut away or make Mali approve it")
+	await ledger_action("choose:lower_supply")
+	ck(game.screen=="ledger" and game.progress.market.read.is_empty(),"verified comparison still waits for filing privacy choice")
+	await ledger_action("file:route_only")
 	ck(game.screen=="shop" and game.progress.market.read==["market-note-0"],"copy returns to Mali with exactly one actual proof")
-	ck("ตรานี้" in game.ui.modal_data.body,"new evidence automatically selects its localized confirmation")
+	ck("รอยนิ้วมือฝากไว้กับป้า" in game.ui.modal_data.body and npc._proof_nod,"filed policy selects true localized acknowledgment and restrained nod")
 	ck(game.ui.playtest_button_center("inspect_market_ledger").is_empty(),"no replay of already recorded proof")
 	npc._process(.43);rig.force_update_all_bone_transforms()
 	ck(rig.get_bone_pose_position(rig.find_bone("Iris.R")).y<-.003,"eyes move to receipt before facial recognition")
@@ -95,7 +104,7 @@ func run()->void:
 	ck(game.conversation_camera.current,"Mali’s shot is active for explanation")
 	await snap("05-proof-reaction")
 	await hit("resume");await visit()
-	ck(not ("ตรานี้" in game.ui.modal_data.body),"greeting does not repeat after every visit")
+	ck(not ("รอยนิ้วมือฝากไว้กับป้า" in game.ui.modal_data.body),"greeting does not repeat after every visit")
 	await hit("resume")
 	npc.remember_reply("preserve");game._new(true)
 	ck(npc._pending_reply.is_empty() and npc.welcome("th",0)==npc.dialogue("th",0),"new run never remembers another expedition")

@@ -129,6 +129,12 @@ func install(source:Node3D, target:Node3D) -> void:
 		light_points.append(lamp)
 		warm_map[lamp]=Vector4(1.28,5.3,1.35,.52)
 		_practical_tint[lamp]=Color("#ffd29a")
+	var records:=source.get_node_or_null("MaliWetRecords/RecordsLamp") as Marker3D
+	if is_instance_valid(records):
+		var lamp:=records.global_position
+		light_points.append(lamp)
+		warm_map[lamp]=Vector4(.72,3.75,1.30,.52)
+		_practical_tint[lamp]=Color("#ffd393")
 	for i in 4:
 		var lantern:=OmniLight3D.new()
 		lantern.omni_range=13.0

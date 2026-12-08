@@ -120,7 +120,8 @@ func _update(center_pin:bool)->void:
 		for m:Dictionary in initial.get("markers",[]):
 			if str(m.id)!=inspected:continue
 			chart.select(inspected);picked.text=str(m.title);track_button.disabled=true
-			caption.text=(tr2("Filed in the journal","บันทึกลงสมุดแล้ว") if m.get("done",false) else tr2("Printed landmark","สถานที่บนแผนที่"))+"    ·    "+note_cache
+			var summary:=str(m.get("detail",""))
+			caption.text=summary if not summary.is_empty() else (tr2("Filed in the journal","บันทึกลงสมุดแล้ว") if m.get("done",false) else tr2("Printed landmark","สถานที่บนแผนที่"))+"    ·    "+note_cache
 			return
 		inspected=""
 	caption.text=note_cache
