@@ -16,6 +16,33 @@ const TRACK_FOR := {"play":"monsoon","explore":"explore","combat":"tension","bos
 const SCORE_DB := {"play":-10.5,"explore":-12.0,"combat":-15.5,"boss":-13.0,"ending":-15.0}
 const ESSENTIAL := ["boss_ring","boss_rush","boss_breath","cassette","switch","pulse"]
 var clips: Dictionary = {}
+var CLIP_FILE := {}
+var _warm_order: Array = []
+
+func _clip(key:String)->AudioStream:
+	if clips.has(key): return clips[key]
+	var file:String=CLIP_FILE.get(key,"")
+	if file.is_empty(): return null
+	var stream:AudioStream=load(file)
+	if stream!=null: clips[key]=stream
+	return stream
+
+# Warms one not-yet-decoded clip per call; boot drives this across frames so
+# the title never waits for audio. Returns true while work remains.
+func warm_next()->bool:
+	if DisplayServer.get_name()=="headless": return false
+	if _warm_order.is_empty():
+		# Hot cues first so early footsteps/pulses never hit the lazy path.
+		_warm_order=ESSENTIAL.duplicate()
+		for key:String in CLIP_FILE:
+			if not _warm_order.has(key): _warm_order.append(key)
+	while not _warm_order.is_empty():
+		var key:String=_warm_order.pop_front()
+		if clips.has(key) or not CLIP_FILE.has(key): continue
+		_clip(key)
+		return true
+	return false
+
 var ambience: AudioStreamPlayer
 var tail: AudioStreamPlayer
 var music:AudioStreamPlayer
@@ -109,7 +136,7 @@ func _can_mix()->bool:
 func bed(key: String) -> void:
 	if not _can_mix(): return
 	var scene := String({"frog":"canal"}.get(key,key))
-	var asset: AudioStream=clips.get(scene)
+	var asset: AudioStream=_clip(scene)
 	if asset==null or bed_name==scene: return
 	if mix and mix.is_valid(): mix.kill()
 	var previous:=ambience

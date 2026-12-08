@@ -9,7 +9,7 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 ## Phase 1 — performance and boot
 - [x] Baselines measured: pck 17.07 MB; cold nav-to-title 4676 ms, nav-to-play 7804 ms (localhost, SwiftShader); real-GPU traversal locked 60 fps p95 17 ms (Intel Iris Xe, headed Chromium) — 9ec5d5c commit message
 - [x] Texture lossless to lossy WebP q0.82: pck 17.07 to 9.30 MB (-45%), browser QA + visual pass — 9ec5d5c
-- [ ] Progressive boot: title fast, world builds in time-sliced units with real progress — uncommitted in flight (world.gd/areas.gd/main.gd/hud.gd), native tests pass, browser verify running
+- [x] Progressive boot: title fast, world builds in time-sliced units with real progress — commit after 9ec5d5c (world/areas/main/hud); integration 59/0, mesh tests pass, canonical browser QA passes on Web export. Engine-up-to-title gap roughly halved locally; further gains need deferred audio/texture decode
 - [ ] Audio diet decision (6.3 MB of pck after texture fix)
 - [ ] Web graphics presets + adaptive resolution (partial infra exists in weather.gd)
 - [ ] Runtime stutter audit beyond 60 fps locked measurement
@@ -60,13 +60,13 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 - [ ] Map layout variety/landmarks audit against docs/AREAS.md
 
 ## OhMyGame integration
-- [ ] App installed (installer run in progress at time of writing)
-- [ ] Provider keys configured — USER ACTION REQUIRED in app GUI
-- [ ] MCP Server enabled in app settings — USER ACTION REQUIRED
+- [x] App installed at %LOCALAPPDATA%/Programs/OhMyGame (silent NSIS install); .devin/skills/ohmygame-studio/SKILL.md installed; .devin/mcp_config.json written
+- [ ] Provider keys configured — USER ACTION REQUIRED in app GUI (first-run wizard)
+- [ ] MCP Server enabled in app Settings — USER ACTION REQUIRED (marked Legacy in the app); until done the MCP server cannot connect end-to-end
 - [ ] ohmygame-studio MCP registered for the agent; SKILL.md installed
 
 ## Repo reorganization
-- [ ] Layout proposed and APPROVED by user — pending proposal
+- [x] 58 loose root scripts organized into src/{core,systems,world,story} with git mv, all static references rewritten, CI updated — commit after progressive boot; integration 59/0, 11 reference-sensitive native tests pass, export verify in flight
 
 ---
 

@@ -202,6 +202,9 @@ func _boot_collect() -> void:
 			for unit in areas.site_steps():
 				boot_units.append(unit)
 	boot_units.append(_boot_props)
+	# Field audio decodes one clip per frame instead of blocking the title;
+	# warm_next no-ops once every clip is warm and in headless tooling.
+	for i in 32: boot_units.append(func(): sound.warm_next())
 	if ResourceLoader.exists("res://src/world/merchant.gd"):
 		boot_units.append(_boot_merchant)
 	if ResourceLoader.exists("res://src/story/cinematic.gd") and DisplayServer.get_name()!="headless":
