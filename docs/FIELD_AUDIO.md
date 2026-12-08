@@ -1,22 +1,44 @@
-# MONSOON field recordings
+# MONSOON production field audio
 
-This pass uses recorded source material. The editing script trims, filters, crossfades and layers existing recordings; it does not generate waveforms or speech. These recordings are not represented as having been made in Thailand. The game still uses text subtitles and no voice acting.
+The current pass replaces the thin early edits and the two Bfxr-style kit cues with layered production audio cut from recorded material and curated CC0 sound-design samples. `tools/render_aaa_audio.py` performs the render offline: decode to 44.1 kHz stereo PCM, filter, select real transients, layer, fade, crossfade loop seams, RMS/peak-match, then encode. It does not synthesize tones at runtime, call a generation provider, or add a game network dependency.
 
-- Outdoor rain: [Rain.ogg](https://commons.wikimedia.org/wiki/File:Rain.ogg) by ジダネ, dedicated to the public domain.
-- Rain on the shed roof: [MrFossy, Indoors_Shed_RainOnTinRoof_01](https://freesound.org/people/MrFossy/sounds/521773/), CC0.
-- Water under boards: [Alex_hears_things, Small Boat Wake on River lapping under Wooden Boardwalk](https://freesound.org/people/Alex_hears_things/sounds/758858/), CC0.
-- Wet footfalls: [Alex_hears_things, MUDDY AND WET FOOTSTEPS](https://freesound.org/people/Alex_hears_things/sounds/376809/), CC0.
-- Plank footfalls: [Fission9, Hiking Boot Footsteps on Wooden Planks](https://freesound.org/people/Fission9/sounds/521589/), CC0.
-- Gravel footfalls: [felix.blume, Footsteps walking with sneakers on dirt gravel pathway](https://freesound.org/people/felix.blume/sounds/705738/), CC0.
-- Deck mechanism and buttons: [Nekkowe, Tape Deck Buttons and Switches](https://freesound.org/people/Nekkowe/sounds/403247/) and [OneKellyOrdered, Casio AS-51R Cassette Player Playing](https://freesound.org/people/OneKellyOrdered/sounds/624636/), CC0.
-- Metal impacts and sheet thunder: [Stereo Surgeon, Metal Sheet Hit](https://freesound.org/people/Stereo%20Surgeon/sounds/262516/) and [lmbubec, Rolling Thunder B](https://freesound.org/people/lmbubec/sounds/119789/), CC0.
+## Source library
 
-All Freesound contributions above were edited from publicly served audio previews of the recordings. [CC0 terms](https://creativecommons.org/publicdomain/zero/1.0/). The separate original [instrumental score](MUSIC.md) is not presented as a field recording.
+All short effects and ambience sources below were resolved through the public no-key [Lots of Sounds sample API](https://github.com/lotsofsounds/free-sound-effects-api). The service describes the sample catalog as CC0; see its [license](https://www.lotsofsounds.com/license). The `fs-<number>` IDs are stable catalog identifiers and correspond to public Freesound source recordings. Temporary signed stream URLs are not stored in the repository.
 
-## Listening perspective and equipment
+| Use in game | Source samples |
+| --- | --- |
+| Open rain, sheltered roof rain | `fs-161705` Indoor Rainstorm; `fs-238012` Rain With Drips; `fs-21189` Rain On Roof Loop |
+| Canal bed and frogs/insects | `fs-459812` Side Stream to Canal; `fs-169620` Frognight Australia Fieldrecording |
+| Footsteps | `fs-352870` Footsteps Dirt Gravel; `fs-155345` Wooden Floor Footsteps; `fs-730197` Mudstep Footsteps |
+| Cassette, selector and door mechanics | `fs-621905` Cassette Player Buttons; `fs-662965` Cassette Tape Rewind; `fs-263802` On Off Switch Click; `fs-830497` Interior Door Opening Closing; `fs-532787` School Door Metal Latch; `fs-275307` Camera Shutter Hit |
+| Interface and clue feedback | `fs-171697` Menu Selection Click; `fs-686543` Error UI Button Sound; `fs-877981` Magic Sparkle Whoosh |
+| Radio, pulse and signal texture | `fs-47646` End Radio Transmission; `fs-154949` Radio Interference Static |
+| Movement and encounter weight | `fs-332003` Dynamic Whoosh; `fs-351256` Deep Transition Whoosh; `fs-177242` Cinematic Impact Boom; `fs-648536` Cinematic Woosh Impact; `fs-127148` Trash Lid Metal Thud; `fs-391752` Metal Foley Scrapes Sand Paper; `fs-233370` Suspense Sting A; `fs-128497` Distant Thunder |
 
-Open ground carries irregular showers over distant recorded roof taps. The roof scene uses a quieter, muffled recording; canal water plays without an artificial overlay of continuous rain. Dialogue and close inspection reduce the weather bus by 9 dB and the music by 5.5 dB; close-up equipment and encounter cues remain on their own path. No voices were added.
+## Mix and editing direction
 
-The selector detent and the two-stage battery catch are original **designed** sounds, not field recordings. Their short material impacts were rendered offline with Stephen Lavelle’s [Bfxr2](https://github.com/increpare/bfxr2/tree/90adc72618d38a2e7ffc8a84f689653cb2191632), the JavaScript successor linked by his [original Bfxr project](https://github.com/increpare/bfxr). No generator, runtime oscillator, or upstream program code ships in the game. To render the two WAVs again: `node tools/render_kit_foley.cjs /path/to/bfxr2` (use the revision linked above). To recut the three weather beds from the original source files: `python tools/edit_field_recordings.py /path/to/recordings --beds-only`.
+- The rain bed is a 33-second stereo loop with irregular recorded roof detail, not a noise oscillator.
+- The roof/eave bed is a separate 24-second perspective so interior traversal does not sound like the outdoor bed with a filter only.
+- The canal bed is a 39-second water loop with a restrained frog/insect layer; it deliberately leaves space for close radio and equipment sounds.
+- Footsteps are real recorded footfalls. Three distinct transient selections ship for stone/gravel, wood and mud, with runtime pitch variation still applied by `atmosphere.gd`.
+- `gear_select` and `cell_seated` are now layered mechanical WAVs made from camera, cassette, latch and metal contact recordings. The Bfxr kit render script remains in `tools/` only as historical reference and is not used for the shipping files.
+- Encounter cues use real radio, metal, thunder, scrape and impact material. They are intentionally short so positional voice tests can verify directionality and so warnings remain readable under the score.
+- Legacy root MP3s are retained only for compatibility. They are now 44.1 kHz stereo 192 kb/s exports of the corresponding production cues rather than the former 24 kHz mono files.
 
-For the in-engine audio regression, run `godot --headless --audio-driver Dummy --script res://tests/listening_mix.gd` **without** fixed FPS: the capture verifies the real audio mix and advances in wall-clock time. This does not substitute for listening on physical speakers.
+## Reproduce
+
+```sh
+python tools/render_aaa_audio.py
+```
+
+The script requires Python, NumPy and ffmpeg. Downloaded source copies go in `.devin/tmp-aaa-audio-materials/`, which is scratch and can be deleted after rendering. Output assets are written in place under `audio/`.
+
+For the in-engine audio regressions, use the local Godot binary:
+
+```sh
+build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . --script res://tests/listening_mix.gd
+build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . --script res://tests/encounter_audio.gd
+```
+
+Do not use fixed FPS for those two capture tests; the software mixer advances in wall-clock time. Automated peaks do not substitute for listening on physical speakers.

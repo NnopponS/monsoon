@@ -8,7 +8,8 @@
         "C:/Users/LT02/AppData/Roaming/ohmygame/data"
       ],
       "env": {
-        "ELECTRON_RUN_AS_NODE": "1"
+        "ELECTRON_RUN_AS_NODE": "1",
+        "GODOT_PATH": "D:Projectsmonsoon\build\toolsGodot_v4.7.2-stable_win64_console.exe"
       }
     }
   }

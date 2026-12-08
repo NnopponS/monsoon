@@ -19,10 +19,20 @@ var clips: Dictionary = {}
 var CLIP_FILE := {}
 var _warm_order: Array = []
 
+func _register_clip_files()->void:
+	if not CLIP_FILE.is_empty(): return
+	for key:String in FIELD_KEYS:
+		CLIP_FILE[key]="res://audio/field/%s.ogg"%key
+	for key:String in KIT_KEYS:
+		CLIP_FILE[key]="res://audio/kit/%s.wav"%key
+	for key:String in ENCOUNTER_KEYS:
+		CLIP_FILE[key]="res://audio/encounter/%s.wav"%key
+	CLIP_FILE["monsoon"]="res://audio/music-monsoon.mp3"
+
 func _clip(key:String)->AudioStream:
 	if clips.has(key): return clips[key]
 	var file:String=CLIP_FILE.get(key,"")
-	if file.is_empty(): return null
+	if file.is_empty() or not ResourceLoader.exists(file): return null
 	var stream:AudioStream=load(file)
 	if stream!=null: clips[key]=stream
 	return stream
@@ -117,17 +127,13 @@ func _ready() -> void:
 		p.attenuation_filter_cutoff_hz=4800.0
 		add_child(p)
 		spatial.append(p)
-	for key:String in FIELD_KEYS:
-		var file:="res://audio/field/%s.ogg"%key
-		if ResourceLoader.exists(file): clips[key]=load(file)
-	for key:String in KIT_KEYS:
-		var file:="res://audio/kit/%s.wav"%key
-		if ResourceLoader.exists(file):clips[key]=load(file)
-	for key:String in ENCOUNTER_KEYS:
-		var file:="res://audio/encounter/%s.wav"%key
-		if ResourceLoader.exists(file):clips[key]=load(file)
-	if ResourceLoader.exists("res://audio/music-monsoon.mp3"):
-		clips["monsoon"]=load("res://audio/music-monsoon.mp3")
+	_register_clip_files()
+	var eager:=ESSENTIAL.duplicate()
+	for key:String in ["rain","rain_eave","canal","monsoon"]:
+		if not eager.has(key): eager.append(key)
+	for key:String in eager: _clip(key)
+	if DisplayServer.get_name()=="headless":
+		for key:String in CLIP_FILE: _clip(key)
 	music.volume_db = -10.5
 
 func _can_mix()->bool:
@@ -169,6 +175,8 @@ static func field_mood(seconds:float,restored:int)->String:
 func _score_asset(key:String)->AudioStream:
 	if not clips.has(key) and SCORE_FILE.has(key) and ResourceLoader.exists(SCORE_FILE[key]):
 		clips[key]=load(SCORE_FILE[key])
+	elif not clips.has(key) and CLIP_FILE.has(key):
+		_clip(key)
 	return clips.get(key)
 
 func set_mood(mode:String) -> void:
@@ -236,7 +244,7 @@ func cue(key: String, loudness: float = -10.0, pitch: float = 1.0) -> void:
 
 func _play(key:String,gain:float,pitch:float,caption:String) -> void:
 	if not _can_mix():return
-	var clip:AudioStream=clips.get(key)
+	var clip:AudioStream=_clip(key)
 	if clip==null:return
 	var high:=ESSENTIAL.has(key)
 	var min_index:=0 if high else 2
@@ -255,7 +263,7 @@ func _play(key:String,gain:float,pitch:float,caption:String) -> void:
 
 func directional(key:String,at:Vector3,volume:float=-10.0) -> void:
 	if not _can_mix() or not at.is_finite():return
-	var clip:AudioStream=clips.get(key)
+	var clip:AudioStream=_clip(key)
 	if clip==null:return
 	var now:=Time.get_ticks_msec()
 	if now-int(warned.get(key,-30000))<160:return

@@ -15,9 +15,29 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 - [ ] Runtime stutter audit beyond 60 fps locked measurement
 
 ## Phase 2 — objective guidance and onboarding
-- [ ] Active quest always understandable (task/progress/destination/context)
-- [ ] Route guidance on by default; quest journal; discovery side quests
+- [~] Active quest always understandable: objective strip now persistent (dims instead of fading) + route guidance default-on — commit after lazy-audio, browser-verified with screenshot evidence. STILL MISSING: destination name in HUD, quest journal, progress detail beyond region counters
+- [x] Route guidance on by default (field_route enabled=true) — same commit. [ ] quest journal; [ ] discovery side quests
 - [ ] Interactive intro teaching movement/investigation/combat/equipment
+
+
+## Phase 3 DETAILED AUDIT (2026-12-08) — input system
+
+Current state in src/core/player.gd:
+- Hardcoded JOY_BUTTON/JOY_AXIS constants in _on_pad_button/_on_pad_axis — no InputMap actions anywhere for gameplay
+- Movement: left stick manual deadzone radial (ok but not configurable); look: right stick same
+- Pulse on BOTH RT trigger (hysteresis) and RB — duplicate; sprint/dodge on LB+L3 (mission wants LB=equipment wheel)
+- MISSING buttons: B/Circle (dodge+cancel), Y/Triangle (skills), View/touchpad (map), Menu/Options handled where? (check main.gd _install_pad_menu)
+- Keyboard is hardcoded physical keys in _keyboard_move (WASD+arrows), mouse hardcoded — no rebinding possible
+- pad_type xbox/ps detection exists for prompts (hud.gd) — check how detected; hot-swap partially works via controller_used signal; multi-pad: pad_device tracks LAST-used device
+- No persistence of any binding/deadzone/sensitivity; PAD_* deadzone constants hardcoded
+
+STAGED PLAN (small verified units):
+- Unit 1: src/systems/controls.gd central registry — action names, default keyboard+pad bindings installed into InputMap at boot; player.gd/main.gd read actions not raw constants; fix mapping to mission spec (B=dodge, Y=skills, LB hold=wheel, RB stays pulse alt, View=map, Menu=pause)
+- Unit 2: persistence user://monsoon-controls.cfg independent of saves; sanitize corrupt configs
+- Unit 3: Settings->Controls rebind UI — capture next input, conflict warning, reset one/all, cancel-safe, pad+keyboard sections
+- Unit 4: analog settings — deadzones, look sensitivity, invert X/Y, trigger threshold, vibration on/off+strength
+- Unit 5: prompt styles — device detection + manual Xbox/PS/Generic override; cohesive icons
+- Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
 
 ## Phase 3 — gamepad and keybinding (CRITICAL)
 - [ ] Centralized InputMap actions replacing hardcoded joypad/keys
@@ -60,6 +80,7 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 - [ ] Map layout variety/landmarks audit against docs/AREAS.md
 
 ## OhMyGame integration
+- NOTE 2026-12-08: project auto-registered as godot-game type (ohmygame.json); open_project works. game_use needs Godot executable — GODOT_PATH wired into .devin/mcp_config.json env (active after session restart). asset_search NOT available for godot-game projects. Generation tools unusable (no providers, user declined). Realistic value: visible playtesting via game_use once Godot path resolves; otherwise marginal — the repo Playwright harness is richer. Do not sink more time here.
 - [x] App installed at %LOCALAPPDATA%/Programs/OhMyGame (silent NSIS install); .devin/skills/ohmygame-studio/SKILL.md installed; .devin/mcp_config.json written
 - [x] Provider keys — USER DECLINED providers; will use repo-native synthesis tooling instead; generation tools in OhMyGame stay unused
 - [x] MCP host verified responding to JSON-RPC initialize with --data-dir fix; .devin/mcp_config.json final — USER MUST RESTART DEVIN SESSION for the server to load into the session (MCP config is read at session start)
