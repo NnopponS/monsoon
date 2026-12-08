@@ -79,9 +79,11 @@ STAGED PLAN (small verified units):
 - [ ] Emergency fallback attack; save migration; exploit-proofing
 
 ## Phase 6 — water and flood gameplay
-- [ ] Riverbank/riverbed collision replacing solid canal floors
-- [ ] Wading/swimming/buoyancy/stamina; exits at docks/ladders/banks
-- [ ] NPC/enemy/nav updates; save-position migration
+- [x] Riverbank/riverbed collision replacing solid canal floors — COMMITTED: carved canals, segmented concave collision, deck colliders
+- [x] Wading/swimming/buoyancy/stamina; exits at docks/ladders/banks — COMMITTED: WaterState machine, oxygen/drowning, HUD meters live, mantle exits. waterways 125/0, routes 3922/0, integration 59/0
+- [~] NPC/enemy/nav updates NOT DONE: echo AI still paths flat through water (Phase 3); save-Y migration partially covered by probe system
+- [ ] water polish: splash/underwater audio treatment, camera waterline, swim visuals
+- [ ] design open: water stamina dedicated meter vs tool-energy unification; drowning quantizes whole HP
 
 ## Phase 7 — quest and narrative depth
 - [ ] Four districts mechanically distinct investigations
