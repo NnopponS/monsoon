@@ -36,8 +36,8 @@ STAGED PLAN (small verified units):
 - [x] Unit 2 COMMITTED in rebind-UI commit: persistence + corruption sanitize, 7 native checks pass
 - [x] Unit 3 COMMITTED: controls_panel.gd full rebind UI, browser-verified rendering, pause menu entry. Polish note: capture-flow clickthrough not yet browser-verified end-to-end
 - [x] Unit 4 COMMITTED: analog settings live + vibration wired to damage/pulse/dash — commit after rebind UI. Physical feel unverified without hardware
-- Unit 5: prompt styles — device detection + manual Xbox/PS/Generic override; cohesive icons
-- Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
+- [x] Unit 5 COMMITTED: detection + manual override cycler in controls screen, live-apply on close. NOTE: prompts in HUD mostly exist already (hud uses pad_type); cohesive custom icon SET (visual identity) not built — text labels used, acceptable but not the bespoke icon set mission asks for
+- [ ] Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
 
 ## Phase 3 — gamepad and keybinding (CRITICAL)
 - NOTE: 5 parallel audit subagents launched 2026-12-08 (combat/water/sound/level/quests) writing docs/audit-*.md — implementation follows their evidence

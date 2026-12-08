@@ -14,6 +14,8 @@ var font: Font
 var settings: Dictionary = {}
 var capturing_for := ""
 var capture_keyboard := true
+var pending_signature := ""
+var pending_conflict := ""
 var status_label: Label
 var rows_box: VBoxContainer
 var analog_box: VBoxContainer
@@ -165,12 +167,12 @@ func _rebuild_rows() -> void:
 		var key_button := Button.new()
 		key_button.text = _binding_text(action, false)
 		key_button.custom_minimum_size.x = 150
-		key_button.pressed.connect(_start_capture.bind(action, false))
+		key_button.pressed.connect(_start_capture.bind(action, true))
 		row.add_child(key_button)
 		var pad_button := Button.new()
 		pad_button.text = _binding_text(action, true)
 		pad_button.custom_minimum_size.x = 150
-		pad_button.pressed.connect(_start_capture.bind(action, true))
+		pad_button.pressed.connect(_start_capture.bind(action, false))
 		row.add_child(pad_button)
 		var reset := Button.new()
 		reset.text = _t("Reset", "คืนค่า")
@@ -190,6 +192,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE:
 			capturing_for = ""
+			pending_signature = ""
+			pending_conflict = ""
 			status_label.text = _t("Rebind cancelled.", "ยกเลิกการตั้งค่า")
 			accept_event()
 			return
@@ -206,8 +210,29 @@ func _input(event: InputEvent) -> void:
 	accept_event()
 	if not finished:
 		return
+	# Conflict confirmation: if this input clashes with another action, the
+	# first press only warns; pressing the SAME input again confirms the steal.
+	var signature := _signature(new_event)
+	var conflict := _conflict_for(capturing_for, signature)
+	if not conflict.is_empty() and pending_signature != signature:
+		pending_signature = signature
+		pending_conflict = conflict
+		status_label.text = _event_label(new_event) + _t(" already used by ", " ถูกใช้โดย ") + conflict + _t("  ·  press again to confirm, Esc cancels", "  ·  กดอีกครั้งเพื่อยืนยัน Esc ยกเลิก")
+		return
 	_apply_binding(capturing_for, new_event, capture_keyboard)
 	capturing_for = ""
+	pending_signature = ""
+	pending_conflict = ""
+
+func _conflict_for(action: String, signature: String) -> String:
+	for other: String in CONTROLS.ACTIONS:
+		if other == action:
+			continue
+		for ev: InputEvent in InputMap.action_get_events(other):
+			if _signature(ev) == signature:
+				var other_names: Array = ACTION_NAMES.get(other, [other, other])
+				return str(other_names[1] if thai else other_names[0])
+	return ""
 
 func _apply_binding(action: String, new_event: InputEvent, keyboard: bool) -> void:
 	for ev: InputEvent in InputMap.action_get_events(action):
