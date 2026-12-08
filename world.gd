@@ -372,6 +372,7 @@ func _route_network() -> void:
 		var base: Color = [Color("#6e6858"),Color("#816b52"),Color("#77766a"),Color("#63685b"),Color("#686960"),Color("#746c59")][i]
 		_flat(z.x,z.y,apron.x,apron.y,base,.042)
 	_school_records_walk()
+	preload("res://school_grounds.gd").build(self)
 
 # A small public school would pour the court walkway in bays. The edges
 # miter around the corner: no stacked road rectangles or raised invisible
@@ -853,12 +854,46 @@ func _pump_working_face(p: Vector3) -> void:
 	_beam(panel+Vector3(0,-.46,.07),panel+Vector3(0,-1.43,.07),.032,iron)
 	_beam(panel+Vector3(0,-1.43,.07),front+Vector3(.25,.69,4.58),.032,iron)
 
+# The old gallery has a raised 126 mm slab. On level ground the character's
+# capsule will not step over its square toe. A shallow concrete trolley apron
+# meets the actual sill; the visual surface and convex collider share corners.
+func _pump_threshold(origin:Vector3) -> void:
+	var old_skin:=skin
+	skin=SurfaceSkin.PLASTER
+	const HALF_WIDTH:=1.26
+	const FAR_Z:=9.40
+	const SILL_Z:=7.96
+	var left:=origin+Vector3(-HALF_WIDTH,.003,FAR_Z)
+	var right:=origin+Vector3(HALF_WIDTH,.003,FAR_Z)
+	var high_left:=origin+Vector3(-HALF_WIDTH,.130,SILL_Z)
+	var high_right:=origin+Vector3(HALF_WIDTH,.130,SILL_Z)
+	var drop:=Vector3.DOWN*.16
+	var gray:=Color("#999d8a")
+	_quad(left,right,high_right,high_left,gray)
+	_quad(right,right+drop,high_right+drop,high_right,gray.darkened(.18))
+	_quad(high_left,high_left+drop,left+drop,left,gray.darkened(.20))
+	# Shallow broom-finish bands show the direction and perimeter of the rise,
+	# with no raised trim that could reintroduce the original threshold snag.
+	for i in range(1,8):
+		var t:=float(i)/9.
+		var a:=left.lerp(high_left,t)+Vector3(.11,.0018,0)
+		var b:=right.lerp(high_right,t)+Vector3(-.11,.0018,0)
+		var line:=(high_right-right).normalized()*.012
+		_quad(a,b,b+line,a+line,gray.darkened(.16 if i%2==0 else .11))
+	var hull:=ConvexPolygonShape3D.new()
+	hull.points=PackedVector3Array([left-origin,right-origin,high_left-origin,high_right-origin,
+		left-origin+drop,right-origin+drop,high_left-origin+drop,high_right-origin+drop])
+	var shape:=CollisionShape3D.new();shape.name="PumpServiceApron";shape.position=origin
+	shape.shape=hull;blockers.add_child(shape)
+	skin=old_skin
+
 func _pump_station() -> void:
 	var p := Vector3(-114,0,79)
 	_record_shell("pump-gallery",Vector2(p.x,p.z),Vector2(10.0,16.0),Vector2(11.7,17.7))
 	# Keep the old skyline, manifold and trial yard; open its service gallery.
 	var gallery:=preload("res://pump_gallery.gd").new()
 	gallery.name="StormPumpGallery";gallery.position=p;add_child(gallery);gallery.build()
+	_pump_threshold(p)
 	_roof(p+Vector3.UP*4.7,11.5,17.5,2.02,Color("#657883"))
 	skin = SurfaceSkin.TIN
 	_pump_working_face(p)

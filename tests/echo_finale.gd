@@ -88,12 +88,108 @@ func dodge_inputs()->void:
 	sentinel.free()
 	p.free()
 
+func lost_patrol()->void:
+	# The player runs the loop around a city block without editing the actor.
+	# It must be possible to find the undefeated patrol at its original site.
+	var walker:=Node3D.new()
+	root.add_child(walker)
+	var home:=Vector3(-53,.02,-20)
+	var patrol:=E.new()
+	root.add_child(patrol)
+	patrol.position=home
+	patrol.set_meta("region","market")
+	patrol.set_meta("reward","market-test-row")
+	patrol.setup(walker,1,0)
+	patrol.set_physics_process(false)
+	var payouts:Array[int]=[]
+	patrol.defeated.connect(func(_at:Vector3,power:int):payouts.append(power))
+	patrol.hit(7.)
+	var wound:=patrol.health
+	for tick in 1700:
+		walker.position=patrol.position+Vector3.RIGHT*10.
+		walker.position.y=.03
+		await step(patrol,1)
+		if patrol.position.x-home.x>69.:break
+	check(patrol.position.x-home.x>69., "real pursuer can be led more than its entire wake radius away from its quest site")
+	# Leave at normal walking speed, then circle back 140m north of the chase.
+	for waypoint in [Vector3(31,.03,126),Vector3(-53,.03,126),home]:
+		for tick in 1250:
+			walker.position=walker.position.move_toward(waypoint,8.*FRAME)
+			await step(patrol,1)
+			if walker.position.distance_squared_to(waypoint)<.001:break
+		if waypoint.z>120.:
+			check(not patrol._wake and patrol.position.distance_to(home)<1., "while the player is far away the unclaimed actor waits at its own receiver")
+	check(patrol.position.distance_to(home)<30. and patrol._wake, "abandoned patrol is recoverable at the original receiver, not frozen on a distant street")
+	check(payouts.is_empty() and is_equal_approx(patrol.health,wound) and patrol.get_meta("reward")=="market-test-row", "return pays out nothing and preserves the original wounded echo")
+	patrol.free()
+	walker.free()
+
+# The host may be the current target while another peer stands at the home
+# receiver. Recall is deliberately solo-only until verified in a real room.
+class RoomDouble extends RefCounted:
+	var online:=false
+	func host()->bool:return online
+	func guest()->bool:return false
+class RoomScene extends Node3D:
+	var coop:=RoomDouble.new()
+
+func recall_guards()->void:
+	var room:=RoomScene.new()
+	root.add_child(room)
+	var traveller:=Node3D.new()
+	room.add_child(traveller)
+	var home:=Vector3(1,.03,-8)
+	var parked:=home+Vector3.RIGHT*78.
+	var awards:Array[int]=[]
+	var strikes:Array[float]=[]
+	var e:=E.new()
+	room.add_child(e);e.position=home;e.set_meta("region","pump")
+	e.setup(traveller,1,4);e.set_physics_process(false)
+	e.defeated.connect(func(_p:Vector3,n:int):awards.append(n))
+	e.strike.connect(func(d:float):strikes.append(d))
+	e.position=parked
+	e.hit(4.)
+	traveller.position=home
+	await step(e,1)
+	check(e.position.distance_to(parked)<.5 and strikes.is_empty(),"never snap into a player who is already at the home receiver")
+	await step(e,120)
+	check(e.position.distance_to(home)<parked.distance_to(home)-2. and e.position.distance_to(home)>60.,"walk home in physical pursuit when the receiver is occupied")
+	room.coop.online=true
+	e.position=parked;e.hit(1.)
+	traveller.position=home+Vector3.BACK*90.
+	await step(e,1)
+	check(e.position.distance_to(parked)<.5 and not e._wake,"host-targeted patrol never teleports onto another party member")
+	room.coop.online=false
+	e.hit(1.)
+	var wounded:float=e.health
+	await step(e,1)
+	check(e.position.distance_to(home)<.5 and e._delay>=1.5 and awards.is_empty() and is_equal_approx(e.health,wounded),"unseen solo recall has a grace window, no healing and no rewards")
+	for i in 2:e.hit(e.max_health)
+	check(awards.size()==1,"existing actor still pays its ordinary defeat reward exactly once")
+	var boss:=E.new()
+	room.add_child(boss);boss.position=home;boss.set_meta("region","finale")
+	boss.setup(traveller,3,3);boss.set_physics_process(false)
+	boss.hit(boss.max_health*.5);boss._enter_boss_second_phase()
+	var hp_before:=boss.health
+	boss.position=parked
+	await step(boss,1)
+	check(boss.position.distance_to(parked)<.5 and boss.boss_phase()==2 and is_equal_approx(boss.health,hp_before),"legacy boss position, wounded health, and phase are untouched by recall")
+	for area_id:String in ["finale","far-shore-overload","unregistered"]:
+		var wave_actor:=E.new()
+		room.add_child(wave_actor);wave_actor.position=home
+		wave_actor.set_meta("region",area_id)
+		wave_actor.setup(traveller,1,0);wave_actor.set_physics_process(false)
+		wave_actor.position=parked;wave_actor.hit(1.)
+		await step(wave_actor,1)
+		check(wave_actor.position.distance_to(parked)<.5 and not wave_actor._wake,"special or unregistered wave stays put: "+area_id)
+	room.free()
+
 func run() -> void:
 	stage=StaticBody3D.new()
 	root.add_child(stage)
 	var col:=CollisionShape3D.new()
 	var full:=BoxShape3D.new()
-	full.size=Vector3(160,.2,160)
+	full.size=Vector3(360,.2,360)
 	col.position.y=-.1
 	col.shape=full
 	stage.add_child(col)
@@ -195,6 +291,8 @@ func run() -> void:
 	check(replica.health==replica.max_health and replica._boss_phase_number==1,"replica metadata never changes authority or HP")
 	replica.free()
 
+	await recall_guards()
+	await lost_patrol()
 	await dodge_inputs()
 	victim.free()
 	boss._physics_process(FRAME)

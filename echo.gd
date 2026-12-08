@@ -24,6 +24,8 @@ const ELASTIC_TIP := 0.80
 const TITLES := ["Splice moth", "Reel skater", "Carrier shell", "The dead channel", "Dial sentinel", "Flood ribbon"]
 const PALETTE := [Color("#ffd783"), Color("#74dfdd"), Color("#ff9e9a"), Color("#f6e9bd"),Color("#bda0ff"),Color("#a7ef96")]
 const WAKE_DISTANCE := 52.0
+const HOME_DRIFT := 16.0
+const RETURN_GRACE := 1.65
 var kind := 0
 var strength := 1
 var health := 38.0
@@ -150,6 +152,29 @@ func hit(damage: float) -> bool:
 		t.chain().tween_callback(queue_free)
 	return true
 
+# Re-home only abandoned solo receiver/district patrols, never room actors,
+# finale waves, or the optional pump trial. Keep the actor, wounds and reward.
+func _should_sleep(dist:float)->bool:
+	if dist<=WAKE_DISTANCE+(14. if _wake else 0.):return false
+	if not _wake or kind==3 or _horizontal_distance(position,_home)<=HOME_DRIFT:return true
+	if get_meta("region","") not in ["market","school","pump","tower"] and not has_meta("area"):return true
+	var session:=target.get_parent()
+	if session!=null and "coop" in session:
+		var room=session.get("coop")
+		if is_instance_valid(room) and (room.host() or room.guest()):return true
+	var host_space:=get_parent_node_3d()
+	var home_world:=host_space.to_global(_home) if host_space else _home
+	# If the player doubled back, let the echo find them on foot instead
+	# of popping into view at the receiver. No attack is in range yet.
+	if _horizontal_distance(target.global_position,home_world)<=WAKE_DISTANCE:return false
+	position=_home+Vector3.UP*.12
+	velocity=Vector3.ZERO
+	_detour=0.
+	_delay=maxf(_delay,RETURN_GRACE)
+	_sentinel_broken=false
+	if kind==4:_counter_ring.visible=false
+	return true
+
 func _physics_process(dt: float) -> void:
 	if not _alive:
 		return
@@ -162,7 +187,7 @@ func _physics_process(dt: float) -> void:
 	var toward := target.global_position - global_position
 	toward.y = 0
 	var dist := toward.length()
-	if dist > WAKE_DISTANCE + (14.0 if _wake else 0.0):
+	if _should_sleep(dist):
 		if _mode != Move.SEEK:
 			_mode = Move.SEEK
 			_marker.visible = false
