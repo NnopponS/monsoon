@@ -120,8 +120,9 @@ async function testBrowser(){
    const origin=await snap(p)
    await capture(cdp,'06-touch-field.png')
    const position=async(x,y)=>{const [xx,yy]=await logicalXY(p,x,y);return {x:xx,y:yy,id:1}}
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[await position(80,521)]})
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[await position(80,483)]})
+   // ThumbPad sits 16–107px from the left and 20–120px above the logical bottom.
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[await position(62,650)]})
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[await position(62,613)]})
    try{await p.waitForFunction(z=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__).z<z-0.7,origin.z,{timeout:23000})}
    finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
    const moved=await snap(p)

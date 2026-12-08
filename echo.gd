@@ -176,7 +176,7 @@ func _should_sleep(dist:float)->bool:
 	return true
 
 func _physics_process(dt: float) -> void:
-	if not _alive:
+	if not _alive or not can_process():
 		return
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		# A disconnected co-op target cancels its committed strike. Enter a
@@ -259,6 +259,9 @@ func _physics_process(dt: float) -> void:
 			if _clock <= 0.0:
 				_mode = Move.SEEK
 				_boss_shift_yoke = false
+	# A lethal strike can synchronously open the death screen and disable our
+	# encounter root, removing its bodies from physics space mid-callback.
+	if not can_process(): return
 	velocity.x = travel.x
 	velocity.z = travel.z
 	velocity.y = maxf(-28.0, velocity.y - dt * 17.0)

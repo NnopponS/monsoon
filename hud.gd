@@ -144,6 +144,11 @@ class ThumbPad extends Control:
 		changed.emit(axis);queue_redraw()
 	func reset() -> void:
 		touch_index=-1;axis=Vector2.ZERO;changed.emit(axis);queue_redraw()
+	func _notification(what:int)->void:
+		# A cutscene can hide the field while a thumb is still down. Phones can
+		# also suspend the game without sending the matching finger-up event.
+		if what==NOTIFICATION_APPLICATION_FOCUS_OUT or (what==NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree()):
+			if touch_index!=-1 or not axis.is_zero_approx(): reset()
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventScreenTouch:
 			if e.pressed and touch_index==-1: touch_index=e.index;_pick(e.position);accept_event()

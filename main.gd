@@ -1987,8 +1987,6 @@ func _objective() -> String:
 					if (int(a.get("bits",0)) & (1 << k))!=0: n+=1
 				summary+="  |  "+str(n)+"/"+str(area.stations.size())
 			return String(area.get("goal_th" if lang=="th" else "goal",area.id))+summary
-	if NS.can_listen_signal(_narrative_state()) and not NS.signal_matched(_narrative_state()) and _restored()>=2 and final_wave==0:
-		return t("เลือกฟังเทปและทดสอบเครื่องรับที่ท่าน้ำได้","Optional: listen at the private landing receiver")
 	if _restored()==4:
 		if final_alive>0: return t("คุ้มกันเครื่องรับ · ระลอก ","Defend the receiver · Wave ")+str(final_wave)+"/3"
 		if final_wave==3: return t("ฟังเทปสุดท้ายที่เครื่องรับท่าน้ำ","Play the last tape at the landing receiver")
