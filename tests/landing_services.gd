@@ -19,8 +19,8 @@ func tap()->void:
 	root.push_input(ev,true)
 
 func plaque(eye:Vector3, at:Vector3,dx:float)->void:
-	var world_mesh:MeshInstance3D=g.world.get_node("PaintedVillage")
-	var vertices:=world_mesh.mesh.get_faces()
+	var vertices: PackedVector3Array=g.world.painted_mesh_faces()
+
 	var hit:=INF
 	var target:=at+Vector3(dx,0,-.114)
 	for i in range(0,vertices.size(),3):

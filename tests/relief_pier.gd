@@ -41,7 +41,7 @@ func run()->void:
 	# Use rendered triangles, not physics: this lamp is static set dressing.
 	# From the usual close approach, a face-height segment must reach the counter.
 	var street:=world.get_node("PaintedVillage") as MeshInstance3D
-	var faces:=street.mesh.get_faces()
+	var faces:=world.painted_mesh_faces()
 	var eye:=Vector3(-3.37,1.54,6.59);var face:=Vector3(-3.40,1.54,5.24)
 	var blocked:=false
 	for i in range(0,faces.size(),3):

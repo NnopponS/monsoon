@@ -120,28 +120,24 @@ var game_stats: Dictionary = {}
 var legacy_back := "title"
 var help_from := "title"
 var browser_playtest = null
+var boot_units: Array = []
+var boot_cursor := 0
+var boot_complete := false
+var boot_pending := ""
 
 func _ready() -> void:
 	DisplayServer.window_set_title("MONSOON: Voices Across the Water")
 	rpg.load_game()
-	world = W.new()
-	add_child(world)
-	world.build_world()
-	interiors=INTERIORS.new()
-	add_child(interiors)
-	interiors.build()
-	village_people=PEOPLE.new()
-	add_child(village_people)
-	village_people.build()
-	if ResourceLoader.exists("res://areas.gd"):
-		var area_script: Script=load("res://areas.gd")
-		if area_script!=null and area_script.can_instantiate():
-			areas=area_script.new()
-			add_child(areas)
-			areas.build_sites(23917)
-	narrative_art=NP.new()
-	add_child(narrative_art)
-	narrative_art.build()
+	# Fast essentials only: the title screen must be interactive within the
+	# first second. Heavy construction runs in time-sliced units behind the
+	# title (see _boot_collect/_boot_drive); headless tooling builds at once.
+	player = P.new()
+	add_child(player)
+	player.position = Vector3(0, 1.1, 12)
+	player.use_request.connect(_use_focused)
+	player.pulse_request.connect(_pulse)
+	player.cycle_request.connect(_cycle_field_gear)
+	player.refit_request.connect(_refit_field_cell)
 	add_child(interact_root)
 	add_child(encounter_root)
 	sound = A.new()
@@ -149,32 +145,6 @@ func _ready() -> void:
 	subtitles=C.new()
 	add_child(subtitles)
 	sound.heard.connect(subtitles.note)
-	if ResourceLoader.exists("res://merchant.gd"):
-		merchant=load("res://merchant.gd").new()
-		add_child(merchant)
-		merchant.position=Vector3(-3.4,0,5.2)
-	if ResourceLoader.exists("res://cinematic.gd") and DisplayServer.get_name()!="headless":
-		film=load("res://cinematic.gd").new()
-		add_child(film)
-		film.finished.connect(_film_ended)
-		film.skip_guard=_request_film_skip
-		if film.has_signal("cue_requested"): film.connect("cue_requested",func(id:String,db:float): sound.cue(id,db))
-	player = P.new()
-	add_child(player)
-	player.position = Vector3(0, 1.1, 12)
-	valley_light=V.new()
-	add_child(valley_light)
-	valley_light.install(world,player)
-	var prefs:=ConfigFile.new()
-	if prefs.load(DISPLAY_PREFS)==OK:
-		valley_light.set_quality(bool(prefs.get_value("display","enhanced",valley_light.high_detail)))
-	recorder = I.new()
-	player.camera.add_child(recorder)
-	recorder.hide()
-	player.use_request.connect(_use_focused)
-	player.pulse_request.connect(_pulse)
-	player.cycle_request.connect(_cycle_field_gear)
-	player.refit_request.connect(_refit_field_cell)
 	player.took_step.connect(func(): sound.footstep(_step_surface(player.global_position)))
 	player.dashed.connect(func(): sound.cue("dash",-12.0))
 	ui = H.new()
@@ -189,7 +159,103 @@ func _ready() -> void:
 	ui.action.connect(_action,CONNECT_DEFERRED)
 	if ui.has_signal("touch_axes"): ui.connect("touch_axes",_touch_axes)
 	ui.set_language(lang)
+	world = W.new()
+	add_child(world)
+	valley_light=V.new()
+	add_child(valley_light)
 	_install_pad_menu()
+	normal_save_path=rpg.save_path
+	_setup_web_playtest()
+	_boot_collect()
+	if DisplayServer.get_name()=="headless":
+		while boot_cursor < boot_units.size():
+			boot_units[boot_cursor].call()
+			boot_cursor += 1
+		_boot_finalize()
+	else:
+		ui.set_boot_progress(0.0)
+	_title()
+
+func _boot_collect() -> void:
+	# Ordered construction units. Dependencies: the weather install needs the
+	# world's environment nodes (first steps), the route survey needs finished
+	# roads, and recorder/coop/field wiring expects a complete village.
+	boot_units.clear()
+	var world_steps: Array = world.build_steps()
+	var first_flush := 3
+	for i in world_steps.size():
+		boot_units.append(world_steps[i])
+		if world_steps[i] == world._flush_meshes:
+			first_flush = i
+			break
+	# Sky, water and rain frame the village while it materializes.
+	boot_units.append(func(): valley_light.install(world,player))
+	for i in range(first_flush+1, world_steps.size()):
+		boot_units.append(world_steps[i])
+	boot_units.append(_boot_interiors)
+	boot_units.append(_boot_people)
+	if ResourceLoader.exists("res://areas.gd"):
+		var area_script: Script=load("res://areas.gd")
+		if area_script!=null and area_script.can_instantiate():
+			areas=area_script.new()
+			add_child(areas)
+			for unit in areas.site_steps():
+				boot_units.append(unit)
+	boot_units.append(_boot_props)
+	if ResourceLoader.exists("res://merchant.gd"):
+		boot_units.append(_boot_merchant)
+	if ResourceLoader.exists("res://cinematic.gd") and DisplayServer.get_name()!="headless":
+		boot_units.append(_boot_film)
+	boot_cursor = 0
+
+func _boot_interiors() -> void:
+	interiors=INTERIORS.new()
+	add_child(interiors)
+	interiors.build()
+
+func _boot_people() -> void:
+	village_people=PEOPLE.new()
+	add_child(village_people)
+	village_people.build()
+
+func _boot_props() -> void:
+	narrative_art=NP.new()
+	add_child(narrative_art)
+	narrative_art.build()
+
+func _boot_merchant() -> void:
+	merchant=load("res://merchant.gd").new()
+	add_child(merchant)
+	merchant.position=Vector3(-3.4,0,5.2)
+
+func _boot_film() -> void:
+	film=load("res://cinematic.gd").new()
+	add_child(film)
+	film.finished.connect(_film_ended)
+	film.skip_guard=_request_film_skip
+	if film.has_signal("cue_requested"): film.connect("cue_requested",func(id:String,db:float): sound.cue(id,db))
+
+func _boot_drive() -> void:
+	if boot_complete or boot_cursor >= boot_units.size(): return
+	var started := Time.get_ticks_msec()
+	while boot_cursor < boot_units.size():
+		boot_units[boot_cursor].call()
+		boot_cursor += 1
+		if Time.get_ticks_msec() - started >= 9: break
+	if is_instance_valid(ui): ui.set_boot_progress(float(boot_cursor)/float(maxi(1,boot_units.size())))
+	if boot_cursor >= boot_units.size():
+		_boot_finalize()
+
+func _boot_finalize() -> void:
+	if boot_complete: return
+	boot_complete = true
+	if not valley_light.built: valley_light.install(world,player)
+	var prefs:=ConfigFile.new()
+	if prefs.load(DISPLAY_PREFS)==OK:
+		valley_light.set_quality(bool(prefs.get_value("display","enhanced",valley_light.high_detail)))
+	recorder = I.new()
+	player.camera.add_child(recorder)
+	recorder.hide()
 	coop=CG.new()
 	add_child(coop)
 	coop.install(self)
@@ -205,9 +271,18 @@ func _ready() -> void:
 	route_card.install(player,surveyed_roads,world.CANALS)
 	route_trail=ROUTE_CARD.Trail.new()
 	add_child(route_trail)
-	normal_save_path=rpg.save_path
-	_setup_web_playtest()
-	_title()
+	if is_instance_valid(ui): ui.set_boot_progress(1.0)
+	if screen in ["title","coop"] and is_instance_valid(film) and film.has_method("title_loop"):
+		film.title_loop(player.camera)
+	var pending := boot_pending
+	boot_pending = ""
+	if pending == "new":
+		_new()
+	elif pending == "continue":
+		_continue()
+
+func boot_fraction() -> float:
+	return 1.0 if boot_complete else float(boot_cursor)/float(maxi(1,boot_units.size()))
 
 func _setup_web_playtest() -> void:
 	if not OS.has_feature("web") and OS.get_name().to_lower() != "web": return
@@ -333,11 +408,20 @@ func _action(id: String, arg: String) -> void:
 		"holster":
 			if screen=="play":_set_holstered(not field_holstered)
 		"new","retry":
+			if not boot_complete:
+				boot_pending = "new"
+				if is_instance_valid(ui): ui.set_boot_progress(boot_fraction(), true)
+				return
 			if is_instance_valid(coop) and coop.guest():
 				coop.net.send("respawn",{})
 				_new(true)
 			else: _new()
-		"continue": _continue()
+		"continue":
+			if not boot_complete:
+				boot_pending = "continue"
+				if is_instance_valid(ui): ui.set_boot_progress(boot_fraction(), true)
+				return
+			_continue()
 		"resume","close","play":
 			if screen == "help" and help_from == "title":
 				_title()
@@ -2153,6 +2237,7 @@ func _step_surface(at:Vector3) -> String:
 	return "mud"
 
 func _process(dt: float) -> void:
+	_boot_drive()
 	if screen!="play":
 		if browser_playtest==null: return
 		update_clock+=dt

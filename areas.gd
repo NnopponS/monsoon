@@ -53,6 +53,13 @@ var _lamp_z: float = 4.6
 var _origin := Vector3.ZERO
 var _base := SurfaceTool.new()
 var _light := SurfaceTool.new()
+var _base_dirty := false
+var _light_dirty := false
+var _stage_part := 0
+var _lamp_part := 0
+var _craft_material: ShaderMaterial
+var _lamp_material: StandardMaterial3D
+var _plain_material: StandardMaterial3D
 
 static func site_data(id: String) -> Dictionary:
 	for s in SITES:
@@ -90,49 +97,104 @@ static func advance(id: String, progress: Dictionary, event: String, value: floa
 	return p
 
 func build_sites(_seed: int) -> void:
-	if get_node_or_null("StageCraft") != null: return
+	# Synchronous path for headless tooling and native tests. The browser boot
+	# drives the same units through site_steps() across several frames.
+	for step in site_steps():
+		step.call()
+
+func site_steps() -> Array[Callable]:
+	# Per-site construction units with batched mesh flushes, so a staged boot
+	# can spread the twenty yards across frames and show them appearing.
+	if get_node_or_null("StageCraft") != null: return []
 	_base.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_light.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var out: Array[Callable] = []
 	for i in SITES.size():
-		var s: Dictionary = SITES[i]
-		_origin = s.position
-		_lamp_x = -6.15 if i%2==0 else 6.15
-		_lamp_z = 4.6 + (i%3)*.19
-		_floor(s.wing,i)
-		_ground_contact(s.id,i)
-		_surrounds(s.wing,s.id,i)
-		_draw_site(s.id)
-		_trade_dress(s.id)
-		_route_marker(i)
-		for j in s.stations.size():
-			var v: Vector3 = s.stations[j]
-			if s.kind in ["sequence","collect"]:
-				# Data-aware consoles stand behind their use points, never on the player.
-				_console(v+Vector3(0,0,-0.8),s.id,j)
-			else:
-				_ring(v+Vector3.UP*.095,3.1,.14,AQUA if s.kind=="defend" else BRASS, false,18)
-	_finish(_base,"StageCraft",false)
-	_finish(_light,"StageLamps",true)
+		out.append(_build_site.bind(i))
+		if (i+1)%5==0: out.append(_flush_meshes)
+	out.append(func(): _flush_meshes(true))
+	return out
+
+func _build_site(i: int) -> void:
+	var s: Dictionary = SITES[i]
+	_origin = s.position
+	_lamp_x = -6.15 if i%2==0 else 6.15
+	_lamp_z = 4.6 + (i%3)*.19
+	_floor(s.wing,i)
+	_ground_contact(s.id,i)
+	_surrounds(s.wing,s.id,i)
+	_draw_site(s.id)
+	_trade_dress(s.id)
+	_route_marker(i)
+	for j in s.stations.size():
+		var v: Vector3 = s.stations[j]
+		if s.kind in ["sequence","collect"]:
+			# Data-aware consoles stand behind their use points, never on the player.
+			_console(v+Vector3(0,0,-0.8),s.id,j)
+		else:
+			_ring(v+Vector3.UP*.095,3.1,.14,AQUA if s.kind=="defend" else BRASS, false,18)
+
+func _flush_meshes(final: bool=false) -> void:
+	if _base_dirty or final:
+		_finish(_base,"StageCraft",false)
+		_base_dirty = false
+	if _light_dirty or final:
+		_finish(_light,"StageLamps",true)
+		_light_dirty = false
+	if not final:
+		_base.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_light.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+func stage_mesh_faces() -> PackedVector3Array:
+	# Geometry-level view of the yards across every committed slice. Tests read
+	# this rather than coupling to how the mesh is partitioned.
+	var all := PackedVector3Array()
+	for kid in get_children():
+		if kid is MeshInstance3D and String(kid.name).begins_with("StageCraft") and kid.mesh != null:
+			all.append_array(kid.mesh.get_faces())
+	return all
 
 func _finish(tool: SurfaceTool, title: String, glow: bool) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = .93
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if glow: mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if not glow and ResourceLoader.exists("res://assets/yards/craft-grain.png"):
-		var medium := ShaderMaterial.new()
-		medium.shader = preload("res://assets/yards/craft.gdshader")
-		medium.set_shader_parameter("grain",load("res://assets/yards/craft-grain.png"))
-		medium.set_shader_parameter("plates",load("res://assets/world/river-plates.jpg"))
-		tool.set_material(medium)
+	if glow:
+		if _lamp_material == null:
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = true
+			mat.roughness = .93
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_lamp_material = mat
+		tool.set_material(_lamp_material)
+	elif ResourceLoader.exists("res://assets/yards/craft-grain.png"):
+		if _craft_material == null:
+			var medium := ShaderMaterial.new()
+			medium.shader = preload("res://assets/yards/craft.gdshader")
+			medium.set_shader_parameter("grain",load("res://assets/yards/craft-grain.png"))
+			medium.set_shader_parameter("plates",load("res://assets/world/river-plates.jpg"))
+			_craft_material = medium
+		tool.set_material(_craft_material)
 	else:
-		tool.set_material(mat)
+		if _plain_material == null:
+			var fallback := StandardMaterial3D.new()
+			fallback.vertex_color_use_as_albedo = true
+			fallback.vertex_color_is_srgb = true
+			fallback.roughness = .93
+			fallback.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_plain_material = fallback
+		tool.set_material(_plain_material)
 	tool.index()
+	var packed := tool.commit()
+	if packed == null: return
 	var m := MeshInstance3D.new()
-	m.name = title
-	m.mesh = tool.commit()
+	if title == "StageCraft":
+		_stage_part += 1
+		m.name = "StageCraft" if _stage_part == 1 else "StageCraft"+str(_stage_part)
+	elif title == "StageLamps":
+		_lamp_part += 1
+		m.name = "StageLamps" if _lamp_part == 1 else "StageLamps"+str(_lamp_part)
+	else:
+		m.name = title
+	m.mesh = packed
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 
@@ -141,6 +203,8 @@ func _t(a:Vector3,b:Vector3,c:Vector3,col:Color,lit:bool=false,cb:Color=Color.TR
 	if n.length_squared()<0.0000001: return
 	n=n.normalized()
 	var tool := _light if lit else _base
+	if lit: _light_dirty = true
+	else: _base_dirty = true
 	var face: int = 1 if absf(n.y) >= maxf(absf(n.x),absf(n.z)) else (0 if absf(n.x)>absf(n.z) else 2)
 	var fam: float = 0.0 if lit else (_material_override if _material_override>=0 else _material_family(col))
 	var painted := cb.a>0.0 and cc.a>0.0

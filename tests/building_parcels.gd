@@ -56,7 +56,7 @@ func run()->void:
 			expect(not a.roof.intersects(b.roof),"distinct roofs and veranda eaves clear: %s / %s"%[a.id,b.id])
 	var school:Rect2=shells.filter(func(o):return String(o.id).begins_with("house@(85.0, -118."))[0].wall
 	var bad:=0
-	var faces:PackedVector3Array=g.areas.get_node("StageCraft").mesh.get_faces()
+	var faces:PackedVector3Array=g.areas.stage_mesh_faces()
 	for v:Vector3 in faces:
 		if v.y>.30 and v.y<5.9 and school.grow(-.015).has_point(Vector2(v.x,v.z)):bad+=1
 	expect(bad==0,"not one wall-height point from any surveyed yard intrudes into school shell: %d"%bad)

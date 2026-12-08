@@ -45,78 +45,129 @@ var built := false
 var roads: Array = []
 var market_runoff:Node3D
 var independent_shells: Array[Dictionary] = []
+var _st_dirty := false
+var _glow_dirty := false
+var _mesh_part := 0
+var _paint_material: ShaderMaterial
+var _glow_material: StandardMaterial3D
+
+func painted_mesh_faces() -> PackedVector3Array:
+	# Geometry-level view of the village batch across every committed slice.
+	# Tests and tools read this rather than coupling to how the mesh is partitioned.
+	var all := PackedVector3Array()
+	for kid in get_children():
+		if kid is MeshInstance3D and String(kid.name).begins_with("PaintedVillage") and kid.mesh != null:
+			all.append_array(kid.mesh.get_faces())
+	return all
 
 func build_world() -> void:
-	if built: return
+	# Synchronous path for headless tooling and native tests. The browser boot
+	# drives the same units through build_steps() across several frames.
+	for step in build_steps():
+		step.call()
+
+func build_steps() -> Array[Callable]:
+	# Ordered construction units. Mesh flushes commit the accumulated village
+	# in slices so a staged boot can show progress and the renderer can cull
+	# districts outside the view. Order is load-bearing: later districts use
+	# roads and zone data from earlier ones, so rearranging is not free.
+	if built: return []
 	built = true
 	rng.seed = 4179
 	blockers.name = "GroundAndBuildings"
 	add_child(blockers)
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_environment()
-	_ground()
-	_route_network()
-	_harbour()
-	_market()
-	_school()
-	_pump_station()
-	_radio()
-	_finale()
-	_hinterland()
-	_composed_neighborhoods()
-	_signal_fittings()
-	_contoured_verges()
-	FLOODWORKS.street(self)
-	LANDING_SERVICES.build(self)
-	MALI_SHOP_SET.build(self)
-	FLOODWORKS.pump(self)
+	return [
+		_environment, _ground, _route_network, _flush_meshes,
+		_harbour, _market, _flush_meshes,
+		_school, _pump_station, _flush_meshes,
+		_radio, _finale, _flush_meshes,
+		_hinterland, _composed_neighborhoods, _signal_fittings, _contoured_verges, _flush_meshes,
+		func(): FLOODWORKS.street(self),
+		func(): LANDING_SERVICES.build(self),
+		func(): MALI_SHOP_SET.build(self),
+		func(): FLOODWORKS.pump(self),
+		_build_runoff, _flush_meshes,
+		_build_street_art, _build_district_details, _build_verge, _build_meadow,
+		func(): _flush_meshes(true)
+	]
+
+func _build_runoff() -> void:
 	market_runoff=MARKET_RUNOFF.new()
 	add_child(market_runoff)
 	market_runoff.build(self)
-	_finish_mesh(st, false, "PaintedVillage")
-	_finish_mesh(glow, true, "LitWindowsAndLanterns")
+
+func _build_street_art() -> void:
 	var street:=STREET.new()
 	add_child(street)
 	street.build()
+
+func _build_district_details() -> void:
 	var details:=DISTRICT_DETAILS.new()
 	add_child(details)
 	details.build()
+
+func _build_verge() -> void:
 	var verge:=VERGE.new()
 	add_child(verge)
 	verge.build(self)
+
+func _build_meadow() -> void:
 	var meadow:=preload("res://monsoon_meadow.gd").new()
 	add_child(meadow)
 	meadow.build(self)
+
+func _flush_meshes(final: bool=false) -> void:
+	# Commits whatever the accumulated SurfaceTools hold and reopens them for
+	# the next slice. Empty slices cost nothing.
+	if _st_dirty or final:
+		_finish_mesh(st, false, "PaintedVillage")
+		_st_dirty = false
+	if _glow_dirty or final:
+		_finish_mesh(glow, true, "LitWindowsAndLanterns")
+		_glow_dirty = false
+	if not final:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		glow.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 func set_market_restored(done:bool,reduced_motion:bool=false)->void:
 	if is_instance_valid(market_runoff): market_runoff.set_restored(done,reduced_motion)
 
 func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.92
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if emissive: mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if emissive:
-		tool.set_material(mat)
+		if _glow_material == null:
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = true
+			mat.roughness = 0.92
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_glow_material = mat
+		tool.set_material(_glow_material)
 	else:
-		var painted := ShaderMaterial.new()
-		painted.shader = PAINT_SHADER
-		painted.set_shader_parameter("painted_atlas", PAINT_ATLAS)
-		painted.set_shader_parameter("surface_channels", SURFACE_CHANNELS)
-		painted.set_shader_parameter("use_surface_channels", true)
-		painted.set_shader_parameter("river_plates", load("res://assets/world/river-plates.jpg"))
-		tool.set_material(painted)
+		if _paint_material == null:
+			var painted := ShaderMaterial.new()
+			painted.shader = PAINT_SHADER
+			painted.set_shader_parameter("painted_atlas", PAINT_ATLAS)
+			painted.set_shader_parameter("surface_channels", SURFACE_CHANNELS)
+			painted.set_shader_parameter("use_surface_channels", true)
+			painted.set_shader_parameter("river_plates", load("res://assets/world/river-plates.jpg"))
+			_paint_material = painted
+		tool.set_material(_paint_material)
+	var packed := tool.commit()
+	if packed == null: return
 	var visible_mesh := MeshInstance3D.new()
-	visible_mesh.name = title
-	visible_mesh.mesh = tool.commit()
+	_mesh_part += 1
+	visible_mesh.name = title if _mesh_part == 1 else title+str(_mesh_part)
+	visible_mesh.mesh = packed
 	visible_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(visible_mesh)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,col: Color,lit: bool=false) -> void:
 	var tool := glow if lit else st
+	if lit: _glow_dirty = true
+	else: _st_dirty = true
 	var norm := (b-a).cross(c-a).normalized()
 	if norm.length_squared() < 0.5: return
 	var ay := absf(norm.y)

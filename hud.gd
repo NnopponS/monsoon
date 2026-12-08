@@ -730,6 +730,7 @@ func _build_title(data: Dictionary) -> void:
 		if not is_instance_valid(b): continue
 		b.custom_minimum_size.x=compact_wrap(224,278,compact)
 		b.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	if boot_fraction<1.0 or boot_waiting: _boot_progress_strip(actions)
 	if review: return
 	var quick:=GridContainer.new();v.add_child(quick)
 	quick.columns=3 if stage.size.x<625. else 5
@@ -752,6 +753,54 @@ func _build_title(data: Dictionary) -> void:
 
 func compact_wrap(small: int, normal: int, compact: bool) -> int:
 	return small if compact else normal
+
+var boot_fraction := 1.0
+var boot_waiting := false
+var _boot_strip: Control
+var _boot_bar: ColorRect
+var _boot_label: Label
+
+func set_boot_progress(fraction: float, waiting: bool=false) -> void:
+	# Real construction progress on the title screen. The strip is only drawn
+	# while the village is still being built; a waiting player who already
+	# pressed Begin gets a clear "starting when ready" instead of a dead click.
+	boot_fraction = clampf(fraction,0.0,1.0)
+	boot_waiting = waiting
+	if not is_instance_valid(_boot_bar): return
+	_boot_bar.size.x = maxf(2.0,_boot_bar_width*boot_fraction)
+	_boot_strip.visible = boot_fraction<1.0 or boot_waiting
+	if is_instance_valid(_boot_label):
+		if boot_waiting:
+			_boot_label.text=_t("The village is almost ready — starting…","หมู่บ้านใกล้พร้อมแล้ว กำลังเริ่ม…")
+		else:
+			_boot_label.text=_t("Preparing the village","กำลังเตรียมหมู่บ้าน")
+
+var _boot_bar_width := 150.0
+
+func _boot_progress_strip(parent: Control) -> void:
+	# Slim gauge under the expedition buttons. Framed as part of the tape-kit
+	# visual language rather than a browser loading bar.
+	var strip:=HBoxContainer.new()
+	strip.custom_minimum_size.y=22
+	strip.add_theme_constant_override("separation",9)
+	parent.add_child(strip)
+	_boot_strip=strip
+	var note:=_label(_t("Preparing the village","กำลังเตรียมหมู่บ้าน"),13,GOLD)
+	note.add_theme_color_override("font_shadow_color",Color("#00000088"))
+	note.add_theme_constant_override("shadow_offset_x",1)
+	note.add_theme_constant_override("shadow_offset_y",1)
+	strip.add_child(note)
+	_boot_label=note
+	var frame:=ColorRect.new()
+	frame.color=Color("#1a2c2ee6")
+	frame.custom_minimum_size=Vector2(_boot_bar_width+4,12)
+	strip.add_child(frame)
+	_boot_bar=ColorRect.new()
+	_boot_bar.color=GOLD
+	_boot_bar.position=Vector2(2,2)
+	_boot_bar.size=Vector2(2,8)
+	frame.add_child(_boot_bar)
+	strip.visible=boot_fraction<1.0
 
 func set_coop_status(data: Dictionary) -> void:
 	coop_status=data.duplicate()

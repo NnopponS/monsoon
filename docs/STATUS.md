@@ -1,3 +1,75 @@
+# Rehabilitation mission checklist (session memory)
+
+Memory file for the MONSOON rehabilitation mission. Each item is [x] done with commit + evidence, or [ ] not done. Phases follow the mission order: performance/boot, guidance, controller, combat/resources, water, quests, character/settings, sound, level design.
+
+## Phase 0 — hygiene and tooling
+- [x] Line-ending normalization, build/ ignored, stray nul removed, UIDs pinned — d982c0b
+- [x] Godot 4.7.2 win64 + Web export templates installed locally; benchmark harness tests/benchmark.cjs — 9ec5d5c
+
+## Phase 1 — performance and boot
+- [x] Baselines measured: pck 17.07 MB; cold nav-to-title 4676 ms, nav-to-play 7804 ms (localhost, SwiftShader); real-GPU traversal locked 60 fps p95 17 ms (Intel Iris Xe, headed Chromium) — 9ec5d5c commit message
+- [x] Texture lossless to lossy WebP q0.82: pck 17.07 to 9.30 MB (-45%), browser QA + visual pass — 9ec5d5c
+- [ ] Progressive boot: title fast, world builds in time-sliced units with real progress — uncommitted in flight (world.gd/areas.gd/main.gd/hud.gd), native tests pass, browser verify running
+- [ ] Audio diet decision (6.3 MB of pck after texture fix)
+- [ ] Web graphics presets + adaptive resolution (partial infra exists in weather.gd)
+- [ ] Runtime stutter audit beyond 60 fps locked measurement
+
+## Phase 2 — objective guidance and onboarding
+- [ ] Active quest always understandable (task/progress/destination/context)
+- [ ] Route guidance on by default; quest journal; discovery side quests
+- [ ] Interactive intro teaching movement/investigation/combat/equipment
+
+## Phase 3 — gamepad and keybinding (CRITICAL)
+- [ ] Centralized InputMap actions replacing hardcoded joypad/keys
+- [ ] Xbox/PS/generic detection + manual style override
+- [ ] Full rebind UI with conflict detection, reset, persistence
+- [ ] Analog settings: deadzones, sensitivity, inversion, vibration
+- [ ] Hot-plug, multi-controller, co-op input separation
+- [ ] Cohesive Xbox/PS button prompts across all screens
+- [ ] Physical controller test matrix (UNVERIFIED without hardware)
+
+## Phase 4 — combat redesign
+- [ ] Enemy archetype/telegraph/AI audit
+- [ ] Remove auto 10-HP heal on kill (Standard)
+- [ ] Boss phases with readable patterns + vulnerability windows
+- [ ] Story/Standard/Survival difficulty profiles
+
+## Phase 5 — finite weapon resources
+- [ ] Finite reserve cells + consumable refits + pickups/merchant supply
+- [ ] Emergency fallback attack; save migration; exploit-proofing
+
+## Phase 6 — water and flood gameplay
+- [ ] Riverbank/riverbed collision replacing solid canal floors
+- [ ] Wading/swimming/buoyancy/stamina; exits at docks/ladders/banks
+- [ ] NPC/enemy/nav updates; save-position migration
+
+## Phase 7 — quest and narrative depth
+- [ ] Four districts mechanically distinct investigations
+- [ ] 20 side sites incremental improvement
+- [ ] Wrong choices recoverable with feedback
+
+## Phase 8 — character and settings
+- [ ] Pre-expedition class selection visibly presented
+- [ ] Appearance presets/clothing/equipment preview
+- [ ] Full title+pause settings persisted independently of saves
+
+## Phase 9 — sound design pass (user priority)
+- [ ] Audit vs ENCOUNTER_AUDIO/FIELD_AUDIO docs; surface-variety footsteps, combat feedback, UI sounds, water/weather layers
+
+## Phase 10 — level design pass (user priority)
+- [ ] Map layout variety/landmarks audit against docs/AREAS.md
+
+## OhMyGame integration
+- [ ] App installed (installer run in progress at time of writing)
+- [ ] Provider keys configured — USER ACTION REQUIRED in app GUI
+- [ ] MCP Server enabled in app settings — USER ACTION REQUIRED
+- [ ] ohmygame-studio MCP registered for the agent; SKILL.md installed
+
+## Repo reorganization
+- [ ] Layout proposed and APPROVED by user — pending proposal
+
+---
+
 # Milestone: open-world Godot alpha
 
 The previous Canvas release is superseded but preserved. This is a new Godot project, not a port of the previous maps.
