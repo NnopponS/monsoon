@@ -33,9 +33,9 @@ Current state in src/core/player.gd:
 
 STAGED PLAN (small verified units):
 - [x] Unit 1 COMMITTED+VERIFIED: player.gd on InputMap actions, mission mapping fixed (B=dodge, LB=wheel, holster in wheel), browser walk/pulse/dodge verified. LESSON: verify node .replace() applied — silent failures caused a broken intermediate state; use edit tool for tab-indented GDScript
-- Unit 2: persistence user://monsoon-controls.cfg independent of saves; sanitize corrupt configs
-- Unit 3: Settings->Controls rebind UI — capture next input, conflict warning, reset one/all, cancel-safe, pad+keyboard sections
-- Unit 4: analog settings — deadzones, look sensitivity, invert X/Y, trigger threshold, vibration on/off+strength
+- [x] Unit 2 COMMITTED in rebind-UI commit: persistence + corruption sanitize, 7 native checks pass
+- [x] Unit 3 COMMITTED: controls_panel.gd full rebind UI, browser-verified rendering, pause menu entry. Polish note: capture-flow clickthrough not yet browser-verified end-to-end
+- [~] Unit 4 PARTIAL: sliders+toggles persist and deadzone/sensitivity/invert/trigger are LIVE in player.gd; vibration NOT yet wired to any gameplay event (Input.start_joy_vibration never called)
 - Unit 5: prompt styles — device detection + manual Xbox/PS/Generic override; cohesive icons
 - Unit 6: browser verification both keyboard and synthetic pad; physical matrix recorded honestly as unverified-without-hardware
 
