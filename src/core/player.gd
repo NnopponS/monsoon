@@ -183,7 +183,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadButton:
 		_on_pad_button(event)
-		return
 	if not active:
 		return
 	# Godot may synthesize mouse events from a touch gesture for HUD Buttons.

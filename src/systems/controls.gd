@@ -56,12 +56,15 @@ static func default_events(action: String) -> Array[InputEvent]:
 	var spec: Dictionary = ACTIONS.get(action, {})
 	var out: Array[InputEvent] = []
 	for keycode: int in spec.get("keys", []):
-		var ev := InputEventKey.new()
-		# Both codes are set deliberately: desktop feeds match on physical, but
-		# some browser keyboard paths populate only keycode - either must bind.
-		ev.physical_keycode = keycode
-		ev.keycode = keycode
-		out.append(ev)
+		# Physical and logical key events are separate bindings because a binding
+		# with both fields set requires both fields on the incoming event. Desktop
+		# feeds normally carry both, while tests and some browser paths carry one.
+		var physical := InputEventKey.new()
+		physical.physical_keycode = keycode
+		out.append(physical)
+		var logical := InputEventKey.new()
+		logical.keycode = keycode
+		out.append(logical)
 	for button: int in spec.get("pad", []):
 		var ev := InputEventJoypadButton.new()
 		ev.button_index = button
@@ -97,7 +100,7 @@ static func persist_bindings() -> void:
 		for ev: InputEvent in InputMap.action_get_events(action):
 			var row := {}
 			if ev is InputEventKey:
-				row = {"type": "key", "keycode": ev.physical_keycode}
+				row = {"type": "key", "keycode": ev.keycode, "physical_keycode": ev.physical_keycode}
 			elif ev is InputEventJoypadButton:
 				row = {"type": "pad", "button": ev.button_index}
 			elif ev is InputEventJoypadMotion:
@@ -125,8 +128,9 @@ static func restore_bindings() -> void:
 			match str(row.get("type", "")):
 				"key":
 					var ev := InputEventKey.new()
-					ev.physical_keycode = int(row.get("keycode", 0))
-					if ev.physical_keycode != 0: rebuilt.append(ev)
+					ev.keycode = int(row.get("keycode", 0))
+					ev.physical_keycode = int(row.get("physical_keycode", row.get("keycode", 0)))
+					if ev.keycode != 0 or ev.physical_keycode != 0: rebuilt.append(ev)
 				"pad":
 					var ev := InputEventJoypadButton.new()
 					ev.button_index = int(row.get("button", -1))
