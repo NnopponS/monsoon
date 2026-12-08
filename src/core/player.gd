@@ -39,6 +39,16 @@ var _pad_trigger: Dictionary={}
 var _pad_announce_ms: int=-1000
 var controls: Dictionary={}
 
+# One vibration entry point for the whole game: honors the controls-screen
+# vibration enable/strength settings and rumbles only the pad this player
+# last used, so co-op pads never bleed into each other.
+func rumble(duration:float,strong:float,weak:float=0.0) -> void:
+	if pad_device<0:return
+	if not bool(controls.get("vibration",true)):return
+	var gain:=clampf(float(controls.get("vibration_strength",0.8)),0.0,1.0)
+	if gain<=0.01:return
+	Input.start_joy_vibration(pad_device,clampf(weak,0.0,1.0)*gain,clampf(strong,0.0,1.0)*gain,maxf(duration,0.05))
+
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
