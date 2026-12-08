@@ -119,6 +119,7 @@ var opened := false
 var game_stats: Dictionary = {}
 var legacy_back := "title"
 var help_from := "title"
+var controls_from := "pause"
 var browser_playtest = null
 var boot_units: Array = []
 var boot_cursor := 0
@@ -439,6 +440,14 @@ func _action(id: String, arg: String) -> void:
 		"skills": _toggle("skills")
 		"pause": _toggle("pause")
 		"help": _screen("help",{"back":screen})
+		"controls":
+			controls_from=screen if screen in ["title","pause","help"] else "pause"
+			_screen("controls",{"back":screen})
+		"controls_done":
+			player.controls=load("res://src/systems/controls.gd").load_settings()
+			if controls_from=="title": _title()
+			elif controls_from=="help": _screen("help",{"back":"pause"})
+			else: _screen("pause")
 		"quality":
 			valley_light.set_quality(not bool(valley_light.high_detail))
 			var prefs:=ConfigFile.new()
@@ -613,6 +622,8 @@ func _input(event:InputEvent) -> void:
 			_route_toggle()
 		elif event.button_index==JOY_BUTTON_RIGHT_STICK and screen=="gear":
 			_screen("play")
+		elif event.button_index==JOY_BUTTON_B and screen=="controls":
+			_action("controls_done","")
 		elif event.button_index==JOY_BUTTON_B and screen in ["coop","classes","legacy","help","pause","map","skills","gear","shop","dialogue"]:
 			if screen in ["coop","classes"]:_title()
 			elif screen=="help":_action(help_from if help_from in ["title","pause"] else "resume","")
@@ -643,6 +654,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if screen == "play": _toggle("pause")
 			elif screen=="help":_action(help_from if help_from in ["title","pause"] else "resume","")
+			elif screen=="controls":_action("controls_done","")
 			elif screen in ["map","skills","pause","shop","dialogue","gear"]: _screen("play")
 
 func _wheel_input(event:InputEvent)->bool:

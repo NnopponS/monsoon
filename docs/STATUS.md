@@ -32,7 +32,7 @@ Current state in src/core/player.gd:
 - No persistence of any binding/deadzone/sensitivity; PAD_* deadzone constants hardcoded
 
 STAGED PLAN (small verified units):
-- Unit 1 IN FLIGHT: controls.gd registry committed (compiles, NOT yet wired). NEXT: migrate player.gd input reading + main.gd menu handling onto InputMap actions, ensure_actions()+restore_bindings() called at boot. Original Unit 1 text: src/systems/controls.gd central registry — action names, default keyboard+pad bindings installed into InputMap at boot; player.gd/main.gd read actions not raw constants; fix mapping to mission spec (B=dodge, Y=skills, LB hold=wheel, RB stays pulse alt, View=map, Menu=pause)
+- [x] Unit 1 COMMITTED+VERIFIED: player.gd on InputMap actions, mission mapping fixed (B=dodge, LB=wheel, holster in wheel), browser walk/pulse/dodge verified. LESSON: verify node .replace() applied — silent failures caused a broken intermediate state; use edit tool for tab-indented GDScript
 - Unit 2: persistence user://monsoon-controls.cfg independent of saves; sanitize corrupt configs
 - Unit 3: Settings->Controls rebind UI — capture next input, conflict warning, reset one/all, cancel-safe, pad+keyboard sections
 - Unit 4: analog settings — deadzones, look sensitivity, invert X/Y, trigger threshold, vibration on/off+strength

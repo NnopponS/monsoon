@@ -573,6 +573,14 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 	if name=="title":
 		_build_title(data)
 		return
+	if name=="controls":
+		var controls_panel:=preload("res://src/systems/controls_panel.gd").new()
+		controls_panel.thai=lang=="th"
+		controls_panel.font=theme_font
+		overlay.add_child(controls_panel)
+		controls_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		controls_panel.closed.connect(func():action.emit("controls_done",""))
+		return
 	if name=="choice" and data.has("mechanism"):
 		var veil:=ColorRect.new()
 		veil.color=Color("#080e1670")
@@ -662,7 +670,7 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			var opts:=GridContainer.new();pause_options=opts;v.add_child(opts);_layout_pause_help()
 			opts.add_theme_constant_override("h_separation",8);opts.add_theme_constant_override("v_separation",6)
 			_add_button(opts,_t("Field atlas","แผนที่ภาคสนาม"),"map");_add_button(opts,_t("Talent paths","สายพรสวรรค์"),"skills")
-			_add_button(opts,_t("Equipment","อุปกรณ์"),"gear");_add_button(opts,_t("Controls","วิธีเล่น"),"help")
+			_add_button(opts,_t("Equipment","อุปกรณ์"),"gear");_add_button(opts,_t("Controls","วิธีเล่น"),"help");_add_button(opts,_t("Rebind controls","ตั้งค่าปุ่ม"),"controls")
 			_add_button(opts,_t("Sound: off","เสียง: ปิด") if AudioServer.is_bus_mute(0) else _t("Sound: on","เสียง: เปิด"),"mute")
 			_add_button(opts,_t("Sound captions","คำบรรยายเสียง"),"captions")
 			_add_button(opts,_t("Motion: reduced","ภาพเคลื่อนไหว: ลดลง") if _motion_soft() else _t("Motion: normal","ภาพเคลื่อนไหว: ปกติ"),"motion_ui")
