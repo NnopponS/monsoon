@@ -655,14 +655,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if screen=="ledger":return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if event.is_action_pressed("skills"):
+		_toggle("skills")
+		return
+	if event.is_action_pressed("map"):
+		_toggle("map")
+		return
+	if event.is_action_pressed("wheel_hold") and screen=="gear":
+		_screen("play")
+		return
 	match event.physical_keycode:
-		KEY_M: _toggle("map")
 		KEY_G: _route_toggle()
 		KEY_H:
 			if screen=="play":_set_holstered(not field_holstered)
-		KEY_I:
-			if screen=="gear": _screen("play")
-		KEY_K,KEY_TAB: _toggle("skills")
 		KEY_1: _equip("recorder")
 		KEY_2: _equip("bell")
 		KEY_3: _equip("lantern")
@@ -680,16 +685,14 @@ func _wheel_input(event:InputEvent)->bool:
 		if event.axis_value>.56:wheel_pad_trigger=true
 		elif event.axis_value<.4:wheel_pad_trigger=false
 	if screen!="play":return false
-	if event is InputEventKey and event.physical_keycode==KEY_I:
-		if not event.echo:
-			if event.pressed:_wheel_begin("keyboard",-1)
-			else:_wheel_release("keyboard",-1)
-		return true
-	if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER:
-		# Hold LB/L1 for the equipment wheel (mission mapping; was right-stick).
-		if event.pressed:
-			_pad_seen(event.device);_wheel_begin("pad",event.device)
-		else:_wheel_release("pad",event.device)
+	# Hold-to-open equipment wheel driven by the rebindable wheel_hold action,
+	# so custom keyboard and pad bindings both govern it (mission mapping).
+	if (event is InputEventKey or event is InputEventJoypadButton) and event.is_action("wheel_hold"):
+		var wheel_pad:=event is InputEventJoypadButton
+		if wheel_pad:_pad_seen(event.device)
+		if event is InputEventKey and event.echo:return true
+		if event.pressed:_wheel_begin("pad" if wheel_pad else "keyboard",event.device if wheel_pad else -1)
+		else:_wheel_release("pad" if wheel_pad else "keyboard",event.device if wheel_pad else -1)
 		return true
 	if event is InputEventScreenTouch and not event.pressed and field_wheel.source=="touch" and (field_wheel.owner<0 or field_wheel.owner==event.index):
 		var was_open:=field_wheel.opened

@@ -33,9 +33,13 @@ func run()->void:
 	g._new(true)
 	g.set_process(false);g.player.set_physics_process(false)
 	await physics_frame
-	want(not g.route_card.enabled,"new runs start with guide off")
+	# Guidance defaults ON for fresh expeditions (mission requirement: new
+	# players get route guidance without finding a hidden toggle).
+	want(g.route_card.enabled,"new runs start with guide on (mission default)")
 	key(KEY_G)
-	want(g.route_card.enabled and g.ui.status.route_guidance.available,"G enables unlocked default main route")
+	want(not g.route_card.enabled,"G toggles guidance off")
+	key(KEY_G)
+	want(g.route_card.enabled and g.ui.status.route_guidance.available,"G re-enables unlocked default main route")
 	var a:Dictionary=g.ui.status.route_guidance
 	want(a.target==g.loc("market") and a.distance>0 and a.path.size()>2,"main objective short route and next-leg distance")
 	check_path(a.path.slice(1),Vector2(g.player.position.x,g.player.position.z),"market")
@@ -97,7 +101,10 @@ func run()->void:
 	want(g.player.position.x>155. and absf(g.player.position.z-104.)<.5,"actual player movement crosses full deck from west approach")
 	var baseline:Dictionary=g.route_card.choice()
 	g.route_card.load_choice({"target":[true]})
-	want(g.route_card.target_id=="" and not g.route_card.enabled,"older/malformed checkpoint route preferences default off")
+	# Malformed targets still sanitize empty, but a missing enabled key defaults
+	# ON now: guidance is the safe failure mode and the mission default for all
+	# players who never made an explicit choice.
+	want(g.route_card.target_id=="" and g.route_card.enabled,"malformed checkpoint targets sanitize, missing preference defaults on")
 	g.route_card.load_choice(baseline)
 	g.queue_free()
 	for i in 7:await process_frame

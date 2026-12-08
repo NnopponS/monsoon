@@ -55,8 +55,11 @@ func run()->void:
 	g._process(.025)
 	ok(g.field_wheel.opened and g.time_played>mark and g.hp<hp_before,"wheel does not pause the world or make player immune")
 	var charge:float=g.energy
+	var route_before:bool=g.route_card.enabled
 	tap(KEY_F);tap(KEY_E);tap(KEY_G)
-	ok(g.energy==charge and g.screen=="play" and not g.route_card.enabled,"fire, interact and guide do not leak behind overlay")
+	# Guidance defaults ON for fresh expeditions (mission requirement), so the
+	# leak check is that behind-overlay taps cannot CHANGE route state at all.
+	ok(g.energy==charge and g.screen=="play" and g.route_card.enabled==route_before,"fire, interact and guide do not leak behind overlay")
 	tap(KEY_RIGHT);key(KEY_I,false)
 	ok(not g.field_wheel.opened and g.equipped=="recorder","locked Bell cannot replace the held item")
 	key(KEY_I,true);g._process(.30)

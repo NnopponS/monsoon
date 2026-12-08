@@ -215,7 +215,9 @@ def looped(x, seconds, xfade):
     head = out[:nx]
     tail = seg[n:n + nx]
     out[:nx] = tail * np.cos(w * np.pi / 2) + head * np.sin(w * np.pi / 2)
-    return peak(fade(out, 0.025, 0.06), 0.62)
+    # The crossfade above already stitches the loop end back into its head;
+    # fading the whole file here would notch every runtime loop boundary.
+    return peak(out, 0.62)
 
 
 def rotate(x, seconds):
@@ -367,18 +369,10 @@ def render_music():
 
 
 def render_legacy_mp3s():
-    mapping = {
-        "cassette": "cassette", "clue": "clue", "dash": "dash", "deny": "deny",
-        "end": "end", "open": "open", "pulse": "pulse", "rain": "rain",
-        "reveal": "reveal", "shadow": "shadow", "step-gravel0": "step_stone0", "switch": "switch",
-    }
-    for legacy, key in mapping.items():
-        save_encoded(legacy, ROOT / "audio", load(FIELD / f"{key}.ogg", 2), "mp3")
-    frogs = looped(eq(source("frognight"), 170, 6800), 18.0, 1.6)
-    save_encoded("frog", ROOT / "audio", frogs, "mp3")
-    magic = eq(crop(source("magic_reveal"), 0.15, 1.8), 180, 10500)
-    click = first_hit(eq(source("cassette_buttons"), 110, 9000), 0.28)
-    save_encoded("score", ROOT / "audio", mix([(magic, 0, 0.72), (click, 0.08, 0.26)], 0.60), "mp3")
+    # The root MP3 compatibility set has no runtime references and is dead
+    # payload. Keep this hook as a no-op so rerunning the renderer is safe
+    # after the legacy files are removed.
+    pass
 
 
 def main():

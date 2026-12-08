@@ -24,7 +24,7 @@ Water implementation therefore cannot be a small visual patch. The minimum coher
 
 ### 2.1 Renderer and water presentation constraints
 
-The project uses Godot 4.3 features with the GL Compatibility renderer (`project.godot:9`, `project.godot:19-20`). The existing canal shader is already appropriate for this target: it is `unshaded`, evaluates four analytic sine waves, computes a normal analytically, and fakes fresnel/moon/lamp reflections without screen-space reads, reflection probes, tessellation, or a fluid simulation (`assets/weather/canal-surface.gdshader:1-53`). New water work should remain in that cost class.
+The project is tagged for Godot 4.3 feature compatibility and uses the GL Compatibility renderer (`project.godot:9`, `project.godot:19-20`). The existing canal shader is already appropriate for this target: it is `unshaded`, evaluates four analytic sine waves, computes a normal analytically, and fakes fresnel/moon/lamp reflections without screen-space reads, reflection probes, tessellation, or a fluid simulation (`assets/weather/canal-surface.gdshader:1-53`). New water work should remain in that cost class.
 
 `Weather` creates one flat `PlaneMesh` per canal, sized to the nominal water width and 399 m long, at y=0.023 (`src/systems/weather.gd:265-273`), after being invoked for x=-46 width 7 and x=147 width 10 (`src/systems/weather.gd:95-100`). Puddle generation explicitly skips those canal x-bands so the canal surface remains clean (`src/systems/weather.gd:288-289`).
 
@@ -40,9 +40,9 @@ The ground is:
 
 Because the ground box spans the canal corridors, canals have no depression, water volume, current, or depth. The canal treatment in `_ground()` is a stack of painted strips: bank tint at y=0.012, river skin at y=0.018, shallow strips at y=0.019-0.020, a central thread at y=0.0205, lamp glints at y=0.024, and random highlights at y=0.022 (`src/core/world.gd:284-300`). The nearby comment explicitly says this geometry is never a collider (`src/core/world.gd:287-288`).
 
-The generated bridge boards in `_add_road()` are also visual-only: `_box()` merely emits mesh quads (`src/core/world.gd:196-202`). When a road segment crosses a canal centerline, boards and rails are drawn flush with the gameplay plane (`src/core/world.gd:375-394`), but no collider is created for the deck or rails. `_river_approaches()` repeats the same assumption: visual grades rise only 13 cm while collision remains the existing plane (`src/core/world.gd:1418-1420`). The boardwalk strips at x=-41.2, -50.6, 140.6, and 153.8 are painted thin planks/boxes, not navigational colliders (`src/core/world.gd:1445-1454`).
+The generated bridge boards in `_add_road()` are also visual-only: boards use `_path()`, while rails/posts use `_beam()`/`_box()`; those helpers only emit mesh quads (`src/core/world.gd:196-202`, `src/core/world.gd:222-242`). When a road segment crosses a canal centerline, boards and rails are drawn flush with the gameplay plane (`src/core/world.gd:375-394`), but no collider is created for the deck or rails. `_river_approaches()` repeats the same assumption: visual grades rise only 13 cm while collision remains the existing plane (`src/core/world.gd:1418-1420`). The boardwalk strips at x=-41.2, -50.6, 140.6, and 153.8 are painted thin planks/boxes, not navigational colliders (`src/core/world.gd:1445-1454`).
 
-The only real bridge colliders found are the two `EastCrossing` decks instantiated at z=-122 and z=104 (`src/core/main.gd:271-277`). `EastCrossing` draws a timber deck and creates one transparent box collider plus rail blockers (`src/systems/field_route.gd:294-342`); the deck collider is the transparent solid at `src/systems/field_route.gd:313`, and rail colliders at `src/systems/field_route.gd:318`. Even here the collider top is only approximately flush with the old flat plane.
+The only real bridge colliders found are the two `EastCrossing` decks instantiated at z=-122 and z=104 (`src/core/main.gd:271-277`). `EastCrossing` draws a timber deck and creates one transparent box collider plus rail blockers (`src/systems/field_route.gd:294-342`); the deck collider is the transparent solid at `src/systems/field_route.gd:315`, and the rail colliders are the transparent solids at `src/systems/field_route.gd:320`. Even here the collider top is only approximately flush with the old flat plane.
 
 ### 2.3 Existing boats, runoff, and decorative floodwater
 
@@ -73,7 +73,7 @@ The route trail assumes dry, fairly flat ground: each stamp is positioned by a d
 
 The atlas draws canals as vertical decorative bands directly from the `[x,width]` pairs (`src/systems/field_atlas.gd:119-126`). It has no depth, current, exit, bridge-clearance, or hazard display. Building footprints come from a box-collider survey that only accepts `BoxShape3D` colliders with minimum x/z >=3.2, maximum x/z <=48, and y size >=2.25 (`src/systems/atlas_survey.gd:5-18`); new terrain colliders must not accidentally satisfy this filter and pollute the building survey.
 
-Audio already has a canal bed zone within canal half-width +3.7 m (`src/core/main.gd:2257-2263`). However `_step_surface()` reports canal-adjacent ground as “wood” within half-width +2 m (`src/core/main.gd:2265-2270`), a legacy boardwalk approximation rather than a water/splash surface. Player steps are connected to that surface selector at `src/core/main.gd:150`.
+Audio already has a canal bed zone within canal half-width +3.7 m (`src/core/main.gd:2260-2266`). However `_step_surface()` reports canal-adjacent ground as “wood” within half-width +2 m (`src/core/main.gd:2268-2275`), a legacy boardwalk approximation rather than a water/splash surface. Player steps are connected to that surface selector at `src/core/main.gd:150`.
 
 ### 2.6 NPC and enemy pathing assumptions
 
@@ -100,9 +100,9 @@ The pump’s Far Shore overload has fixed wave offsets and a fixed arena anchor 
 
 The RPG save format is currently `SAVE_VERSION := 1` (`src/core/rpg.gd:3`). `save_game()` writes that version plus an unversioned `extra` dictionary (`src/core/rpg.gd:156-169`). `load_game()` rejects any save whose version is not exactly `SAVE_VERSION` (`src/core/rpg.gd:179-192`), so bumping to 2 without a migration path would orphan existing saves.
 
-The field `extra` currently stores x/y/z, yaw, hp, equipment, cells, route card, holster state, and time (`src/core/main.gd:1001-1003`). But Continue discards saved y entirely and always respawns at y=1.1 with clamped x/z (`src/core/main.gd:984-988`). This is safe only because the terrain is flat. Autosaves occur every 12 seconds (`src/core/main.gd:2326-2328`), including potentially mid-water unless the new state is serialized deliberately.
+The field `extra` currently stores x/y/z, yaw, hp, equipment, cells, route card, holster state, and time (`src/core/main.gd:1004-1006`). But Continue discards saved y entirely and always respawns at y=1.1 with clamped x/z (`src/core/main.gd:987-989`). This is safe only because the terrain is flat. Autosaves occur every 12 seconds (`src/core/main.gd:2329-2331`), including potentially mid-water unless the new state is serialized deliberately.
 
-Co-op is a second compatibility constraint. Pose packets carry position and yaw (`src/systems/coop_game.gd:492-501`), but `_read_pos()` currently rejects y<-1.0 (`src/systems/coop_game.gd:130-133`). A swimmer in a 1.4 m-deep channel will often have a body origin below that limit, so deep-water poses would be dropped. Remote avatars only interpolate position/yaw and infer a walk gait from horizontal speed (`src/systems/coop_avatar.gd:49-61`); they have no swimming pose/state. Guests also snap directly to host-provided positions during reconciliation (`src/systems/coop_game.gd:540-558`).
+Co-op is a second compatibility constraint. Pose packets carry position and yaw (`src/systems/coop_game.gd:492-501`), but `_read_pos()` currently rejects y<-1.0 (`src/systems/coop_game.gd:130-133`). A swimmer in the proposed roughly 2.1 m-deep channel will usually have a body origin below that limit, so deep-water poses would be dropped. Remote avatars only interpolate position/yaw and infer a walk gait from horizontal speed (`src/systems/coop_avatar.gd:49-61`); they have no swimming pose/state. Guests also snap directly to host-provided positions during reconciliation (`src/systems/coop_game.gd:540-558`).
 
 ## 3. Implementation design
 
@@ -122,10 +122,11 @@ Recommended canal spec fields:
     "water_y": -0.22,
     "shore_bed_y": -0.22,
     "mid_bed_y": -0.75,
-    "bed_center_y": -1.62,
+    "deep_shoulder_y": -2.18,
+    "bed_center_y": -2.35,
     "bank_width": 2.4,
     "current": Vector2(0.0, 0.55),
-    "surface_swim_blocked_at": [/* bridge z ranges */],
+    "overhead_obstructions": [/* bridge x/z ranges plus underside y */],
     "exits": [/* generated/authored exit descriptors */]
 }
 ```
@@ -139,23 +140,24 @@ Use one cross-section function for visual mesh, collision mesh, placement, routi
 | outer bank, `abs(dx)=half_width+2.4` | y=0.00 |
 | low berm/crest, `abs(dx)=half_width+1.1` | y=+0.10 |
 | shoreline, `abs(dx)=half_width` | bed y=-0.22 |
-| mid-channel shelf, `abs(dx)=half_width*0.55` | bed y=-0.75 |
-| centerline | bed y=-1.62 |
+| mid-channel shelf, `abs(dx)=half_width*0.60` | bed y=-0.75 |
+| deep shoulder, `abs(dx)=half_width*0.10` | bed y=-2.18 |
+| centerline | bed y=-2.35 |
 | water surface | y=-0.22 |
 
-This makes the nominal width match the visible waterline: bed and surface meet at the shoreline. It gives a zero-depth edge, about 0.53 m of water at the mid-channel shelf, a center depth of 1.40 m, and bed slopes around 19-25 degrees in the narrower west canal (less in the wider east canal). The low bank crest also aligns closely with the existing boardwalk top height of 0.118 (`src/core/world.gd:1445-1454`). Numbers can be tuned, but they should live once in the spec rather than in separate visual/collision constants.
+This makes the nominal width match the visible waterline: bed and surface meet at the shoreline. It gives a zero-depth edge, about 0.53 m of water at the mid-channel shelf, a center depth of 2.13 m, and a swimmable central thread roughly 44 percent of the nominal water width. The exit-relevant shore-to-shelf slopes remain around 15-21 degrees; even the deeper underwater transition stays below roughly 40 degrees in the narrower west canal, so it does not become an invisible wall to default `CharacterBody3D` floor/slope behavior. The center depth is deliberate: a 1.7 m capsule can fully submerge while diving, making oxygen meaningful rather than decorative. The low bank crest also aligns closely with the existing boardwalk top height of 0.118 (`src/core/world.gd:1445-1454`). Numbers can be tuned, but they should live once in the spec rather than in separate visual/collision constants.
 
 ### 3.2 Terrain geometry and collision construction
 
 Replace the single ground lid inside canal corridors. Because both canals are straight north-south strips, simple axis-aligned segmentation is sufficient:
 
 1. Define corridor x-ranges as `center +/- (half_width+bank_width+small_margin)`.
-2. Emit the existing flat soil visual/collision as separate land boxes outside those corridors, keeping the y=0 top outside the banks.
+2. Emit the existing flat soil visual/collision as separate land boxes outside those corridors, keeping the y=0 top outside the banks. Share the exact outer-bank x coordinate or overlap it by a few centimeters so capsule raycasts cannot fall through a seam.
 3. Generate each canal strip as a low-triangle extruded cross-section mesh covering the full playable z range to the perimeter walls (use z=-200..200 rather than reproducing the legacy 399 m paint length exactly).
-4. Use the same generated triangles for static collision, or a small set of convex wedge strips if profiling shows concave-static queries are costly. Segment collision along z into roughly 10-20 m chunks instead of one 400 m long set of razor-thin triangles; this is friendlier to broadphase, raycasts, and floating-point precision. Do not collide the entire painted village mesh.
+4. Use the same generated triangles in segmented `ConcavePolygonShape3D` static collision, or a small set of convex wedge strips if profiling shows concave-static queries are costly. Segment collision along z into roughly 10-20 m chunks instead of one 400 m long set of razor-thin triangles; this is friendlier to broadphase, raycasts, and floating-point precision. Do not collide the entire painted village mesh.
 5. Keep the perimeter walls unchanged (`src/core/world.gd:277-279`).
 
-The painted continuous soil quad at `src/core/world.gd:275` also has to be cut or segmented; otherwise it will remain as a visible horizontal lid across the carved canal. Remove the old y=0.012-0.024 “water” paint layers (`src/core/world.gd:284-300`) and replace them with bed/bank materials plus the existing shader surface repositioned to `water_y` in `Weather._water()` (`src/systems/weather.gd:265-273`).
+The painted continuous soil quad at `src/core/world.gd:275` also has to be cut or segmented; otherwise it will remain as a visible horizontal lid across the carved canal. Remove the old y=0.012-0.024 “water” paint layers (`src/core/world.gd:284-300`) and replace them with bed/bank materials plus the existing shader surface repositioned to `water_y` in `Weather._water()` (`src/systems/weather.gd:265-273`). The shader surface remains visual-only; swimming interacts with the analytic sampler, not a water-plane collider.
 
 The construction ordering in `build_steps()` is explicitly load-bearing (`src/core/world.gd:69-73`). Insert water terrain generation immediately after `_ground` and before route/bridge generation so later crossings and placement can query final heights.
 
@@ -163,14 +165,14 @@ The construction ordering in `build_steps()` is explicitly load-bearing (`src/co
 
 Add real colliders to every gameplay crossing:
 
-- Generated road crossings from `_add_road()` (`src/core/world.gd:375-394`) need thin oriented deck boxes matching their visual plank runs. The existing `_collider()` helper is axis-aligned (`src/core/world.gd:225-231`), so either extend it to accept yaw or create rotated `StaticBody3D` collision shapes in the same style as floodworks `_block()` (`src/world/floodworks.gd:116-123`).
-- Align `EastCrossing`’s transparent deck collider with the visible deck top rather than leaving the current slight offset (`src/systems/field_route.gd:308-318`).
+- Generated road crossings from `_add_road()` (`src/core/world.gd:375-394`) need thin oriented deck boxes matching their visual plank runs. Trim or suppress the ordinary flat road paint inside the water channel so it does not remain as a second floating ribbon beneath the planks. Recommended v1 deck collision dimensions put the underside at y=0.00 and the top near the visible planks at y=0.06-0.07; that underside is the dive-gate clearance datum. The existing `_collider()` helper is axis-aligned (`src/core/world.gd:225-231`), so either extend it to accept yaw or create rotated `StaticBody3D` collision shapes in the same style as floodworks `_block()` (`src/world/floodworks.gd:116-123`).
+- Align `EastCrossing`’s transparent deck collider with the visible deck top rather than leaving the current slight offset (`src/systems/field_route.gd:308-320`).
 - Add collision to the boardwalk planks at the four canal-bank x positions (`src/core/world.gd:1445-1454`).
 - Add narrow hull colliders to the three west-canal skiffs (`src/core/world.gd:666-706`), following the relief-pier precedent of several short sections rather than one large box (`src/world/district_detail.gd:326-334`). Because those skiffs are currently authored around y=0.16 while the proposed water surface is y=-0.22, lower or gently bob the visual hulls and keep colliders registered to the actual waterline; do not leave them hovering above the canal.
 
 Keep terrain, decks, boardwalks, banks, and boat hull blockers on collision layer 1: the player collides with mask 1 (`src/core/player.gd:42-45`) and echoes also use mask 1 even though their own bodies are layer 2 (`src/core/echo.gd:78-81`).
 
-Decision for the first implementation: the existing low decks are **portage barriers**, not swim-under passages. They are only centimeters above the old gameplay plane (`src/core/world.gd:375`, `src/systems/field_route.gd:308-313`), far too low for a vertical-capsule swimmer. A swimmer reaching one must use a nearby bank/deck exit, cross dry, and re-enter. Route data should therefore split surface-swim edges at bridge z-ranges. Do not pretend there is underwater clearance while the collision capsule remains upright. Raising selected bridges later is possible, but it is a separate content/level-design change.
+Decision for the first implementation: the existing low decks are **dive gates with a dry portage alternative**, not invisible water walls. They are only centimeters above the old gameplay plane (`src/core/world.gd:375`, `src/systems/field_route.gd:308-315`), so surface swimming under them is impossible. With the proposed 2.13 m center depth, however, the upright capsule has a deliberately tight but real underwater window: using the capsule offsets, camera submersion plus underside clearance leaves about 0.55 m of vertical tolerance at mid-channel (about 0.43 m if the whole capsule must be below the surface). A player can dive under a low deck; a player who cannot or does not want to dive uses a nearby bank/deck exit, crosses dry, and re-enters. This only works if deck colliders are aligned precisely to their visible undersides and the bed is not over-tessellated above the canonical depth. Do not raise bridges in v1, and do not add hidden underwater curtains.
 
 ### 3.4 Water sampling API
 
@@ -180,13 +182,14 @@ The sampler should expose at minimum:
 func sample_water(pos: Vector3) -> Dictionary
 # {
 #   volume_id, water_y, bed_y, depth, current:Vector2,
-#   bank_distance, in_volume, surface_blocked, exit_candidate
+#   bank_distance, in_volume, overhead_y, exit_candidate
 # }
 
 func terrain_height(x: float, z: float) -> float
 func water_depth(x: float, z: float) -> float
 func nearest_exit(pos: Vector3, radius: float) -> Dictionary
 func surface_swim_clear(a: Vector2, b: Vector2) -> bool
+func dive_passage_clear(a: Vector2, b: Vector2) -> bool
 ```
 
 `terrain_height()` must exactly match the generated visual/collision cross-section. Use it for vegetation roots, exit landing positions, tests, and spawn validation rather than raycast-only ad hoc logic. For future flooded areas, support additional axis-aligned rectangles or triangulated polygons with constant `water_y`, `bed_y`, current, and depth. The canals remain specialized because their bed varies by x.
@@ -213,6 +216,8 @@ Use hysteresis to avoid oscillation:
 
 Because the capsule has radius 0.28, do not sample only the center point on sloped banks. Sample the center plus small forward/back or left/right foot offsets and use the deepest sample for entering water and the shallowest supportable sample for leaving it; otherwise the state machine can flicker exactly at the shoreline.
 
+Replace the current y<-15 fallback (`src/core/player.gd:242-244`) with recovery to the last validated dry/exit position, or at least to the canonical water surface with `SWIMMING` state and full oxygen. Resetting to y=2 at the same x/z can otherwise drop the player back into the same deep-canal failure loop.
+
 In `WADING`:
 
 - keep gravity and `move_and_slide()`;
@@ -222,6 +227,7 @@ In `WADING`:
 
 In `SWIMMING`:
 
+- keep `move_and_slide()` for collision response, but disable dry gravity/floor snapping and drive `velocity.y` only from buoyancy, vertical drag, and stroke input;
 - horizontal target speed should be about `min(3.1, speed*0.36)`, before stroke/current modifiers, with acceleration/drag around 24-30 rather than the dry acceleration of 57 (`src/core/player.gd:227-231`);
 - forward movement uses camera pitch, so looking down while moving forward dives and looking up ascends; lateral movement stays mostly horizontal;
 - `jump` is a surface/upward stroke, not a ground jump;
@@ -240,7 +246,7 @@ vertical_accel = 26.0 * (submerged - neutral_submerged)
                + stroke_vertical
 ```
 
-This yields a stable, near-critically damped surface pose with roughly three quarters of the capsule submerged and the camera a few decimeters above the water. Clamp vertical velocity to about +/-2.2 m/s. Add a very small sinusoidal bob only when reduced motion is off; the existing controller already disables camera bob for reduced motion (`src/core/player.gd:247-266`).
+Positive `stroke_vertical` is upward. Implement it from the vertical component of pitch-directed forward stroke plus the jump/dodge water actions, not as a separate always-on input. This yields a stable, near-critically damped surface pose with roughly three quarters of the capsule submerged and the camera a few decimeters above the water. Clamp vertical velocity to about +/-2.2 m/s. Add a very small sinusoidal bob only when reduced motion is off; the existing controller already disables camera bob for reduced motion (`src/core/player.gd:247-266`).
 
 Apply canal current as an XZ acceleration or target-velocity term:
 
@@ -250,7 +256,7 @@ Apply canal current as an XZ acceleration or target-velocity term:
 
 Initial current can be modest, `Vector2(0,0.55)` m/s along +z, tuned per canal. The shader already has a broad down-current sine component (`assets/weather/canal-surface.gdshader:14-20`); align content direction and visual ripple direction rather than adding a costly simulation.
 
-Oxygen is meaningful because camera-pitch swimming allows voluntary diving. Do not attempt horizontal capsule rotation or underwater squeezing in v1; bridge portage remains the rule.
+Oxygen is meaningful because camera-pitch swimming allows voluntary diving. The downward stroke must be strong enough to overcome reserve buoyancy: with the damping above, allow `stroke_vertical` up to roughly +/-15.0 m/s² while stamina is available, yielding a useful but not fast terminal dive speed around 0.8-1.0 m/s when fully submerged; reduce it sharply at zero stamina. Do not attempt horizontal capsule rotation or underwater squeezing in v1; low decks remain dive gates rather than crawl spaces.
 
 ### 3.7 Exit affordances: banks, docks, ladders, decks, boats
 
@@ -268,6 +274,8 @@ if SWIMMING and nearest_exit(pos, 1.45m) exists:
     show contextual “climb out” prompt
     if movement points toward it or interact is pressed:
         validate stand_position with the real capsule shape
+        # stand_position.y is generated as landing_surface_y - 0.03,
+        # matching the capsule bottom offset rather than hardcoding y=0
         enter EXITING for ~0.30-0.38 s
         move along a short upward arc, then restore normal collision/state
 ```
@@ -295,34 +303,35 @@ Recommended tuning:
 - oxygen recovery at surface: +22/s;
 - at oxygen 0: 7 hp/s drowning damage and a strong involuntary upward buoyancy/stroke penalty.
 
-At stamina 0, do not instantly drown the player. Instead remove burst input, reduce swim speed to about 65%, and lower neutral buoyancy slightly so mistakes become dangerous but recoverable. HP remains owned by `main.gd`; the player can expose `drowning_damage_rate` or emit a signal that `main.gd` applies beside the existing HP regeneration step (`src/core/main.gd:2293-2300`). Stamina/oxygen drain must use the same gameplay tick. Do not implement it solely in `_physics_process()`: the gear wheel currently disables player physics while open (`src/core/main.gd:756-776`), which would otherwise become an exploit that pauses drowning while time, HP regeneration, and autosave continue (`src/core/main.gd:2274-2301`).
+At stamina 0, do not instantly drown the player. Instead remove burst input, reduce swim speed to about 65%, and lower neutral buoyancy slightly so mistakes become dangerous but recoverable. HP remains owned by `main.gd`; the player can expose `drowning_damage_rate` or emit a signal that `main.gd` applies beside the existing HP regeneration step (`src/core/main.gd:2296-2302`). Stamina/oxygen drain must use the same gameplay tick. Do not implement it solely in `_physics_process()`: the gear wheel currently disables player physics while open (`src/core/main.gd:759-779`), which would otherwise become an exploit that pauses drowning while time, HP regeneration, and autosave continue (`src/core/main.gd:2277-2302`).
 
 Combat/tool rule for v1: a swimmer whose camera/head is above the surface may fire the normal pulse/tool at the normal energy cost; an underwater player cannot fire, refit, or use fixed world interactions until surfacing. Water exits and floating supply interactions are the explicit exceptions. This avoids making every canal crossing a completely defenseless combat deadlock while keeping implementation and prompts simple. The existing rebindable pulse/interact actions remain the input surface (`src/systems/controls.gd:23-25`).
 
 HUD currently merges status and redraws only health/signal resource bars (`src/core/hud.gd:443-481`). Add compact contextual stamina/oxygen bars that appear when in water or below full, using the same throttled `_status()` path rather than a new per-frame UI loop. Include accessible text values, not color-only feedback.
 
-Audio needs new splash/swim cues or carefully reused existing assets. `_step_surface()` should return a real water/splash surface based on player state rather than the current canal-as-wood approximation (`src/core/main.gd:2265-2270`). The canal ambient bed can remain zone-based (`src/core/main.gd:2257-2263`). Underwater presentation should be a cheap fog/color overlay or HUD vignette; do not use screen-space refraction because of the GL Compatibility constraint (`project.godot:19-20`).
+Audio needs new splash/swim cues or carefully reused existing assets. `_step_surface()` should return a real water/splash surface based on player state rather than the current canal-as-wood approximation (`src/core/main.gd:2268-2275`). The canal ambient bed can remain zone-based (`src/core/main.gd:2260-2266`). New cues also need bilingual captions in the existing captions table, which already localizes rain/canal/footstep surfaces (`src/systems/captions.gd:3-9`). Underwater presentation should be a cheap fog/color overlay or HUD vignette; do not use screen-space refraction because of the GL Compatibility constraint (`project.godot:19-20`).
 
 ### 3.9 Routing, atlas, and route trail
 
 Keep the existing dry `walkable()` semantics for regression and AI. Add an explicit multi-modal API rather than silently turning every canal crossing into a valid walking edge:
 
 ```gdscript
-enum TraverseMode { DRY, WADE, SWIM }
-func walkable(a,b) -> bool          # unchanged dry rule
-func swimmable(a,b) -> bool         # continuous water + no surface blocker
-func path(from,to,policy) -> Array  # DRY_ONLY default, SWIM_ALLOWED optional
+enum TraverseMode { DRY, WADE, SWIM, DIVE }
+func walkable(a,b) -> bool                         # unchanged dry rule
+func swimmable(a,b, allow_dive:=false) -> bool     # continuous water + clearance
+func path(from,to,policy) -> Array                 # DRY_ONLY default, SWIM_ALLOWED optional
 ```
 
 Changes needed:
 
 - Include canal-band nodes in a separate water graph or tagged edge set. They are currently omitted at graph construction (`src/systems/field_route.gd:75-79`).
-- Cost water edges at least 2.2-2.8x their geometric length so bridges remain preferred when reasonably close. The current path cost is pure distance (`src/systems/field_route.gd:195`).
-- Split or reject swim edges across low bridge/portage z-ranges.
+- Cost water edges at least 2.2-2.8x their geometric length so bridges remain preferred when reasonably close. If a leg is directional, use the upstream/slower cost rather than averaging in favorable current. The current path cost is geometric distance plus only a small off-edge penalty (`src/systems/field_route.gd:197`).
+- Split swim edges at low bridge/dive-gate z-ranges. For a candidate swim connector, sample water depth at least every metre and require continuous depth above the wade/swim threshold; also sweep or raycast a swimmer-sized volume near `water_y` so decks, hulls, rails, and gratings are real blockers rather than ignored 2D annotations. Where the surface sweep is blocked by a low deck, probe the submerged capsule volume too and mark the edge `requires_dive`; ordinary `SWIM_ALLOWED` routing may include it only when the policy permits diving, otherwise it is treated as blocked and the route uses a portage exit/dry crossing.
+- Validate dry bridge crossings with downward deck/ground support probes as well as the existing horizontal blocker rays (`src/systems/field_route.gd:139-145`); after the ground lid is removed, “over a surveyed road” must not be enough to certify an unsupported gap as walkable.
 - Connect water to land only at natural shallow bank slopes or validated exits.
 - Default player guidance remains dry-safe. If the player is already swimming or explicitly chooses a water route, the guide may use swim legs and label them as such. Because the current `path()` result is only `Array[Vector2]`, return a parallel leg-mode array or structured `{point,mode}` entries for presentation; do not infer mode later from whichever point happens to be in the channel.
 
-The atlas should continue drawing canals, but add bridge/exit/hazard affordances instead of implying uniform traversal (`src/systems/field_atlas.gd:119-126`). At minimum, distinguish dry crossings, dock/ladder exits, and water-only legs. The route trail cannot use downward ground stamps in deep water (`src/systems/field_route.gd:284-287`); use a few floating water-surface chevrons for swim legs, or suppress in-water stamps and show a clear exit/landing marker.
+The atlas should continue drawing canals, but add bridge/exit/hazard affordances instead of implying uniform traversal (`src/systems/field_atlas.gd:119-126`). At minimum, distinguish dry crossings, dock/ladder exits, and water-only legs. The route trail cannot use downward ground stamps in deep water (`src/systems/field_route.gd:286-289`); use a few floating water-surface chevrons for swim legs, or suppress in-water stamps and show a clear exit/landing marker.
 
 Ensure new terrain colliders do not become bogus “building footprints.” The atlas survey only scans box colliders of building-like dimensions (`src/systems/atlas_survey.gd:5-18`), so long strip terrain is naturally excluded, but any smaller bank/retaining-wall boxes should stay below the height threshold or outside the size window.
 
@@ -334,20 +343,20 @@ Do not introduce a navmesh. Extend direct steering with water awareness:
 2. Before SEEK movement, sample depth one body-length ahead. Land enemies may enter shallow water with a speed penalty but must not walk off the deep slope unless water-capable.
 3. If the target is across a canal, non-swimmers steer to the nearest surveyed bridge crossing already present in the road/bridge data rather than moving straight through deep water. Because canals are vertical and few, a simple bank/crossing waypoint rule is enough; no full navigation mesh is needed.
 4. Water-capable echoes use buoyancy/vertical locking at the surface and reduced speed. They should not apply ordinary ground gravity while swimming (`src/core/echo.gd:265-268`).
-5. Do not let land enemies start ground attacks when either attacker or target is in deep water unless the attack is explicitly water-valid. Water-capable attacks should place telegraphs at the water surface, not on the riverbed. `_floor_point()` currently projects to ground (`src/core/echo.gd:378-386`).
+5. Do not let land enemies start ground attacks when either attacker or target is in deep water unless the attack is explicitly water-valid. Water-capable attacks should place telegraphs at the water surface, not on the riverbed. `_floor_point()` currently projects to ground (`src/core/echo.gd:378-386`). Hit membership must become attack-mode aware too: the fixed 2.2 m vertical tolerance (`src/core/echo.gd:443-457`) is too coarse to let a land attack reach downward into deep water unchanged, and too loose for a surface-lane attack if the player has dived below it.
 6. Validate encounter spawn points against water depth. The existing pump Far Shore arena is away from canals and should remain unchanged (`src/systems/field_ambush.gd:5-13`), but player kiting across canals must no longer cause enemies to sink or run underwater.
 
 Civilian NPCs remain static/nonblocking. Preserve their deterministic positions (`src/world/village_npcs.gd:5`) unless content design deliberately moves them; they are far enough from canal corridors that no pathing change is needed. Use `terrain_height()` for any future NPC placement rather than fixed y=0.
 
 ### 3.11 Co-op replication
 
-Extend pose packets with a compact water/locomotion field, for example `wm` (`0 dry`, `1 wading`, `2 swimming`, maybe `3 exiting`). Position/yaw packets are currently built at `src/systems/coop_game.gd:492-501`; adding one small integer is cheaper than inferring state remotely.
+Extend pose packets with a compact water/locomotion field, for example `wm` (`0 dry`, `1 wading`, `2 swimming`, maybe `3 exiting`). Position/yaw packets are currently built at `src/systems/coop_game.gd:492-501`; adding one small integer is cheaper than inferring state remotely. If `wm` is absent or malformed, infer once from the canonical water sampler and treat the pose as an older/malformed packet rather than rejecting an otherwise valid swimmer.
 
 Raise or volume-aware-clamp the y minimum in `_read_pos()` (`src/systems/coop_game.gd:130-133`) after validating against `terrain_height()`/water depth. A hardcoded -1.0 minimum is incompatible with the proposed bed. Continue rejecting impossible poses using elapsed-speed validation (`src/systems/coop_game.gd:284-297`).
 
 Remote avatars need a swim posture/gait branch. They currently interpolate position/yaw and animate walk speed only (`src/systems/coop_avatar.gd:49-61`). A simple horizontal lean/arm stroke is sufficient; do not attempt synchronized procedural swimming deformation.
 
-Guests reconciling to host positions (`src/systems/coop_game.gd:540-558`) must also restore water state, stamina/oxygen locally, and zero vertical velocity so a swimmer does not pop above or sink below the replicated pose.
+Guests reconciling to host positions (`src/systems/coop_game.gd:540-558`) must also restore the replicated water state, zero vertical velocity, and reconcile local stamina/oxygen with the new medium (for example refill oxygen if the authoritative pose is dry, but never leave a newly submerged swimmer with stale zero oxygen). This prevents a swimmer from popping above or sinking below the replicated pose. Enemy replicas already receive kind and position (`src/systems/coop_game.gd:503-514`); with a shared sampler their guests can infer whether they are surface-swimming, so no separate enemy fluid simulation or replicate-only physics exception is needed.
 
 ### 3.12 Flooded routes, drifting supplies, and boats
 
@@ -362,14 +371,14 @@ Use the same water-volume API for environmental gameplay rather than one-off scr
 
 | File | Implementation responsibility |
 | --- | --- |
-| `src/systems/waterways.gd` (new) | canonical canal/flood specs, cross-section heights, water samples, currents, exits, portage blockers |
+| `src/systems/waterways.gd` (new) | canonical canal/flood specs, cross-section heights, water samples, currents, exits, overhead/dive-gate metadata |
 | `src/core/world.gd` | segment the flat ground, emit carved bank/bed visual+collision strips, add crossing/boardwalk/skiff colliders, pass waterway data onward |
 | `src/systems/weather.gd` | move canal surfaces to canonical `water_y`, keep puddles out of volumes, reuse the existing low-cost shader |
 | `src/core/player.gd` | water state machine, wading drag, swimming/buoyancy/currents/dive input, stamina/oxygen state, exit motion |
 | `src/core/main.gd` | HP integration, status payload, interaction prompt priority for water exits, save/load fields, water-aware footsteps/audio |
 | `src/core/hud.gd` | contextual stamina/oxygen meters and accessible water-state prompts |
 | `src/systems/atmosphere.gd` | splash/swim cue registration and canal/underwater level handling |
-| `src/systems/field_route.gd` | preserve dry graph, add water-mode edges/costs, portage splitting, water-surface/exit trail presentation |
+| `src/systems/field_route.gd` | preserve dry graph, add water-mode edges/costs, dive-gate edge classification, water-surface/exit trail presentation |
 | `src/systems/field_atlas.gd` | draw dry crossings, exits, water-only legs, and hazard/current annotations without changing paper-map style |
 | `src/core/echo.gd` | per-kind water capability, deep-water avoidance/bridge steering, surface telegraphs, swim vertical locking |
 | `src/systems/coop_game.gd` / `src/systems/coop_avatar.gd` | replicate water state and valid sub-surface y positions; display a simple remote swim gait |
@@ -403,11 +412,11 @@ New v2 `extra` fields:
 
 Restore rules:
 
-1. Validate x/z against canonical playable bounds and volume definitions. Do not keep the legacy hardcoded +/-185 clamp as silent gameplay behavior: it already discards legitimate positions near the +/-201 perimeter (`src/core/main.gd:984-988`), and swimming along a full-length canal makes that mismatch much more visible. A terrain/volume-aware clamp or safe projection should be used instead.
+1. Validate x/z against canonical playable bounds and volume definitions. Do not keep the legacy hardcoded +/-185 clamp as silent gameplay behavior: it already discards legitimate positions near the +/-201 perimeter (`src/core/main.gd:987-989`), and swimming along a full-length canal makes that mismatch much more visible. A terrain/volume-aware clamp or safe projection should be used instead.
 2. If `water_state` is `swimming` or `wading`, verify that the saved x/z still has compatible depth and a valid bottom/exit. Restore the saved y when it remains physically plausible, but clamp/rebase it against the current water surface and bed so future tuning cannot load a player inside terrain or far above the water.
-3. If dry, raycast/sample terrain and place the capsule safely on the surface. The current unconditional y=1.1 restore (`src/core/main.gd:984-988`) is only a flat-world shortcut.
+3. If dry, raycast/sample terrain and place the capsule safely on the surface. The current unconditional y=1.1 restore (`src/core/main.gd:987-989`) is only a flat-world shortcut.
 4. Clamp oxygen to at least about 25 on load so an autosave captured at the instant of drowning does not create an unavoidable death loop.
-5. Do not save `EXITING` as a stable state; serialize the underlying `WADING`/`SWIMMING` state or defer the 12-second autosave (`src/core/main.gd:2326-2328`) until the exit completes.
+5. Do not save `EXITING` as a stable state; serialize the underlying `WADING`/`SWIMMING` state or defer the 12-second autosave (`src/core/main.gd:2329-2331`) until the exit completes.
 6. Preserve the existing atomic save write behavior (`src/core/rpg.gd:156-169`).
 
 For v1 saves there is no water state because players could stand anywhere in the painted canal. Recommended migration:
@@ -417,7 +426,7 @@ For v1 saves there is no water state because players could stand anywhere in the
 - if inside deep water, prefer the nearest validated bank/deck exit rather than spawning a confused legacy player in the channel center;
 - if a design decision is made to preserve exact position instead, spawn `SWIMMING` with full stamina/oxygen and require a nearby exit. Whichever rule is chosen must be covered by migration tests.
 
-Co-op room progress uses a separate save path (`src/core/main.gd:918`) and should not be forced through the solo RPG migration unless it starts storing swimming state too.
+Co-op room progress uses a separate save path (`src/core/main.gd:920-921`) and should not be forced through the solo RPG migration unless it starts storing swimming state too.
 
 ## 5. Test impact and required new coverage
 
@@ -445,9 +454,9 @@ The native runner enumerates tests explicitly (`tests/run-native.sh:17-19`), so 
 
 1. **`tests/water_volume.gd`** — canonical spec validity, z bounds, monotonic cross-section, depth at edge/center, currents, exits, no overlapping volumes.
 2. **`tests/water_terrain.gd`** — raycast/collision height matches `terrain_height()` across a dense x/z sample; no y=0 collider remains inside open canal; land seams outside corridors remain walkable.
-3. **`tests/water_player.gd`** — physical walking harness based on `tests/floodworks.gd:41-57`: shallow entry enters `WADING`, deep entry enters `SWIMMING`, speed is reduced, buoyancy stabilizes, current displaces swimmer, stamina/oxygen drain/recover, natural bank and dock/ladder exits succeed.
+3. **`tests/water_player.gd`** — physical walking harness based on `tests/floodworks.gd:41-57`: shallow entry enters `WADING`, deep entry enters `SWIMMING`, speed is reduced, buoyancy stabilizes, current displaces swimmer, stamina/oxygen drain/recover, natural bank and dock/ladder exits succeed, a surface swimmer is blocked by a low deck, and a correctly pitched submerged swimmer can pass its dive-gate window without clipping.
 4. **`tests/water_exit.gd`** — every authored exit has a capsule-free landing, reachable water approach, and no rail/deck clipping; repeated entries/exits do not jitter or teleport.
-5. **`tests/water_routes.gd`** — dry guidance still uses bridges; swim-aware routing uses legal water legs; low bridge portage blocks surface swim connectivity; route trail does not stamp riverbed-only paths.
+5. **`tests/water_routes.gd`** — dry guidance still uses bridges; swim-aware routing uses legal water legs; low bridges block surface swim connectivity but are correctly classified as dive gates or portage detours; route trail does not stamp riverbed-only paths.
 6. **`tests/water_enemies.gd`** — non-water enemies avoid or route around deep water; water-capable echoes remain surface-locked; telegraphs render at water surface; no enemy reset-loop below the canal.
 7. **`tests/water_save.gd`** — v1 deep-canal save migrates to the chosen safe outcome; v2 swimming position/state/stamina/oxygen round-trips; malformed water data falls back safely.
 8. **`tests/water_environment.gd`** — moored skiffs block swimming, drifting supplies follow current without leaving the corridor, flooded route volumes cause wading but not unintended swimming.
@@ -487,6 +496,8 @@ This phase cannot ship alone unless phase 1 follows in the same release; otherwi
 3. Add echo water capabilities, avoidance/bridge steering, surface telegraphs, and spawn validation.
 4. Verify pump arena behavior remains unchanged.
 
+Phases 0-3 are the minimum coherent public release for core swimming. Phases 4-5 can follow without changing the canonical data or locomotion contracts.
+
 ### Phase 4 — environmental gameplay
 
 1. Make moored skiffs correctly waterlined and solid.
@@ -502,7 +513,7 @@ This phase cannot ship alone unless phase 1 follows in the same release; otherwi
 
 ## 7. Key risks and decisions to lock before implementation
 
-1. **Bridge clearance:** this design treats existing low bridges as portage barriers. If design instead requires swimming under them, decks must be raised or the player collision representation must change substantially; that is a larger feature.
+1. **Bridge clearance:** this design treats existing low bridges as dive gates with dry portage alternatives. The underwater vertical window is intentionally tight, so deck undersides, bed depth, and capsule offsets must be implemented exactly and covered by physical tests. If designers want effortless swim-under passages, decks must be raised or the canal deepened further; do not solve it by shrinking the gameplay capsule.
 2. **Legacy deep-water saves:** choose bank migration versus exact-position swimming. Bank migration is safer for old players; exact-position preservation is more literal but can strand confused players in deep water.
 3. **Swim availability:** this design assumes swimming is an innate player ability from the start. If it is progression-gated, route/AI/failure behavior must be redesigned.
 4. **Enemy water identity:** water capability should be explicit per echo kind, not inferred from names in scattered logic.
