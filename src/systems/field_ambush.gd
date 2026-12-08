@@ -91,7 +91,7 @@ func _spawn_wave()->void:
 		foe.set_meta("dead",false)
 		foe.defeated.connect(g._defeated.bind(foe))
 		foe.strike.connect(g._enemy_hit.bind(foe))
-		foe.setup(g.player,1,WAVE_SHAPES[wave][i])
+		foe.setup(g.player,1,WAVE_SHAPES[wave][i],1,g._difficulty_id() if g.has_method("_difficulty_id") else "standard")
 		# Readable staggered pressure: the first and second echoes cannot wind up simultaneously.
 		foe._delay=.12+.34*float(i)
 		g.live.append(foe)

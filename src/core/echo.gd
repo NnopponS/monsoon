@@ -13,6 +13,7 @@ signal sentinel_cue(cue:String)
 enum Move { SEEK, WARN, DIVE, REST }
 enum Pattern { MOTH_DART, REEL_MARK, SHELL_WAVE, DIAL_BEAM, FLOOD_FAN, CHANNEL_RING, CHANNEL_RUSH, FLOOD_DART }
 enum Warning { CIRCLE, LANE, FAN, ANNULUS }
+const DIFFICULTY := preload("res://src/systems/difficulty.gd")
 const SENTINEL_LOCK_BEAT := .62
 const SENTINEL_BROKEN_REST := 1.38
 const FAN_HALF := 0.96
@@ -74,6 +75,7 @@ var _glow: StandardMaterial3D
 var _turn_side := 1.0
 var _detour := 0.0
 var _wake := false
+var _rules: Dictionary = {}
 
 func _ready() -> void:
 	collision_layer = 2
@@ -88,15 +90,88 @@ func _ready() -> void:
 	collision.shape = shape
 	add_child(collision)
 
-func setup(who:Node3D, power:int, form:int, party_size:int=1) -> void:
+func _coerce_rules(profile:Variant) -> Dictionary:
+	if profile is Dictionary: return DIFFICULTY.sanitize(profile)
+	return DIFFICULTY.profile_for(profile)
+
+# Scaling helpers are deliberately centralized so archetype math stays readable
+# and Standard's all-1.0 multipliers preserve the pre-difficulty baseline.
+func _rule(key:String) -> float:
+	return float(_rules.get(key,1.0))
+
+func _health_scale() -> float:
+	return _rule("boss_hp_mult" if kind==3 else "enemy_hp_mult")
+
+func _damage_scale() -> float:
+	return _rule("boss_damage_mult" if kind==3 else "enemy_damage_mult")
+
+func _speed_scale() -> float:
+	# The profile schema deliberately has no boss speed multiplier.
+	return 1.0 if kind==3 else _rule("enemy_speed_mult")
+
+func _telegraph_scale() -> float:
+	return _rule("telegraph_mult")
+
+func _recovery_scale() -> float:
+	return _rule("recovery_mult")
+
+func _initial_delay_scale() -> float:
+	return _rule("initial_delay_mult")
+
+func _wake_scale() -> float:
+	return _rule("wake_distance_mult")
+
+func _base_health() -> float:
+	return float([27,33,53,112,44,39][kind]) + float(mini(strength-1,20))*(8.0 if kind!=3 else 12.0)
+
+func _scaled_health(party_size:int) -> float:
+	var base:=_base_health()
+	if kind==3:
+		# Snapshot the party at encounter start. A late join/reconnect cannot
+		# heal, shrink or instantly phase-shift an already active boss. Keep the
+		# legacy rounded party value as the baseline, then apply difficulty exactly.
+		base=roundf(base*float(BOSS_PARTY_HP[clampi(party_size,1,BOSS_PARTY_HP.size())-1]))
+	return base*_health_scale()
+
+func _base_speed() -> float:
+	return float([3.45,2.45,2.15,3.15,2.65,4.15][kind]) + minf(1.15,float(strength-1)*0.11)
+
+func _movement_speed() -> float:
+	return _base_speed()*_speed_scale()
+
+func _base_strike_damage() -> float:
+	return float([6,8,11,14,10,8][kind])+minf(12.0,float(strength-1)*1.2)
+
+func _strike_damage() -> float:
+	# The charged boss bonus is part of the archetype strike being scaled.
+	var damage:=_base_strike_damage()+(2.0 if _charged_phase else 0.0)
+	return damage*_damage_scale()
+
+func _telegraph_time(seconds:float) -> float:
+	return seconds*_telegraph_scale()
+
+func _recovery_time(seconds:float) -> float:
+	return seconds*_recovery_scale()
+
+func _attack_gate_time(seconds:float) -> float:
+	var scale:=_recovery_scale()
+	if kind in [1,4]: scale*=_rule("ranged_delay_mult")
+	return seconds*scale
+
+func _initial_delay_time(seconds:float) -> float:
+	return seconds*_initial_delay_scale()
+
+func _wake_distance(with_hysteresis:bool=false) -> float:
+	return (WAKE_DISTANCE+(14.0 if with_hysteresis else 0.0))*_wake_scale()
+
+# The optional profile may be a stable ID ("story"/"standard"/"survival") or a
+# complete rules dictionary. Omitting it preserves the legacy/co-op call signature.
+func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=null) -> void:
 	target = who
 	strength = maxi(1, power)
 	kind = clampi(form, 0, 5)
-	max_health = float([27,33,53,112,44,39][kind]) + float(mini(strength-1,20))*(8.0 if kind!=3 else 12.0)
-	if kind==3:
-		# Snapshot the party at encounter start. A late join/reconnect cannot
-		# heal, shrink or instantly phase-shift an already active boss.
-		max_health=roundf(max_health*float(BOSS_PARTY_HP[clampi(party_size,1,BOSS_PARTY_HP.size())-1]))
+	_rules=_coerce_rules(profile)
+	max_health = _scaled_health(party_size)
 	health = max_health
 	_alive = true
 	_mode = Move.SEEK
@@ -114,7 +189,7 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1) -> void:
 	_home = position
 	_turn_side = -1.0 if int(absf(_home.x + _home.z)) % 2 == 0 else 1.0
 	_phase = fmod(absf(_home.x * 0.48 + _home.z * 0.72), TAU)
-	_delay = 0.45 + 0.07 * _phase
+	_delay = _initial_delay_time(0.45 + 0.07 * _phase)
 	if not is_instance_valid(_body):
 		_build_shape()
 	set_physics_process(true)
@@ -131,8 +206,8 @@ func hit(damage: float) -> bool:
 		if _remote_sentinel_beat<0 and sentinel_beat()==1:
 			_finish_attack()
 			_sentinel_broken=true
-			_clock=SENTINEL_BROKEN_REST
-			_delay=maxf(_delay,_clock+.45)
+			_clock=_recovery_time(SENTINEL_BROKEN_REST)
+			_delay=maxf(_delay,_attack_gate_time(SENTINEL_BROKEN_REST+.45))
 			_show_sentinel_beat(2)
 			sentinel_cue.emit("cassette")
 		return false
@@ -155,7 +230,7 @@ func hit(damage: float) -> bool:
 # Re-home only abandoned solo receiver/district patrols, never room actors,
 # finale waves, or the optional pump trial. Keep the actor, wounds and reward.
 func _should_sleep(dist:float)->bool:
-	if dist<=WAKE_DISTANCE+(14. if _wake else 0.):return false
+	if dist<=_wake_distance(_wake):return false
 	if not _wake or kind==3 or _horizontal_distance(position,_home)<=HOME_DRIFT:return true
 	if get_meta("region","") not in ["market","school","pump","tower"] and not has_meta("area"):return true
 	var session:=target.get_parent()
@@ -166,7 +241,7 @@ func _should_sleep(dist:float)->bool:
 	var home_world:=host_space.to_global(_home) if host_space else _home
 	# If the player doubled back, let the echo find them on foot instead
 	# of popping into view at the receiver. No attack is in range yet.
-	if _horizontal_distance(target.global_position,home_world)<=WAKE_DISTANCE:return false
+	if _horizontal_distance(target.global_position,home_world)<=_wake_distance():return false
 	position=_home+Vector3.UP*.12
 	velocity=Vector3.ZERO
 	_detour=0.
@@ -218,7 +293,7 @@ func _physics_process(dt: float) -> void:
 		Move.SEEK:
 			var attack_id := _choose_attack(dist)
 			var reach := _attack_reach(attack_id)
-			var speed := float([3.45, 2.45, 2.15, 3.15, 2.65, 4.15][kind]) + minf(1.15, float(strength - 1) * 0.11)
+			var speed := _movement_speed()
 			var tangent := Vector3(-heading.z, 0, heading.x) * _turn_side
 			if kind == 4:
 				travel=(tangent*0.29+heading*clampf((dist-7.1)*0.66,-1.0,1.0)).limit_length(1.0)*speed
@@ -409,21 +484,21 @@ func _begin_warn(which: int, direction: Vector3) -> void:
 			_dash_length = clampf(d+.28,1.65,upper)
 			var half_width: float = 1.40 if _charged_phase else (1.16 if kind==3 else (.72 if kind==5 else .90))
 			_attack_extent = Vector3(half_width,1.0,_dash_length+ELASTIC_TIP)
-			_clock = 1.10 if _charged_phase else (.93 if kind==3 else (.77 if kind==5 else .76))
+			_clock = _telegraph_time(1.10 if _charged_phase else (.93 if kind==3 else (.77 if kind==5 else .76)))
 		Pattern.REEL_MARK:
-			_clock = 1.16
+			_clock = _telegraph_time(1.16)
 		Pattern.SHELL_WAVE:
-			_clock = 1.27
+			_clock = _telegraph_time(1.27)
 		Pattern.DIAL_BEAM:
 			marked_shape = Warning.LANE
 			_attack_extent = Vector3(.91,1.0,9.25)
-			_clock = 1.48
+			_clock = _telegraph_time(1.48)
 		Pattern.FLOOD_FAN:
 			marked_shape = Warning.FAN
-			_clock = .91
+			_clock = _telegraph_time(.91)
 		Pattern.CHANNEL_RING:
 			marked_shape = Warning.ANNULUS
-			_clock = 1.34 if _charged_phase else 1.24
+			_clock = _telegraph_time(1.34 if _charged_phase else 1.24)
 	apply_warning(marked_shape,_floor_point(_attack_origin),_warning_yaw,_attack_extent)
 	_set_charge(true)
 	if kind==3: boss_attack_telegraphed.emit("boss_ring" if which==Pattern.CHANNEL_RING else "boss_rush")
@@ -464,8 +539,7 @@ func _dash_can_hit(subject:Vector3) -> bool:
 func _strike_once() -> void:
 	if not _spent and _alive:
 		_spent = true
-		var damage:=float([6,8,11,14,10,8][kind])+minf(12.0,float(strength-1)*1.2)
-		strike.emit(damage+2.0 if _charged_phase else damage)
+		strike.emit(_strike_damage())
 
 func _finish_attack() -> void:
 	_marker.visible = false
@@ -474,13 +548,13 @@ func _finish_attack() -> void:
 	if kind==3:
 		# The widest base-cost tool (Mirror Lantern) needs 1.04 s between
 		# casts. One full shot still fits in phase 2's clean recovery.
-		_clock = 1.18 if _charged_phase else 1.25
-		_delay = 1.72 if _charged_phase else 1.91
+		_clock = _recovery_time(1.18 if _charged_phase else 1.25)
+		_delay = _attack_gate_time(1.72 if _charged_phase else 1.91)
 		if _boss_phase_number==1 and _boss_final():
 			_enter_boss_second_phase()
 	else:
-		_clock = float([.78,.71,1.03,.75,.89,.68][kind])
-		_delay = float([2.12,2.35,2.66,2.5,2.47,2.27][kind])
+		_clock = _recovery_time(float([.78,.71,1.03,.75,.89,.68][kind]))
+		_delay = _attack_gate_time(float([2.12,2.35,2.66,2.5,2.47,2.27][kind]))
 	_turn_side *= -1.0
 
 func _material(col: Color, luminous := false) -> StandardMaterial3D:
