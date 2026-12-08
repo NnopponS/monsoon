@@ -54,7 +54,7 @@ STAGED PLAN (small verified units):
 - [ ] Physical controller test matrix (UNVERIFIED without hardware — must stay honest)
 
 ## PARALLEL IMPLEMENTATION WAVES (2026-12-09, agents in flight — nothing committed yet, parent integrates)
-- audio payload diet + loop-edge fix (agent 72dc8b17): legacy mp3 elimination, score re-encode, renderer loop fix — files audio/**, tools/render_aaa_audio.py
+- audio payload diet + loop-edge fix (agent 72dc8b17): COMPLETE+COMMITTED — media 14.05→7.59 MiB (-46%): 14 orphan legacy mp3s eliminated (verified unreferenced), scorepack re-encoded ~48% smaller formats preserved, music-monsoon.mp3 2.88→1.20MB, loop-edge whole-file fade defect fixed in renderer with RMS proof (boundary dip gone), kit/encounter wavs hash-identical. field_audio 35/0, score_rules 14/0, listening_mix 20/0, encounter_audio 14/0. COMMIT-HYGIENE WARNING: swept into edc7bfc by parent git add -A so the wheel-migration commit message does not mention it — content verified correct; parent now adds specific paths only, never -A. REMAINING: renderer save_encoded still renders score at q5/192k — future full re-renders regenerate large assets unless renderer diet settings updated (follow-up); no permanent loop-edge regression test yet
 - onboarding tutorial module (agent b0211d35): src/systems/onboarding.gd + tests/onboarding.gd — parent wires main.gd hooks after
 - combat P1-P3 (agent b654cdb4): characterization, difficulty module, kill-heal removal, echo scaling extraction — files echo.gd, difficulty.gd, one main.gd line
 - water Phase 0+1 (agent 26af0df0): canonical waterways, carved canals, swimming state machine — files waterways.gd, world.gd, player.gd, weather.gd, field_route.gd, hud.gd
