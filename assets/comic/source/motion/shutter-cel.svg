@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 103 156" width="103" height="156">
+ <defs>
+ <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M1 2h2v2H1z M5 6h1v1H5z" fill="#092124" opacity=".49"/></pattern>
+ <pattern id="speck" width="39" height="53" patternUnits="userSpaceOnUse"><path d="M2 6l2-.7 M25 3v-.8 M18 9l3 1 M30 14l.7 4 M12 19l2 4 M5 26l2 .3 M21 24l2 1 M23 35l1.5-.5 M8 45l2-1 M33 41h2 M35 48l3-1 M17 51h1" stroke="#ffdb9c" stroke-width=".8" opacity=".26"/></pattern>
+ <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M-2 6L6-2M1 11L11 1" stroke="#101c20" opacity=".6" stroke-width="1.15"/></pattern>
+ </defs>
+ <path d="M5 9l93-7 2 138-94 12z" fill="#203335" stroke="#131e21" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 13l84-7v128l-84 12Z" fill="#54776c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 28l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7m-79 21l80-7" fill="none" stroke="#355352" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14l15 3v131l-15 4z" fill="#6e4838" stroke="#131e21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M74 9l16-2v130l-15 2z" fill="#6e4838" stroke="#131e21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

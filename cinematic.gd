@@ -9,9 +9,26 @@ const INK := Color("#050b0c")
 const IVORY := Color("#fff1d2")
 const GOLD := Color("#eac184")
 const ANCHOR := Vector3(-46, 0.76, 4.4)
-const RUN_LENGTH := {"intro": 24.0, "tower": 8.3, "ending": 9.6}
+const COMIC_MEMORY:=preload("res://monsoon_comic.gd")
+const MARKET_MEMORY_START:=8.0
+const RUN_LENGTH := {"market": 33.0, "pump": 9.6, "intro": 24.0, "tower": 8.3, "last_tape": 16.0, "ending": 13.2, "ending_reply": 13.8}
+const KLA_FINAL_TH := "พี่ไม่ต้องมาตามผมก็ได้ แค่กลับบ้านให้ถึงก็พอ"
+const KLA_FINAL_EN := "You don’t have to come looking for me. Just make it home."
+const ARCHIVE_TABLE := Vector3(-82.4,1.43,-78.4)
+const RADIO_DESK := Vector3(-.8,1.43,-170.1)
+var _title_cam: Camera3D
+var _title_return: Camera3D
+var _title_t := 0.0
+var _reduced_motion := false
+var _route := ""
+var _epilogue_prop: Node3D
+var _stop_reel_at := 0.0
 var typeface: Font
 var running := false
+var allow_local_pause:=true
+var film_paused:=false
+var pause_button:Button
+var skip_guard:Callable
 var elapsed := 0.0
 var total_duration := 0.0
 var _kind := ""
@@ -22,6 +39,7 @@ var _rig: Node3D
 var _deck: Node3D
 var _reels: Array[Node3D] = []
 var _overlay: Control
+var _market_memory:Control
 var _curtain: ColorRect
 var _w: Control
 var _phase: Label
@@ -37,18 +55,20 @@ class RecordingTrace extends Control:
 		var mid := size.y * 0.5
 		var c := Color("#ede6d1")
 		draw_line(Vector2(0,mid),Vector2(size.x,mid),Color(c,0.23),1.0)
+		var millimeters:=PackedVector2Array()
 		for tick in range(13):
 			var gx:=tick*size.x/12.0
 			var ht:=size.y*(.19 if tick%3==0 else .09)
-			draw_line(Vector2(gx,mid-ht),Vector2(gx,mid+ht),Color(c,.33),1)
-		var pos := Vector2(0,mid)
+			millimeters.append(Vector2(gx,mid-ht))
+			millimeters.append(Vector2(gx,mid+ht))
+		draw_multiline(millimeters,Color(c,.33),1.)
+		var samples:=PackedVector2Array([Vector2(0,mid)])
 		for n in range(1,97):
 			var x := float(n)/96.0
 			var envelope := pow(maxf(0.0,sin(x * 14.0 - time * 2.8)),3.0) * sin(x*PI)
 			var amp := (sin(x*119.0+time*4.0)+sin(x*263.0-time*7.0)*0.32)*envelope
-			var next := Vector2(x*size.x,mid-amp*0.38*size.y)
-			draw_line(pos,next,Color(c,0.86),1.4,true)
-			pos=next
+			samples.append(Vector2(x*size.x,mid-amp*0.38*size.y))
+		draw_polyline(samples,Color(c,.86),1.4,true)
 
 func _ready() -> void:
 	# The bundled Thai subset lacks Latin letters and punctuation. Godot ships
@@ -61,20 +81,61 @@ func _ready() -> void:
 	set_process(false)
 	set_process_input(false)
 
-func play(cam: Camera3D, lang: String, kind: String = "intro") -> void:
+func title_loop(cam: Camera3D) -> void:
+	if running or is_instance_valid(_title_cam) or not is_instance_valid(cam): return
+	_title_return=cam
+	_title_cam=Camera3D.new()
+	_title_cam.name="TitleDolly"
+	cam.get_parent().add_child(_title_cam)
+	_title_cam.top_level=true
+	_title_cam.near=.08
+	_title_cam.far=420.
+	_title_t=0.
+	_reduced_motion=false
+	if OS.has_feature("web"):
+		var browser=JavaScriptBridge.get_interface("window")
+		if browser!=null: _reduced_motion=bool(browser.matchMedia("(prefers-reduced-motion: reduce)").matches)
+	_stage_title()
+	_title_cam.make_current()
+	set_process(not _reduced_motion)
+
+func stop_title_loop() -> void:
+	if not is_instance_valid(_title_cam): return
+	if is_instance_valid(_title_return): _title_return.make_current()
+	_title_cam.queue_free()
+	_title_cam=null
+	_title_return=null
+	if not running: set_process(false)
+
+func _stage_title() -> void:
+	# Continuous loop, not a reset/cross-fade: roofs, banks and boats parallax
+	# against the moving canal reflections. On reduced-motion it stays still.
+	var f:=TAU*_title_t/30.
+	var p:=Vector3(-41.5-.62*sin(f),2.13+.48*sin(f)+.14*sin(f*2.),15.1+3.2*(1.-cos(f)))
+	var aim:=Vector3(-47.8+.45*sin(f),1.70+.24*sin(f),-17.0)
+	_title_cam.global_position=p
+	_title_cam.look_at(aim,Vector3.UP)
+	_title_cam.fov=76.0+1.2*sin(f)
+
+func play(cam: Camera3D, lang: String, kind: String = "intro", route: String = "") -> void:
 	if running: return
+	stop_title_loop()
+	_route=route
 	if not is_instance_valid(cam) or not cam.is_inside_tree():
 		finished.emit(kind, true)
 		return
 	_kind=kind if RUN_LENGTH.has(kind) else "intro"
+	if kind=="ending" and route=="reply": _kind="ending_reply"
 	_thai=lang.to_lower().begins_with("th")
 	total_duration=RUN_LENGTH[_kind]
 	elapsed=0.0
 	_previous_beat=-1
+	_stop_reel_at=0.0
 	_return_cam=cam
 	_prior_mouse=Input.mouse_mode
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	running=true
+	film_paused=false
 	_rig=Node3D.new()
 	_rig.name="FilmRig"
 	cam.get_parent().add_child(_rig)
@@ -84,7 +145,11 @@ func play(cam: Camera3D, lang: String, kind: String = "intro") -> void:
 	_rig.add_child(_shot)
 	_shot.near=0.025
 	_shot.far=420.0
+	if _kind=="market":_build_receipt()
 	if _kind=="intro": _build_recorder()
+	if _kind=="ending": _build_epilogue()
+	if _kind=="last_tape": _build_last_tape()
+	if _kind=="ending_reply": _build_reply()
 	_build_overlay()
 	_stage()
 	_shot.make_current()
@@ -95,7 +160,12 @@ func _words(en: String, th: String) -> String:
 	return th if _thai else en
 
 func _process(dt: float) -> void:
-	if not running: return
+	if not running:
+		if is_instance_valid(_title_cam) and not _reduced_motion:
+			_title_t=fposmod(_title_t+dt,30.)
+			_stage_title()
+		return
+	if film_paused:return
 	elapsed=minf(elapsed+dt,total_duration)
 	if elapsed>=total_duration:
 		_finish(false)
@@ -104,12 +174,24 @@ func _process(dt: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if not running: return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_P and allow_local_pause:
+		get_viewport().set_input_as_handled();toggle_pause();return
+	# Once a player tabs to Pause/Resume or Skip, Enter/Space belong to
+	# that control. ESC remains a global skip (or a co-op skip vote).
+	if e is InputEventKey and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER] and is_instance_valid(_overlay):
+		var focused:=get_viewport().gui_get_focus_owner()
+		if focused is BaseButton and _overlay.is_ancestor_of(focused):return
 	if e is InputEventKey and e.pressed and not e.echo and (e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
 		get_viewport().set_input_as_handled()
 		skip()
 
+func toggle_pause()->void:
+	if not running or not allow_local_pause:return
+	film_paused=not film_paused
+	if is_instance_valid(pause_button):pause_button.text=_words("Resume","เล่นต่อ") if film_paused else _words("Pause","พัก")
+
 func skip() -> void:
-	if running: _finish(true)
+	if running and (not skip_guard.is_valid() or bool(skip_guard.call())): _finish(true)
 
 func _finish(was_skipped: bool) -> void:
 	if not running: return
@@ -122,15 +204,17 @@ func _finish(was_skipped: bool) -> void:
 		_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		_overlay.hide()
 		_overlay.queue_free()
+	_market_memory=null
 	_reels.clear()
 	_deck=null
+	_epilogue_prop=null
 	_shot=null
 	Input.mouse_mode=_prior_mouse
 	finished.emit(_kind,was_skipped)
 
 # Inputs are field-of-view, rail endpoints and where the lens is racked.
 func _rail(from: Vector3, to: Vector3, near_mark: Vector3, far_mark: Vector3, f0: float, f1: float, u: float) -> void:
-	var s := smoothstep(0.0,1.0,clampf(u,0.0,1.0))
+	var s := .56 if _reduced_motion else smoothstep(0.0,1.0,clampf(u,0.0,1.0))
 	_shot.global_position=from.lerp(to,s)
 	_shot.look_at(near_mark.lerp(far_mark,s),Vector3.UP)
 	_shot.fov=lerpf(f0,f1,s)
@@ -156,29 +240,76 @@ func _stage() -> void:
 			_beat(0)
 			_rail(Vector3(-64,3.2,13),Vector3(-54,1.7,8),Vector3(-43,.68,4),Vector3(-44,.78,3),58,46,t/5.8)
 			label=_words("KHIM  /  FIELD TAPE 01","ขิม  /  เทปภาคสนาม ๐๑")
-			if t>1.1 and t<5.3: line=_words("The last boat should have left an hour ago.","เรือเที่ยวสุดท้ายน่าจะออกไปตั้งแต่ชั่วโมงก่อน")
+			if t>.82: line=_words("KHIM: I hadn’t been home in years. Then Fon sent the tape.","ขิม: ไม่ได้กลับบ้านมาหลายปี จนฝนส่งเทปม้วนนี้มา")
 		elif t<12.4:
-			_beat(1,-19.0,"cassette")
+			if t<8.95: _beat(1,-19.0,"cassette")
 			var u := (t-5.8)/6.6
 			_rail(ANCHOR+Vector3(.33,.32,.55),ANCHOR+Vector3(.13,.24,.37),ANCHOR+Vector3(0,.042,0),ANCHOR+Vector3(-.018,.045,0),46,43,u)
-			for r in _reels: r.rotation.y=-t*2.3
+			if not _reduced_motion: _set_deck_motion(maxf(0.,t-6.08),false)
 			label=_words("SIDE A  /  FOUND AT THE PIER","หน้าเอ  /  พบที่ท่าเรือ")
 			trace=true
-			if t>6.6 and t<11.95: line=_words("Two knocks. A pause. One more. Fon.","เคาะสองที เว้นจังหวะ แล้วอีกที… ฝน")
+			if t>=9.02 and t<9.38: _beat(6,-24.0,"switch")
+			elif t>=9.38 and t<9.90: _beat(7,-25.0,"switch")
+			elif t>=10.65 and t<11.40: _beat(8,-22.0,"switch")
+			if t>6.2 and t<8.95: line=_words("KHIM: Dad’s recorder still worked.","ขิม: เครื่องอัดของพ่อยังใช้ได้")
+			elif t>=9.02: line=_words("[Two knocks. A pause. One more.]","[เคาะสองที เว้นจังหวะ แล้วอีกที]")
 		elif t<17.0:
-			_beat(2,-24.0,"switch")
-			_rail(Vector3(85,12,124),Vector3(91,16,120),Vector3(110.5,17,98),Vector3(111,23.2,98),48,42,(t-12.4)/4.6)
-			label=_words("ON TAPE  /  FON","เสียงในเทป  /  ฝน")
-			if t>12.65 and t<16.8: line=_words("“Khim, don't come back …”  Then the tape catches.","“ขิม อย่ากลับมา…” แล้วเทปก็ติด")
+			if t<15.97: _beat(2)
+			# The tape continues over the darkness of the same canal. Save
+			# the tower reveal for the recovered part of the sentence.
+			_rail(Vector3(-44.37,1.66,10.6),Vector3(-45.01,2.05,8.88),Vector3(-46.52,1.65,-10.0),Vector3(-46.46,1.9,-12.1),60,55,(t-12.4)/4.6)
+			label=_words("SIDE A  /  FON’S RECORDING","หน้าเอ  /  เสียงบันทึกของฝน")
+			if t>12.52 and t<15.97: line=_words("If you hear this, don’t come back to the village…","ถ้าได้ยินเทปนี้ อย่ากลับมาที่หมู่บ้าน…")
+			elif t>=15.97:
+				_beat(9,-26.0,"switch")
+				line=_words("[The tape snags.]","[เทปติด]")
 		else:
 			_beat(3)
 			var m := _return_cam.global_position
 			var g := m - _return_cam.global_transform.basis.z * 9.0
 			_rail(Vector3(1.6,5.8,2),m,Vector3(-.3,1.9,-10),g,56.0,_return_cam.fov,(t-17.0)/7.0)
 			if t>17.15 and t<22.6:
-				title=_words("THE LAST NIGHT","คืนสุดท้าย")
-				label=_words("M O N S O O N","มรสุม")
+				title=_words("MONSOON","มรสุม")
+				label=_words("Voices Across the Water","เสียงจากอีกฝั่ง")
+				if t>19.15: line=_words("KHIM: I never heard how that sentence ended.","ขิม: ผมไม่ได้ยินว่าฝนพูดอะไรต่อ")
 				a=_fade_in(t-17.15,.9)*(1.0-_fade_in(t-21.8,.8))
+	elif _kind=="market":
+		label=_words("MALI  /  THE LAST DELIVERY","ป้ามะลิ  /  ของเที่ยวสุดท้าย")
+		var counter:=Vector3(-93.7,0,-98.1)
+		var slip:=Vector3(-92.18,.90,-96.72)
+		var back_to_receipt:=MARKET_MEMORY_START+COMIC_MEMORY.LENGTH
+		if t<4.2:
+			_beat(0)
+			_rail(counter+Vector3(-1.2,1.63,3.55),counter+Vector3(.36,1.5,2.84),counter+Vector3(0,1.33,0),counter+Vector3(-.18,1.30,0),54,48,t/4.2)
+			line=_words("KHIM: The rain got to the whole ledger… except this corner.","ขิม: ฝนทำบัญชีเปียกหมด… ยกเว้นตรงมุมนี้")
+		elif t<MARKET_MEMORY_START:
+			_beat(1)
+			_rail(slip+Vector3(.12,.42,.55),slip+Vector3(.04,.34,.4),slip,slip+Vector3(.015,.04,-.02),40,36,(t-4.2)/3.8)
+			line=_words("MALI: I folded it over the thumbprint. That was the one thing I wanted to bring back.","ป้าพับกระดาษไว้กันรอยนิ้วมือเปียก นั่นแหละที่ป้าอยากเอากลับมา")
+		elif t<back_to_receipt:
+			_beat(2)
+			_rail(slip+Vector3(.04,.34,.4),slip+Vector3(.04,.34,.4),slip,slip,36,36,0.)
+		else:
+			_beat(3)
+			_rail(slip+Vector3(.04,.34,.4),slip+Vector3(.28,.49,.84),slip,slip+Vector3(0,.071,0),36,42,(t-back_to_receipt)/(total_duration-back_to_receipt))
+			line=_words("KHIM: Then why does the warning log say nobody was there?","ขิม: แล้วทำไมสมุดแจ้งเตือนถึงบอกว่าไม่มีใครอยู่ฝั่งนั้นล่ะครับ")
+		if is_instance_valid(_market_memory):
+			_market_memory.present(t-MARKET_MEMORY_START,_reduced_motion)
+			if _market_memory.visible:
+				label=""
+				line=""
+	elif _kind=="pump":
+		label=_words("RIT  /  RETURN SIGNAL","ลุงฤทธิ์  /  สัญญาณตอบกลับ")
+		var rig:=Vector3(-105.3,0,90.3)
+		if t<4.6:
+			_beat(0,-25.0,"switch")
+			_rail(rig+Vector3(2.54,1.56,2.50),rig+Vector3(1.69,1.15,1.82),rig+Vector3(-.12,1.20,.20),rig+Vector3(0,1.1,.62),47,42,t/4.6)
+			line=_words("RIT: I heard the switch click. I ticked the box.","ลุงฤทธิ์: ผมได้ยินสวิตช์ดัง ก็เลยขีดว่ารับแล้ว")
+		else:
+			_beat(1)
+			var witness:=Vector3(-89.3,0,87.1)
+			_rail(witness+Vector3(2.5,1.7,-.72),witness+Vector3(2.05,1.62,-.58),witness+Vector3(0,1.42,0),witness+Vector3(0,1.49,0),42,37,(t-4.6)/5.)
+			line=_words("RIT: I never heard the house on the far bank answer.","ลุงฤทธิ์: แต่ผมไม่เคยได้ยินบ้านฝั่งโน้นตอบกลับมาเลย")
 	elif _kind=="tower":
 		if t<4.0:
 			_beat(0,-20.0,"switch")
@@ -187,23 +318,82 @@ func _stage() -> void:
 		else:
 			_beat(1)
 			_rail(Vector3(5,9,-125),Vector3(3.8,8.3,-132),Vector3(-.7,4,-174),Vector3(0,3.2,-177),46,42,(t-4.0)/4.3)
-			line=_words("“Not by the lower pier.” The upper road runs to the bell.","“อย่ามาทางท่าน้ำล่าง” ถนนเส้นบนทอดไปถึงหอระฆัง")
-	else:
-		if t<4.6:
+			line=_words("FON, ON TAPE: “…by the lower pier.” Take the high road to the bell.","ฝน (ในเทป): “…ทางท่าล่าง” ให้ใช้ทางเส้นบนไปถึงหอระฆัง")
+	elif _kind=="last_tape":
+		# No voice track: the tape motor/key and a still, readable caption
+		# bear the scene. The receiver is Khim; the private recording is Kla's.
+		label=_words("KLA  /  PRIVATE TAPE","กล้า  /  เทปส่วนตัว")
+		var at:=RADIO_DESK
+		if t<3.35:
 			_beat(0)
-			_rail(Vector3(1.6,3.55,-171.2),Vector3(-.9,3.2,-171.8),Vector3(0,3.66,-177),Vector3(0,3.44,-177),49,44,t/4.6)
-			if t>.45: line=_words("For once, no one speaks over the answer.","คราวนี้ไม่มีใครพูดกลบเสียงตอบ")
+			_rail(Vector3(3.9,4.25,-153.6),Vector3(3.25,4.2,-155.2),Vector3(-.2,3.1,-174.5),Vector3(-.5,3.1,-174.8),52.,50.,t/3.35)
 		else:
-			_beat(1)
-			_rail(Vector3(-56,2.5,11),Vector3(-64,6.5,18),Vector3(-43,.8,2),Vector3(-31,2,-5),51,62,(t-4.6)/5)
-			if t<8.75: line=_words("Across the canal: “The high road. We heard you.”","อีกฝั่งคลองตอบว่า “เส้นบน ได้ยินแล้ว”")
+			_rail(at+Vector3(.52,.43,.58),at+Vector3(.40,.36,.50),at+Vector3(-.04,.07,0),at+Vector3(-.045,.075,0),45.,44.,minf((t-3.35)/8.4,1.))
+			if t<4.35:
+				_beat(1,-23.0,"cassette")
+				line=_words("[Tape motor starts.]","[มอเตอร์เครื่องเล่นเทปเริ่มหมุน]")
+			elif t<6.0:
+				line=_words("KHIM: Kla?","ขิม: กล้าเหรอ")
+			elif t<12.6:
+				label=_words("KLA  /  ENGLISH TRANSLATION","กล้า  /  เสียงในเทป")
+				line=_words(KLA_FINAL_EN,KLA_FINAL_TH)
+			elif t<14.1:
+				_beat(2,-26.0,"switch")
+				line=_words("[The tape stops.]","[เทปหยุดหมุน]")
+			_set_deck_motion(clampf(t-3.55,0.,9.04),t>=12.60)
+	elif _kind=="ending_reply":
+		# Return to the same ferry. From side B, Khim chooses to speak
+		# rather than replay the private message for the village.
+		label=_words("SIDE B  /  KHIM’S REPLY","หน้าบี  /  เสียงตอบของขิม")
+		if t<4.25:
+			_beat(0)
+			_rail(Vector3(-42.2,2.55,17.5),Vector3(-42.4,2.25,15.4),Vector3(-47.5,1.3,-14.0),Vector3(-47.4,1.4,-14.0),63.,60.,t/4.25)
+		elif t<10.05:
+			if t<9.45: _beat(1,-23.0,"cassette")
+			_rail(ANCHOR+Vector3(.48,.26,.49),ANCHOR+Vector3(.27,.24,.43),ANCHOR+Vector3(.02,.05,-.037),ANCHOR+Vector3(-.01,.05,-.042),46.,44.,(t-4.25)/5.80)
+			_set_deck_motion(clampf(t-4.5,0.,4.95),t>=9.45)
+			if t<5.65: line=_words("[Record key clicks.]","[เสียงกดปุ่มอัด]")
+			elif t<9.45: line=_words("KHIM: I made it home, Kla.","ขิม: พี่กลับถึงบ้านแล้วนะ กล้า")
+			else: _beat(2,-26.0,"switch")
+		else:
+			_beat(3)
+			_rail(Vector3(-47.4,1.7,14.7),Vector3(-47.1,2.25,16.9),Vector3(-45.65,1.25,-28.0),Vector3(-45.45,1.7,-30.0),57.,63.,(t-10.05)/3.75)
+			label=_words("FOR KLA  /  NOT FOR BROADCAST","ถึงกล้า  /  ไม่ออกอากาศ")
+
+	else:
+		label=_words("SIDE B  /  THE MORNING AFTER","หน้าบี  /  เช้าวันถัดมา")
+		var at:=ARCHIVE_TABLE if _route=="archive" else RADIO_DESK
+		if t<4.15:
+			_beat(0)
+			_rail(Vector3(-41.35,2.5,15.1),Vector3(-41.75,4.85,19),Vector3(-47.6,1.25,-11),Vector3(-47.2,2.4,-17),61,70,t/4.15)
+			if t>.45: line=_words("KHIM: The last house heard us. The canal is quiet now.","ขิม: บ้านท้ายคลองได้ยินเราแล้ว ตอนนี้ทั้งคลองเงียบลง")
+		elif t<9.5:
+			_beat(1,-25.0,"cassette" if _route=="silence" else "switch")
+			_rail(at+Vector3(.68,.53,.65),at+Vector3(.35,.48,.52),at+Vector3(0,.06,0),at+Vector3(0,.085,0),45,43,(t-4.15)/5.35)
+			match _route:
+				"archive":
+					line=_words("FON: Leave the edges. That’s my house, behind the mango tree.","ฝน: อย่าตัดขอบนะ ตรงหลังต้นมะม่วงนั่นบ้านฉัน")
+				"witness":
+					line=_words("VOICE FROM ACROSS THE CANAL: The high road. All of us heard.","เสียงจากอีกฝั่งคลอง: ใช้ทางเส้นบน พวกเราได้ยินกันครบแล้ว")
+				"silence":
+					line=_words("FON: My mother’s tape comes home with me. Thank you.","ฝน: เทปแม่ฉันขอเอากลับบ้านนะ ขอบใจมาก")
+				_:
+					line=_words("FON, LIVE: Ban Tha Khit, this is Fon. Is the last house with us?","ฝน ออกอากาศสด: บ้านท่าขีด นี่ฝนนะ บ้านท้ายคลองได้ยินไหม")
+		else:
+			_beat(2)
+			_rail(Vector3(-15,5.5,-159),Vector3(-20,8.5,-155),Vector3(0,4.2,-176),Vector3(1,7.5,-177),49,55,(t-9.5)/3.7)
+			if _route=="archive": line=_words("[The full photograph is pinned above the market table.]","[ภาพเต็มถูกหนีบไว้เหนือโต๊ะตลาด]")
+			elif _route=="silence": line=_words("[The tape stops. The morning carries on.]","[เทปหยุดหมุน เช้าวันใหม่ยังดำเนินต่อ]")
+			elif _route=="witness": line=_words("KHIM: Good. That’s the part I wanted on tape.","ขิม: ดีแล้ว นี่แหละที่อยากบันทึกไว้")
+			else: line=_words("VOICE FROM THE LAST HOUSE: We’re here.","เสียงจากบ้านท้ายคลอง: พวกเราอยู่นี่")
+
 	_phase.text=label
 	_phase.modulate.a=a
 	_head.text=title
 	_head.modulate.a=a
 	_line.text=line
 	_w.visible=trace
-	if trace:
+	if trace and not _reduced_motion:
 		_w.set("time",t)
 		_w.queue_redraw()
 	# Let a single shot breathe. No wipe or black frame between cuts.
@@ -241,11 +431,14 @@ func _build_overlay() -> void:
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
-	_band(0,.077); _band(.884,1)
+	_band(0,.077) # Phase and controls only; no backing behind spoken captions.
 	_phase=_label(15,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
 	_anchors(_phase,.036,0,.78,.077)
 	_line=_label(24,IVORY,HORIZONTAL_ALIGNMENT_CENTER)
-	_anchors(_line,.04,.882,.96,.998)
+	_anchors(_line,.07,.873,.93,.978)
+	_line.add_theme_color_override("font_outline_color",Color("#081316"))
+	_line.add_theme_constant_override("outline_size",7)
+	_line.add_theme_constant_override("shadow_outline_size",8)
 	_line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_head=_label(60,IVORY,HORIZONTAL_ALIGNMENT_CENTER)
 	_anchors(_head,.03,.382,.97,.56)
@@ -253,6 +446,12 @@ func _build_overlay() -> void:
 	_w.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(_w)
 	_anchors(_w,.37,.808,.63,.852)
+	if _kind=="market":
+		_market_memory=COMIC_MEMORY.new()
+		_market_memory.localized_th=_thai;_market_memory.tune=typeface
+		_overlay.add_child(_market_memory)
+		_market_memory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_market_memory.hide()
 	_curtain=ColorRect.new()
 	_curtain.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(_curtain)
@@ -273,10 +472,15 @@ func _build_overlay() -> void:
 	_skip.offset_top=2
 	_skip.offset_bottom=48
 	_skip.pressed.connect(skip)
+	if allow_local_pause:
+		pause_button=Button.new();pause_button.name="PauseFilm";pause_button.text=_words("Pause","พัก");pause_button.flat=true
+		pause_button.add_theme_font_override("font",typeface);pause_button.add_theme_font_size_override("font_size",19)
+		_overlay.add_child(pause_button);_anchors(pause_button,1,0,1,0);pause_button.offset_left=-226;pause_button.offset_right=-122;pause_button.offset_top=2;pause_button.offset_bottom=48
+		pause_button.pressed.connect(toggle_pause)
 
 # A real analogue field recorder propped on the cross-bench of the middle skiff.
 # Lens, shadow and parallax come from the same 3D scene as the playable village.
-func _build_recorder() -> void:
+func _build_recorder(inscription: String = "") -> void:
 	_deck=Node3D.new()
 	_rig.add_child(_deck)
 	_deck.position=ANCHOR
@@ -308,7 +512,7 @@ func _build_recorder() -> void:
 			var angle := n*TAU/3.0
 			var tooth := _box(turn,Vector3(sin(angle)*.013,.004,cos(angle)*.013),Vector3(.004,.002,.007),ebony)
 			tooth.rotation.y=angle
-	_mark(_deck,Vector3(-.032,.048,-.044),_words("FON  /  SIDE A","ฝน  /  หน้าเอ"),.00058)
+	_mark(_deck,Vector3(-.032,.048,-.044),_words("FON  /  SIDE A","ฝน  /  หน้าเอ") if inscription.is_empty() else inscription,.00058)
 	# Thumbwheel, rocker key, red record key, cut grille and stamped screws.
 	for z in range(8):
 		_box(_deck,Vector3(.117,.024,-.072+z*.013),Vector3(.054,.003,.004),ebony)
@@ -331,6 +535,95 @@ func _build_recorder() -> void:
 	practical.light_energy=.55
 	practical.omni_range=1.1
 	practical.shadow_enabled=false
+
+func _build_epilogue() -> void:
+	var at:=ARCHIVE_TABLE if _route=="archive" else RADIO_DESK
+	_epilogue_prop=Node3D.new();_rig.add_child(_epilogue_prop)
+	_epilogue_prop.position=at
+	var teak:=_material("#60382e")
+	var ink:=_material("#3b3835")
+	var brass:=_material("#bb9871",.33)
+	var card:=_material("#e8cd9c")
+	_box(_epilogue_prop,Vector3(0,-.055,0),Vector3(1.45,.10,.98),teak)
+	for plank in range(6):
+		_box(_epilogue_prop,Vector3(0,-.002,(plank-2.5)*.16),Vector3(1.44,.008,.152),teak)
+	for x:float in [-.56,.56]:
+		for z:float in [-.36,.36]: _box(_epilogue_prop,Vector3(x,-.74,z),Vector3(.09,1.4,.09),teak)
+	if _route=="archive":
+		var mat:=_material("#fff3d8")
+		mat.albedo_texture=preload("res://assets/ui/market-print.svg")
+		_box(_epilogue_prop,Vector3(0,.019,0),Vector3(.57,.022,.38),card)
+		var print_mesh:=PlaneMesh.new();print_mesh.size=Vector2(.538,.354)
+		var sheet:=MeshInstance3D.new();sheet.mesh=print_mesh;sheet.material_override=mat
+		_epilogue_prop.add_child(sheet);sheet.position=Vector3(0,.032,0)
+		for x:float in [-.218,.224]:
+			var clip:=_box(_epilogue_prop,Vector3(x,.039,-.154),Vector3(.037,.018,.041),brass)
+			clip.rotation.y=-x*.65
+		var slip:=_box(_epilogue_prop,Vector3(-.31,.012,.12),Vector3(.14,.005,.18),card)
+		slip.rotation.y=.35
+	elif _route=="silence":
+		_build_recorder();_deck.position=at+Vector3(0,.034,0)
+		_deck.rotation.y=.11
+		_box(_epilogue_prop,Vector3(0,.012,0),Vector3(.57,.017,.39),card)
+		_mark(_epilogue_prop,Vector3(0,.022,.155),_words("PRIVATE  /  RETURN TO FON","ส่วนตัว  /  คืนให้ฝน"),.0006)
+	else:
+		_box(_epilogue_prop,Vector3(0,.083,0),Vector3(.31,.16,.235),ink)
+		_box(_epilogue_prop,Vector3(0,.172,0),Vector3(.281,.012,.204),brass)
+		_disc(_epilogue_prop,Vector3(-.04,.183,-.012),.055,.014,ink)
+		_disc(_epilogue_prop,Vector3(-.04,.205,-.012),.013,.038,brass)
+		_disc(_epilogue_prop,Vector3(-.04,.267,-.012),.036,.046,ink)
+		for tick in 7:
+			_box(_epilogue_prop,Vector3(-.063+tick*.0074,.292,-.012),Vector3(.0016,.001,.036),brass)
+		var on_air:=_material("#dc604c")
+		on_air.emission_enabled=true;on_air.emission=Color("#c53b20");on_air.emission_energy_multiplier=.70
+		_disc(_epilogue_prop,Vector3(.10,.186,.019),.014,.009,on_air)
+		_mark(_epilogue_prop,Vector3(.043,.185,.064),_words("LIVE / 04","สด / ๐๔"),.00065)
+	var practical:=OmniLight3D.new();_epilogue_prop.add_child(practical)
+	practical.position=Vector3(.46,.62,.1);practical.light_color=Color("#ffd4ae")
+	practical.light_energy=.72;practical.omni_range=1.9
+	practical.shadow_enabled=false
+
+func _set_deck_motion(progress: float, end: bool) -> void:
+	if _reduced_motion: return
+	if end:
+		if _stop_reel_at<=0.: _stop_reel_at=progress
+		progress=_stop_reel_at
+	for j in _reels.size():
+		_reels[j].rotation.y=-progress*(2.42 if j==0 else 2.08)
+
+func _build_last_tape() -> void:
+	_epilogue_prop=Node3D.new();_rig.add_child(_epilogue_prop)
+	_epilogue_prop.position=RADIO_DESK
+	var teak:=_material("#6f4633")
+	var endgrain:=_material("#604332")
+	var envelope:=_material("#c6b28c")
+	_box(_epilogue_prop,Vector3(0,-.049,0),Vector3(1.18,.075,.81),endgrain)
+	for i in range(5):
+		_box(_epilogue_prop,Vector3(0,-.004,-.314+i*.157),Vector3(1.18,.009,.153),teak)
+	for x:float in [-.49,.49]:
+		_box(_epilogue_prop,Vector3(x,-.696,0),Vector3(.07,1.32,.69),teak)
+	_box(_epilogue_prop,Vector3(-.18,.004,-.10),Vector3(.39,.006,.29),envelope).rotation.y=-.17
+	_build_recorder(_words("KLA  /  SIDE B","กล้า  /  หน้าบี"))
+	_deck.position=RADIO_DESK+Vector3(0,.052,0)
+	_deck.rotation.y=-.12
+	_house_key(_epilogue_prop,Vector3(.15,.016,-.052))
+
+func _build_reply() -> void:
+	_build_recorder(_words("FOR KLA  /  B","ถึงกล้า  /  บี"))
+	_deck.rotation.y=-.03
+	_house_key(_deck,Vector3(-.193,-.005,.028))
+
+func _house_key(parent: Node3D, at: Vector3) -> void:
+	# One repeated, readable object gives the return-to-home line a physical image.
+	var base:=Node3D.new();parent.add_child(base);base.position=at;base.rotation.y=-.43
+	var worn:=_material("#9a8057",.36)
+	var occluded:=_material("#61412b")
+	_disc(base,Vector3.ZERO,.025,.005,worn)
+	_disc(base,Vector3(0,.003,0),.010,.001,occluded)
+	_box(base,Vector3(.046,0,0),Vector3(.051,.004,.015),worn)
+	for i in 3:
+		_box(base,Vector3(.041+i*.012,0,.009),Vector3(.006,.004,.009 if i==0 else .005),worn)
+
 
 func _material(hex: String, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -374,3 +667,44 @@ func _mark(p: Node3D, where: Vector3, words: String, px: float) -> void:
 	p.add_child(ink)
 	ink.position=where
 	ink.rotation.x=-PI*.5
+
+# A damp folded delivery slip with a brass token holding the original down.
+func _build_receipt()->void:
+	var exhibit:=Node3D.new();exhibit.name="MarketDeliveryReceipt";_rig.add_child(exhibit);exhibit.position=Vector3(-92.18,.90,-96.72)
+	var wood:=_material("#66513c");var paper:=_material("#c9ba92");var ink:=_material("#64584e")
+	_box(exhibit,Vector3(0,-.065,0),Vector3(.55,.11,.42),wood)
+	for x:float in [-.22,.22]:
+		for z:float in [-.15,.15]:_box(exhibit,Vector3(x,-.49,z),Vector3(.035,.85,.035),wood)
+	_box(exhibit,Vector3(0,0,0),Vector3(.32,.004,.22),paper)
+	var flap:=_box(exhibit,Vector3(0,.022,-.055),Vector3(.32,.003,.10),paper);flap.rotation.x=-.40
+	var rule:=_material("#748989");var red:=_material("#a1654d");var blue:=_material("#324a61")
+	for n in 4:_box(exhibit,Vector3(-.015,.004,.013+n*.019),Vector3(.253,.001,.001),rule)
+	for x in [-.12,-.059,.041,.103]:_box(exhibit,Vector3(x,.004,.045),Vector3(.001,.001,.066),rule)
+	_mark(exhibit,Vector3(-.077,.005,.010),"2547",.00039)
+	_mark(exhibit,Vector3(-.083,.006,.036),"03",.00055)
+	_mark(exhibit,Vector3(-.007,.006,.035),"FERRY",.00035)
+	for row in 2:
+		var start:=Vector3(-.048,.006,.061+row*.013)
+		for j in 11:
+			var f:=float(j);var xs:=.007*f
+			var pa:=start+Vector3(xs,0,sin(f*1.7+row)*.005-f*.0004)
+			var pb:=start+Vector3(xs+.007,0,sin((f+1.)*1.7+row)*.005-(f+1.)*.0004)
+			_inkline(exhibit,pa,pb,.0016,blue)
+	# Perforation, faded ink seal and handwritten corrections form three separate layers.
+	for i in 18:_box(exhibit,Vector3(-.151+i*.0168,.005,.094),Vector3(.007,.001,.0014),ink)
+	var center:=Vector3(.073,.006,.050)
+	for i in 23:
+		var a:=TAU*i/24.;var b:=TAU*(i+1)/24.
+		_inkline(exhibit,center+Vector3(cos(a)*.027,0,sin(a)*.015),center+Vector3(cos(b)*.027,0,sin(b)*.015),.0014,red)
+	_mark(exhibit,center+Vector3.UP*.002,"04",.00046)
+	var brass:=_material("#b59055",.48);var patina:=_material("#68563d",.32)
+	var coin:=Vector3(.116,.010,-.011)
+	_disc(exhibit,coin,.032,.010,patina);_disc(exhibit,coin+Vector3.UP*.005,.030,.003,brass)
+	for i in 18:
+		var a:=TAU*i/18.;var ridge:=_box(exhibit,coin+Vector3(cos(a)*.027,.007,sin(a)*.027),Vector3(.002,.001,.004),patina);ridge.rotation.y=-a
+	_mark(exhibit,coin+Vector3.UP*.009,"๒",.00052)
+	var lamp:=OmniLight3D.new();exhibit.add_child(lamp);lamp.position=Vector3(-.42,.62,.22);lamp.omni_range=1.6;lamp.light_energy=.42;lamp.light_color=Color("#ffdaae")
+func _inkline(p:Node3D,a:Vector3,b:Vector3,width:float,mat:Material)->void:
+	var d:=b-a
+	var line:=_box(p,(a+b)*.5,Vector3(d.length(),.0006,width),mat)
+	line.rotation.y=-atan2(d.z,d.x)

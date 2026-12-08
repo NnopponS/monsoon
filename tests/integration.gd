@@ -43,9 +43,32 @@ func run() -> void:
 		g.energy = 100.0
 		g.player.position = g.SPOTS[rp]+Vector3.UP*0.25
 		g._interact()
+		check(g.screen=="choice", "investigation opens "+rp)
+		for verb in {"market":["lift","mirror","copy"],"school":["slide","mast","trace"],"pump":["far","wait","call"],"tower":["cue","splice","monitor"]}[rp]:
+			var panel: Dictionary = g.QR.panel(rp,g.progress.get("recon_"+rp,{}),g.lang)
+			var answer := ""
+			for option in panel.get("choices",[]):
+				if String(option["id"]).ends_with(":"+String(verb)): answer=option["id"]
+			check(not answer.is_empty(), "available clue action "+String(verb))
+			g._action("choice",answer)
+		check(g.screen=="play", "completed investigation returns to play")
+		g._interact()
 		if rp=="school":
 			check(not d.solved and d.challenge==1,"school requires actual pulse")
-			g._pulse()
+			# A fresh Pulse starts after the inspection closes and drains the
+			# previous input. Drive the regular first-person key, not the reducer.
+			for frame in 60:
+				if g.context_fire_guard<=0. and not g.wheel_hold_fire:break
+				await process_frame
+			check(g.context_fire_guard<=0. and not g.wheel_hold_fire and not g.recorder.lowered,"school returns to an input-ready, drawn recorder")
+			# Real frames can spawn the arrival patrol. Clear it as this fixture
+			# does for other enemies, then verify the distinct receiver encounter.
+			for arrival in g.live:
+				if is_instance_valid(arrival) and arrival.get_meta("region","")==rp and not arrival.get_meta("dead",false):arrival.hit(200)
+			check(g._alive_at(rp)==0,"school arrival patrol cleared before testing Side B")
+			for down in [true,false]:
+				var pulse:=InputEventKey.new();pulse.keycode=KEY_F;pulse.physical_keycode=KEY_F;pulse.pressed=down
+				root.push_input(pulse,true)
 		check(d.solved and g._alive_at(rp)>0,id+" encounter required")
 		for e in g.live:
 			if is_instance_valid(e) and e.get_meta("region","")==rp and not e.get_meta("dead",false): e.hit(200)

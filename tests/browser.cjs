@@ -3,18 +3,18 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('
 const {chromium}=require('playwright')
 const root=path.resolve(process.argv[2]||'build/web'), evidence=process.env.EVIDENCE_DIR||path.resolve('build/evidence')
 const width=Number(process.env.BROWSER_WIDTH||1280), height=Math.round(width*9/16)
-const hosted=process.env.GAME_URL, touch=process.argv.includes('--touch') || process.env.DEVICE==='touch', requireIntro=process.argv.includes('--cinematic')
+const hosted=process.env.GAME_URL, touch=process.argv.includes('--touch') || process.env.DEVICE==='touch', requireIntro=process.argv.includes('--cinematic'), roadOnly=process.argv.includes('--road-proof-only'), roadProof=process.argv.includes('--road-proof')||roadOnly
 const mime={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.png':'image/png','.pck':'application/octet-stream'}
 function staticSite(req,res){const url=new URL(req.url,'http://localhost');const prefix='/the-last-night/'
  if(!url.pathname.startsWith(prefix)){res.writeHead(404).end();return}
  const name=url.pathname.slice(prefix.length)||'index.html'
- if(name.includes('/')||!fs.existsSync(path.join(root,name))){res.writeHead(404).end();return}
+ if(!/^(?:[A-Za-z0-9._-]+|net\/[A-Za-z0-9._-]+)$/.test(name)||name.includes('..')||!fs.existsSync(path.join(root,name))){res.writeHead(404).end();return}
  const f=path.join(root,name)
  res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'})
  fs.createReadStream(f).pipe(res)
 }
 const snap=p=>p.evaluate(()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null'))
-const waitStatus=(p,fn,arg,timeout=25000)=>p.waitForFunction(fn,arg,{timeout})
+const waitStatus=(p,fn,arg,timeout=25000)=>p.waitForFunction(fn,arg,{polling:160,timeout})
 const expectScene=(p,...scenes)=>waitStatus(p,choices=>choices.includes(JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.screen),scenes,65000)
 async function logicalXY(p,x,y){
  const b=await p.locator('canvas').boundingBox()
@@ -97,7 +97,7 @@ async function testBrowser(){
  try {
  if(process.env.BROWSER_LOG){await p.waitForTimeout(1500);console.log('BOOT DIAG',await p.evaluate(()=>[location.href,document.querySelector('#status')?.innerText,typeof window.__OHMYGAME_PLAYTEST__,window.__LAST_NIGHT_TEST_STATE__?.slice(0,450)]).catch(e=>String(e)))}
  await expectScene(p,'title')
- await capture(cdp,touch?'05-touch-title.png':'01-title.png')
+ if(!roadOnly)await capture(cdp,touch?'05-touch-title.png':'01-title.png')
  const startButton=controlPoint(await snap(p),'start_button_center',[340,334])
  const xy=await logicalXY(p,...startButton)
  if(touch)await p.touchscreen.tap(...xy);else await p.mouse.click(...xy)
@@ -106,10 +106,10 @@ async function testBrowser(){
  const hasCinematic=first.screen==='cinematic'
  if(requireIntro)assert(hasCinematic,'new expedition should enter Godot cinematic')
  if(hasCinematic){
-   if(first.intro_elapsed!=null){
-    await waitStatus(p,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.intro_elapsed>=1.3,null,35000)
-   }else await p.waitForTimeout(2000)
-   await capture(cdp,touch?'07-touch-intro.png':'00-intro-cinematic.png')
+   if(!roadOnly&&first.intro_elapsed!=null){
+    await waitStatus(p,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.intro_elapsed>=1.3,null,120000)
+   }else if(!roadOnly)await p.waitForTimeout(2000)
+   if(!roadOnly)await capture(cdp,touch?'07-touch-intro.png':'00-intro-cinematic.png')
    const beforeSkip=await snap(p);assert.equal(beforeSkip.screen,'cinematic');assert(beforeSkip.intro_elapsed<16,'skipped before natural ending')
    if(touch)await p.touchscreen.tap(...await logicalXY(p,1215,24))
    else await p.keyboard.press('Space')
@@ -120,8 +120,9 @@ async function testBrowser(){
    const origin=await snap(p)
    await capture(cdp,'06-touch-field.png')
    const position=async(x,y)=>{const [xx,yy]=await logicalXY(p,x,y);return {x:xx,y:yy,id:1}}
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[await position(80,521)]})
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[await position(80,483)]})
+   // ThumbPad sits 16–107px from the left and 20–120px above the logical bottom.
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[await position(62,650)]})
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[await position(62,613)]})
    try{await p.waitForFunction(z=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__).z<z-0.7,origin.z,{timeout:23000})}
    finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
    const moved=await snap(p)
@@ -130,7 +131,19 @@ async function testBrowser(){
    console.log('TOUCH PASS: actual tap, virtual stick moved first-person player:',origin.z,'→',moved.z)
    await ctx.close();return
  }
+ if(roadProof)await waitStatus(p,()=>Math.abs(JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.y??99)<.15,null,95000)
  const start=await snap(p)
+ if(roadProof){
+   assert(Math.abs(start.z-12)<.3&&Math.abs(start.heading)<.09,'same north-facing initial spawn camera as baseline (z≈12)')
+   await capture(cdp,'14-spawn-road.png')
+   if(roadOnly){
+    await p.keyboard.press('m');await expectScene(p,'map')
+    await capture(cdp,'15-road-atlas.png')
+    assert.equal(errors.length,0,errors.join('; '))
+    fs.writeFileSync(path.join(evidence,'road-camera-report.json'),JSON.stringify({viewport:[width,height],spawn:{x:start.x,y:start.y,z:start.z,heading:start.heading},steps:['real click','Space skip','same spawn camera before walking','M atlas'],errors},null,2))
+    await ctx.close();return
+   }
+ }
  let audio=null
  if(requireIntro){
    assert.equal(start.area_count,20,'20 named optional field sites in loaded game')
@@ -141,6 +154,16 @@ async function testBrowser(){
     assert.equal(start.music_playing,true,'music stream actively playing')
    }
    console.log('Real WebAudio master samples:',audio)
+ }
+ if(process.argv.includes('--audio-proof')){
+   assert.equal(start.recorded_effect_count,25,'all recorded effects and beds imported')
+   await waitStatus(p,()=>['rain','rain_eave','canal'].includes(JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.recorded_field_bed),null,30000)
+   await p.keyboard.press('f')
+   await waitStatus(p,()=>/คลื่น|pulse/i.test(JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.caption||''),null,25000)
+   assert.equal(errors.length,0,errors.join('; '))
+   fs.writeFileSync(path.join(evidence,'field-audio-report.json'),JSON.stringify({audio,bed:(await snap(p)).recorded_field_bed,actualInput:'F -> pulse caption',errors},null,2))
+   console.log('FIELD AUDIO BROWSER PASS',JSON.stringify(audio))
+   await ctx.close();return
  }
  // Map/HUD checks use physical keyboard input. No JS writes to the game model.
  await p.keyboard.down('w')
@@ -182,9 +205,20 @@ async function testBrowser(){
    await capture(cdp,'10-mali-shop.png')
    scenes.push('walk to Mali and physically press E to open the shop')
    console.log('Physical shop position:',near.x,near.z)
-   const back=controlPoint(await snap(p),'shop_back_center',null)
-   if(back) await p.mouse.click(...await logicalXY(p,...back));else await p.keyboard.press('Escape')
-   await expectScene(p,'play')
+   // Shop can scroll; the button may have a logical rect below the clipped
+   // viewport on short screens. Use the actual Escape shortcut first.
+   await p.keyboard.press('Escape')
+   try{await waitStatus(p,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.screen==='play',null,8000)}
+   catch{
+    await p.keyboard.press('Escape')
+    if((await snap(p)).screen==='shop'){
+     await p.mouse.move(...await logicalXY(p,660,570));await p.mouse.wheel(0,640)
+     await p.waitForTimeout(500)
+     const back=controlPoint(await snap(p),'shop_back_center',null)
+     if(back)await p.mouse.click(...await logicalXY(p,...back))
+    }
+    await expectScene(p,'play')
+   }
  }
  await p.keyboard.press('m');await expectScene(p,'map')
  const adapter=await p.evaluate(()=>window.__OHMYGAME_PLAYTEST__?.snapshot());assert.equal(adapter?.screen,'map','read-only playtest adapter');assert(responses.some(([s,n])=>s===200&&n==='index.wasm'));assert(responses.some(([s,n])=>s===200&&n==='index.pck'))

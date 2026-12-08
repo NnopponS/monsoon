@@ -2,10 +2,19 @@ extends Node3D
 ## Moonlit floodplain. Geometry, signs and scenery are original, generated locally.
 ## All land and shallow canals use the same traversable ground plane; the wooden
 ## crossings and painted routes are visual navigation, not collision bottlenecks.
+const INTERIORS := preload("res://district_interiors.gd")
+const DISTRICT_DETAILS := preload("res://district_detail.gd")
+const VERGE := preload("res://monsoon_verge.gd")
+const FLOODWORKS := preload("res://floodworks.gd")
+const LANDING_SERVICES := preload("res://landing_services.gd")
+const MALI_SHOP_SET := preload("res://mali_shop_set.gd")
+const MARKET_RUNOFF := preload("res://market_runoff.gd")
+const STREET := preload("res://street_art.gd")
 const STAGE_LAYOUT := preload("res://areas.gd")
 const SITE_CLEARANCE := 22.5 # 14 m clear footprint plus bent trunk and full leaflet reach
 const HALF := 200.0
 const ZONES := [Vector2(0,0), Vector2(-85,-85), Vector2(85,-95), Vector2(-95,80), Vector2(95,95), Vector2(0,-155)]
+const CANALS := [[-46.0,7.0],[147.0,10.0]]
 const SOIL := Color("#34504c")
 const ROAD := Color("#70665a")
 const WOOD := Color("#794e34")
@@ -25,6 +34,8 @@ enum SurfaceSkin { PLASTER, TEAK, TILEWORK, ASPHALT, RIVER, TURF, LEAF, TIN }
 const PAINT_SHADER := preload("res://assets/world/valley_surfaces.gdshader")
 const PAINT_ATLAS := preload("res://assets/world/valley_surfaces.jpg")
 const SKIN_SCALE := [.87, .57, .64, .54, .50, .57, .64, .81]
+const SURFACE_CHANNELS := preload("res://assets/world/ultra-world-surface.webp")
+var street_structures: Array[Vector2] = []
 var skin: int = SurfaceSkin.PLASTER
 var st := SurfaceTool.new()
 var glow := SurfaceTool.new()
@@ -32,6 +43,8 @@ var rng := RandomNumberGenerator.new()
 var blockers := StaticBody3D.new()
 var built := false
 var roads: Array = []
+var market_runoff:Node3D
+var independent_shells: Array[Dictionary] = []
 
 func build_world() -> void:
 	if built: return
@@ -51,8 +64,33 @@ func build_world() -> void:
 	_radio()
 	_finale()
 	_hinterland()
+	_composed_neighborhoods()
+	_signal_fittings()
+	_contoured_verges()
+	FLOODWORKS.street(self)
+	LANDING_SERVICES.build(self)
+	MALI_SHOP_SET.build(self)
+	FLOODWORKS.pump(self)
+	market_runoff=MARKET_RUNOFF.new()
+	add_child(market_runoff)
+	market_runoff.build(self)
 	_finish_mesh(st, false, "PaintedVillage")
 	_finish_mesh(glow, true, "LitWindowsAndLanterns")
+	var street:=STREET.new()
+	add_child(street)
+	street.build()
+	var details:=DISTRICT_DETAILS.new()
+	add_child(details)
+	details.build()
+	var verge:=VERGE.new()
+	add_child(verge)
+	verge.build(self)
+	var meadow:=preload("res://monsoon_meadow.gd").new()
+	add_child(meadow)
+	meadow.build(self)
+
+func set_market_restored(done:bool,reduced_motion:bool=false)->void:
+	if is_instance_valid(market_runoff): market_runoff.set_restored(done,reduced_motion)
 
 func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 	var mat := StandardMaterial3D.new()
@@ -67,6 +105,9 @@ func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 		var painted := ShaderMaterial.new()
 		painted.shader = PAINT_SHADER
 		painted.set_shader_parameter("painted_atlas", PAINT_ATLAS)
+		painted.set_shader_parameter("surface_channels", SURFACE_CHANNELS)
+		painted.set_shader_parameter("use_surface_channels", true)
+		painted.set_shader_parameter("river_plates", load("res://assets/world/river-plates.jpg"))
 		tool.set_material(painted)
 	var visible_mesh := MeshInstance3D.new()
 	visible_mesh.name = title
@@ -177,8 +218,6 @@ func _environment() -> void:
 	moon.rotation_degrees = Vector3(-48,-36,0)
 	moon.shadow_enabled = false
 	add_child(moon)
-	# Actual skydisk, fixed to the far horizon; not a camera-space UI element.
-	_frustum(Vector3(180,110,-248),Vector3(180,110,-249),13,13,Color("#ffe3b7"),25,true)
 
 func _ground() -> void:
 	skin = SurfaceSkin.TURF
@@ -187,13 +226,8 @@ func _ground() -> void:
 	for side in [-1,1]:
 		_collider(Vector3(side*201,2,0),Vector3(2,7,402))
 		_collider(Vector3(0,2,side*201),Vector3(402,7,2))
-	# Staggered rice polders; irregular shades retain legibility at oblique angles.
-	for x in range(-188,195,24):
-		for z in range(-188,195,25):
-			var tint := SOIL.lerp(Color("#526552"),rng.randf_range(.05,.43))
-			_flat(x+rng.randf_range(-1.5,1.5),z,22,22,tint,.004)
 	# Shallow irrigation channels running through two sides of the valley.
-	for canal: Array in [[-46.0,7.0],[147.0,10.0]]:
+	for canal: Array in CANALS:
 		var x: float = canal[0]
 		var w: float = canal[1]
 		_flat(x,0,w+1.8,399,Color("#737353"),.012)
@@ -213,34 +247,71 @@ func _ground() -> void:
 		for i in 94:
 			var z := rng.randf_range(-198,198)
 			_flat(x+rng.randf_range(-w*.38,w*.38),z,rng.randf_range(.23,1.15),rng.randf_range(.05,.12),Color("#62aaa2"),.022)
-	skin = SurfaceSkin.PLASTER
-	# Distant karst silhouettes frame the playable valley (never obstruct paths).
-	for i in 36:
-		var a := TAU*i/36
-		var r := rng.randf_range(335,365)
-		var p := Vector3(cos(a)*r,-10,sin(a)*r)
-		var h := rng.randf_range(20,46)
-		_frustum(p,p+Vector3(rng.randf_range(-5,5),h,0),rng.randf_range(22,35),rng.randf_range(1,9),Color("#3f5a61"),7)
+	_karst_backdrop()
 
-func _add_road(a: Vector2,b: Vector2,w: float) -> void:
-	roads.append([a,b,w])
+func _karst_backdrop() -> void:
+	# The floodplain is enclosed visually by separate ranges, not a polygon
+	# cone curtain. Tall western limestone above the pump and an east-facing
+	# saddle above the ferry are independently authored. No collision needed
+	# here: ridge tops lie beyond the existing playable envelope.
+	skin=SurfaceSkin.PLASTER
+	var profiles := [
+		[29.,48.,54.,78.,62.,48.,73.,32.,64.,53.,81.,60.,41.,69.,34.,32.],
+		[27.,42.,35.,57.,29.,25.,43.,32.,49.,23.,34.,35.,46.,24.,42.,30.],
+		[18.,16.,22.,12.,22.,34.,24.,28.,15.,27.,15.,24.,19.,13.,11.,20.]
+	]
+	var heights := [1.07,1.14,.98]
+	var masses := [Color("#57627a"),Color("#47596a"),Color("#364d4c")]
+	var foots := [.91,.91,.94]
+	for tier in 3:
+		var r:=float([358.,326.,293.][tier])
+		var profile:Array=profiles[tier]
+		var ridge:Array[Vector3]=[]
+		var base_col:Color=masses[tier]
+		for tick in 289:
+			var angle:=float(tick)*TAU/288.0
+			var band:=float(tick)*16./288.
+			var i:=int(floorf(band))%16
+			var u:=fposmod(band,1.)
+			# Catmull-Rom offset avoids triangle peaks. Mixed wavelength
+			# irregularity reads as individually eroded limestone shoulders.
+			var broad:=cubic_interpolate(float(profile[i]),float(profile[(i+1)%16]),float(profile[(i+15)%16]),float(profile[(i+2)%16]),u)
+			var cleft:=maxf(0.0,cos(angle*13.0+.27*tier))
+			var y:=broad*float(heights[tier])+4.1*sin(angle*7.0+.6*tier)-6.7*pow(cleft,7.)
+			y+=1.48*sin(angle*31.0+.36*tier)+.60*cos(angle*75.0-.42*tier)+.30*sin(angle*97.0)
+			var rr:=r+(sin(angle*9.0+.46*tier)*5.9+sin(angle*17.0)*.67)
+			ridge.append(Vector3(cos(angle)*rr,maxf(9.,y),sin(angle)*rr))
+		for i in range(ridge.size()-1):
+			var p:=ridge[i];var q:=ridge[i+1]
+			var bevel:=.945+.014*sin(i*.112+tier)
+			var after:=.945+.014*sin((i+1)*.112+tier)
+			var cliff_p:=Vector3(p.x*bevel,p.y*(.58+.11*sin(i*.072)),p.z*bevel)
+			var cliff_q:=Vector3(q.x*after,q.y*(.58+.11*sin((i+1)*.072)),q.z*after)
+			var foot:=float(foots[tier])
+			var land_p:=Vector3(p.x*foot,-7.0,p.z*foot)
+			var land_q:=Vector3(q.x*foot,-7.0,q.z*foot)
+			var strata:=.024*sin(i*.143)+.039*sin(i*.091+.6*tier)
+			_quad(land_p,land_q,cliff_q,cliff_p,base_col.darkened(.14+strata))
+			_quad(cliff_p,cliff_q,q,p,base_col.lightened(.035+strata))
+
+func _add_road(a: Vector2,b: Vector2,w: float,primary: bool) -> void:
+	roads.append([a,b,w,primary])
 	skin = SurfaceSkin.ASPHALT
-	_path(a,b,w+1.2,Color("#787d67"),.033)
-	_path(a,b,w,ROAD,.039)
+	_path(a,b,w+.72,Color("#666953"),.033)
+	_path(a,b,w,ROAD if primary else Color("#68604c"),.039)
 	var segments := int(a.distance_to(b)/10.0)
 	for i in range(1,segments):
 		var t := float(i)/segments
 		var p := a.lerp(b,t)
 		var dir := (b-a).normalized()
 		var side := dir.orthogonal()
-		_path(p+side*(w*.38),p+side*(w*.38)+dir*2.8,.11,Color("#b6a381"),.046)
 		# A chalk seam with a three-point irregular repair; beside the grade a
 		# catchpit has an actual frame and six visible iron slots.
 		if i%2==1:
 			var q := p-side*w*.27
 			_path(q,q+side*.85+dir*.14,.042,Color("#4b514e"),.047)
 			_path(q+side*.85+dir*.14,q+side*1.62-dir*.09,.046,Color("#4b514e"),.047)
-		if i%3==0:
+		if primary and i%3==0:
 			var edge := p-side*(w*.5-.28)
 			_path(edge-dir*.58,edge+dir*.58,.55,Color("#343e3e"),.05)
 			for k in 6:
@@ -251,11 +322,12 @@ func _add_road(a: Vector2,b: Vector2,w: float) -> void:
 			_path(edge+dir*.88,edge+dir*2.35,.11,Color("#92978b"),.0475)
 	skin = SurfaceSkin.TEAK
 	# Low crossings over water. All boards are flush with the gameplay plane.
-	for x: float in [-46.0,147.0]:
+	for canal: Array in CANALS:
+		var x: float = canal[0]
 		if (a.x-x)*(b.x-x)<0:
 			var p := a.lerp(b,(x-a.x)/(b.x-a.x))
 			var axis := (b-a).normalized()
-			var crosswide := 5.0/maxf(.25,absf(axis.x))
+			var crosswide := (float(canal[1])*.5+1.15)/maxf(.25,absf(axis.x))
 			for j in range(-int(crosswide),int(crosswide)+1):
 				var v := p+axis*j
 				_path(v-axis*.49,v+axis*.49,w+.6,WOOD.lightened(float(posmod(j,3))*.06),.065)
@@ -270,21 +342,104 @@ func _add_road(a: Vector2,b: Vector2,w: float) -> void:
 					var v := s.lerp(e,k/3.0)
 					_box(v+Vector3.UP*.52,Vector3(.32,1.04,.32),DARKWOOD)
 
-func _route_network() -> void:
-	for z: Vector2 in ZONES.slice(1,5): _add_road(Vector2.ZERO,z,8)
-	_add_road(Vector2(-85,-85),Vector2(0,-155),7)
-	_add_road(Vector2(85,-95),Vector2(0,-155),7)
-	_add_road(Vector2.ZERO,Vector2(0,-155),7)
-	_add_road(Vector2(-85,-85),Vector2(-95,80),6)
-	_add_road(Vector2(-95,80),Vector2(95,95),6)
-	_add_road(Vector2(95,95),Vector2(85,-95),6)
+func _link_lane(points: Array, width: float, primary: bool=false) -> void:
+	for i in range(points.size()-1): _add_road(points[i],points[i+1],width,primary)
+	# Fill the sliver between adjoining straight sections without widening the lane.
 	skin = SurfaceSkin.ASPHALT
-	for z: Vector2 in ZONES:
-		_flat(z.x,z.y,27,26,Color("#827666"),.073)
-		# Inset geometric tiling on either side, not giant text or markers.
-		for n in [-1,1]:
-			_flat(z.x+n*11.3,z.y,.36,24,GOLD.darkened(.2),.077)
-			_flat(z.x,z.y+n*11.8,23,.36,GOLD.darkened(.2),.077)
+	for i in range(1,points.size()-1):
+		var pt: Vector2 = points[i]
+		_road_joint(pt,width,Color("#68604c") if not primary else ROAD)
+
+func _road_joint(p: Vector2,w: float,col: Color) -> void:
+	var center:=Vector3(p.x,.0394,p.y)
+	for i in 12:
+		var a:=TAU*i/12.0
+		var b:=TAU*(i+1)/12.0
+		_tri(center,center+Vector3(cos(a),0,sin(a))*w*.5,center+Vector3(cos(b),0,sin(b))*w*.5,col)
+
+func _route_network() -> void:
+	# One legible village street from arrival; separate north and south
+	# junctions replace the six-way asphalt intersection around the shelter.
+	_link_lane([Vector2(0,27),Vector2.ZERO,Vector2(0,-46),Vector2(-6,-68),Vector2(-7,-103),Vector2(0,-155)],4.8,true)
+	_link_lane([Vector2(0,-46),Vector2(-18,-54),Vector2(-36,-53),Vector2(-55,-53),Vector2(-73,-62),ZONES[1]],3.2)
+	_link_lane([Vector2(-7,-103),Vector2(21,-109),Vector2(54,-106),Vector2(68,-100),ZONES[2]],3.2)
+	_link_lane([Vector2(0,27),Vector2(-20,36),Vector2(-35,58),Vector2(-56,58),Vector2(-78,64),ZONES[3]],3.15)
+	_link_lane([Vector2(0,27),Vector2(24,30),Vector2(48,46),Vector2(73,69),ZONES[4]],3.15)
+	# Outer levee footpath between market and pump, on the same bank.
+	_link_lane([ZONES[1],Vector2(-102,-62),Vector2(-108,-17),Vector2(-109,33),Vector2(-103,65),ZONES[3]],2.3)
+	# Purpose-built forecourts. Narrow entrances meet the roads rather than
+	# painting the same giant outlined box beneath every landmark.
+	for i in ZONES.size():
+		var z: Vector2 = ZONES[i]
+		var apron: Vector2 = [Vector2(7.5,6),Vector2(15,12),Vector2(13,12),Vector2(10,8),Vector2(10,10),Vector2(13,10)][i]
+		var base: Color = [Color("#6e6858"),Color("#816b52"),Color("#77766a"),Color("#63685b"),Color("#686960"),Color("#746c59")][i]
+		_flat(z.x,z.y,apron.x,apron.y,base,.042)
+	_school_records_walk()
+	preload("res://school_grounds.gd").build(self)
+
+# A small public school would pour the court walkway in bays. The edges
+# miter around the corner: no stacked road rectangles or raised invisible
+# steps, and the field atlas receives precisely the same three centre lines.
+func _school_records_walk() -> void:
+	var prior_skin:=skin
+	var porch:=INTERIORS.entrance_stand("annex")
+	var pts:Array[Vector2]=[ZONES[2],Vector2(95.5,-95),Vector2(98.5,-98),Vector2(porch.x,porch.z)]
+	var edges:Array[Vector2]=[]
+	const WIDTH:=2.30
+	for i in pts.size():
+		var incoming:Vector2=(pts[i]-pts[i-1]).normalized() if i>0 else pts[0].direction_to(pts[1])
+		var outgoing:Vector2=pts[i].direction_to(pts[i+1]) if i+1<pts.size() else incoming
+		var bisector:Vector2=(incoming.orthogonal()+outgoing.orthogonal()).normalized()
+		edges.append(bisector*(WIDTH*.5)/bisector.dot(incoming.orthogonal()))
+	skin=SurfaceSkin.ASPHALT
+	for i in range(pts.size()-1):
+		var a:=pts[i];var b:=pts[i+1]
+		roads.append([a,b,WIDTH,false])
+		var bays:=maxi(1,ceili(a.distance_to(b)/1.48))
+		for j in bays:
+			var u:=float(j)/bays;var v:=float(j+1)/bays
+			var la:Vector2=(a-edges[i]).lerp(b-edges[i+1],u)
+			var lb:Vector2=(a-edges[i]).lerp(b-edges[i+1],v)
+			var ra:Vector2=(a+edges[i]).lerp(b+edges[i+1],u)
+			var rb:Vector2=(a+edges[i]).lerp(b+edges[i+1],v)
+			var tone:=Color("#a49e89").darkened(.027*posmod(i+j,4))
+			_quad(Vector3(la.x,.059,la.y),Vector3(lb.x,.059,lb.y),Vector3(rb.x,.059,rb.y),Vector3(ra.x,.059,ra.y),tone)
+			if i+j!=0:_path(ra,la,.021,Color("#635f55"),.061)
+	# Enamel wayboard on two creosoted posts beside (not in) the walk.
+	# It faces approaching pupils. A bent arrow painted on the plate points
+	# along the walkway; no HUD or glowing quest symbol is necessary.
+	var at:=Vector3(93.4,1.43,-97.19)
+	var yaw:=-.67;var basis:=Basis(Vector3.UP,yaw)
+	skin=SurfaceSkin.TEAK
+	for x:float in [-.76,.76]:
+		var post:=at+basis*Vector3(x,-.62,-.050)
+		_box(post,Vector3(.097,1.63,.12),DARKWOOD,yaw)
+		_collider(post,Vector3(.14,1.63,.15))
+	skin=SurfaceSkin.TIN
+	_box(at,Vector3(2.11,.63,.065),Color("#344d47"),yaw)
+	for y:float in [-.284,.284]:
+		_box(at+basis*Vector3(0,y,.039),Vector3(2.01,.018,.009),Color("#d3cbb0"),yaw)
+	for x:float in [-.95,.95]:
+		_box(at+basis*Vector3(x,0,.040),Vector3(.014,.55,.008),Color("#d3cbb0"),yaw)
+	var sign:=Label3D.new()
+	sign.name="SchoolRecordsWayboard"
+	sign.font=preload("res://assets/NotoSansThai-Regular.ttf")
+	sign.text="ห้องทะเบียน";sign.font_size=68;sign.outline_size=0
+	sign.pixel_size=.0046;sign.modulate=Color("#f2e9c5")
+	sign.shaded=false;sign.double_sided=false;sign.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+	sign.position=at+basis*Vector3(-.16,.056,.043);sign.rotation.y=yaw
+	add_child(sign)
+	var caption:=Label3D.new();caption.name="English"
+	caption.text="SCHOOL  RECORDS";caption.font=ThemeDB.fallback_font;caption.font_size=32
+	caption.outline_size=0;caption.pixel_size=.00335;caption.modulate=Color("#d0d5b9")
+	caption.double_sided=false;caption.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+	sign.add_child(caption);caption.position=Vector3(0,-.22,.002)
+	# Stencilled arrow, not a Unicode glyph: the waymark works even when
+	# the Thai font has no diagonal arrows or the camera is too far to read.
+	var arrow:=at+basis*Vector3(.63,.029,.046)
+	_beam(arrow+basis*Vector3(-.15,-.06,0),arrow+basis*Vector3(.06,.095,0),.026,WARM)
+	_tri(arrow+basis*Vector3(.147,.163,0),arrow+basis*Vector3(-.011,.121,0),arrow+basis*Vector3(.101,-.017,0),WARM)
+	skin=prior_skin
 
 func _roof(p: Vector3,w: float,d: float,h: float,col: Color,ornate: bool=false) -> void:
 	# Northern Thai two-pitch roofs: eaves, ridge and gable boards are distinct.
@@ -326,6 +481,7 @@ func _roof(p: Vector3,w: float,d: float,h: float,col: Color,ornate: bool=false) 
 	skin = prev
 
 func _house(x: float,z: float,w: float,d: float,h: float,wall: Color,roof: Color,stilts: bool=false) -> void:
+	_record_shell("house",Vector2(x,z),Vector2(w,d),Vector2(w+1.70,d+1.70))
 	var prev := skin
 	skin = SurfaceSkin.TEAK if stilts else SurfaceSkin.PLASTER
 	var floor_height := 1.05 if stilts else .2
@@ -356,10 +512,33 @@ func _house(x: float,z: float,w: float,d: float,h: float,wall: Color,roof: Color
 			var offset := Vector3(0,0,s*.155)
 			_box(loc+offset+Vector3.UP*h*.09,Vector3(w/n*.48,.058,.07),DARKWOOD)
 			_box(loc+offset-Vector3.UP*h*.22,Vector3(w/n*.62,.13,.21),LIGHTWOOD)
+	if w > 6.0:
+		# Deep gable lattice and shellac slats, with a continuous dark sill.
+		for sz: float in [-1.0,1.0]:
+			var front := center+Vector3(0,floor_height+h*.84,sz*(d*.5+.15))
+			_box(front,Vector3(w*.92,.21,.12),DARKWOOD)
+			for j in range(1,7):
+				var lx := (j-3.5)*w*.123
+				var a := front+Vector3(lx,-.087,.01*sz)
+				_beam(a,a+Vector3(.142,.175,0),.022,WOOD.lightened(.15))
+			for i in n:
+				var cx := (i+.5)*w/n-w/2
+				for sg: float in [-1.0,1.0]:
+					var sh := center+Vector3(cx+sg*w/n*.32,floor_height+h*.56,sz*(d*.5+.206))
+					_box(sh,Vector3(w/n*.14,h*.35,.078),wall.darkened(.27),sg*sz*.19)
+					for j in 5:
+						var y := (j-2)*h*.064
+						var a := sh+Vector3(-w/n*.052,y,.045*sz).rotated(Vector3.UP,sg*sz*.19)
+						var b := sh+Vector3(w/n*.052,y,.045*sz).rotated(Vector3.UP,sg*sz*.19)
+						_ribbon(a,b,Vector3.UP*.012,LIGHTWOOD.darkened(.40))
 	if stilts:
 		for dx in [-1,1]:
 			for dz in [-1,1]:
-				_box(center+Vector3(dx*(w*.43),floor_height*.5,dz*(d*.43)),Vector3(.47,floor_height,.47),DARKWOOD)
+				var footing := center+Vector3(dx*(w*.43),floor_height*.5,dz*(d*.43))
+				_box(footing,Vector3(.47,floor_height,.47),DARKWOOD)
+				_box(footing-Vector3.UP*(floor_height*.5-.12),Vector3(.56,.24,.56),Color("#627073"))
+				var jamb := footing+Vector3(0,.32,dz*.1)
+				_beam(jamb,jamb+Vector3(-dx*w*.185,-.72,0),.091,LIGHTWOOD.darkened(.2))
 	skin = prev
 
 func _lantern(p: Vector3,co: Color=LAMP) -> void:
@@ -396,21 +575,26 @@ func _bunting(a: Vector3,b: Vector3,count: int) -> void:
 			_tri(p-side,p+side,p-Vector3.UP*.95,palette[i%4])
 		last = p
 
-func _sign(p: Vector3,title: String,sub: String) -> void:
-	_box(p,Vector3(6.5,1.55,.3),INK)
-	_box(p+Vector3(0,-.69,.18),Vector3(6.22,.08,.05),GOLD,0,true)
-	var label := Label3D.new()
-	label.text = title
-	label.font_size = 55
-	label.pixel_size = .015
-	label.modulate = WARM
-	label.outline_size = 3
-	label.position = p+Vector3(0,.02,.17)
-	label.double_sided = true
-	label.name = sub
-	add_child(label)
+func _sign(p: Vector3,i: int,w: float=5.4) -> void:
+	var h := w/3.0
+	skin = SurfaceSkin.TEAK
+	_box(p,Vector3(w+.22,h+.10,.2),DARKWOOD)
+	_box(p+Vector3(0,-h*.5,.115),Vector3(w+.23,.081,.052),GOLD.darkened(.34))
+	var cell := Vector2(i%4,int(i/4))
+	var prop := p+Vector3(0,0,.11)
+	var corners: Array[Vector3] = [
+		prop+Vector3(-w*.5,h*.5,0),prop+Vector3(-w*.5,-h*.5,0),
+		prop+Vector3(w*.5,-h*.5,0),prop+Vector3(w*.5,h*.5,0)]
+	var uv: Array[Vector2] = [Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.RIGHT]
+	for j: int in [0,2,1,0,3,2]:
+		st.set_normal(Vector3.BACK)
+		st.set_color(Color.WHITE)
+		st.set_uv((cell+(uv[j]*.955)+Vector2(.0225,.0225))/Vector2(4,7))
+		st.set_uv2(Vector2(5.,0.))
+		st.add_vertex(corners[j])
 
 func _pavilion(p: Vector3,s: float,col: Color) -> void:
+	_record_shell("pavilion",Vector2(p.x,p.z),Vector2(s,s),Vector2(s+2.2,s+2.2))
 	skin = SurfaceSkin.TEAK
 	_box(p+Vector3.UP*.15,Vector3(s+1,.3,s+1),LIGHTWOOD)
 	for x in [-1,1]:
@@ -430,7 +614,7 @@ func _harbour() -> void:
 	_bunting(Vector3(-11,4.45,-9),Vector3(11,4.45,-9),12)
 	# Landing's river skiffs, tethered parallel to the bank.
 	for z in [-7,4,11]: _boat(Vector3(-46,.16,z),_wood_tint(z))
-	_sign(Vector3(0,4.48,23.3),"FERRY LANDING","FerrySign")
+	_sign(Vector3(0,4.48,23.3),20)
 
 func _wood_tint(n: int) -> Color:
 	return WOOD if n%2 else Color("#976343")
@@ -471,19 +655,46 @@ func _boat(p: Vector3,col: Color) -> void:
 	skin = SurfaceSkin.TEAK
 
 func _stall(p: Vector3,col: Color) -> void:
+	_record_shell("stall",Vector2(p.x,p.z),Vector2(5.9,3.85),Vector2(6.7,4.4))
 	skin = SurfaceSkin.TEAK
 	for x in [-1,1]:
 		for z in [-1,1]:
 			_box(p+Vector3(x*2.66,1.55,z*1.62),Vector3(.2,3.1,.2),DARKWOOD)
 	_box(p+Vector3.UP*1.07,Vector3(5.9,.55,3.85),WOOD)
 	_collider(p+Vector3.UP*.67,Vector3(5.9,1.34,3.85))
+	# Rain-heavy canvas bows between rafters; seams, rolled eave and ropes
+	# make the fabric read as a separate surface from the wood frame.
 	for i in 6:
-		var xx := -3.3+i*1.12
-		var a := p+Vector3(xx,3,-2.15)
+		var xx := -3.3+i*1.1
 		var cloth := col if i%2==0 else WARM.darkened(.16)
-		_quad(a,a+Vector3(0,.9,2.15),a+Vector3(1.12,.9,2.15),a+Vector3(1.12,0,0),cloth)
-		_quad(a+Vector3(0,.9,2.15),a+Vector3(0,0,4.3),a+Vector3(1.12,0,4.3),a+Vector3(1.12,.9,2.15),cloth)
-		_quad(a,a+Vector3(1.12,0,0),a+Vector3(1.12,-.35,0),a+Vector3(0,-.35,0),cloth)
+		for j in 6:
+			var t0 := float(j)/6.0
+			var t1 := float(j+1)/6.0
+			var z0 := lerpf(-2.15,2.15,t0)
+			var z1 := lerpf(-2.15,2.15,t1)
+			var y0 := 3.0+.90*sin(PI*t0)
+			var y1 := 3.0+.90*sin(PI*t1)
+			for k in 4:
+				var u0:=float(k)/4.0
+				var u1:=float(k+1)/4.0
+				var sag0:=.104*sin(PI*u0)
+				var sag1:=.104*sin(PI*u1)
+				_quad(p+Vector3(xx+u0*1.1,y0-sag0,z0),p+Vector3(xx+u0*1.1,y1-sag0,z1),p+Vector3(xx+u1*1.1,y1-sag1,z1),p+Vector3(xx+u1*1.1,y0-sag1,z0),cloth.darkened(.048*sin(PI*u0)+.062*t0))
+		# Scalloped hems attach to the front/back rails without hanging into movement.
+		for sign_z:float in [-1.,1.]:
+			for k in 6:
+				var u0:=float(k)/6.0
+				var u1:=float(k+1)/6.0
+				var edge:=p+Vector3(xx,3.0,sign_z*2.15)
+				var l:=edge+Vector3(u0*1.1,-.07,0)
+				var r:=edge+Vector3(u1*1.1,-.07,0)
+				_quad(l,r,r+Vector3(0,-.117-.115*sin(PI*u1),sign_z*.034),l+Vector3(0,-.117-.115*sin(PI*u0),sign_z*.034),cloth.darkened(.17))
+			var end:=p+Vector3(xx,2.98,sign_z*2.15)
+			_beam(end,end+Vector3.RIGHT*1.10,.026,cloth.lightened(.13))
+	for x:float in [-2.66,2.66]:
+		var tie:=p+Vector3(x,2.63,1.62)
+		_beam(tie,tie+Vector3(0,.42,.473),.022,DARKWOOD)
+		_frustum(tie-Vector3.UP*.055,tie+Vector3.UP*.075,.133,.126,LIGHTWOOD.darkened(.22),7)
 	for i in 4:
 		var q := p+Vector3(-2.15+i*1.4,1.32,.4)
 		_frustum(q,q+Vector3.UP*.25,.45,.56,DARKWOOD,10)
@@ -513,7 +724,7 @@ func _market() -> void:
 	_house(-111,-65,11,12,4,Color("#627f76"),Color("#955d57"),true)
 	for dx in [-11,11]: _lamp_post(p+Vector3(dx,0,14))
 	_bunting(p+Vector3(-11,4.8,14),p+Vector3(11,4.8,14),16)
-	_sign(Vector3(-83,4.2,-101.1),"NIGHT MARKET","MarketSign")
+	_sign(Vector3(-83,4.2,-101.1),21)
 
 func _school() -> void:
 	_house(85,-118,33,10,6,Color("#76958a"),Color("#7b5360"))
@@ -522,7 +733,7 @@ func _school() -> void:
 	for dx in range(-16,17,4):
 		_box(Vector3(85+dx,2.28,-110.7),Vector3(.28,4.55,.28),WARM.darkened(.2))
 	_box(Vector3(85,.19,-111.6),Vector3(35,.38,3.5),Color("#9d997b"))
-	_sign(Vector3(85,5.58,-112.55),"RIVER SCHOOL","SchoolSign")
+	_sign(Vector3(85,5.58,-112.55),22)
 	# Flood-level flag and low practice court.
 	_beam(Vector3(103,0,-95),Vector3(103,13,-95),.16,LIGHTWOOD)
 	for i in 5:
@@ -533,17 +744,162 @@ func _school() -> void:
 	for s in [-1,1]: _lamp_post(Vector3(85+s*15,0,-77))
 	_house(110,-111,9,7,4,Color("#b3a47b"),Color("#586e73"),true)
 
+# Two working intakes curl into a grated flood sump. The third bay is
+# bolted shut: unused capacity reads against the old high-water mark.
+# All hardware is in the existing decorative pipe envelope, in the village batch.
+func _pump_working_face(p: Vector3) -> void:
+	var grey := Color("#5b665c")
+	var iron := Color("#344d4b")
+	var oxide := Color("#9b6445")
+	var front := p+Vector3(5.02,0,0)
+	skin = SurfaceSkin.PLASTER
+	_box(front+Vector3(.03,.58,0),Vector3(.12,1.14,15.94),Color("#576c61"))
+	_box(front+Vector3(.102,1.15,0),Vector3(.044,.082,15.94),Color("#ab9978"))
+	# Feet and a shallow open culvert, not another walk-blocking deck.
+	for z: float in [-4.85,.15]:
+		var q := front+Vector3(0,0,z)
+		_box(q+Vector3(2.69,.089,0),Vector3(1.99,.15,1.88),Color("#273e3e"))
+		for side: float in [-1.,1.]:
+			_box(q+Vector3(2.69,.19,.98*side),Vector3(2.12,.34,.17),grey)
+		skin = SurfaceSkin.TIN
+		for n in 7:
+			var off := -.81+.27*n
+			_box(q+Vector3(2.65,.196,off),Vector3(1.88,.072,.048),iron)
+		var y := 2.29 if z<0. else 1.78
+		var radius := .46 if z<0. else .38
+		var bend := .94
+		var paint := Color("#77a193") if z<0. else Color("#5a847f")
+		var end := q+Vector3(2.06,y,0)
+		_frustum(q+Vector3(0,y,0),end,radius,radius,paint,12)
+		# Quarter torus. Analytic tangents keep the cross-section circular all
+		# the way from the exterior wall to the vertical downcomer.
+		for step in 6:
+			var a := PI*.5*step/6.
+			var b := PI*.5*(step+1)/6.
+			var ca := end+Vector3(sin(a)*bend,(cos(a)-1.)*bend,0)
+			var cb := end+Vector3(sin(b)*bend,(cos(b)-1.)*bend,0)
+			var na := Vector3(sin(a),cos(a),0)
+			var nb := Vector3(sin(b),cos(b),0)
+			for j in 12:
+				var u := TAU*j/12.
+				var v := TAU*(j+1)/12.
+				_quad(ca+radius*(na*cos(u)+Vector3.BACK*sin(u)),
+					ca+radius*(na*cos(v)+Vector3.BACK*sin(v)),
+					cb+radius*(nb*cos(v)+Vector3.BACK*sin(v)),
+					cb+radius*(nb*cos(u)+Vector3.BACK*sin(u)),paint)
+		var leg := q+Vector3(2.06+bend,0,0)
+		_frustum(leg+Vector3.UP*.22,leg+Vector3.UP*(y-bend),radius*1.08,radius,paint,12)
+		_frustum(leg+Vector3.UP*.22,leg+Vector3.UP*.49,radius*1.26,radius*1.08,iron,12)
+		var collar := q+Vector3(1.11,y,0)
+		_frustum(collar,collar+Vector3.RIGHT*.13,radius*1.29,radius*1.29,oxide,12)
+		_frustum(collar+Vector3.RIGHT*.14,collar+Vector3.RIGHT*.19,radius*1.26,radius*1.26,iron,12)
+		for k in 6:
+			var axis := TAU*k/6.
+			var bolt := collar+Vector3(.19,radius*1.12*cos(axis),radius*1.12*sin(axis))
+			_frustum(bolt,bolt+Vector3.RIGHT*.055,.045,.045,Color("#b6a38a"),6)
+		skin = SurfaceSkin.PLASTER
+	skin = SurfaceSkin.TIN
+	# The blanked third intake has no downcomer; a folded sheet hood and
+	# backward-set slats above it open up the previously featureless facade.
+	var cap := front+Vector3(.11,1.68,5.04)
+	_frustum(cap,cap+Vector3.RIGHT*.39,.74,.68,iron,16)
+	_frustum(cap+Vector3.RIGHT*.39,cap+Vector3.RIGHT*.47,.76,.76,oxide,16)
+	_frustum(cap+Vector3.RIGHT*.47,cap+Vector3.RIGHT*.51,.63,.62,grey,16)
+	for k in 8:
+		var a := TAU*k/8.
+		var bolt := cap+Vector3(.475,.68*cos(a),.68*sin(a))
+		_frustum(bolt,bolt+Vector3.RIGHT*.06,.057,.057,Color("#b6a38a"),6)
+	for z: float in [-4.85,.15,5.04]:
+		var vent := front+Vector3(.085,3.53,z)
+		_box(vent,Vector3(.14,.94,2.14),iron)
+		for j in 4:
+			var lip := vent+Vector3(.07,.31-j*.196,-1.)
+			_quad(lip,lip+Vector3(0,0,2),lip+Vector3(.16,-.093,2),lip+Vector3(.16,-.093,0),Color("#91a295"))
+		_box(vent+Vector3(.21,.51,0),Vector3(.55,.072,2.37),Color("#89938b"))
+	# The enamel staff gauge straddles the stain; white and red stay legible
+	# to the player without a text panel, emission, or an extra local light.
+	var gauge := front+Vector3(.16,1.56,2.47)
+	_box(gauge,Vector3(.125,2.66,.34),Color("#edce9d"))
+	for j in 12:
+		var tick := gauge+Vector3(.08,-1.15+j*.20,0)
+		var width := .25 if j%2==0 else .13
+		_box(tick+Vector3(0,0,(.25-width)*.5),Vector3(.033,.049,width),Color("#9c463c"))
+
+	# Small operator's shelter above the decommissioned inlet: the mouth of
+	# the rolled zinc sheet, its exposed edge and its brackets read from the lane.
+	var hood := front+Vector3(.03,3.17,5.04)
+	for n in 24:
+		var z0 := -1.66+.138*n
+		var z1 := z0+.138
+		var y0 := .046 if n%2==0 else 0.
+		var y1 := 0. if n%2==0 else .046
+		var a := hood+Vector3(0,y0,z0)
+		var b := hood+Vector3(0,y1,z1)
+		var lip := Vector3(1.21,-.37,0)
+		var edge := Color("#ad846a") if n%2==0 else Color("#95785d")
+		_quad(a,a+lip,b+lip,b,edge)
+		_quad(a+lip,a+lip-Vector3.UP*.073,b+lip-Vector3.UP*.073,b+lip,grey)
+	for dz: float in [-1.39,1.39]:
+		var foot := hood+Vector3(0,-1.05,dz)
+		_beam(foot,hood+Vector3(1.09,-.365,dz),.046,iron)
+		_beam(hood+Vector3(0,-.1,dz),hood+Vector3(1.12,-.365,dz),.048,iron)
+	# Sealed meter box and conduit. Its meter is a real beveled bezel, not a
+	# floating quest marker. The amber pilot lends the shelter a warm focal point.
+	var panel := front+Vector3(.25,2.12,6.13)
+	_box(panel,Vector3(.33,.98,.61),iron)
+	_box(panel+Vector3(.17,0,0),Vector3(.038,.86,.51),Color("#919983"))
+	var dial := panel+Vector3(.187,.15,0)
+	_frustum(dial,dial+Vector3.RIGHT*.05,.197,.168,iron,12)
+	_frustum(dial+Vector3.RIGHT*.051,dial+Vector3.RIGHT*.06,.15,.15,Color("#efd5a0"),12)
+	_beam(dial+Vector3(.069,-.049,0),dial+Vector3(.071,.068,-.074),.014,oxide)
+	var pilot := panel+Vector3(.19,-.225,.104)
+	_frustum(pilot,pilot+Vector3.RIGHT*.032,.052,.045,Color("#e5a154"),8,true)
+	_beam(panel+Vector3(0,-.46,.07),panel+Vector3(0,-1.43,.07),.032,iron)
+	_beam(panel+Vector3(0,-1.43,.07),front+Vector3(.25,.69,4.58),.032,iron)
+
+# The old gallery has a raised 126 mm slab. On level ground the character's
+# capsule will not step over its square toe. A shallow concrete trolley apron
+# meets the actual sill; the visual surface and convex collider share corners.
+func _pump_threshold(origin:Vector3) -> void:
+	var old_skin:=skin
+	skin=SurfaceSkin.PLASTER
+	const HALF_WIDTH:=1.26
+	const FAR_Z:=9.40
+	const SILL_Z:=7.96
+	var left:=origin+Vector3(-HALF_WIDTH,.003,FAR_Z)
+	var right:=origin+Vector3(HALF_WIDTH,.003,FAR_Z)
+	var high_left:=origin+Vector3(-HALF_WIDTH,.130,SILL_Z)
+	var high_right:=origin+Vector3(HALF_WIDTH,.130,SILL_Z)
+	var drop:=Vector3.DOWN*.16
+	var gray:=Color("#999d8a")
+	_quad(left,right,high_right,high_left,gray)
+	_quad(right,right+drop,high_right+drop,high_right,gray.darkened(.18))
+	_quad(high_left,high_left+drop,left+drop,left,gray.darkened(.20))
+	# Shallow broom-finish bands show the direction and perimeter of the rise,
+	# with no raised trim that could reintroduce the original threshold snag.
+	for i in range(1,8):
+		var t:=float(i)/9.
+		var a:=left.lerp(high_left,t)+Vector3(.11,.0018,0)
+		var b:=right.lerp(high_right,t)+Vector3(-.11,.0018,0)
+		var line:=(high_right-right).normalized()*.012
+		_quad(a,b,b+line,a+line,gray.darkened(.16 if i%2==0 else .11))
+	var hull:=ConvexPolygonShape3D.new()
+	hull.points=PackedVector3Array([left-origin,right-origin,high_left-origin,high_right-origin,
+		left-origin+drop,right-origin+drop,high_left-origin+drop,high_right-origin+drop])
+	var shape:=CollisionShape3D.new();shape.name="PumpServiceApron";shape.position=origin
+	shape.shape=hull;blockers.add_child(shape)
+	skin=old_skin
+
 func _pump_station() -> void:
 	var p := Vector3(-114,0,79)
-	_house(p.x,p.z,10,16,4.5,Color("#698982"),Color("#657883"))
+	_record_shell("pump-gallery",Vector2(p.x,p.z),Vector2(10.0,16.0),Vector2(11.7,17.7))
+	# Keep the old skyline, manifold and trial yard; open its service gallery.
+	var gallery:=preload("res://pump_gallery.gd").new()
+	gallery.name="StormPumpGallery";gallery.position=p;add_child(gallery);gallery.build()
+	_pump_threshold(p)
+	_roof(p+Vector3.UP*4.7,11.5,17.5,2.02,Color("#657883"))
 	skin = SurfaceSkin.TIN
-	# Bell-mouthed intake pipes and a flywheel; strong cyan silhouettes.
-	for z in [-5,0,5]:
-		var q := p+Vector3(5.1,0,z)
-		_frustum(q+Vector3(0,2.4,0),q+Vector3(3.3,2.4,0),.61,.68,MINT.darkened(.23),9)
-		_frustum(q+Vector3(3.3,2.4,0),q+Vector3(3.3,.15,0),.68,.83,MINT.darkened(.28),9)
-		for dx in [1.2,2.5]:
-			_frustum(q+Vector3(dx,2.4,0),q+Vector3(dx+.15,2.4,0),.76,.76,GOLD.darkened(.23),9)
+	_pump_working_face(p)
 	var w := p+Vector3(-1,7.0,0)
 	var last := w+Vector3(0,2.75,0)
 	for i in range(1,17):
@@ -555,7 +911,7 @@ func _pump_station() -> void:
 	_frustum(Vector3(-113,0,97),Vector3(-113,8.4,97),2.6,2.6,Color("#759c91"),12)
 	_frustum(Vector3(-113,8.4,97),Vector3(-113,9.35,97),2.85,.13,INK,12)
 	_lamp_post(Vector3(-88,0,94))
-	_sign(Vector3(-114,4.55,87.4),"PUMP HOUSE","PumpSign")
+	_sign(Vector3(-114,4.55,87.4),23)
 
 func _radio() -> void:
 	skin = SurfaceSkin.TIN
@@ -585,7 +941,7 @@ func _radio() -> void:
 	_frustum(top,top+Vector3.UP*3,.13,.08,INK,6)
 	_frustum(top+Vector3.UP*3,top+Vector3.UP*3.55,.27,.19,Color("#ff6c5d"),8,true)
 	_house(113,114,10,7,3.8,Color("#6d8887"),Color("#5c697d"))
-	_sign(Vector3(113,3.92,117.75),"RADIO POST","RadioSign")
+	_sign(Vector3(113,3.92,117.75),24)
 	_lamp_post(Vector3(83,0,104))
 
 func _finale() -> void:
@@ -603,12 +959,42 @@ func _finale() -> void:
 		_box(v+Vector3.UP*3.15,Vector3(.67,6.3,.67),RED)
 		_box(v+Vector3.UP*1.3,Vector3(.82,.26,.82),GOLD)
 	_roof(Vector3(0,6,-146),20.7,3.6,1.55,Color("#945749"),true)
+	_sign(Vector3(0,5.66,-144.05),25,4.2)
 	var bell := p+Vector3.UP*2.45
 	_frustum(bell,bell+Vector3.UP*2.0,1.14,.77,GOLD,12)
 	_frustum(bell+Vector3.UP*2.0,bell+Vector3.UP*2.6,.77,.18,GOLD,12)
 	_beam(bell+Vector3.UP*2.4,bell+Vector3.UP*4.4,.14,DARKWOOD)
 	for i in range(0,3):
 		for s in [-1,1]: _lamp_post(Vector3(s*10,0,-157-5*i))
+
+	# Seasonal runoff beside the evacuation route. A winding shallow scar in
+	# the lawn catches the light. Its banks never cross the walking lane.
+	_relief_drain(PackedVector2Array([Vector2(-4.9,-136.),Vector2(-5.25,-138.0),Vector2(-5.1,-140.1),Vector2(-6.0,-142.4),Vector2(-5.75,-144.0),Vector2(-6.42,-146.1)]))
+	_relief_drain(PackedVector2Array([Vector2(6.7,-141.9),Vector2(7.8,-144.1),Vector2(7.15,-146.2),Vector2(8.22,-148.1),Vector2(8.0,-150.7)]))
+	# Storm-deflected palms frame the landing from its approach instead of
+	# replacing the important clear central sightline to the pavilion and dish.
+	var previous:=rng.state
+	rng.seed=281004
+	for root:Array in [[-16.6,-157.3,7.9],[-18.7,-162.5,10.3],[18.9,-165.2,8.2],[21.5,-159.8,6.7],[-16.9,-145.0,6.1]]:
+		_palm(Vector3(root[0],0,root[1]),root[2])
+	rng.state=previous
+
+func _relief_drain(knots:PackedVector2Array)->void:
+	var prev_l:=Vector2.ZERO; var prev_r:=Vector2.ZERO
+	for i in knots.size():
+		var along:Vector2=(knots[mini(i+1,knots.size()-1)]-knots[maxi(i-1,0)]).normalized()
+		var normal:=along.orthogonal()
+		var w:=.085+sin(PI*i/float(knots.size()-1))*.38
+		var left:=knots[i]+normal*w
+		var right:=knots[i]-normal*w*.81
+		if i>0:
+			skin=SurfaceSkin.TURF
+			_quad(Vector3(prev_l.x,.020,prev_l.y),Vector3(left.x,.020,left.y),Vector3(right.x,.020,right.y),Vector3(prev_r.x,.020,prev_r.y),Color("#4f4d3d"))
+			var wa:Vector2=prev_l.lerp(prev_r,.21); var wb:Vector2=left.lerp(right,.15)
+			var wc:Vector2=left.lerp(right,.85); var wd:Vector2=prev_l.lerp(prev_r,.79)
+			skin=SurfaceSkin.RIVER
+			_quad(Vector3(wa.x,.025,wa.y),Vector3(wb.x,.025,wb.y),Vector3(wc.x,.025,wc.y),Vector3(wd.x,.025,wd.y),Color("#375c5a"))
+		prev_l=left; prev_r=right
 
 func _palm(p: Vector3,h: float) -> void:
 	skin = SurfaceSkin.TEAK
@@ -651,10 +1037,12 @@ func _palm(p: Vector3,h: float) -> void:
 	skin = SurfaceSkin.PLASTER
 
 func _hinterland() -> void:
-	# Deterministic settlements set away from junctions.
-	var settlements := [[-155,-132],[-136,-141],[-162,30],[-148,21],[-125,143],[-105,153],[47,151],[66,146],[142,-142],[158,-135],[-161,-14],[107,-12],[116,-18],[108,35],[120,40],[-65,-147],[-57,-161]]
+	# Deterministic settlements set away from junctions. East rice parcels
+	# (107,-12) and (119.2,-18) leave a break between their fixed roof edges.
+	var settlements := [[-155,-132],[-136,-141],[-162,30],[-148,21],[-125,143],[-105,153],[47,151],[66,146],[142,-142],[158,-135],[-161,-14],[107,-12],[119.2,-18],[108,35],[120,40],[-65,-147],[-57,-161]]
 	for i in settlements.size():
 		var loc: Array = settlements[i]
+		if not _parcel_clear(Vector2(loc[0],loc[1]),6.6,false): continue
 		_house(loc[0],loc[1],rng.randf_range(6,10),rng.randf_range(6,11),rng.randf_range(2.8,4.4),[Color("#a37a60"),Color("#769080"),Color("#aa9d79")][i%3],[Color("#a75d4e"),Color("#617881"),Color("#94775b")][i%3],true)
 	skin = SurfaceSkin.TURF
 	# Crops in a few intentional plots, visible even on light hardware.
@@ -680,6 +1068,7 @@ func _hinterland() -> void:
 				clear = false
 				break
 		if not clear: continue
+		if absf(p.x)<51.0 and p.y>-72.0 and p.y<57.0: continue
 		var point := Vector3(p.x,0,p.y)
 		if i%3==0: _palm(point,rng.randf_range(4.8,9.2))
 		else:
@@ -710,4 +1099,560 @@ func _hinterland() -> void:
 		var off := (b-a).normalized().orthogonal()*(float(r[2])*.5+1.0)
 		for t: float in [.28,.58,.78]:
 			var v := a.lerp(b,t)+off
+			# Do not put the roadside lamp in front of Mali's face/counter.
+			# Keep the light on the same street, past its left front corner.
+			if v.distance_to(Vector2(-3.4,5.94))<.10:
+				v+=Vector2(-1.65,1.0)
 			if absf(v.x+46)>5 and absf(v.x-147)>6: _lamp_post(Vector3(v.x,0,v.y))
+
+func _parcel_clear(p: Vector2, size: float, avoid_road: bool=true) -> bool:
+	for row in STAGE_LAYOUT.SITES:
+		var v: Vector3 = row.position
+		if p.distance_to(Vector2(v.x,v.z)) < SITE_CLEARANCE+size: return false
+	if absf(p.x+46)<5.0+size or absf(p.x-147)<6.3+size: return false
+	if avoid_road:
+		for r: Array in roads:
+			if Geometry2D.get_closest_point_to_segment(p,r[0],r[1]).distance_to(p)<float(r[2])*.5+size+.8: return false
+	return true
+
+func _near_structure(p: Vector2, d: float) -> bool:
+	for v in street_structures:
+		if p.distance_to(v)<d: return true
+	return false
+
+func _composed_neighborhoods() -> void:
+	# Each row is a designed cluster, not a scatter grid. Shopfronts sit close
+	# to the old landing; secondary dwellings follow banks and lanes.
+	# The two west-bank houses keep a usable alley, including veranda eaves.
+	var plan := [
+		[-10.9,-31.6,6.7,6.4,4.25,0], [10.9,-34.5,7.4,7.1,4.9,1],
+		[-15.4,-59.1,8.5,9.5,5.4,2], [13.3,-52.3,7.6,7.5,3.9,3],
+		[-16.4,-45.6,10.5,8.6,4.0,1], [22.4,-73.1,6.1,7.9,5.15,0],
+		[-33.6,-12.4,6.5,6.4,3.4,3], [36.4,-15.9,9.0,8.2,4.8,2],
+		[-20.5,40.0,7.2,6.8,3.7,1], [18.6,38.9,7.8,8.2,3.75,2],
+		[-23.1,54.0,6.1,6.5,4.25,3], [-57.9,29.6,7.7,8.1,4.3,0],
+		[-58.2,-33.8,7.3,6.7,4.3,2], [-61.4,-44.75,7.1,6.9,4.9,1],
+		[131.0,28.4,8.5,10.2,5.0,0], [169.3,45.2,8.0,7.3,3.6,2],
+		[61.8,33.6,9.8,8.6,4.7,3], [54.0,-34.3,7.0,7.8,4.5,0],
+		[-109.6,-24.0,8.2,9.1,4.3,2], [-81.7,-20.4,7.1,7.3,4.3,3],
+		[107.0,49.8,7.4,8.2,5.1,0], [36.4,64.3,10.8,7.0,5.0,1],
+		[-34.3,72.4,6.6,6.2,3.6,0], [32.9,-62.3,7.0,10.8,4.4,3],
+	]
+	var walls := [Color("#a68668"),Color("#608885"),Color("#8b7267"),Color("#8c8d74")]
+	var roofs := [Color("#914b3c"),Color("#586e74"),Color("#77614b"),Color("#777d62")]
+	for row: Array in plan:
+		var pt := Vector2(row[0],row[1])
+		var size: float = Vector2(row[2],row[3]).length()*.5+1.55
+		if not _parcel_clear(pt,size): continue
+		var tone: int = row[5]
+		_house(pt.x,pt.y,row[2],row[3],row[4],walls[tone],roofs[tone],true)
+		street_structures.append(pt)
+		_shop_veranda(Vector3(pt.x,0,pt.y),row[2],row[3],row[4],tone)
+		var shell:Dictionary=independent_shells.back()
+		var roof:Rect2=shell.roof
+		shell.roof=roof.expand(Vector2(roof.end.x,pt.y+float(row[3])*.5+2.22))
+	_gate_shed(Vector3(7.7,0,-6.4),false)
+	_gate_shed(Vector3(-7.6,0,-10.1),true)
+	_river_approaches()
+	_terraced_paddies()
+	_hand_placed_plants()
+	_landing_apron()
+	# Planter bowls and lane lamps help guide eyes through several depth planes.
+	for p: Vector3 in [Vector3(-4.98,0,-4.4),Vector3(5.1,0,-10.9),Vector3(-5,0,-23.9),Vector3(5.1,0,-36.7),Vector3(-5.25,0,-45.9),Vector3(5.1,0,-59.8)]:
+		_lane_planter(p)
+	# Thin overhead wires carry local round-paper lamps; paths stay open beneath.
+	for z: float in [-5.1,-19.0,-42.7]:
+		_street_lanterns(z)
+
+func _shop_veranda(c: Vector3,w: float,d: float,h: float,tone: int) -> void:
+	skin = SurfaceSkin.TEAK
+	var p := c+Vector3(0,0,d*.5+.8)
+	var ledge := Vector3(w+.3,.17,2.4)
+	_box(p+Vector3.UP*.12,ledge,WOOD)
+	for i in range(6):
+		var z := p.z-1.11+i*.385
+		_flat(p.x,z,w+.08,.019,INK,.208)
+	for s: float in [-1.,1.]:
+		var q := p+Vector3(s*w*.44,0,1.14)
+		_box(q+Vector3.UP*1.84,Vector3(.17,3.67,.17),DARKWOOD)
+		_beam(q+Vector3.UP*3.42,q+Vector3(-s*.61,3.65,-.09),.045,LIGHTWOOD)
+		if tone%2==0: _hanging_paper(q+Vector3(-s*.68,2.6,-.26), Color("#ffd398") if tone==0 else Color("#ef9a67"),.78)
+	var aw := w*.55
+	var a := p+Vector3(-aw,minf(h,3.65),1.31)
+	var b := p+Vector3(aw,minf(h,3.65),1.31)
+	var cc := p+Vector3(aw,minf(h,3.65)+.88,-.96)
+	var dd := p+Vector3(-aw,minf(h,3.65)+.88,-.96)
+	skin = SurfaceSkin.TIN
+	var roofcolor: Color = [Color("#6b675d"),Color("#78908c"),Color("#775046"),Color("#8b7e6c")][tone]
+	_quad(a,b,cc,dd,roofcolor)
+	for i in range(10):
+		var t := float(i)/9.0
+		var start := a.lerp(b,t)+Vector3.UP*.018
+		var end := dd.lerp(cc,t)+Vector3.UP*.018
+		_beam(start,end,.026,roofcolor.lightened(.24 if i%3==0 else .075))
+	_beam(a,b,.07,INK)
+
+func _hanging_paper(p: Vector3,c: Color,scale: float=1.0) -> void:
+	# Ribbed paper lamps with a broad belly and a fine cane grid.
+	_frustum(p,p+Vector3.UP*.068*scale,.087*scale,.152*scale,WOOD,7)
+	_frustum(p+Vector3.UP*.068*scale,p+Vector3.UP*.34*scale,.15*scale,.29*scale,c,9,true)
+	_frustum(p+Vector3.UP*.34*scale,p+Vector3.UP*.61*scale,.29*scale,.165*scale,c.lightened(.08),9,true)
+	_frustum(p+Vector3.UP*.61*scale,p+Vector3.UP*.68*scale,.168*scale,.106*scale,DARKWOOD,7)
+	for i in 9:
+		var a := TAU*i/9.0
+		var u := Vector3(cos(a),0,sin(a))*scale
+		var belly := p+u*.292+Vector3.UP*.34*scale
+		_ribbon(p+u*.152+Vector3.UP*.063*scale,belly,Vector3(-u.z,0,u.x)*.014,WOOD)
+		_ribbon(belly,p+u*.167+Vector3.UP*.618*scale,Vector3(-u.z,0,u.x)*.014,WOOD)
+
+func _street_lanterns(z: float) -> void:
+	skin = SurfaceSkin.TEAK
+	for s in [-1,1]:
+		var post := Vector3(s*5.52,0,z)
+		_box(post+Vector3.UP*2.47,Vector3(.135,4.94,.135),WOOD.darkened(.19))
+		_box(post+Vector3.UP*.28,Vector3(.23,.56,.23),Color("#4c5a55"))
+		_beam(post+Vector3.UP*4.71,post+Vector3(-float(s)*.69,4.88,0),.03,LIGHTWOOD)
+	var prior := Vector3(-5.52,4.94,z)
+	for i in range(1,15):
+		var f := i/14.0
+		var cur := Vector3(lerpf(-5.52,5.52,f),4.94-.88*sin(f*PI),z+sin(PI*f)*.17)
+		_beam(prior,cur,.034,INK)
+		if i%3==1 and i<12:
+			_beam(cur,cur-Vector3.UP*.24,.023,INK)
+			_hanging_paper(cur-Vector3.UP*.9,Color("#ffca81") if i==7 else Color("#faaa64"),.85)
+		prior = cur
+
+func _gate_shed(p: Vector3, left: bool) -> void:
+	_record_shell("shed",Vector2(p.x,p.z),Vector2(5.65,3.1),Vector2(6.62,4.11))
+	# Open workshop shelters at the mouth of the street: recessed posts create
+	# near-field parallax without walling the player into a tunnel.
+	skin = SurfaceSkin.TEAK
+	_box(p+Vector3.UP*.09,Vector3(5.65,.18,3.1),WOOD.darkened(.12))
+	for sx: float in [-1.,1.]:
+		for sz: float in [-1.,1.]:
+			var q := p+Vector3(sx*2.42,0,sz*1.15)
+			_box(q+Vector3.UP*1.68,Vector3(.17,3.36,.17),DARKWOOD)
+			_beam(q+Vector3.UP*2.78,q+Vector3(-sx*.47,3.25,0),.05,LIGHTWOOD)
+	var pitch := Color("#6b7675") if left else Color("#834d40")
+	_roof(p+Vector3.UP*3.39,6.42,3.91,1.2,pitch,false)
+	if left:
+		# A narrower, raised vented roof keeps a clear silhouette behind the drip edge.
+		var cup := p+Vector3(-1.43,4.26,-.27)
+		_box(cup+Vector3.UP*.178,Vector3(1.41,.38,.78),DARKWOOD)
+		for i in 5:
+			_box(cup+Vector3((i-2)*.273,.173,.415),Vector3(.125,.37,.092),LIGHTWOOD.darkened(.16))
+		_roof(cup+Vector3.UP*.365,1.68,1.14,.55,pitch.lightened(.12))
+	else:
+		var rim:=p+Vector3(0,3.23,1.95)
+		skin=SurfaceSkin.TIN
+		_beam(rim+Vector3.LEFT*2.80,rim+Vector3.RIGHT*2.82,.075,Color("#5d6762"))
+		var elbow:=rim+Vector3(2.60,-.13,.05)
+		_beam(rim+Vector3.RIGHT*2.82,elbow,.066,Color("#6f7770"))
+		_beam(elbow,elbow-Vector3.UP*2.56,.056,Color("#697570"))
+		_beam(elbow-Vector3.UP*2.56,elbow+Vector3(0,-2.75,.18),.057,Color("#697570"))
+		skin=SurfaceSkin.TEAK
+	_hanging_paper(p+Vector3(-1.38,2.41,1.32),Color("#ffd697"),.93)
+	_hanging_paper(p+Vector3(1.38,2.41,1.32),Color("#fed18c"),.93)
+	var back := p+Vector3(0,.77,-1.16)
+	_box(back,Vector3(4.55,.12,.84),WOOD)
+	_shed_workbench(p, left)
+
+func _shed_workbench(p:Vector3,left:bool) -> void:
+	# Separate workspaces rather than a mirrored prop kit. The tall screen
+	# silhouettes the bench; its open jamb leaves the workshop approachable.
+	var warm_teak := Color("#99764f")
+	var cold_teak := Color("#5d6256")
+	var bench := p+Vector3(-.16,.86,-.83)
+	for x:float in [-1.72,1.65]:
+		_box(bench+Vector3(x,-.34,0),Vector3(.12,.76,.66),DARKWOOD)
+	_box(bench,Vector3(4.2,.11,.81),warm_teak.darkened(.21))
+	if left:
+		var screen := p+Vector3(-1.20,1.79,-1.34)
+		_box(screen+Vector3(0,-.97,0),Vector3(2.62,.18,.13),DARKWOOD)
+		_box(screen+Vector3(0,.76,0),Vector3(2.62,.13,.13),DARKWOOD)
+		for i in 14:
+			var x:=float(i)*.182-1.18
+			_box(screen+Vector3(x,-.10,0),Vector3(.128,1.63,.067),warm_teak.darkened(.16+.17*absf(sin(i))))
+		_box(bench+Vector3(-1.72,.13,0),Vector3(.47,.21,.40),cold_teak)
+		_box(bench+Vector3(-1.72,.253,.034),Vector3(.49,.045,.17),INK)
+		# A half-wound net spindle, dark core and worn cane rope.
+		var spindle:=bench+Vector3(-.49,.249,.05)
+		_frustum(spindle+Vector3.LEFT*.29,spindle+Vector3.RIGHT*.29,.145,.145,DARKWOOD,10)
+		for i in 8:
+			var rope:=spindle+Vector3((i-3.5)*.059,0,0)
+			_frustum(rope,rope+Vector3.RIGHT*.043,.17,.175,warm_teak.lightened(.11 if i%2==0 else .04),10)
+		for k:float in [-1.,1.]:
+			_frustum(spindle+Vector3.RIGHT*k*.27,spindle+Vector3.RIGHT*k*.32,.198,.198,WOOD,10)
+		_ferry_crate(p+Vector3(1.82,.18,-.82),.91,-.09)
+	else:
+		var jar:=p+Vector3(1.87,.18,-.95)
+		_water_jar(jar,1.00)
+		_water_jar(jar+Vector3(-.92,0,.21),.64)
+		_ferry_crate(p+Vector3(-1.71,.18,-.76),.94,.12)
+		_ferry_crate(p+Vector3(-1.62,.558,-.72),.76,-.14)
+		# A swept-back corrugated rain screen and a small zinc catch basin.
+		skin=SurfaceSkin.TIN
+		var back:=p+Vector3(.78,1.83,-1.33)
+		_box(back,Vector3(2.98,1.55,.074),cold_teak)
+		for i in 14:
+			var strip:=back+Vector3((i-6.5)*.203,0,.048)
+			_beam(strip+Vector3.DOWN*.75,strip+Vector3.UP*.75,.037,cold_teak.lightened(.18+.09*sin(i)))
+		var dish:=bench+Vector3(.09,.084,.075)
+		_frustum(dish,dish+Vector3.UP*.122,.22,.35,Color("#596f70"),14)
+		_frustum(dish+Vector3.UP*.121,dish+Vector3.UP*.146,.359,.357,Color("#9baba5"),14)
+		_frustum(dish+Vector3.UP*.146,dish+Vector3.UP*.148,.311,.311,Color("#233939"),14)
+	skin=SurfaceSkin.TEAK
+
+func _contoured_verges()->void:
+	# Shallow earthen shoulders make the lane sit inside the ground. Low
+	# geometry preserves the exact movement plane and never hides the clues.
+	var previous:=skin
+	skin=SurfaceSkin.TURF
+	var plots:=[
+		[Vector2(7.60,-4.0),Vector2(3.25,1.0),.09,1.0],
+		[Vector2(9.7,-13.8),Vector2(3.9,3.95),.18,.4],
+		[Vector2(-10.8,-20.9),Vector2(4.0,3.35),.16,1.9],
+		[Vector2(9.4,-27.7),Vector2(4.1,4.5),.14,.9],
+		[Vector2(-10.2,-35.5),Vector2(4.55,4.3),.15,1.4],
+		[Vector2(11.6,-43.8),Vector2(5.75,5.3),.13,2.1],
+		[Vector2(-77.1,-91.8),Vector2(3.0,3.8),.13,1.9],
+		[Vector2(87.3,-102.0),Vector2(3.0,3.1),.11,.6],
+		[Vector2(-102.9,85.8),Vector2(2.25,2.5),.10,1.0],
+		[Vector2(109.4,90.7),Vector2(3.0,2.5),.13,2.2],
+	]
+	for row:Array in plots:
+		var center:Vector2=row[0];var radius:Vector2=row[1]
+		var grade:float=row[2];var phase_shift:float=row[3]
+		var prior_inside:=Vector3.ZERO;var prior_outside:=Vector3.ZERO
+		var crown:=Vector3(center.x,grade,center.y)
+		for side in range(13):
+			var theta:=TAU*float(side%12)/12.+phase_shift
+			var radial:=Vector2(cos(theta),sin(theta))*radius*(.86+.12*sin(theta*3.0+phase_shift))
+			var inside:=Vector3(center.x+radial.x*.58,grade*(.64+.17*cos(theta*2.0)),center.y+radial.y*.58)
+			var outer:=Vector3(center.x+radial.x,-.004,center.y+radial.y)
+			if side>0:
+				var soil:=Color("#424b31").lerp(SOIL,.39+.2*sin(theta))
+				_quad(prior_outside,prior_inside,inside,outer,soil.darkened(.07))
+				_tri(prior_inside,crown,inside,soil.lightened(.08))
+			prior_inside=inside
+			prior_outside=outer
+	skin=previous
+
+func _ferry_crate(p:Vector3,scale:float,yaw:float)->void:
+	skin=SurfaceSkin.TEAK
+	for z:float in [-.24,.24]:
+		for row in 3:
+			var pt:=p+Vector3(0,.076+row*.111,z).rotated(Vector3.UP,yaw)*scale
+			_box(pt,Vector3(.73,.084,.055)*scale,WOOD.lightened(.08+.09*row),yaw)
+	for x:float in [-.33,.33]:
+		for row in 3:
+			var pt:=p+Vector3(x,.076+row*.111,0).rotated(Vector3.UP,yaw)*scale
+			_box(pt,Vector3(.061,.084,.49)*scale,WOOD.lightened(.041+.065*row),yaw)
+	for x:float in [-.315,.315]:
+		for z:float in [-.245,.245]:
+			var pt:=p+Vector3(x,.185,z).rotated(Vector3.UP,yaw)*scale
+			_box(pt,Vector3(.071,.37,.068)*scale,DARKWOOD,yaw)
+
+func _water_jar(p:Vector3,scale:float)->void:
+	skin=SurfaceSkin.PLASTER
+	var clay := Color("#7e5544")
+	var ys:=[0.0,.074,.25,.535,.76,.845,.91,.954]
+	var rs:=[.20,.29,.415,.445,.332,.212,.207,.235]
+	for k in range(ys.size()-1):
+		_frustum(p+Vector3.UP*float(ys[k])*scale,p+Vector3.UP*float(ys[k+1])*scale,float(rs[k])*scale,float(rs[k+1])*scale,clay.lightened(.17-.027*k),16)
+	_frustum(p+Vector3.UP*.952*scale,p+Vector3.UP*.981*scale,.236*scale,.243*scale,clay.lightened(.18),16)
+	_frustum(p+Vector3.UP*.981*scale,p+Vector3.UP*.983*scale,.196*scale,.196*scale,clay.darkened(.62),16)
+	skin=SurfaceSkin.TEAK
+
+func _river_approaches() -> void:
+	# Berm-to-boardwalk edges only raise the visual grade by 13 cm; all
+	# collision and walking surfaces continue to use the existing plane.
+	skin = SurfaceSkin.ASPHALT
+	for row in STAGE_LAYOUT.SITES:
+		var at: Vector3 = row.position
+		var p := Vector2(at.x,at.z+12.0)
+		var here := p+Vector2(0,5.05)
+		var closest := here
+		var d := 10000.0
+		for r: Array in roads:
+			var v := Geometry2D.get_closest_point_to_segment(here,r[0],r[1])
+			var same_bank := true
+			for canal: Array in CANALS:
+				if (here.x-float(canal[0]))*(v.x-float(canal[0]))<=0.0: same_bank=false
+			if same_bank and here.distance_to(v)<d:
+				closest = v
+				d = here.distance_to(v)
+		if d>44.: continue
+		_path(p,here,2.26,Color("#8c8d75"),.04)
+		if d>1.0: _path(here,closest,2.06,Color("#767d6a"),.038)
+		var side := (closest-here).normalized().orthogonal()
+		for i in range(1,6):
+			if d<7.5: break
+			var v := here.lerp(closest,float(i)/7.)
+			_path(v-side*.68,v+side*.68,.105,Color("#7c806b"),.042)
+	skin = SurfaceSkin.TEAK
+	for bank_x: float in [-41.2,-50.6,140.6,153.8]:
+		for region: Vector2 in [Vector2(-18.,16.),Vector2(23.,43.),Vector2(-47.,-25.)]:
+			_flat(bank_x,(region.x+region.y)*.5,1.69,region.y-region.x,WOOD,.118)
+			_box(Vector3(bank_x,.053,(region.x+region.y)*.5),Vector3(1.71,.107,region.y-region.x),DARKWOOD)
+			for i in range(int(region.x*2.3),int(region.y*2.3)):
+				_flat(bank_x,float(i)/2.3,1.65,.021,INK,.122)
+			for y in range(int(region.x)+3,int(region.y)-1,5):
+				if not _parcel_clear(Vector2(bank_x+signf(bank_x+46)*2.1,y),.24,false): continue
+				var post := Vector3(bank_x,0,y)
+				_box(post+Vector3.UP*.22,Vector3(.15,.43,.18),DARKWOOD)
+
+func _terraced_paddies() -> void:
+	# Contoured high/dry ridges and settled rice rows alternate. The fields
+	# stop before all roads/encounters so curbs and crops never hide puzzles.
+	var paddies := [
+		Vector2(-28.,-63.),Vector2(32.,-87.),Vector2(-99.,22.),Vector2(66.,57.),
+		Vector2(177.,-12.),Vector2(-22.,91.),Vector2(10.,82.),Vector2(-112.,120.),
+		Vector2(54.,8.),Vector2(-120.,-34.),Vector2(-12.,59.),Vector2(44.,-7.),
+		Vector2(-23.,-109.),Vector2(-78.,38.),Vector2(127.,-68.),Vector2(-20.,124.)]
+	skin = SurfaceSkin.TURF
+	for i in paddies.size():
+		var c: Vector2 = paddies[i]
+		if not _parcel_clear(c,9.2) or _near_structure(c,12.3): continue
+		var d := Vector2(.18*sin(i*2.9),1.).normalized()
+		var n := d.orthogonal()
+		var long := 20.0+float(i%3)*2.
+		var broad := 14.0+float(i%4)
+		_path(c-d*long/2.,c+d*long/2.,broad,Color("#344e4c").lightened(.025*(i%3)),.026)
+		for r in 11:
+			var off := n*(r-5)*broad/11.3
+			var a := c-d*(long*.48-.7)+off
+			var b := c+d*(long*.48-.7)+off
+			_path(a,b,.42,Color("#5f764e").lightened(.042*sin(r*2.12+i)),.05+.006*r)
+			for t in 13:
+				var v := a.lerp(b,(t+.52)/13.)
+				_rice_bunch(Vector3(v.x,.035,v.y),d,n,(t+r+i)%5)
+		for side in [-1,1]:
+			var offset := n*float(side)*broad*.5
+			var a := c-d*long*.5+offset
+			var b := c+d*long*.5+offset
+			_low_berm(a,b,1.52)
+		_low_berm(c-d*long*.5-n*broad*.5,c-d*long*.5+n*broad*.5,1.4)
+		_low_berm(c+d*long*.5-n*broad*.5,c+d*long*.5+n*broad*.5,1.4)
+
+func _low_berm(a: Vector2,b: Vector2,w: float) -> void:
+	var h := .139
+	var n := (b-a).normalized().orthogonal()
+	_path(a,b,w*.59,Color("#747b54"),h)
+	for k in [-1,1]:
+		var v0 := n*w*.295*float(k)
+		var v1 := n*w*.50*float(k)
+		_quad(Vector3(a.x+v0.x,h,a.y+v0.y),Vector3(b.x+v0.x,h,b.y+v0.y),
+			Vector3(b.x+v1.x,.031,b.y+v1.y),Vector3(a.x+v1.x,.031,a.y+v1.y),Color("#697552").darkened(.12))
+
+func _rice_bunch(p: Vector3,d: Vector2,n: Vector2,i: int) -> void:
+	for k in 5:
+		var h := .25+float((k+i)%5)*.078
+		var v := Vector3(d.x,0,d.y)*(k-2.)*.071
+		var lateral := Vector3(n.x,0,n.y)*.039
+		_tri(p+v-lateral,p+v+lateral,p+v*2.6+Vector3.UP*h,Color("#83a26b").darkened(.06*((k*3+i)%4)))
+
+func _lane_planter(p: Vector3,size: float=1.0) -> void:
+	skin = SurfaceSkin.PLASTER
+	var r := .44*size
+	_frustum(p+Vector3.UP*.04,p+Vector3.UP*.24*size,r*.66,r*.94,Color("#66584c"),10)
+	_frustum(p+Vector3.UP*.24*size,p+Vector3.UP*.47*size,r*.94,r,Color("#957362"),10)
+	_frustum(p+Vector3.UP*.47*size,p+Vector3.UP*.535*size,r*1.10,r*.99,Color("#b8956d"),12)
+	_frustum(p+Vector3.UP*.536*size,p+Vector3.UP*.555*size,r*.91,r*.77,Color("#464b3f"),10)
+	skin = SurfaceSkin.LEAF
+	for j in 7:
+		var ang := j*2.3999+p.x*.13
+		var d := Vector3(cos(ang),0,sin(ang))
+		var stem := p+Vector3.UP*size*.556
+		var bend := stem+Vector3.UP*size*(.25+.09*(j%3))+d*size*.18
+		var droop := bend+d*size*.28+Vector3.DOWN*size*.105
+		var n := Vector3(-d.z,0,d.x)*size*.10
+		var co := Color("#587b64").lightened(.035*(j%4))
+		_tri(stem,bend+n,droop,co.darkened(.23))
+		_tri(stem,droop,bend-n,co)
+		_tri(bend+n,bend+Vector3.UP*.11*size,droop,co.lightened(.17))
+		_tri(bend-n,droop,bend+Vector3.UP*.11*size,co)
+
+func _hand_placed_plants() -> void:
+	# Silhouettes with different blade profiles: banana along embankments,
+	# upright bamboo at posts and taller fruit trees behind riverside roofs.
+	for p: Vector2 in [
+			Vector2(-8.0,.45),Vector2(8.1,2.8),Vector2(-15.6,13.4),Vector2(12.8,5.8),
+			Vector2(-10.2,-17.9),Vector2(8.6,-22.1),Vector2(-17.5,-38.5),Vector2(16.4,-40.4),
+			Vector2(-38.9,-6.8),Vector2(-54.5,-18.3),Vector2(-54.1,21.3),Vector2(-41.9,16.2),
+			Vector2(-56.6,40.5),Vector2(20.7,46.5),Vector2(17.1,-53.9),
+			Vector2(37.,-52.),Vector2(-61.,-77.),Vector2(-65.,93.),Vector2(120.,-57.)]:
+		if _parcel_clear(p,1.0,false) and not _near_structure(p,4.0):
+			_banana(Vector3(p.x,0,p.y),1.8+.6*absf(sin(p.x*.8)),p.x*.37)
+	for p: Vector2 in [
+			Vector2(-16.7,-34.1),Vector2(20.7,-32.1),Vector2(-22.3,-42.1),Vector2(24.0,-47.4),
+			Vector2(-21.5,-71.3),Vector2(-34.8,-50.1),Vector2(25.0,-74.5),Vector2(34.9,-49.1),
+			Vector2(-31.0,-17.5),Vector2(28.0,-15.6),Vector2(-21.,19.),Vector2(15.5,25.0),
+			Vector2(-63.,28.1),Vector2(38.1,36.1),Vector2(-60.,-26.3),Vector2(55.6,-48.3),
+			Vector2(-63.,-26.9),Vector2(36.,61.5),Vector2(33.9,47.5),Vector2(-65.8,-11.3),
+			Vector2(-59.3,60.),Vector2(166.,31.7),Vector2(123.,22.3),Vector2(136.,59.1),
+			Vector2(-63.9,91.),Vector2(-65.7,95.),Vector2(-116.7,97.),Vector2(84.5,53.),
+			Vector2(-27.2,9.0),Vector2(-27.9,5.3),Vector2(31.9,12.1),Vector2(34.4,14.2)]:
+		if _parcel_clear(p,3.75) and not _near_structure(p,5.5):
+			_orchard_tree(Vector3(p.x,0,p.y),5.2+3.0*absf(sin(p.y*.142)),p.x*.219)
+	for i in 48:
+		var z := -68.+i*2.9
+		for x: float in [-40.4,-51.3,141.,153.0]:
+			var pt := Vector2(x+sin(i*2.1)*.55,z)
+			if not _parcel_clear(pt,.22) or _near_structure(pt,5.0): continue
+			var base := Vector3(pt.x,0,z)
+			if i%3==0: _reed_fan(base,.77+absf(sin(i))*1.1)
+			elif i%6!=0: _reed_fan(base,.41+absf(sin(i))*.52)
+
+func _reed_fan(p: Vector3,h: float) -> void:
+	skin = SurfaceSkin.LEAF
+	for i in 9:
+		var a := i*2.3999
+		var d := Vector3(cos(a),0,sin(a))
+		var b := Vector3(-d.z,0,d.x)*.05
+		var wide := p+d*.19+Vector3.UP*h*(.41+.1*(i%3))
+		var end := wide+d*h*.35+Vector3.UP*h*.43
+		var co := Color("#647e56").darkened(.066*(i%4))
+		_tri(p+d*.067,wide-b,end,co.darkened(.14))
+		_tri(p+d*.067,end,wide+b,co)
+
+func _banana(p: Vector3,h: float,phase: float) -> void:
+	skin = SurfaceSkin.LEAF
+	var trunk_top := p+Vector3.UP*h*.72+Vector3(.12,0,.09)
+	_frustum(p,trunk_top,.15,.072,Color("#69805d"),6)
+	var crown := trunk_top+Vector3.UP*h*.055
+	for i in 7:
+		var a := phase+2.39996*i
+		var d := Vector3(cos(a),0,sin(a))
+		var b := Vector3(-d.z,0,d.x)
+		var tip := crown+d*h*(.58+.12*(i%3))-Vector3.UP*h*(.13+.07*(i%2))
+		var col := Color("#668957").darkened(.056*(i%4))
+		for k in 6:
+			var s := k/6.0
+			var t := (k+1.0)/6.0
+			var u := crown.lerp(tip,s)+Vector3.UP*sin(PI*s)*h*.53
+			var v := crown.lerp(tip,t)+Vector3.UP*sin(PI*t)*h*.53
+			var span := h*.196*pow(sin(PI*((s+t)*.5)),.62)
+			for side: float in [-1.,1.]:
+				var l := u.lerp(v,.33)+b*span*side*(.76 if k==2 else 1.)-Vector3.UP*h*.061
+				var r := u.lerp(v,.89)+b*span*side*.89-Vector3.UP*h*.072
+				_quad(u,l,r,v,col.lightened(.15) if side<0.0 else col)
+			_ribbon(u+Vector3.UP*.016,v+Vector3.UP*.016,b*.018,Color("#97a86d"))
+
+func _orchard_tree(p: Vector3,h: float,phase: float) -> void:
+	skin = SurfaceSkin.TEAK
+	var knee := p+Vector3(sin(phase)*h*.055,h*.43,cos(phase)*h*.055)
+	var center := knee+Vector3(cos(phase)*.32,h*.22,sin(phase)*.25)
+	_frustum(p,knee,h*.064,h*.035,Color("#62594a"),8)
+	_frustum(knee,center,h*.035,h*.02,Color("#655e4d"),7)
+	for i in 5:
+		var a := phase+TAU*i/5.
+		var d := Vector3(cos(a),0,sin(a))
+		var tip := center+d*h*(.26+.043*(i%3))+Vector3.UP*h*.20
+		skin = SurfaceSkin.TEAK
+		_frustum(center,tip,h*.019,h*.0065,Color("#67624d"),5)
+		_frustum(tip-d*h*.15-Vector3.UP*h*.10,tip+d*h*.125+Vector3.UP*h*.079,h*.011,h*.0035,Color("#67624d"),4)
+		skin = SurfaceSkin.LEAF
+		var co := Color("#4f7261").lightened(.032*float(i%4))
+		_leaf_crown(tip+Vector3.UP*h*.105,h*(.17+.038*(i%3)), h*.12,a,co)
+		_leaf_crown(tip+d*h*.075,h*.164,h*.07,a+.4,co.darkened(.14))
+	_leaf_crown(center+Vector3.UP*h*.40,h*.265,h*.17,phase+.66,Color("#678571"))
+
+func _leaf_crown(c: Vector3,r: float,h: float,phase: float,co: Color) -> void:
+	var outer: Array[Vector3] = []
+	var low: Array[Vector3] = []
+	var inside: Array[Vector3] = []
+	for i in 11:
+		var a := TAU*i/11.0
+		var u := Vector3(cos(a),0,sin(a))
+		var w := .94+.17*sin(a*7.0+phase)
+		outer.append(c+u*r*w+Vector3.UP*sin(a*5.+phase)*h*.17)
+		low.append(c+u*r*(w*.67)+Vector3.DOWN*h*.55)
+		inside.append(c+u*r*w*.64+Vector3.UP*h*(.5+.18*sin(a*3.0+phase)))
+	for i in 11:
+		var j := (i+1)%11
+		_quad(low[i],low[j],outer[j],outer[i],co.darkened(.21))
+		_quad(outer[i],outer[j],inside[j],inside[i],co.darkened(.055+.054*sin(i*3.41+phase)))
+		_tri(inside[i],inside[j],c+Vector3.UP*h,co.lightened(.12))
+		var t := outer[i].lerp(outer[j],.5)
+		_tri(t.lerp(c,.45),t,t.lerp(c,.26)+Vector3.DOWN*h*.35,co.darkened(.10))
+		_tri(c.lerp(t,.69)+Vector3.UP*h*.18,t,c.lerp(t,.81)+Vector3.UP*h*.28,co.lightened(.11))
+
+func _ribbon(a: Vector3,b: Vector3,offset: Vector3,col: Color) -> void:
+	_quad(a-offset,b-offset,b+offset,a+offset,col)
+
+func _landing_apron() -> void:
+	# Broad plaza still has its original grade; terracotta edging and narrow
+	# stone tread aim the eye toward the alley without a billboard arrow.
+	skin = SurfaceSkin.ASPHALT
+	for lane: int in [-1,1]:
+		var x := float(lane)*4.08
+		var a := Vector2(x+lane*2.15,13.4)
+		var b := Vector2(x,-.65)
+		_path(a,b,.72,Color("#67665b"),.079)
+		_path(a+Vector2(lane*.21,0),b+Vector2(lane*.21,0),.14,Color("#a28a6e"),.081)
+		var across := (b-a).orthogonal().normalized()
+		for j in 20:
+			var p := a.lerp(b,j/20.0)
+			_path(p-across*.31,p+across*.31,.014,Color("#414c49"),.082)
+		for z: float in [5.4,.9]:
+			var pp := Vector3(x+lane*1.73,0,z)
+			_lane_planter(pp,1.21)
+			_reed_fan(pp-Vector3(lane*.81,0,.52),.45)
+			skin = SurfaceSkin.ASPHALT
+	skin = SurfaceSkin.ASPHALT
+	# Old landing compass inset. An angled plinth-like ring catches rain in
+	# the foreground, but is flush; no lip for a controller to get stuck on.
+	var center := Vector3(0,.080,6.45)
+	for i in 24:
+		var t := TAU*i/24.0
+		var tt := TAU*(i+1)/24.0
+		var a := Vector3(cos(t),0,sin(t))
+		var b := Vector3(cos(tt),0,sin(tt))
+		_quad(center+a*2.48,center+b*2.48,center+b*2.28,center+a*2.28,Color("#807969").lightened(.07*(i%2)))
+	for i in 8:
+		var a := Vector3(cos(TAU*i/8.),0,sin(TAU*i/8.))
+		var b := Vector3(-a.z,0,a.x)
+		var c := center+a*.44
+		_tri(c-b*.265,c+b*.265,center+a*(1.74 if i%2==0 else 1.23),Color("#97866a"))
+
+
+func _signal_fittings() -> void:
+	# Weather-sealed warning receivers installed beside the district doors
+	# and the landing walk. Twin concentric dials match Fon's field recorder.
+	var fixtures: Array[Vector3] = [
+		Vector3(4.8,0,-8.10),Vector3(-5.12,0,-20.4),
+		Vector3(-98.37,0,-92.1),Vector3(100.9,0,-100.6),
+		Vector3(-105.7,0,86.8),Vector3(103.9,0,102.6),Vector3(8.4,0,-148.3)]
+	for j in fixtures.size():
+		var p := fixtures[j]
+		skin=SurfaceSkin.PLASTER
+		_box(p+Vector3.UP*.115,Vector3(.67,.23,.51),Color("#5b6662"))
+		skin=SurfaceSkin.TEAK
+		_box(p+Vector3.UP*.64,Vector3(.36,1.12,.31),DARKWOOD)
+		_box(p+Vector3.UP*1.18,Vector3(.65,.53,.49),Color("#263f3d"))
+		skin=SurfaceSkin.TIN
+		_box(p+Vector3(0,1.18,.269),Vector3(.57,.43,.045),Color("#aa9166"))
+		_box(p+Vector3(0,1.18,.296),Vector3(.52,.38,.012),Color("#345b52"))
+		for x: float in [-.21,.21]:
+			for y: float in [1.03,1.33]:
+				var t:=p+Vector3(x,y,.309)
+				_frustum(t,t+Vector3.BACK*.017,.015,.012,GOLD.darkened(.31),5)
+		for x:float in [-.13,.13]:
+			var pivot:=p+Vector3(x,1.19,.305)
+			_frustum(pivot,pivot+Vector3.BACK*.017,.10,.099,Color("#a2a175"),10)
+			_frustum(pivot+Vector3.BACK*.018,pivot+Vector3.BACK*.020,.072,.071,INK,9)
+			var u := Vector3(cos(float(j)*.8+x*2.),sin(float(j)*.8+x*2.),0)
+			_ribbon(pivot+Vector3.BACK*.024,pivot+Vector3.BACK*.024+u*.066,u.cross(Vector3.BACK)*.008,MINT.lightened(.11))
+		_box(p+Vector3(0,1.33,.306),Vector3(.09,.022,.016),MINT.darkened(.20),0,true)
+		_beam(p+Vector3(.23,1.41,-.08),p+Vector3(.35,2.04,-.10),.017,DARKWOOD)
+		_beam(p+Vector3(.23,1.69,-.10),p+Vector3(.38,1.80,-.10),.014,WOOD)
+
+func _record_shell(kind:String,mid:Vector2,wall:Vector2,eave:Vector2)->void:
+	# Independent buildings only. Doors, attached arcades and canopy layers
+	# intentionally share their parent footprint and must not be de-overlapped.
+	independent_shells.append({
+		"id": kind+"@"+str(mid),
+		"wall": Rect2(mid-wall*.5,wall),
+		"roof": Rect2(mid-eave*.5,eave)
+	})

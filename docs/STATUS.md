@@ -27,3 +27,32 @@ Proceed only with the new Godot branch. No existing repositories were changed. T
 Five focused GPT-6.2 Astra art roles worked on the shop/NPC, six echo models including the boss, 20 yard assemblies, world materials and architecture, and interface/story presentation. Additional handmade work at the integration layer includes a chamfered first-person recorder with recessed fittings, calibrated labels, a batched perforated grille, and three distinct attachments. Field markers use purpose-specific physical props. Screenshots from the survey camera and model showroom show actual meshes, not concept-only replacements. Design rationale is in [ART_DIRECTION.md](ART_DIRECTION.md).
 
 20 yards are continuous open-world encounter locations with shared encounter grammars, not 20 disconnected maps. Separate native suites exercise stage completion, RPG progression and route invariants. A normal first-time player's 55–70-minute timing on actual hardware remains unverified.
+
+## MONSOON: Voices Across the Water
+
+The player-facing title changes without changing the Godot application save name. The four investigation sites now have two field observations, interactive reconstruction with recoverable incorrect choices, and optional record decisions that change the epilogue. The fourth ending requires four cleared yards plus selecting the far-bank listening stance with Mali. Captions and dialogue are bilingual text; there is no voice acting.
+
+Web exports include an opt-in Field Radio browser co-op mode for up to four including the host, with a short invite code and public PeerJS signaling. Direct connectivity across real separate networks is not verified; symmetric NAT or restrictive firewalls may prevent joining. The host stays authoritative and leaving ends the room. Controller input is supplementary to keyboard, mouse and touch; physical controller compatibility is not yet verified.
+
+## Public solo preview and next test branch
+
+The first public Pages build is the known solo preview, not the current playtest branch. The next branch includes the narrower ferry lane and marked crossings, revised market dressing, reduced HUD, the seven-clue fifth-ending chain, and recorded sound beds and effects. The optional fifth ending is The Last Reply. The four original endings still use their previous conditions.
+
+Two Web Godot games joined the same room over ordered WebRTC on one test machine and instantiated each other's avatars. Native joint combat tests exercised the host and admitted guest attack handlers against one real enemy. Browser movement/combat convergence and independent-network/four-client engine play are not yet established. Host migration is not provided. The target of one meaningful hour still needs observed blind playthroughs.
+
+## Character movement and surface pass
+
+- Four co-op variants use an articulated 19-bone skeleton and individually fitted workwear and equipment. Bone-driven cloth uses separate woven-canvas and field-cloth diffuse, normal and roughness detail. Standing, walking and triggering a signal no longer share the same pose.
+- Five ordinary echo species and The Dead Channel use per-species skinned mesh hulls, with curved profiles and distinct wear/material masks. Existing fixture tests protect deterministic attack timing, hazard bounds, and host-authoritative hit logic.
+- Mali uses a 14-bone skinned rig for greeting, blinking and breathing. The original apron emblem is retained; the blouse and apron have authored cotton texture and mesh stitches. Fon, Kla and Teacher Yaem do not yet have separate full-bodied actor meshes.
+- The first-person equipment grip has 12 attached bones across two wrists, thumbs and fingers. The silhouette and lighting remain stylized rather than photorealistic.
+
+## Interactive salvage and soundtrack
+
+Six of the twelve optional caches are now locked physical cases. The player can tune and test a marked return signal, safely reconnect a line, or release a three-step mechanical latch. Wrong attempts do not consume equipment or reward progress. The other six loose tape fragments remain quick pickups. Completed cases remain visibly open and cannot be rewarded twice.
+
+The score uses the original village track plus licensed exploration, tension, boss, and ending music. The exploration tracks alternate over time and chapter changes. Cues crossfade; the ending track plays once, while the private tape lowers the score out of the way. All previously recorded sound effects are unchanged. See [score credits](SCORE_TRACKS.md).
+
+### Direct case controls
+
+The optional cases use a diegetic, touch-enabled close-up rather than stacked menu buttons. Turn the dial and test its return, seat the loose connector in its socket, or lift and slide a mechanical latch. The same progression reducer handles keyboard fallback and never awards loot on cancelled gestures. Regular loose pickups and other dialogue screens are unchanged.
