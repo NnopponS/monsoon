@@ -416,7 +416,12 @@ func _field_visibility()->void:
 	if not is_instance_valid(field_request):return
 	var danger:=bool(status.get("field_threat",false))
 	var gear_modal:=bool(status.get("wheel_open",false))
-	field_request.visible=not gear_modal and not objective_text.text.is_empty() and (objective_t>0. or bool(status.get("field_objective_live",false)))
+	# The active objective never disappears: fresh or combat-live instructions
+	# show at full strength, then settle to a dimmer steady state instead of
+	# fading out - a new player must always be able to read what to do next.
+	field_request.visible=not gear_modal and not objective_text.text.is_empty()
+	var objective_live:=objective_t>0. or bool(status.get("field_objective_live",false))
+	field_request.modulate.a=1.0 if objective_live else 0.55
 	var hurt:=health.value<35.0
 	var near_empty:=int(status.get("cell_capacity",0))>0 and int(status.get("cell_shots",0))<=1
 	var refitting:=bool(status.get("cell_refitting",false))

@@ -9,8 +9,8 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 ## Phase 1 — performance and boot
 - [x] Baselines measured: pck 17.07 MB; cold nav-to-title 4676 ms, nav-to-play 7804 ms (localhost, SwiftShader); real-GPU traversal locked 60 fps p95 17 ms (Intel Iris Xe, headed Chromium) — 9ec5d5c commit message
 - [x] Texture lossless to lossy WebP q0.82: pck 17.07 to 9.30 MB (-45%), browser QA + visual pass — 9ec5d5c
-- [x] Progressive boot: title fast, world builds in time-sliced units with real progress — commit after 9ec5d5c (world/areas/main/hud); integration 59/0, mesh tests pass, canonical browser QA passes on Web export. Engine-up-to-title gap roughly halved locally; further gains need deferred audio/texture decode
-- [ ] Audio diet decision (6.3 MB of pck after texture fix)
+- [x] Progressive boot: title fast, world builds in time-sliced units with real progress — commit after 9ec5d5c (world/areas/main/hud); integration 59/0, mesh tests pass, canonical browser QA passes on Web export. Engine-to-title measured ~2.7-2.8s both before and after lazy-audio (single-run noise ±20%); the residual is GDScript compile + engine boot, not construction. DELIVERED win is qualitative: title interactive with live progress bar instead of dead white screen during the 3.3s monolithic build; world/audio build behind it
+- [x] Audio boot cost moved off critical path: clips indexed not decoded at startup, warmed one-per-frame in boot units, lazy fallback — commit after reorg (lazy audio + MCP config); field_audio+integration pass. NOTE: pck size unchanged (assets still ship); further audio diet would need re-encoding — deferred as low priority
 - [ ] Web graphics presets + adaptive resolution (partial infra exists in weather.gd)
 - [ ] Runtime stutter audit beyond 60 fps locked measurement
 
@@ -61,8 +61,8 @@ Memory file for the MONSOON rehabilitation mission. Each item is [x] done with c
 
 ## OhMyGame integration
 - [x] App installed at %LOCALAPPDATA%/Programs/OhMyGame (silent NSIS install); .devin/skills/ohmygame-studio/SKILL.md installed; .devin/mcp_config.json written
-- [ ] Provider keys configured — USER ACTION REQUIRED in app GUI (first-run wizard)
-- [ ] MCP Server enabled in app Settings — USER ACTION REQUIRED (marked Legacy in the app); until done the MCP server cannot connect end-to-end
+- [x] Provider keys — USER DECLINED providers; will use repo-native synthesis tooling instead; generation tools in OhMyGame stay unused
+- [x] MCP host verified responding to JSON-RPC initialize with --data-dir fix; .devin/mcp_config.json final — USER MUST RESTART DEVIN SESSION for the server to load into the session (MCP config is read at session start)
 - [ ] ohmygame-studio MCP registered for the agent; SKILL.md installed
 
 ## Repo reorganization
