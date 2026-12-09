@@ -329,7 +329,7 @@ func audit_cinematics(game:Node3D)->void:
 			continue
 		game.film.set_process(false)
 		var rows:Array=[]
-		for fraction in [.12,.30,.55,.82]:
+		for fraction in [.025,.08,.12,.30,.55,.82]:
 			var at:float=float(game.film.total_duration)*fraction
 			game.film.elapsed=at
 			game.film._stage()
@@ -351,11 +351,17 @@ func audit_cinematics(game:Node3D)->void:
 			rows.append({"suite":"cinematic","id":kind,"time":snappedf(at,.001),"capture":capture_path,"active_lines":line_ids,"actors":actors})
 		report.samples.append_array(rows)
 		compare_sample_rows("cinematic",kind,rows)
-		check(rows.size()==4 and not rows[0].actors.is_empty(),"cinematic cast sampled for "+kind)
+		check(rows.size()==6 and not rows[0].actors.is_empty(),"cinematic cast sampled for "+kind)
 		var max_motion:=0.0
 		for row in report.comparisons.slice(report.comparisons.size()-max(1,(rows.size()-1)*rows[0].actors.size()),report.comparisons.size()):
 			max_motion=maxf(max_motion,float(row.get("bone_delta_max",0.0))+float(row.get("root_delta",0.0)))
 		check(max_motion>.01,"cinematic has measurable motion for "+kind)
+		var opening_root_motion:=0.0
+		for actor_row:Dictionary in rows[0].actors:
+			for next_row:Dictionary in rows[1].actors:
+				if str(next_row.id)==str(actor_row.id):
+					opening_root_motion=maxf(opening_root_motion,float(actor_motion(actor_row,next_row).root_delta))
+		check(opening_root_motion>.12,"cast visibly walks into opening blocking for "+kind)
 		game.film.skip()
 		await process_frame
 		await process_frame

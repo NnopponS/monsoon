@@ -249,23 +249,43 @@ func _actor_scene(kind: String, duration: float, route: String = "") -> Dictiona
 	var placements:Array=[]
 	for beat:Dictionary in beats:
 		placements.append(_layout_positions(beat,entries))
+	var entrances:Array=[]
+	for beat_index in range(beats.size()):
+		var beat_entrances:={}
+		var beat:Dictionary=beats[beat_index]
+		for entry:Dictionary in entries:
+			var id:=str(entry.actor)
+			beat_entrances[id]=_entrance_position(beat,placements[beat_index].get(id,{}))
+		entrances.append(beat_entrances)
 	var presence:Array=[]
 	for entry:Dictionary in entries:
 		var id:=str(entry.actor)
 		var first:Dictionary=placements[0].get(id,{})
-		var first_at:Vector3=first.get("position",Vector3.ZERO)
-		presence.append({"actor":id,"kind":str(entry.kind),"source":str(entry.source),"required":bool(entry.required),"at":_array3(first_at),"yaw":float(first.get("yaw",0.0))})
+		var first_at:Vector3=entrances[0].get(id,first.get("position",Vector3.ZERO))
+		var final_at:Vector3=first.get("position",first_at)
+		var first_yaw:=CINEMATIC_ACTORS.yaw_to_face(first_at,final_at) if first_at.distance_squared_to(final_at)>.0001 else float(first.get("yaw",0.0))
+		presence.append({"actor":id,"kind":str(entry.kind),"source":str(entry.source),"required":bool(entry.required),"at":_array3(first_at),"yaw":first_yaw})
 	var tracks:Array=[]
-	# Blocking changes only on hard camera cuts. amount 0 keeps the root track
-	# from adding a step pose; the at/yaw values are the deterministic composition.
-	if beats.size()>1:
-		for beat_index in range(beats.size()):
-			var beat:Dictionary=beats[beat_index]
-			for entry:Dictionary in entries:
-				var id:=str(entry.actor)
-				var placement:Dictionary=placements[beat_index].get(id,{})
-				var at:Vector3=placement.get("position",Vector3.ZERO)
-				tracks.append({"actor":id,"animation":"turn_step","start":float(beat.start),"end":float(beat.end),"layer":-1,"amount":0.0,"at":_array3(at),"yaw":float(placement.get("yaw",0.0))})
+	# Each beat opens with a short inward walk, then holds the composed mark.
+	# Hard location cuts may still teleport the cast between beats; the camera cut
+	# hides that transition. Within the visible shot the actors no longer stand
+	# frozen on their marks. The zero-amount turn_step rows are holds, not steps.
+	for beat_index in range(beats.size()):
+		var beat:Dictionary=beats[beat_index]
+		var beat_start:=float(beat.start)
+		var beat_end:=float(beat.end)
+		var move_span:=clampf((beat_end-beat_start)*.24,.85,1.45)
+		var move_end:=minf(beat_end,beat_start+move_span)
+		for entry:Dictionary in entries:
+			var id:=str(entry.actor)
+			var placement:Dictionary=placements[beat_index].get(id,{})
+			var at:Vector3=placement.get("position",Vector3.ZERO)
+			var from_at:Vector3=entrances[beat_index].get(id,at)
+			var final_yaw:=float(placement.get("yaw",0.0))
+			var move_yaw:=CINEMATIC_ACTORS.yaw_to_face(from_at,at) if from_at.distance_squared_to(at)>.0001 else final_yaw
+			if from_at.distance_squared_to(at)>.0001:
+				tracks.append({"actor":id,"animation":"locomote","start":beat_start,"end":move_end,"layer":-1,"amount":0.9,"from":_array3(from_at),"to":_array3(at),"from_yaw":move_yaw,"to_yaw":final_yaw})
+			tracks.append({"actor":id,"animation":"turn_step","start":move_end,"end":beat_end,"layer":-1,"amount":0.0,"at":_array3(at),"yaw":final_yaw})
 	for entry:Dictionary in entries:
 		tracks.append({"actor":str(entry.actor),"animation":"idle_breathe","start":0.0,"end":duration,"layer":0})
 	var lines:Array=[]
@@ -344,6 +364,22 @@ func _layout_beats(kind: String, duration: float, route: String = "") -> Array:
 
 func _layout_beat(start_time: float, end_time: float, anchor: Vector3, camera: Vector3, focus: Vector3) -> Dictionary:
 	return {"start":start_time,"end":end_time,"anchor":anchor,"camera":camera,"focus":focus,"ground_y":0.0}
+
+func _entrance_position(beat: Dictionary, placement: Dictionary) -> Vector3:
+	var at:Vector3=placement.get("position",Vector3.ZERO)
+	var anchor:Vector3=beat.get("anchor",at)
+	var outward:=at-anchor
+	outward.y=0.0
+	if outward.length_squared()<.01:
+		var camera:Vector3=beat.get("camera",anchor+Vector3(0,1.6,3))
+		var focus:Vector3=beat.get("focus",anchor)
+		outward=focus-camera
+		outward.y=0.0
+	if outward.length_squared()<.0001: outward=Vector3.FORWARD
+	else: outward=outward.normalized()
+	var entrance:=at+outward*.82
+	entrance.y=at.y
+	return entrance
 
 func _layout_positions(beat: Dictionary, entries: Array) -> Dictionary:
 	var anchor:Vector3=beat.get("anchor",Vector3.ZERO)

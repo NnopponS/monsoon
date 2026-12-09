@@ -52,6 +52,13 @@ func run()->void:
 		ok(not scene.get("lines",[]).is_empty(),"redesigned film has canonical dialogue: "+kind)
 		ok(scene.get("shots",[]).size()>1,"redesigned film declares shot coverage: "+kind)
 		if kind=="intro" and not scene.lines.is_empty(): ok(str(scene.lines[0].get("text",""))=="ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้วโทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว","intro preserves Fon's canonical Thai tape line")
+		var entrance_blocking:=false
+		for track:Dictionary in scene.get("tracks",[]):
+			if int(track.get("layer",0))!=-1 or str(track.get("animation",""))!="locomote": continue
+			var from_pos:=Vector3(track.get("from",[0,0,0])[0],track.get("from",[0,0,0])[1],track.get("from",[0,0,0])[2])
+			var to_pos:=Vector3(track.get("to",[0,0,0])[0],track.get("to",[0,0,0])[1],track.get("to",[0,0,0])[2])
+			if from_pos.distance_to(to_pos)>=.35: entrance_blocking=true
+		ok(entrance_blocking,"cast visibly walks into blocking instead of holding static positions in "+kind)
 		var runtime_begins:bool=runtime_cast.begin(scene,{"reduced_motion":false})
 		ok(runtime_begins,"runtime cast begins redesigned film: "+kind+(" "+str(runtime_cast.validation_errors) if not runtime_begins else ""))
 		if runtime_begins and not scene.lines.is_empty():
@@ -89,7 +96,7 @@ func run()->void:
 				if float(track.start)<=midpoint and float(track.end)>=midpoint:
 					if str(track.get("actor",""))==speaker and str(track.get("animation",""))=="talk": speaker_talk=true
 					if str(track.get("actor",""))==listener and str(track.get("animation",""))=="listen": listener_listen=true
-					if str(track.get("actor",""))==speaker and not str(track.get("animation","")) in ["idle_breathe","turn_step","talk","listen"]: action_animations.append(str(track.animation))
+					if str(track.get("actor",""))==speaker and not str(track.get("animation","")) in ["idle_breathe","turn_step","locomote","talk","listen"]: action_animations.append(str(track.animation))
 			ok(speaker_talk,"speaker has a talk action at line midpoint in "+kind+": "+speaker)
 			ok(listener_listen,"listener has a listen action at line midpoint in "+kind+": "+listener)
 		if kind=="intro": ok(action_animations.has("use_handheld"),"intro radio evidence selects handheld blocking")
