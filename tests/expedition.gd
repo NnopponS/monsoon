@@ -36,6 +36,28 @@ func seek(region: String, kind: String, skip_read := false) -> bool:
 			subject.player.camera.rotation.x=subject.player.pitch
 			return true
 	return false
+func compare_cross_pair(book) -> bool:
+	var pin_by_document:={}
+	for row:Dictionary in book.DEDUCTION.view(book.deduction_snapshot(),book.locale).pins:
+		if not pin_by_document.has(str(row.document)):pin_by_document[str(row.document)]=str(row.id)
+	for pair in [["ferry_notice","ice_receipt"],["bus_strip","ferry_notice"],["bus_strip","ice_receipt"]]:
+		if not pin_by_document.has(pair[0]) or not pin_by_document.has(pair[1]):continue
+		for pin_id:String in [pin_by_document[pair[0]],pin_by_document[pair[1]]]:
+			var pin_button:Button=null
+			for b in book.panel.find_children("*","Button",true,false):
+				if b.is_visible_in_tree() and b.get_meta("playtest_arg","")=="pin:"+pin_id:
+					pin_button=b
+					break
+			if not is_instance_valid(pin_button):return false
+			pin_button.pressed.emit()
+			await process_frame
+		for b in book.panel.find_children("*","Button",true,false):
+			if b.is_visible_in_tree() and b.get_meta("playtest_arg","")=="compare_pins":
+				b.pressed.emit()
+				await process_frame
+				return book.DEDUCTION.view(book.deduction_snapshot(),book.locale).comparison_satisfied
+	return false
+
 func action(key: String, param := "") -> void:
 	if key=="interact":
 		# This is the same native event as E, not the old teleport-to-use shortcut.
@@ -56,6 +78,8 @@ func action(key: String, param := "") -> void:
 			await process_frame
 		subject.market_ledger.deduction_state=subject.market_ledger.DEDUCTION.pin(subject.market_ledger.deduction_state,"ice_receipt",Vector2(.5,.2))
 		for id in ["compare","choose:lower_supply","confirm","continue","file:route_only"]:
+			if id=="choose:lower_supply" and not await compare_cross_pair(subject.market_ledger):
+				continue
 			for b in subject.market_ledger.panel.find_children("*","Button",true,false):
 				if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="ledger" and b.get_meta("playtest_arg","")==id:
 					b.pressed.emit()
@@ -64,7 +88,11 @@ func action(key: String, param := "") -> void:
 func clear_encounters(region: String) -> void:
 	for e in subject.live.duplicate():
 		if is_instance_valid(e) and e.get_meta("region","") == region and not e.get_meta("dead",false):
-			e.hit(9999.)
+			# Tactical sheaths intentionally cap first contact. The integration driver
+			# accelerates encounters with repeated direct hits; it is not a player DPS test.
+			for attempt in 8:
+				if not is_instance_valid(e) or e.get_meta("dead",false):break
+				if e.hit(9999.):break
 func run() -> void:
 	var first_scene = load("res://main.tscn")
 	if not first_scene:

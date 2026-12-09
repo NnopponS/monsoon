@@ -488,7 +488,7 @@ func _step()->void:
 					_:row_label.text=tx("Evidence incomplete","หลักฐานยังไม่ครบ")
 				readable.text=paper_feedback+"\n"+_quality_label(feedback_quality)
 				readable.show()
-			if not view.proof:
+			if not view.proof and not view.comparison_satisfied:
 				for pin_row:Dictionary in view.pins:
 					var pin_marker:="●" if pin_row.selected else ("◆" if pin_row.compared else "○")
 					var pin_text:=pin_marker+"  "+tx("Pin","หมุด")+" "+str(pin_row.ordinal)+" · "+str(pin_row.title)
@@ -660,6 +660,15 @@ func _pin_at_screen(at:Vector2)->bool:
 	var size:Vector2=PAPER_SIZES[document_id]
 	var normalized:=Vector2(local.x/size.x+.5,local.z/size.y+.5)
 	if normalized.x<0. or normalized.x>1. or normalized.y<0. or normalized.y>1.:return false
+	for row:Dictionary in deduction_state.get("pins",[]):
+		if str(row.get("document",""))!=document_id:continue
+		var atv:Variant=row.get("at",[])
+		if atv is Array and atv.size()>=2 and Vector2(float(atv[0]),float(atv[1])).distance_to(normalized)<WORKSPACE.PIN_MERGE:
+			deduction_state=DEDUCTION.remove_pin(deduction_state,str(row.get("id","")))
+			_rebuild_pin_visuals()
+			handling.emit()
+			_step()
+			return true
 	return _pin_document(document_id,normalized)
 
 func pan_page(delta:Vector2)->void:

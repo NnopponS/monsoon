@@ -271,7 +271,7 @@ static func remove_nearest_pin(raw:Variant,at:Vector2)->Dictionary:
 
 static func begin_compare(raw:Variant)->Dictionary:
 	var state:=restore(raw)
-	if not state.seen.is_empty():
+	if not state.pins.is_empty():
 		state.compared=true
 		state=WORKSPACE.open_compare(state,DOC_IDS)
 	return state
@@ -454,7 +454,7 @@ static func view(raw:Variant,lang:String)->Dictionary:
 	for id:String in state.seen:docs.append(document(id,lang))
 	var filed:bool=not state.policy.is_empty()
 	var verified:bool=state.verdict==PROOF
-	var can_compare:bool=not state.seen.is_empty() and not verified
+	var can_compare:bool=not state.pins.is_empty() and not verified
 	var selected:Array=state.workspace.get("selected_pins",[]).duplicate()
 	var compared_ids:=WORKSPACE.compared_pin_ids(state)
 	var pin_rows:Array[Dictionary]=[]
