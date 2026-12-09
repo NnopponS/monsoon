@@ -1,5 +1,14 @@
 # Rehabilitation mission checklist (session memory)
 
+## Redesign coordination entry point
+
+- Active implementation plan: `docs/REDESIGN_IMPLEMENTATION_PLAN.md`
+- Live redesign status: `docs/REDESIGN_STATUS.md`
+- Canon index: `docs/REDESIGN_CANON_INDEX.md`
+- Narrative source package: `tools/MONSOON_REDESIGN_FINAL/`
+- User investigation requirement: document/ledger evidence must be fully player-driven (inspect, zoom, mark/pin/compare, confirm deductions), never a static answer panel.
+
+
 Memory file for the MONSOON rehabilitation mission. Each item is [x] done with commit + evidence, or [ ] not done. Phases follow the mission order: performance/boot, guidance, controller, combat/resources, water, quests, character/settings, sound, level design.
 
 ## Phase 0 — hygiene and tooling
@@ -210,3 +219,5 @@ The optional cases use a diegetic, touch-enabled close-up rather than stacked me
 - Implementation agents still running at compaction point: bots 50f752bd, graphics 9710628b, cinematic actors 0c6636c3, jumpscare a5e945ed, compressed redesign story a8c6ef2a. They own only new files. No implementation files existed yet when last checked.
 - Practical-light regression fixed. Cause: progressive boot installed weather after the first world flush but before `MaliWetRecords` and `MarketRunoff` existed, so dynamic lamp registration found no nodes. Added `weather.register_dynamic_practicals(world)` and call it after all world build steps. `market_runoff` now passes expedition 125/0 and `mali_stall_set` 40/0.
 - Full native suite `build/evidence/native/full-suite-stabilized.out` completed exit 0 after rice rebrand, practical-light fix, finite-cell test updates, field_guide and combat_audio fixes. No `Godot error detected` or FAIL markers. This validates the pre-feature integration baseline.
+- Baseline committed locally as `1e00b08 Integrate economy, audio, quest repairs, and rice canon` after full native suite exit 0. `src/systems/graphics_settings.gd` intentionally excluded because implementation agent had not reported/tested it. `.devin/mcp_config.json`, `.ohmygame/`, and `canvas/` remain uncommitted.
+- Current integration work after baseline commit: graphics implementation underway using subagent-created `src/systems/graphics_settings.gd` (805 lines, syntax check passes). Parent is integrating it into `main.gd`/`weather.gd`; do not discard. Weather now has continuous detail_density/weather_detail/practical_light_budget and dynamic apply methods. Remaining integration: world surface detail hook, main apply/cycle/persist/adaptive tick, HUD preset controls, tests. Baseline commit 1e00b08 is safe.
