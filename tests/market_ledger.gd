@@ -44,7 +44,11 @@ func face_mali()->bool:
 	return false
 
 func file_supported_receipt(policy:String)->void:
-	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare","choose:lower_supply","file:"+policy]:
+	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark"]:
+		buy_key(id)
+	var book=g.market_ledger
+	book.deduction_state=book.DEDUCTION.pin(book.deduction_state,"ice_receipt",Vector2(.5,.2))
+	for id:String in ["compare","choose:lower_supply","confirm","continue","file:"+policy]:
 		buy_key(id)
 
 func face(p:Vector3)->void:

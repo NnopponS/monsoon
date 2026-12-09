@@ -288,7 +288,12 @@ func begin(scene_data: Dictionary, providers: Dictionary = {}) -> bool:
 		if actor.is_empty():
 			validation_errors.append(_last_spawn_error)
 	if not validation_errors.is_empty():
+		# Provider/spawn failures happen after schema validation, so finish the
+		# lifecycle cleanly rather than leaving a half-active scene ID behind.
+		var load_errors: Array[String] = validation_errors.duplicate()
 		_cleanup_spawned_only()
+		_clear_cast()
+		validation_errors = load_errors
 		validation_failed.emit(validation_errors.duplicate())
 		return false
 	running = true

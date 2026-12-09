@@ -155,6 +155,20 @@ func check_authored_schema() -> void:
 	var harmful_timeline: Array = harmful.get("timeline",[])
 	harmful_timeline.append({"t":1.0,"type":"damage","amount":10})
 	ck(list_has(JUMPSCARE.validate_definition(harmful),"bad-type"),"validator rejects damage events")
+	var flashing := beat("water_hand_bridge").duplicate(true)
+	var flashing_timeline: Array = flashing.get("timeline",[])
+	flashing_timeline.append({"t":1.0,"type":"flash","intensity":1.0})
+	ck(list_has(JUMPSCARE.validate_definition(flashing),"bad-type"),"validator rejects full-screen flash/strobe event types")
+	var strobing := beat("water_hand_bridge").duplicate(true)
+	var strobing_timeline: Array = strobing.get("timeline",[])
+	for event_value: Variant in strobing_timeline:
+		var event: Dictionary = event_value
+		if str(event.get("type",""))=="light":
+			event["pulses"]=5
+			event["hz"]=8.0
+			break
+	var strobe_errors := JUMPSCARE.validate_definition(strobing)
+	ck(list_has(strobe_errors,"unsafe-light-pulses") and list_has(strobe_errors,"unsafe-light-frequency"),"validator rejects rapid light pulsing as a photosensitivity hazard")
 
 	var inaccessible := beat("water_hand_bridge").duplicate(true)
 	inaccessible["reduced_timeline"]=[]
@@ -254,6 +268,13 @@ func check_trigger_gates() -> void:
 	ck(player_anchor_ok,"player-anchored events follow the latest authoritative step context")
 	custom_director.cancel_active("custom-test")
 	custom_director.free()
+
+	var scan_director: Node = JUMPSCARE.new()
+	var scan_result: Dictionary = scan_director.step(1.0/60.0,context_for(water))
+	ck(String(scan_result.get("started",""))==water,"step scans authored definitions and starts the first eligible scare")
+	ck(String(scan_director.active.get("id",""))==water,"step scanner leaves the started scare active for deterministic advancement")
+	scan_director.cancel_active("scan-test")
+	scan_director.free()
 
 func check_once_only_save_roundtrip() -> void:
 	var scare_id := "water_hand_bridge"

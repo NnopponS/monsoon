@@ -133,7 +133,7 @@ For borrowed actors the module captures and restores:
 - process/physics enabled state;
 - collision layer/mask for collision objects.
 
-While borrowed, external idle controllers such as a co-op avatar, merchant, echo body, or village NPC manager are paused so their `_process` writes do not race deterministic evaluation. They are re-enabled after the actor is returned. Owned spawned actors are removed on finish/skip. Validation failure occurs before any actor is prepared in normal schema validation cases; missing provider errors clean up any spawned actors.
+While borrowed, external idle controllers such as a co-op avatar, merchant, echo body, or village NPC manager are paused so their `_process` writes do not race deterministic evaluation. They are re-enabled after the actor is returned. Owned spawned actors are removed on finish/skip. Validation failure occurs before any actor is prepared in normal schema validation cases; missing provider errors restore already borrowed actors and remove already spawned actors before `begin()` returns `false`.
 
 ## Validation
 
@@ -152,4 +152,4 @@ The module performs no file, save, network, or persistent-state writes. It owns 
 
 ## Integration verification
 
-`tests/cinematic_actors.gd` passes 65/0 with Godot 4.7.2 (`CINEMATIC ACTORS 65 checks | 0 failures`). The separate pre-existing `tests/cinematic_focus.gd` camera rig test also passes 16/0. Exact line-level choreography still needs scene data from the redesign story module.
+`tests/cinematic_actors.gd` passes 89/0 with Godot 4.7.2 (`CINEMATIC ACTORS 89 checks | 0 failures`). The separate pre-existing `tests/cinematic_focus.gd` camera rig test also passes 16/0. Exact line-level choreography still needs scene data from the redesign story module.

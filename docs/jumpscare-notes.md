@@ -104,4 +104,4 @@ Owned test:
 build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/jumpscare.gd
 ```
 
-Current local result: `JUMPSCARE CHECKS 261 FAILURES 0`. The test is intentionally not added to `tests/run-native.sh` in this worker because that runner is outside the permitted file scope.
+Current local result: `JUMPSCARE CHECKS 265 FAILURES 0`. This worker did not edit `tests/run-native.sh`; any runner registration is integration-owned outside this module.

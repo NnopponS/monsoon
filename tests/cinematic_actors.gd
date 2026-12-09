@@ -264,6 +264,7 @@ func run() -> void:
 	var cleanup_cast: Node3D = CA.new()
 	stage.add_child(cleanup_cast)
 	check(not cleanup_cast.begin(cleanup_scene, {"party": {"aom": borrowed}}), "missing required borrowed actor refuses begin")
+	check(not cleanup_cast.running and cleanup_cast.active_scene_id.is_empty(), "missing-provider failure clears the half-active scene state")
 	check(cleanup_cast.actor_ids().is_empty(), "missing-provider failure leaves no registered actors")
 	check(borrowed.get_parent() == holder, "missing-provider failure returns an earlier borrowed actor")
 	check(transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "missing-provider failure restores the earlier borrowed transform")
