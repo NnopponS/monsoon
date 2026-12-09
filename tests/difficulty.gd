@@ -131,7 +131,7 @@ func kill_with_profile(g:Node,raw_difficulty:Variant,start_hp:float,tag:String,w
 	enemy.set_meta("dead",false)
 	enemy.set_meta("reward",reward)
 	enemy.defeated.connect(g._defeated.bind(enemy))
-	enemy.setup(g.player,1,0)
+	enemy.setup(g.player,1,3)
 	enemy.set_physics_process(false)
 	g.live.append(enemy)
 	var before_level:int=g.rpg.level

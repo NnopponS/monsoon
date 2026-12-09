@@ -19,9 +19,13 @@ func save_reload()->void:
 	await process_frame
 
 func clear_wave()->void:
+	clear_region("finale")
+
+func clear_region(region:String)->void:
 	for enemy in g.live.duplicate():
-		if is_instance_valid(enemy) and enemy.get_meta("region","")=="finale" and not enemy.get_meta("dead",false):
-			enemy.hit(9999)
+		if is_instance_valid(enemy) and enemy.get_meta("region","")==region and not enemy.get_meta("dead",false):
+			for attempt in 8:
+				if not is_instance_valid(enemy) or enemy.get_meta("dead",false) or enemy.hit(9999.0):break
 
 func run()->void:
 	g=load("res://main.tscn").instantiate()
@@ -58,15 +62,13 @@ func run()->void:
 				if g.context_fire_guard<=0. and not g.wheel_hold_fire:break
 				await process_frame
 			check(g.context_fire_guard<=0. and not g.wheel_hold_fire and not g.recorder.lowered,"school lets the player draw again")
-			for arrival in g.live.duplicate():
-				if is_instance_valid(arrival) and arrival.get_meta("region","")==region and not arrival.get_meta("dead",false):arrival.hit(9999)
+			clear_region(region)
 			check(g._alive_at(region)==0,"arrival patrol is gone before activating the school receiver")
 			for down in [true,false]:
 				var pulse:=InputEventKey.new();pulse.keycode=KEY_F;pulse.physical_keycode=KEY_F;pulse.pressed=down
 				root.push_input(pulse,true)
 		check(g.progress[region].solved and g._alive_at(region)>0,"no redundant interact to activate "+region)
-		for enemy in g.live.duplicate():
-			if is_instance_valid(enemy) and enemy.get_meta("region","")==region and not enemy.get_meta("dead",false): enemy.hit(9999)
+		clear_region(region)
 		g._interact()
 		check(g.progress[region].done,"receiver pays only after defending "+region)
 	g.player.position=g.SPOTS.finale+Vector3.UP*.25

@@ -35,8 +35,10 @@ func run() -> void:
 		g._interact()
 		check(g.active_area==id,id+" launches from its real interaction")
 		check(g._alive_at(id)==s.foes.size(),id+" gets its authored encounters")
-		for e in g.live:
-			if is_instance_valid(e) and e.get_meta("area","")==id and not e.get_meta("dead",false): e.hit(1000.0)
+		for e in g.live.duplicate():
+			if is_instance_valid(e) and e.get_meta("area","")==id and not e.get_meta("dead",false):
+				for attempt in 8:
+					if not is_instance_valid(e) or e.get_meta("dead",false) or e.hit(1000.0):break
 		if s.kind in ["sequence","collect"]:
 			for i in range(s.stations.size()):
 				g.player.position=g.areas.station_position(id,i)+Vector3.UP
