@@ -192,11 +192,24 @@ func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 func _restore_workspace_stage()->void:
 	var workspace:Dictionary=deduction_state.get("workspace",{})
 	var workspace_used:bool=str(workspace.get("phase",WORKSPACE.PHASE_DESK))!=WORKSPACE.PHASE_DESK or not workspace.get("lens",{}).is_empty() or int(workspace.get("revision",0))>0 or not workspace.get("comparisons",[]).is_empty()
-	if not workspace_used:return
+	if not workspace_used and str(deduction_state.get("verdict",""))!=DEDUCTION.PROOF:return
 	# A serialized workspace resumes after the physical token/fold ritual instead
 	# of making the player repeat evidence handling they already performed.
 	token.position=TOKEN_TRAY
 	hinge.rotation.x=-2.84
+	if str(deduction_state.get("verdict",""))==DEDUCTION.PROOF:
+		# A verified but unfiled legacy checkpoint must never become a dead end in
+		# the new pin workspace. It resumes at the explicit post-confirmation
+		# feedback beat, with filing still separated behind Continue.
+		stage=3
+		phase=PHASE_FEEDBACK
+		document_id=""
+		zoom=1.;pan=Vector2.ZERO
+		paper_feedback=str(DEDUCTION.view(deduction_state,locale).get("testimony",""))
+		feedback_status="verified"
+		feedback_quality=str(deduction_state.get("quality",""))
+		_arrange(true)
+		return
 	if str(workspace.get("phase",""))==WORKSPACE.PHASE_COMPARE and deduction_state.compared:
 		stage=3
 		phase=PHASE_COMPARE if str(deduction_state.selection).is_empty() else PHASE_CONFIRM
@@ -511,8 +524,9 @@ func _step()->void:
 				confirm.disabled=selected.is_empty() or view.proof
 			if view.proof:
 				_footer(tx("Continue","ไปต่อ"),"continue")
-			var review:=_footer(tx("↶  Revise evidence or pins","↶  แก้หลักฐานหรือตำแหน่งหมุด"),"review")
-			review.add_theme_font_size_override("font_size",15);review.add_theme_stylebox_override("normal",_ink_style(Color.TRANSPARENT,RULE))
+			else:
+				var review:=_footer(tx("↶  Revise evidence or pins","↶  แก้หลักฐานหรือตำแหน่งหมุด"),"review")
+				review.add_theme_font_size_override("font_size",15);review.add_theme_stylebox_override("normal",_ink_style(Color.TRANSPARENT,RULE))
 		4:
 			row_label.text=tx("What will you keep in your field notes?","ขิมจะเก็บอะไรไว้ในบันทึกภาคสนาม")
 			readable.text=DEDUCTION.view(deduction_state,locale).testimony;readable.show()
@@ -758,8 +772,9 @@ func turn(command:String)->void:
 		return
 	if stage==3:
 		if command=="review":
-			deduction_state=DEDUCTION.revise(deduction_state)
-			stage=2;phase=PHASE_INSPECT;paper_feedback="";feedback_status="";feedback_quality="";_arrange(false);_step()
+			if deduction_state.verdict.is_empty():
+				deduction_state=DEDUCTION.revise(deduction_state)
+				stage=2;phase=PHASE_INSPECT;paper_feedback="";feedback_status="";feedback_quality="";_arrange(false);_step()
 		elif command.begins_with("pin:"):
 			deduction_state=DEDUCTION.toggle_compare_pin(deduction_state,command.trim_prefix("pin:"))
 			_rebuild_pin_visuals()
@@ -865,7 +880,7 @@ func _desk_down(at:Vector2)->void:
 				radius=gap
 				press_kind="inspect:"+id
 	elif stage==2:press_kind="page"
-	elif stage==3:
+	elif stage==3 and not DEDUCTION.view(deduction_state,locale).comparison_satisfied:
 		var radius:=42.
 		for key:Variant in pin_nodes.keys():
 			var pin:Node3D=pin_nodes[key]

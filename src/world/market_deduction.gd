@@ -207,6 +207,7 @@ static func observe(raw:Variant,id:String)->Dictionary:
 	# Compatibility reducer for old document-level marks. New player-driven pins
 	# use pin(); these broad marks still count, but lower the evidence quality.
 	var state:=restore(raw)
+	if state.verdict==PROOF:return state
 	if DOC_IDS.has(id):
 		state.seen=_with_doc(state.seen,id)
 		state.inspected=_with_doc(state.inspected,id)
@@ -217,6 +218,7 @@ static func pin(raw:Variant,id:String,at:Vector2)->Dictionary:
 	# Compatibility reducer: old callers may place evidence without first driving
 	# the workspace state machine. The interactive ledger uses pin_active_workspace.
 	var state:=restore(raw)
+	if state.verdict==PROOF:return state
 	var before:int=state.pins.size()
 	state=WORKSPACE.place_pin(state,id,at,DOC_IDS)
 	if state.pins.size()>before:
@@ -226,6 +228,7 @@ static func pin(raw:Variant,id:String,at:Vector2)->Dictionary:
 
 static func pin_active_workspace(raw:Variant,at:Vector2)->Dictionary:
 	var state:=restore(raw)
+	if state.verdict==PROOF:return state
 	var before:int=state.pins.size()
 	state=WORKSPACE.pin_active(state,at,DOC_IDS)
 	if state.pins.size()>before:
@@ -278,6 +281,7 @@ static func remove_nearest_pin(raw:Variant,at:Vector2)->Dictionary:
 
 static func begin_compare(raw:Variant)->Dictionary:
 	var state:=restore(raw)
+	if state.verdict==PROOF:return state
 	if not state.pins.is_empty():
 		state.compared=true
 		state=WORKSPACE.open_compare(state,DOC_IDS)
@@ -303,7 +307,7 @@ static func revise(raw:Variant)->Dictionary:
 
 static func select(raw:Variant,conclusion:String)->Dictionary:
 	var state:=restore(raw)
-	if not state.compared or not comparison_satisfied(state) or not CONCLUSIONS.has(conclusion):return state
+	if state.verdict==PROOF or not state.compared or not comparison_satisfied(state) or not CONCLUSIONS.has(conclusion):return state
 	if state.selection!=conclusion:
 		state.selection=conclusion
 		state.choices.append(conclusion)
