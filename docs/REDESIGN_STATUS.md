@@ -2,86 +2,71 @@
 
 Last updated: 2026-12-09.
 
-Live implementation status for the redesign. This file is intentionally shorter and more current than the long historical log in `docs/STATUS.md`.
-
 ## Release readiness summary
 
-**Not ready to ship.** The game has a stable pre-feature baseline and a credible Web deployment pipeline, but the redesign storyline, canonical bots/party rules, skeletal actor cinematics, jumpscares, player-driven investigation upgrades, and final browser/co-op QA are not complete.
+**Not yet proven release-ready.** Major redesign systems are now integrated and focused native checks pass, but final full-suite and browser/co-op verification are still in progress. No final live Pages verification has been completed.
 
-## Verified baseline
+## Current integrated state
 
-| Area | Status | Evidence |
+| Feature | Status | Evidence / notes |
 |---|---|---|
-| Pre-feature native baseline | PASS | full suite exit 0, `build/evidence/native/full-suite-stabilized.out` |
-| Baseline commit | DONE | `1e00b08 Integrate economy, audio, quest repairs, and rice canon` |
-| Rice rebrand | DONE in text/data | visible ice evidence replaced with relief rice; legacy IDs preserved |
-| Practical-light regression | FIXED | market runoff/Mali stall focused tests passed before baseline commit |
-| GitHub Pages workflow | EXISTS | `.github/workflows/pages.yml`; not yet verified for final build |
-| Live Pages URL | EXISTS but stale/unknown gameplay | `https://nnoppons.github.io/monsoon/` not yet final verified |
+| Compressed complete redesign storyline | IMPLEMENTED, integration-tested | `src/story/redesign_story.gd`; 850/0 module checks; 18/0 gameplay integration checks |
+| Nonlinear four core districts | IMPLEMENTED | districts can complete in any order; midpoint fires after any two |
+| Fifteen mandatory facts | IMPLEMENTED | integration reaches 15/15 facts in one run |
+| Five endings E1-E5 | IMPLEMENTED | integration reaches all five available endings and exposes five ending choices |
+| Shared evidence/journal/recap | IMPLEMENTED first pass | field atlas prepends a persistent story journal; main districts expose completed scene recap details; journal state is replicated in co-op world packets |
+| Player-driven rice-ledger investigation | IMPLEMENTED, focused-tested | inspect, zoom/pan, pin, compare, explicit confirm/continue/file; 422/0 deduction checks, 48/0 document UI checks, 30/0 ledger checks |
+| Aunt Mali rice canon | IMPLEMENTED | visible evidence uses relief rice/`ข้าวสารสามกระสอบ`; internal compatibility keys may still use legacy IDs |
+| Twenty side yards | IMPLEMENTED legacy architecture | `src/core/areas.gd` contains twenty hand-authored sites with sequence/collect/defend/purge mechanics; they have not been fully re-authored as the redesign's new narrative side quests |
+| Four canonical characters | PARTIAL | Ton/Khim/Aom/Ek canonical party/bot roster and visual casting exist; old class selection remains a compatibility layer |
+| Bots fill vacant seats | IMPLEMENTED, browser QA pending | deterministic seats and no fifth playable Kla |
+| Bots down/recover, humans-only wipe | IMPLEMENTED, browser QA pending | 114/0 party integration and 109/0 party bot checks |
+| Skeletal cinematic actors | IMPLEMENTED first pass | 89/0 actor checks; actor scene-ID evaluation fixed; exact scene-specific line choreography remains incomplete |
+| Jumpscare director | IMPLEMENTED first pass | 265/0 module checks; integrated into gameplay with reduced-motion handling and host-to-guest replication packets |
+| Graphics presets/adaptive resolution | IMPLEMENTED, browser QA pending | focused graphics checks previously passed; final low-end browser/mobile evidence pending |
+| Native full suite | IN PROGRESS | prior full run reached `EXPEDITION 78/0` then stopped at an obsolete HUD assertion; HUD smoke now passes 69/0 after updating the test contract |
+| Web export | PASS local | Godot Web export exit 0; `build/web/index.html`, `.pck`, `.wasm`, and net scripts present |
+| Browser gameplay QA | IN PROGRESS | Playwright browser binary installation is running locally; not yet passed |
+| Real browser co-op/reconnect QA | NOT DONE | requires host/guest browser test |
+| GitHub Pages deployment final verification | NOT DONE | latest commit not pushed at time of writing |
 
-## Redesign feature matrix
+## Important implementation notes
 
-| Feature | Status | Notes |
-|---|---|---|
-| Complete redesign storyline | NOT IMPLEMENTED | highest priority; old campaign flow still active |
-| Compressed campaign spine | NOT IMPLEMENTED | required first playable form of full truth arc |
-| Shared evidence/journal/recap | NOT IMPLEMENTED | required for nonlinear one-run truth |
-| Player-driven document investigation | NOT IMPLEMENTED | user explicitly requires inspection/marking/confirmation, not an answer panel |
-| 20 distinct redesigned side quests | NOT IMPLEMENTED | legacy IDs exist; repeated old mechanics still active |
-| Five canonical endings E1-E5 | NOT IMPLEMENTED | old endings still active |
-| Four canonical characters Ton/Khim/Aom/Ek | PARTIAL | canonical bot roster visible in solo, but character select/cutscene identity still old-class-based |
-| Bots fill vacant seats | PARTIAL | solo spawns three visible bots; co-op seat reconfiguration incomplete |
-| Bots down/recover, not counted as humans | PARTIAL | enemies can target/down bots; solo human death ignores bots; multi-human rules incomplete |
-| Human-only team wipe | NOT IMPLEMENTED | current death/failure flow is still old |
-| Co-op party ownership/reclaim | NOT IMPLEMENTED | remote avatars are still mostly cosmetic |
-| Party HUD | NOT IMPLEMENTED | needs character/owner/HP/down frames |
-| Skeletal cinematic actors | PARTIAL | actor layer wired into films; four party actors plus scene NPC/ghost performers spawn, but not full canonical line choreography |
-| NPC/mob animation in cutscenes | PARTIAL | reusable procedural clips exist and are used in films; scene-specific choreography incomplete |
-| Jumpscare director | NOT IMPLEMENTED | no deterministic scare system yet |
-| Graphics presets/adaptive resolution | IMPLEMENTED, PENDING FINAL QA | module wired into game; 140/0 module checks, 11/0 integration checks, 59/0 integration smoke |
-| Web/mobile performance settings | IMPLEMENTED, PENDING BROWSER QA | web/mobile conservative defaults, bilinear scale, weather/light/detail hooks |
-| Browser/co-op QA | NOT READY | path fallback and workflow parity issues remain |
-| Final Web export/push | NOT DONE | do after feature integration and QA |
+- The current story integration is compressed/automatic in places: district completion grants the ordered scene chain, midpoint, hidden-room/final-truth scenes, evidence, facts, flags, and care marks. This proves the complete truth arc but is not yet a fully hand-authored scene-by-scene cinematic presentation.
+- `compressed_scene_order()` is deterministic validation/order authoring data only. Runtime district access remains nonlinear after the prologue.
+- The ledger internal compatibility key `ice_receipt` may remain in code, but player-facing evidence wording is rice.
+- Legacy side-site IDs remain compatibility keys. Their existing gameplay is real and varied, but the redesign narrative reskin/rewrite of all twenty is incomplete.
+- Co-op replication contracts are validated in native tests where possible, but real Web transport behavior still requires browser host/guest QA.
 
-## Active implementation artifacts
+## Latest focused verification
 
-| Artifact | Current state | Required next step |
-|---|---|---|
-| `src/systems/graphics_settings.gd` | exists, syntax check passed | run `tests/graphics_settings.gd`; finish integration |
-| `tests/graphics_settings.gd` | exists | run and fix failures |
-| `src/systems/party_bots.gd` | exists, large module | inspect API, add/collect tests, then integrate |
-| cinematic actor module | missing | resume/replace worker or implement parent-side |
-| jumpscare module | missing | resume/replace worker or implement parent-side |
-| redesign story module | missing | highest-priority missing module |
+| Test | Result |
+|---|---|
+| `tests/redesign_story.gd` | 850 checks, 0 failures |
+| `tests/redesign_story_integration.gd` | 18 checks, 0 failures |
+| `tests/jumpscare.gd` | 265 checks, 0 failures |
+| `tests/cinematic_actors.gd` | 89 checks, 0 failures |
+| `tests/cinematic_focus.gd` | 16 checks, 0 failures |
+| `tests/market_deduction.gd` | 422 checks, 0 failures |
+| `tests/market_documents.gd` | 48 checks, 0 failures |
+| `tests/market_ledger.gd` | 30 checks, 0 failures |
+| `tests/party_integration.gd` | 114 checks, 0 failures |
+| `tests/party_bots.gd` | 109 checks, 0 failures |
+| `tests/expedition.gd` | 78 checks, 0 failures |
+| `tests/hud_smoke.gd` | 69 checks, 0 failures |
 
-## Current dirty integration work
+## Local/tool artifacts not for blind commit
 
-Graphics integration has been completed locally and is ready for commit-level review: `main.gd` loads/applies/persists/cycles presets and samples adaptive frame time; `hud.gd` exposes title/pause controls; `weather.gd` maps detail to rain, shader detail, and practical-light budget; `world.gd`/`district_detail.gd` receive surface detail. Browser benchmark evidence is still pending.
+- `.devin/mcp_config.json`
+- `.ohmygame/plugins/`
+- `canvas/`
+- temporary shell output under `/tmp`
 
-## User-specific design reminders
+## Remaining release gates
 
-- Story completeness is first priority.
-- Make the game fun as a jumpscare co-op action game, not only a narrative walk.
-- Bots fill the four-character party. They may help but do not count as real human lives. If all human-controlled characters die/go down, the run fails.
-- Aunt Mali uses rice, not ice.
-- Cutscenes need skeletal NPC/mob actors with animation.
-- Graphics settings must let the game run across platforms.
-- Document/ledger/investigation screens must be fully interactive: player inspects, zooms, marks/pins/compares evidence and confirms deductions. Do not use the right panel as a static clue answer or instruction-only area.
-
-## Known risks
-
-- `docs/graphics-settings-notes.md` claims a verification command/test; verify rather than trusting the note.
-- The party bot module may implement pure logic but lack tests; do not wire blind.
-- The previous story implementation worker failed with a provider connection error; assume no story module exists until proven otherwise.
-- Browser test scripts were partially parameterized with `GAME_SUBPATH`, but a hardcoded `/the-last-night/` fallback was previously observed and must be fixed before browser QA.
-- `.devin/mcp_config.json`, `.ohmygame/`, and `canvas/` are local/tool artifacts and should not be blindly committed.
-
-## Next status update requirements
-
-After each wave, update this file with:
-
-1. exact commit/hash if committed;
-2. tests run and numeric pass/fail counts;
-3. files integrated;
-4. remaining unverified items;
-5. whether release readiness changed.
+1. Complete the full native suite after latest integration and fix every regression.
+2. Run browser cinematic/touch QA against the exported Web build.
+3. Run browser host/guest co-op QA, including reconnect/seat reclaim and scare replication.
+4. Push the final commit and let GitHub Actions export/deploy.
+5. Verify `https://nnoppons.github.io/monsoon/` loads the newest build, starts a run, exposes graphics settings, and preserves Pages-subpath behavior.
+6. If time allows before release, replace automatic compressed scene completion with fully playable scene-by-scene presentation and re-author all twenty side quests around redesign narrative roles.
