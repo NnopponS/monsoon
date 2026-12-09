@@ -171,6 +171,20 @@ func run() -> void:
 	for error: String in camera_errors:
 		if error.contains("backwards to the camera"): has_camera_backwards_error = true
 	check(has_camera_backwards_error, "validation catches an actor showing its back in every visible sample")
+	var face_runtime_scene := {
+		"schema_version": 1,
+		"scene_id": "presence_face_runtime_fixture",
+		"duration": 0.5,
+		"actor_presence": [{"actor": "khim", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 0.0], "face": [0.0, 0.0, 2.0]}],
+		"tracks": []
+	}
+	var face_cast: Node3D = CA.new()
+	stage.add_child(face_cast)
+	check(face_cast.begin(face_runtime_scene, {"reduced_motion": false}), "presence-level face target begins at runtime")
+	var faced_node: Node3D = face_cast.actor_node("khim")
+	check(is_instance_valid(faced_node) and CA.actor_forward(faced_node).dot(Vector3.BACK) > 0.999, "presence-level face target controls initial actor yaw")
+	face_cast.finish()
+	face_cast.queue_free()
 	var cast: Node3D = CA.new()
 	stage.add_child(cast)
 	check(cast.begin(scene, {"reduced_motion": false}), "actors begin from schema")

@@ -354,7 +354,7 @@ static func validate_camera_coverage(data: Variant) -> Array[String]:
 		var visible_samples := 0
 		var backwards_samples := 0
 		var closest_camera := INF
-		var nearest_allowed := 0.35
+		var closest_allowed := 0.35
 		for shot: Dictionary in shots:
 			var start := maxf(float(shot.get("start", 0.0)), 0.0)
 			var shot_end := minf(float(shot.get("end", start)), float(scene.get("duration", shot.get("end", start))))
@@ -364,11 +364,13 @@ static func validate_camera_coverage(data: Variant) -> Array[String]:
 				var pose := _validation_pose(scene, id, sample_time)
 				var frame := _camera_frame_for_shot(shot, sample_time)
 				if frame.is_empty(): continue
-				nearest_allowed = float(shot.get("camera_min_distance", nearest_allowed))
 				var torso: Vector3 = pose.position + Vector3(0.0, 1.15, 0.0)
 				if not _point_visible_in_frame(torso, frame): continue
 				visible_samples += 1
-				closest_camera = minf(closest_camera, frame.camera.distance_to(torso))
+				var camera_distance: float = frame.camera.distance_to(torso)
+				if camera_distance < closest_camera:
+					closest_camera = camera_distance
+					closest_allowed = float(frame.get("camera_min_distance", 0.35))
 				var toward_camera: Vector3 = frame.camera - pose.position
 				toward_camera.y = 0.0
 				if toward_camera.length_squared() > 0.0001 and forward_for_yaw(float(pose.yaw)).dot(toward_camera.normalized()) < -0.78:
@@ -377,7 +379,7 @@ static func validate_camera_coverage(data: Variant) -> Array[String]:
 			errors.append("actor '%s' is invisible in every camera-covered shot" % id)
 		elif backwards_samples == visible_samples:
 			errors.append("actor '%s' is backwards to the camera in every visible sample" % id)
-		elif closest_camera < nearest_allowed:
+		elif closest_camera < closest_allowed:
 			errors.append("actor '%s' enters the camera safe distance" % id)
 	return errors
 
@@ -661,6 +663,17 @@ func _prepare_data() -> void:
 		if copy.has("rotation"): copy["rotation"] = _vec3(copy.rotation)
 		if copy.has("scale"): copy["scale"] = _scale_vec(copy.scale)
 		_presence.append(copy)
+	# Presence-level face targets are authoring conveniences. Resolve them once
+	# here so spawned and borrowed performers begin with the same orientation
+	# that validate_scene() checks.
+	var presence_by_id := {}
+	for row: Dictionary in _presence: presence_by_id[str(row.actor)] = row
+	for row: Dictionary in _presence:
+		if row.has("yaw") or row.has("rotation") or not row.has("at"): continue
+		if row.has("face"):
+			row["yaw"] = yaw_to_face(row.at, _vec3(row.face))
+		elif row.has("face_actor") and presence_by_id.has(str(row.face_actor)):
+			row["yaw"] = yaw_to_face(row.at, _vec3(presence_by_id[str(row.face_actor)].get("at", row.at)))
 	_tracks = []
 	var raw_tracks: Array = _scene.get("tracks", [])
 	for i in range(raw_tracks.size()):
