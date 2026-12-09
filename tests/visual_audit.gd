@@ -124,6 +124,13 @@ func capture(name:String)->String:
 	return ""
 
 func stage_light(stage:Node3D,camera_at:Vector3,look_at:Vector3)->void:
+	var world_environment:=WorldEnvironment.new()
+	var environment:=Environment.new()
+	environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color=Color("#8fa4ad")
+	environment.ambient_light_energy=.58
+	world_environment.environment=environment
+	stage.add_child(world_environment)
 	var cam:=Camera3D.new()
 	stage.add_child(cam)
 	cam.position=camera_at
@@ -279,15 +286,16 @@ func audit_merchant()->void:
 func audit_tools()->void:
 	var stage:=Node3D.new()
 	root.add_child(stage)
-	stage_light(stage,Vector3(0,.92,-1.65),Vector3(0,.54,-.46))
+	stage_light(stage,Vector3(0,1.15,-3.4),Vector3(0,.55,0))
 	var tool_ids:Array=["recorder","bell","lantern","thread"]
 	for i in tool_ids.size():
 		var id:String=tool_ids[i]
 		var tool:Node3D=INSTRUMENT.new()
 		stage.add_child(tool)
-		tool.position=Vector3(float(i)*.52-.78,.58,0)
+		tool.offset=Vector3(float(i)*.76-1.14,.58,0)
+		tool.position=tool.offset
 		tool.rotation=Vector3(-.12,.22,0)
-		tool.scale=Vector3.ONE*2.8
+		tool.scale=Vector3.ONE*2.25
 		if id!="recorder":tool.change_tool(id,Color("#92e0cd"))
 		tool.flash()
 		tool.tick(.016,5.0,82.0)
