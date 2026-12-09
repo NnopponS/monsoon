@@ -21,7 +21,7 @@ Last updated: 2026-12-09.
 | Four canonical characters | PARTIAL | Ton/Khim/Aom/Ek canonical party/bot roster and visual casting exist; old class selection remains a compatibility layer |
 | Bots fill vacant seats | IMPLEMENTED, browser QA pending | deterministic seats and no fifth playable Kla |
 | Bots down/recover, humans-only wipe | IMPLEMENTED, browser QA pending | 120/0 party integration and 121/0 party bot checks; replicated rows preserve companion orientation/action metadata |
-| Skeletal cinematic actors | IMPLEMENTED first pass | 103/0 actor checks; orientation, camera coverage, safe-distance validation, presence-level face targets, and eased explicit turns are validated; scene-specific choreography remains incomplete |
+| Skeletal cinematic actors | IMPLEMENTED first pass, rendered audit started | actor orientation/coverage checks pass; deterministic `_stage()` now evaluates the cast; tower performers are visible again, wide-cast lanes were spaced out, and gameplay objective glyphs no longer intrude into films; scene-specific choreography and hand-authored motion remain incomplete |
 | Jumpscare director | IMPLEMENTED first pass | 265/0 module checks; integrated into gameplay with reduced-motion handling and host-to-guest replication packets |
 | Tactical ordinary-echo defenses | IMPLEMENTED foundation | recorder/bell/lantern/thread families now interact with serializable sheath, rhythm-guard, weak-point, exposure, and bind state; boss behavior intentionally bypasses the ordinary model; 43/0 tactical checks |
 | Redesigned side-quest data | MODELED, runtime integration pending | twenty exact legacy IDs now have distinct redesign quest records and validation, but runtime yards still use the legacy architecture; 608/0 data checks |
@@ -30,7 +30,8 @@ Last updated: 2026-12-09.
 | Web export | PASS local | Godot Web export exit 0; `build/web/index.html`, `.pck`, `.wasm`, and net scripts present |
 | Browser gameplay QA | PASS | final exported build passed desktop cinematic/input/audio QA and touch movement QA in Chromium |
 | Real browser co-op QA | PASS core flow | two isolated Chromium browser contexts hosted/joined through the real UI, established ordered reliable WebRTC, physically moved the guest, and replicated the moving avatar on the host |
-| GitHub Pages deployment | PASS | GitHub Actions run for commit `565f3ac` completed successfully; live `https://nnoppons.github.io/monsoon/` browser smoke passed title, real movement, atlas, talents, pulse, and WebAudio |
+| Rendered visual audit | IMPLEMENTED first pass | `tests/visual_audit.gd` produces contact sheets, film frames, active track/line state, and bone/root/yaw motion comparisons; latest graphical run: 51 checks, 0 failures, 217 comparisons, 37 captures |
+| GitHub Pages deployment | PASS for `f4a4f72` | GitHub Actions completed successfully and the live Pages URL responded with the MONSOON page; no post-`51b04f9` deployment yet |
 
 ## Important implementation notes
 
@@ -45,10 +46,12 @@ Last updated: 2026-12-09.
 | Test | Result |
 |---|---|
 | `tests/redesign_story.gd` | 850 checks, 0 failures |
-| `tests/redesign_story_integration.gd` | 18 checks, 0 failures |
+| `tests/redesign_story_integration.gd` | 235 checks, 0 failures |
 | `tests/jumpscare.gd` | 265 checks, 0 failures |
 | `tests/cinematic_actors.gd` | 103 checks, 0 failures |
 | `tests/cinematic_focus.gd` | 16 checks, 0 failures |
+| `tests/scene_presentation.gd` | 24 checks, 0 failures |
+| `tests/visual_audit.gd` graphical | 51 checks, 0 failures; 217 comparisons; 37 captures |
 | `tests/market_deduction.gd` | 446 checks, 0 failures |
 | `tests/market_documents.gd` | 85 checks, 0 failures |
 | `tests/market_ledger.gd` | 38 checks, 0 failures |
@@ -77,10 +80,11 @@ Last updated: 2026-12-09.
 ## Remaining release gates
 
 1. Deepen combat beyond the new defensive foundation: enemy roles, attack variety, visible telegraphs, distinct tool handling, and tuning against real play.
-2. Replace automatic compressed scene completion with fully playable scene-by-scene presentation.
-3. Integrate the twenty modeled redesign side quests into runtime yards rather than only validating their data.
-4. Generalize the player-driven investigation model to every major document and physical evidence object.
-5. Improve companion presence further: pathing, reactions, visible tool use, personality barks, and command-wheel depth.
-6. Add complete English localization rather than Thai-only canonical scene text/fallbacks.
-7. Extend browser co-op QA beyond the proven join/move/replicate core flow to reconnect/seat reclaim and long-session scare replication.
-8. Continue low-end device performance measurement and tune the adaptive preset with real hardware evidence.
+2. Continue the rendered presentation pass: useful tool contact sheets, better NPC audit lighting, leg articulation for village NPCs, stronger cinematic motion, and shot-level framing review.
+3. Replace automatic compressed scene completion with fully playable scene-by-scene presentation.
+4. Integrate the twenty modeled redesign side quests into runtime yards rather than only validating their data.
+5. Generalize the player-driven investigation model to every major document and physical evidence object.
+6. Improve companion presence further: pathing, reactions, visible tool use, personality barks, and command-wheel depth.
+7. Add complete English localization rather than Thai-only canonical scene text/fallbacks.
+8. Extend browser co-op QA beyond the proven join/move/replicate core flow to reconnect/seat reclaim and long-session scare replication.
+9. Continue low-end device performance measurement and tune the adaptive preset with real hardware evidence.

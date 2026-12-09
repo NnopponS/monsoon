@@ -20,9 +20,9 @@ At runtime, dialogue orientation is a group constraint. The cast sampler first r
 
 ## Scene composition
 
-`_actor_scene(kind, duration, route)` no longer places actors on a fixed offset grid. It builds layout beats from the same locations and camera rails used by the film.
+`_actor_scene(kind, duration, route)` no longer places actors on a fixed offset grid. It builds layout beats from the same locations and camera rails used by the film. After the first rendered audit, the lanes are also scaled by cast size so large testimony scenes do not collapse into one shoulder-to-shoulder line.
 
-Each beat has an anchor, camera position, focus position, and time span. `_layout_positions` derives a flat camera-to-focus forward vector and a right vector, then composes the cast in a shallow semicircle.
+Each beat has an anchor, camera position, focus position, and time span. `_layout_positions` derives a flat camera-to-focus forward vector and a right vector, then composes the cast in a widened shallow semicircle with staggered depth.
 
 - Party members hold the far semicircle in canonical `ton`, `khim`, `aom`, `ek` order.
 - The primary NPC or merchant holds the near answer lane.
@@ -33,6 +33,12 @@ Each beat has an anchor, camera position, focus position, and time span. `_layou
 Pump and tower films have two beats because their existing films cut between distinct locations. Blocking tracks use layer `-1` and `amount` `0.0`; they are positional composition data, not extra skeletal stepping. The normal skeletal layers remain available for idle, listening, evidence actions, speech, and echo actions.
 
 The generated scene carries shot metadata that mirrors the `_stage()` camera rails. Shots can carry `coverage:false` when the film intentionally uses a non-spatial overlay, such as the market memory comic. Coverage validation ignores those shots.
+
+## Runtime staging boundary
+
+`_stage()` evaluates the cast for the current elapsed time before choosing subtitle text or drawing the overlay. Do not evaluate actors only in `_process()`: manual frame capture, validation, pause stepping, and live playback must all observe the same deterministic pose for a given elapsed time.
+
+Gameplay objective glyphs are hidden while a film runs and restored when it ends. They are interaction UI in the world, not cinematic props; leaving them visible put large orange marker rings inside otherwise authored shots.
 
 ## Dialogue choreography
 
@@ -98,6 +104,7 @@ Run these commands from the project root.
 build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/cinematic_actors.gd
 build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/cinematic_focus.gd
 build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/redesign_story_integration.gd
+build/tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://tests/visual_audit.gd
 ```
 
-The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates and runtime-begins every generated film scene, including the reply and routed ending variants, and checks that canonical speakers and listeners are physically represented.
+The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates and runtime-begins every generated film scene, including the reply and routed ending variants, and checks that canonical speakers and listeners are physically represented. The visual audit writes rendered PNGs and `visual-audit.json` under `build/evidence/visual-audit/`; use it before changing framing, orientation, or animation amplitude. Its current first-pass evidence harness still needs better first-person tool framing and brighter NPC audit lighting.
