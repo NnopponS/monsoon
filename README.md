@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/monsoon-logo.png" alt="MONSOON: มรสุม — เสียงจากอีกฝั่ง" width="960">
+</p>
+
 # MONSOON: Voices Across the Water · มรสุม: เสียงจากอีกฝั่ง
 
 [Play MONSOON on GitHub Pages](https://nnoppons.github.io/monsoon/)
