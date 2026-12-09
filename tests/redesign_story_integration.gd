@@ -48,11 +48,33 @@ func run()->void:
 		var errors:Array=actor_schema.validate_scene(scene)
 		ok(errors.is_empty(),"redesigned film schema validates: "+kind+(" "+str(errors) if not errors.is_empty() else ""))
 		ok(not scene.get("lines",[]).is_empty(),"redesigned film has canonical dialogue: "+kind)
+		ok(scene.get("shots",[]).size()>1,"redesigned film declares shot coverage: "+kind)
+		if kind=="intro": ok(str(scene.lines[0].get("text",""))=="ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้วโทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว","intro preserves Fon's canonical Thai tape line")
+		var action_animations:Array=[]
 		for line:Dictionary in scene.get("lines",[]):
 			var speaker:=str(line.get("actor",""))
+			var listener:=str(line.get("listener",""))
 			var present:=false
-			for row:Dictionary in scene.get("actor_presence",[]): present=present or str(row.get("actor",""))==speaker
+			var listener_present:=false
+			for row:Dictionary in scene.get("actor_presence",[]):
+				present=present or str(row.get("actor",""))==speaker
+				listener_present=listener_present or str(row.get("actor",""))==listener
 			ok(present,"speaker is physically present in "+kind+": "+speaker)
+			ok(not listener.is_empty() and listener!=speaker and listener_present,"canonical line has a present listener in "+kind+": "+speaker)
+			var midpoint:=(float(line.start)+float(line.end))*0.5
+			var speaker_talk:=false
+			var listener_listen:=false
+			for track:Dictionary in scene.get("tracks",[]):
+				if float(track.start)<=midpoint and float(track.end)>=midpoint:
+					if str(track.get("actor",""))==speaker and str(track.get("animation",""))=="talk": speaker_talk=true
+					if str(track.get("actor",""))==listener and str(track.get("animation",""))=="listen": listener_listen=true
+					if str(track.get("actor",""))==speaker and not str(track.get("animation","")) in ["idle_breathe","turn_step","talk","listen"]: action_animations.append(str(track.animation))
+			ok(speaker_talk,"speaker has a talk action at line midpoint in "+kind+": "+speaker)
+			ok(listener_listen,"listener has a listen action at line midpoint in "+kind+": "+listener)
+		if kind=="intro": ok(action_animations.has("use_handheld"),"intro radio evidence selects handheld blocking")
+		if kind=="market" or kind=="school": ok(action_animations.has("inspect_carry"),kind+" document/photo evidence selects inspect blocking")
+		if kind=="pump": ok(action_animations.has("repair_tie"),"pump machinery evidence selects repair blocking")
+		if kind=="pump" or kind=="tower": ok(action_animations.has("ghost_emerge_submerge") or action_animations.has("ghost_stalk_attack"),kind+" bound-voice evidence selects echo blocking")
 	film.queue_free()
 	g.queue_free();await settle(6)
 	print("REDESIGN STORY INTEGRATION ",n," checks | ",bad," failures")

@@ -14,7 +14,7 @@ const ARCHETYPES := {
 	1:{"id":"reel_skater","sheath":0.85,"rhythm_guard":true,"weak_point":false},
 	2:{"id":"carrier_shell","sheath":1.20,"rhythm_guard":false,"weak_point":true},
 	3:{"id":"dead_channel","sheath":0.0,"rhythm_guard":false,"weak_point":false},
-	4:{"id":"dial_sentinel","sheath":0.75,"rhythm_guard":true,"weak_point":true},
+	4:{"id":"dial_sentinel","sheath":0.75,"rhythm_guard":false,"weak_point":true},
 	5:{"id":"flood_ribbon","sheath":0.90,"rhythm_guard":true,"weak_point":false}
 }
 
@@ -22,11 +22,11 @@ const ARCHETYPES := {
 # as a fraction of max health. break_damage is the force that carries through
 # on the hit which finally tears the sheath.
 const SHEATH_RULES := {
-	"generic":{"cut":0.55,"leak":0.24,"leak_cap":0.16,"break_damage":0.42},
-	"recorder":{"cut":0.68,"leak":0.32,"leak_cap":0.20,"break_damage":0.52},
-	"bell":{"cut":1.20,"leak":0.20,"leak_cap":0.13,"break_damage":0.24},
-	"lantern":{"cut":0.36,"leak":0.20,"leak_cap":0.14,"break_damage":0.34},
-	"thread":{"cut":0.30,"leak":0.16,"leak_cap":0.10,"break_damage":0.28}
+	"generic":{"cut":0.55,"leak":0.24,"leak_cap":0.16,"break_damage":0.42,"break_cap":0.24},
+	"recorder":{"cut":0.68,"leak":0.32,"leak_cap":0.20,"break_damage":0.52,"break_cap":0.28},
+	"bell":{"cut":1.20,"leak":0.20,"leak_cap":0.13,"break_damage":0.24,"break_cap":0.20},
+	"lantern":{"cut":0.36,"leak":0.20,"leak_cap":0.14,"break_damage":0.34,"break_cap":0.24},
+	"thread":{"cut":0.30,"leak":0.16,"leak_cap":0.10,"break_damage":0.28,"break_cap":0.18}
 }
 
 # Open-body multipliers after the sheath interaction. Bell owns cue

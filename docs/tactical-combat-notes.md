@@ -46,7 +46,7 @@ A single huge generic hit cannot delete an ordinary echo because sheath leakage 
 
 The boss (`kind == 3`) bypasses the model completely. Its direct damage, phase transition, replica metadata, and one-hit test-cleanup behavior are unchanged.
 
-The dial sentinel keeps its stricter authored final-beat cassette counter. Other rhythm guards use the generic `interrupt` outcome to cancel a live warning or dive.
+The dial sentinel keeps its stricter authored final-beat cassette counter instead of using the generic rhythm-guard interrupt. Other rhythm guards use the generic `interrupt` outcome to cancel a live warning or dive.
 
 ## Caller integration notes
 
@@ -64,4 +64,4 @@ No network schema change is required for compatibility. The host remains authori
 
 Focused test: `tests/tactical_combat.gd`.
 
-Regression test: `tests/echo_finale.gd`; its recall helper now makes up to eight direct defeat attempts because tactical defenses intentionally replace the old two-hit assumption while the reward assertion is unchanged.
+Regression test: `tests/echo_finale.gd`. Its existing boss, recall, replica, and reward expectations remain unchanged.
