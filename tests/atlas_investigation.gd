@@ -54,6 +54,21 @@ func pin_current(page:Object,u:float,v:float)->void:
 	var target:=Vector2((u-.5)*size.x,(v-.5)*size.y)
 	page.pan_page(target-page.pan)
 	page.turn("mark")
+func compare_cross_pair()->bool:
+	var book=game.market_ledger
+	var view:Dictionary=book.DEDUCTION.view(book.deduction_snapshot(),book.locale)
+	var first:Dictionary={}
+	var second:Dictionary={}
+	for row:Dictionary in view.pins:
+		if first.is_empty():first=row
+		elif str(row.get("document",""))!=str(first.get("document","")):
+			second=row
+			break
+	if first.is_empty() or second.is_empty():return false
+	if not click_button(book.panel,"playtest_arg","pin:"+str(first.id)):return false
+	if not click_button(book.panel,"playtest_arg","pin:"+str(second.id)):return false
+	if not click_button(book.panel,"playtest_arg","compare_pins"):return false
+	return bool(book.DEDUCTION.view(book.deduction_snapshot(),book.locale).comparison_satisfied)
 func check()->void:
 	root.size=Vector2i(1280,720)
 	game=load("res://main.tscn").instantiate();root.add_child(game);await process_frame
@@ -106,6 +121,8 @@ func check()->void:
 					pin_current(game.market_ledger,.5,.58)
 					pin_current(game.market_ledger,.5,.22)
 			await frames()
+		test(compare_cross_pair(),"player explicitly compares two pinned records before deduction choices")
+		await frames()
 		test(not game.progress.market.read.has("market-note-0"),"inspection and comparison alone grant no quest reward")
 		test(click_button(game.market_ledger.panel,"playtest_arg","choose:none_crossed"),"player can try the incorrect no-delivery claim")
 		await frames()

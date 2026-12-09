@@ -3,6 +3,7 @@ extends RefCounted
 ## authored for this game. Only the local/host controller accepts model events;
 ## this pure object never updates XP, prior quest flags or the player's stance.
 const QR:=preload("res://src/story/quest_routes.gd")
+const WORKSPACE:=preload("res://src/world/market_documents.gd")
 const DOC_IDS: Array[String]=["bus_strip","ferry_notice","ice_receipt"]
 const PROOF:="lower_supply"
 const STATE_KEY:="market_deduction"
@@ -55,7 +56,10 @@ const RESPONSES:={
 }
 
 static func fresh()->Dictionary:
-	return {"version":VERSION,"seen":[],"inspected":[],"pins":[],"broad":[],"compared":false,"selection":"","choices":[],"attempts":[],"verdict":"","policy":"","quality":""}
+	return {
+		"version":VERSION,"seen":[],"inspected":[],"pins":[],"broad":[],"compared":false,"selection":"",
+		"choices":[],"attempts":[],"verdict":"","policy":"","quality":"","workspace":WORKSPACE.fresh()
+	}
 
 static func _numeric(value:Variant)->bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT]
@@ -97,21 +101,15 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 		if broad is Array:
 			for id:Variant in broad:
 				if DOC_IDS.has(str(id)):broad_requested[str(id)]=true
-		var pins:Variant=raw.get("pins",[])
-		if pins is Array:
-			for row:Variant in pins:
-				if state.pins.size()>=24:break
-				if not row is Dictionary:continue
-				var doc:=str(row.get("document",""))
-				var at:Variant=row.get("at",[])
-				if not DOC_IDS.has(doc) or not at is Array or at.size()<2 or not _numeric(at[0]) or not _numeric(at[1]):continue
-				var point:=Vector2(clampf(float(at[0]),0.,1.),clampf(float(at[1]),0.,1.))
-				var duplicate:=false
-				for old:Dictionary in state.pins:
-					if _same_pin(old,doc,point):duplicate=true;break
-				if duplicate:continue
-				state.pins.append({"document":doc,"at":[point.x,point.y]})
-				pin_docs[doc]=true
+		# Version-1 saves may predate pin IDs and the workspace fragment entirely.
+		# The document reducer canonicalizes both without changing their evidence meaning.
+		var workspace_input:Dictionary={"pins":raw.get("pins",[])}
+		if raw.has("workspace"):workspace_input["workspace"]=raw.get("workspace",{})
+		var fragment:=WORKSPACE.restore(workspace_input,DOC_IDS)
+		state.pins=fragment.pins
+		state.workspace=fragment.workspace
+		for row:Dictionary in state.pins:
+			pin_docs[str(row.get("document",""))]=true
 	# Migration supplies an inspected old receipt, never a new verdict or consent.
 	if reads_legacy:
 		requested["ice_receipt"]=true
@@ -124,6 +122,7 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 		if broad_requested.get(id,false) or legacy_unpinned:state.broad.append(id)
 	if valid:
 		state.compared=typeof(raw.get("compared",false))==TYPE_BOOL and bool(raw.get("compared",false))
+		if state.compared and not raw.has("workspace") and not state.pins.is_empty():state.workspace.phase=WORKSPACE.PHASE_COMPARE
 		var selection:=str(raw.get("selection",""))
 		if CONCLUSIONS.has(selection):state.selection=selection
 		var choices:Variant=raw.get("choices",[])
@@ -196,8 +195,13 @@ static func reconcile_progress(raw_progress:Variant)->Dictionary:
 
 static func inspect_document(raw:Variant,id:String)->Dictionary:
 	var state:=restore(raw)
-	if DOC_IDS.has(id):state.inspected=_with_doc(state.inspected,id)
+	if DOC_IDS.has(id):
+		state.inspected=_with_doc(state.inspected,id)
+		state=WORKSPACE.inspect(state,id,DOC_IDS)
 	return state
+
+static func close_inspection(raw:Variant)->Dictionary:
+	return WORKSPACE.overview(restore(raw),DOC_IDS)
 
 static func observe(raw:Variant,id:String)->Dictionary:
 	# Compatibility reducer for old document-level marks. New player-driven pins
@@ -210,23 +214,89 @@ static func observe(raw:Variant,id:String)->Dictionary:
 	return state
 
 static func pin(raw:Variant,id:String,at:Vector2)->Dictionary:
+	# Compatibility reducer: old callers may place evidence without first driving
+	# the workspace state machine. The interactive ledger uses pin_active_workspace.
 	var state:=restore(raw)
-	if not DOC_IDS.has(id) or at.x<0. or at.x>1. or at.y<0. or at.y>1. or state.pins.size()>=24:return state
-	for old:Dictionary in state.pins:
-		if _same_pin(old,id,at):return state
-	state.pins.append({"document":id,"at":[at.x,at.y]})
-	state.seen=_with_doc(state.seen,id)
-	state.inspected=_with_doc(state.inspected,id)
+	var before:int=state.pins.size()
+	state=WORKSPACE.place_pin(state,id,at,DOC_IDS)
+	if state.pins.size()>before:
+		state.seen=_with_doc(state.seen,id)
+		state.inspected=_with_doc(state.inspected,id)
+	return state
+
+static func pin_active_workspace(raw:Variant,at:Vector2)->Dictionary:
+	var state:=restore(raw)
+	var before:int=state.pins.size()
+	state=WORKSPACE.pin_active(state,at,DOC_IDS)
+	if state.pins.size()>before:
+		var id:=str(state.workspace.get("active_document",""))
+		if DOC_IDS.has(id):
+			state.seen=_with_doc(state.seen,id)
+			state.inspected=_with_doc(state.inspected,id)
+	return state
+
+static func set_workspace_zoom(raw:Variant,value:float)->Dictionary:
+	return WORKSPACE.set_zoom(restore(raw),value,DOC_IDS)
+
+static func adjust_workspace_zoom(raw:Variant,multiplier:float)->Dictionary:
+	return WORKSPACE.adjust_zoom(restore(raw),multiplier,DOC_IDS)
+
+static func pan_workspace(raw:Variant,delta:Vector2)->Dictionary:
+	return WORKSPACE.pan(restore(raw),delta,DOC_IDS)
+
+static func _sync_seen_after_pin_removal(state:Dictionary)->void:
+	var pinned:={}
+	for row:Dictionary in state.pins:pinned[str(row.get("document",""))]=true
+	var kept:Array=[]
+	for doc:String in state.seen:
+		if state.broad.has(doc) or pinned.get(doc,false):kept.append(doc)
+	state.seen=kept
+	if state.pins.is_empty() and state.broad.is_empty():state.compared=false
+
+static func remove_pin(raw:Variant,pin_id:String)->Dictionary:
+	var state:=restore(raw)
+	if state.verdict==PROOF:return state
+	var before:int=state.pins.size()
+	state=WORKSPACE.remove_pin(state,pin_id,DOC_IDS)
+	if state.pins.size()<before:_sync_seen_after_pin_removal(state)
+	return state
+
+static func remove_nearest_pin(raw:Variant,at:Vector2)->Dictionary:
+	var state:=restore(raw)
+	if state.verdict==PROOF:return state
+	var before:int=state.pins.size()
+	state=WORKSPACE.remove_nearest(state,at,DOC_IDS)
+	if state.pins.size()<before:_sync_seen_after_pin_removal(state)
 	return state
 
 static func begin_compare(raw:Variant)->Dictionary:
 	var state:=restore(raw)
-	if not state.seen.is_empty():state.compared=true
+	if not state.seen.is_empty():
+		state.compared=true
+		state=WORKSPACE.open_compare(state,DOC_IDS)
+	return state
+
+static func toggle_compare_pin(raw:Variant,pin_id:String)->Dictionary:
+	var state:=restore(raw)
+	if not state.compared or state.verdict==PROOF:return state
+	return WORKSPACE.toggle_compare_pin(state,pin_id,DOC_IDS)
+
+static func compare_selected_pins(raw:Variant)->Dictionary:
+	var state:=restore(raw)
+	if not state.compared or state.verdict==PROOF:return state
+	return WORKSPACE.compare_selected(state,DOC_IDS)
+
+static func revise(raw:Variant)->Dictionary:
+	var state:=restore(raw)
+	if state.verdict==PROOF:return state
+	state=WORKSPACE.revise(state,DOC_IDS)
+	state.selection=""
+	state.compared=false
 	return state
 
 static func select(raw:Variant,conclusion:String)->Dictionary:
 	var state:=restore(raw)
-	if not state.compared or not CONCLUSIONS.has(conclusion):return state
+	if not state.compared or not comparison_satisfied(state) or not CONCLUSIONS.has(conclusion):return state
 	if state.selection!=conclusion:
 		state.selection=conclusion
 		state.choices.append(conclusion)
@@ -256,18 +326,20 @@ static func _options(options:Dictionary,lang:String)->Array[Dictionary]:
 static func _inside(point:Vector2,rect:Array)->bool:
 	return point.x>=float(rect[0]) and point.y>=float(rect[1]) and point.x<=float(rect[0])+float(rect[2]) and point.y<=float(rect[1])+float(rect[3])
 
+static func _pin_fact(row:Dictionary)->String:
+	var doc:=str(row.get("document",""))
+	for fact:String in REQUIRED_FACTS:
+		var spec:Dictionary=FACT_REGIONS[fact]
+		if str(spec.get("document",""))==doc and _inside(_pin_point(row),spec.get("rect",[])):return fact
+	return ""
+
 static func _evidence_report(state:Dictionary)->Dictionary:
 	var facts:Array[String]=[]
 	var broad:Array[String]=[]
 	var useful:=0
 	var extra:=0
 	for row:Dictionary in state.pins:
-		var doc:=str(row.get("document",""))
-		var hit:=""
-		for fact:String in REQUIRED_FACTS:
-			var spec:Dictionary=FACT_REGIONS[fact]
-			if str(spec.get("document",""))==doc and _inside(_pin_point(row),spec.get("rect",[])):
-				hit=fact;break
+		var hit:=_pin_fact(row)
 		if not hit.is_empty() and not facts.has(hit):
 			facts.append(hit);useful+=1
 		else:extra+=1
@@ -277,6 +349,25 @@ static func _evidence_report(state:Dictionary)->Dictionary:
 			var spec:Dictionary=FACT_REGIONS[fact]
 			if str(spec.get("document",""))==doc and not facts.has(fact):facts.append(fact)
 	return {"facts":facts,"broad":broad,"useful":useful,"extra":extra}
+
+static func _pair_contributes(state:Dictionary,key:String)->bool:
+	# A comparison is meaningful only when the player explicitly relates two
+	# distinct contributing details from different physical records. The UI does
+	# not expose which rows satisfy this; wrong pairings simply remain inconclusive.
+	if not WORKSPACE.is_cross_document_pair(state,key):return false
+	var ids:=str(key).split("|",false)
+	if ids.size()!=2:return false
+	var a:=WORKSPACE.pin_by_id(state,ids[0])
+	var b:=WORKSPACE.pin_by_id(state,ids[1])
+	var fact_a:=_pin_fact(a)
+	var fact_b:=_pin_fact(b)
+	return not fact_a.is_empty() and not fact_b.is_empty() and fact_a!=fact_b
+
+static func comparison_satisfied(raw:Variant)->bool:
+	var state:=restore(raw)
+	for key:Variant in state.workspace.get("comparisons",[]):
+		if _pair_contributes(state,str(key)):return true
+	return false
 
 static func _all_facts(report:Dictionary)->bool:
 	for fact:String in REQUIRED_FACTS:
@@ -292,16 +383,19 @@ static func _quality_for_state(state:Dictionary)->String:
 static func evidence_quality(raw:Variant)->String:
 	return _quality_for_state(restore(raw))
 
+static func _missing_evidence_feedback(lang:String)->String:
+	return _t(["The pinned details do not yet form a complete chain. Recheck what each mark says about time, cargo, and place before confirming.","รายละเอียดที่ปักหมุดยังไม่ต่อกันเป็นหลักฐานที่สมบูรณ์ ลองอ่านอีกครั้งว่าแต่ละจุดบอกเวลา สิ่งของ และสถานที่อะไรไว้ก่อนยืนยัน"],lang)
+
 static func _evaluate(state:Dictionary,conclusion:String,lang:String)->Dictionary:
 	var quality:=evidence_quality(state)
 	if not _all_facts(_evidence_report(state)):
-		return {"status":"missing","feedback":_t(["The pinned details are not enough to confirm a conclusion yet.","รายละเอียดที่ปักหมุดยังไม่พอจะยืนยันข้อสรุปใดได้"],lang),"reaction":"consider","quality":quality}
+		return {"status":"missing","feedback":_missing_evidence_feedback(lang),"reaction":"consider","quality":quality}
 	if conclusion==PROOF:
 		return {"status":"verified","feedback":_t(MALIS_WORDS,lang),"reaction":"recognize","quality":quality}
 	if conclusion=="none_crossed":
-		return {"status":"unsupported","feedback":_t(["The upper landing canceled its last passenger ferry. The receipt at the lower landing records three sacks of rice after the last bus.","ท่าบนงดเรือโดยสารเที่ยวสุดท้าย แต่ใบรับของที่ท่าล่างระบุว่ารับข้าวสารสามกระสอบหลังรถเที่ยวสุดท้ายออก"],lang),"reaction":"question","quality":quality}
+		return {"status":"unsupported","feedback":_t(["That claim conflicts with a pinned receiving detail. Re-read the receipt's time and landing before deciding what it proves.","ข้อสรุปนี้ขัดกับรายละเอียดการรับของที่ปักหมุดไว้ ลองอ่านเวลาและชื่อท่าในใบรับของอีกครั้งก่อนตัดสินใจ"],lang),"reaction":"question","quality":quality}
 	if conclusion=="passengers_confirmed":
-		return {"status":"unsupported","feedback":_t(["The thumbprint confirms someone took the rice. There are no passenger names on the receipt.","รอยนิ้วมือยืนยันว่ามีคนรับข้าว แต่ในใบรับของไม่มีชื่อผู้โดยสารเลย"],lang),"reaction":"question","quality":quality}
+		return {"status":"unsupported","feedback":_t(["That claim goes further than the receipt. A receiving mark can show custody of goods, but it is not a passenger list.","ข้อสรุปนี้ไปไกลกว่าหลักฐานในใบรับของ รอยรับของอาจบอกการเปลี่ยนผู้ดูแลสิ่งของ แต่ไม่ใช่รายชื่อผู้โดยสาร"],lang),"reaction":"question","quality":quality}
 	return {"status":"unsupported","feedback":_t(["That conclusion is not established by the pinned evidence.","ข้อสรุปนั้นไม่ได้รับการยืนยันโดยหลักฐานที่ปักหมุดไว้"],lang),"reaction":"consider","quality":quality}
 
 static func _record_attempt(state:Dictionary,conclusion:String,status:String,quality:String)->void:
@@ -320,6 +414,8 @@ static func confirm(raw:Variant,lang:String)->Dictionary:
 		return _result(state,"missing",_t(["Select a conclusion before confirming it.","เลือกข้อสรุปก่อนกดยืนยัน"],lang),"consider")
 	if not state.compared or state.seen.is_empty():
 		return _result(state,"missing",_t(["Compare the pinned evidence before confirming it.","เทียบหลักฐานที่ปักหมุดก่อนกดยืนยัน"],lang),"consider")
+	if not comparison_satisfied(state):
+		return _result(state,"missing",_t(["The pins are still isolated. Compare two relevant details from different papers before confirming.","หมุดแต่ละจุดยังแยกกันอยู่ ลองเทียบรายละเอียดที่เกี่ยวข้องกันสองจุดจากเอกสารคนละฉบับก่อนยืนยัน"],lang),"consider")
 	var judged:=_evaluate(state,conclusion,lang)
 	var status:=str(judged.status)
 	if status=="verified":
@@ -335,7 +431,7 @@ static func submit(raw:Variant,conclusion:String,cited:Variant,lang:String)->Dic
 	if state.verdict==PROOF:
 		return _result(state,"already_verified","","",state.quality)
 	if state.seen.size()!=DOC_IDS.size() or not _all_cited(cited):
-		return _result(state,"missing",_t(["The pinned details are not enough to confirm a conclusion yet.","รายละเอียดที่ปักหมุดยังไม่พอจะยืนยันข้อสรุปใดได้"],lang),"consider","incomplete")
+		return _result(state,"missing",_missing_evidence_feedback(lang),"consider","incomplete")
 	var judged:=_evaluate(state,conclusion,lang)
 	if str(judged.status)=="verified":
 		state.verdict=PROOF
@@ -359,11 +455,29 @@ static func view(raw:Variant,lang:String)->Dictionary:
 	var filed:bool=not state.policy.is_empty()
 	var verified:bool=state.verdict==PROOF
 	var can_compare:bool=not state.seen.is_empty() and not verified
+	var selected:Array=state.workspace.get("selected_pins",[]).duplicate()
+	var compared_ids:=WORKSPACE.compared_pin_ids(state)
+	var pin_rows:Array[Dictionary]=[]
+	var ordinals:={}
+	for row:Dictionary in state.pins:
+		var doc:=str(row.get("document",""))
+		var pin_id:=str(row.get("id",""))
+		ordinals[doc]=int(ordinals.get(doc,0))+1
+		pin_rows.append({
+			"id":pin_id,"document":doc,"ordinal":int(ordinals[doc]),"title":str(document(doc,lang).get("title","")),
+			"selected":selected.has(pin_id),"compared":compared_ids.has(pin_id),
+			"at":[float(row.get("at",[0.,0.])[0]),float(row.get("at",[0.,0.])[1])]
+		})
+	var linked:=comparison_satisfied(state)
+	var can_choose:bool=state.compared and linked and not verified
 	return {
 		"documents":docs,"can_compare":can_compare,"compared":state.compared,"pin_count":state.pins.size(),
+		"pins":pin_rows,"selected_pins":selected,"comparisons":state.workspace.get("comparisons",[]).duplicate(),
+		"comparison_satisfied":linked,"can_choose":can_choose,"workspace_phase":str(state.workspace.get("phase","")),
+		"revision":int(state.workspace.get("revision",0)),
 		"selection":state.selection,"attempts":state.attempts.duplicate(true),"quality":state.quality,
 		"proof":verified,"filed":filed,"trust":("private" if state.policy=="seal_original" else "route") if filed else "",
-		"conclusions":_options(CONCLUSIONS,lang) if can_compare else [],
+		"conclusions":_options(CONCLUSIONS,lang) if can_choose else [],
 		"policies":_options(POLICIES,lang) if verified and not filed else [],
 		"testimony":_t(RESPONSES[state.policy],lang) if filed else (_t(MALIS_WORDS,lang) if verified else "")
 	}

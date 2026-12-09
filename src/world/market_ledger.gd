@@ -13,6 +13,7 @@ const TOKEN_AT:=Vector3(.47,.152,.01)
 const TOKEN_TRAY:=Vector3(1.76,.095,.70)
 const PAPER_GRAIN:=preload("res://src/world/market_ledger_paper.gdshader")
 const DEDUCTION:=preload("res://src/world/market_deduction.gd")
+const WORKSPACE:=preload("res://src/world/market_documents.gd")
 const BOARD_EYE:=Vector3(0,5.,3.36)
 const PHASE_INSPECT:="inspect"
 const PHASE_PIN:="pin"
@@ -53,6 +54,7 @@ var document_id:=""
 var document_nodes:Dictionary={}
 var document_points:Dictionary=PAGE_CENTRES.duplicate()
 var document_marks:Dictionary={}
+var pin_nodes:Dictionary={}
 var pin_visuals:Array=[]
 var sheet_motion:Tween
 var deduction_state:Dictionary={}
@@ -176,6 +178,7 @@ func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 	scene=Node3D.new();viewport.add_child(scene)
 	_book()
 	_rebuild_pin_visuals()
+	_restore_workspace_stage()
 	_reframe_book.call_deferred()
 	notes=VBoxContainer.new();notes.add_theme_constant_override("separation",5)
 	notes.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -185,6 +188,34 @@ func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 	readable=_label("",17,INK);notes.add_child(readable);readable.hide()
 	buttons=VBoxContainer.new();buttons.add_theme_constant_override("separation",1);notes.add_child(buttons)
 	show();_step()
+
+func _restore_workspace_stage()->void:
+	var workspace:Dictionary=deduction_state.get("workspace",{})
+	var workspace_used:bool=str(workspace.get("phase",WORKSPACE.PHASE_DESK))!=WORKSPACE.PHASE_DESK or not workspace.get("lens",{}).is_empty() or int(workspace.get("revision",0))>0 or not workspace.get("comparisons",[]).is_empty()
+	if not workspace_used:return
+	# A serialized workspace resumes after the physical token/fold ritual instead
+	# of making the player repeat evidence handling they already performed.
+	token.position=TOKEN_TRAY
+	hinge.rotation.x=-2.84
+	if str(workspace.get("phase",""))==WORKSPACE.PHASE_COMPARE and deduction_state.compared:
+		stage=3
+		phase=PHASE_COMPARE if str(deduction_state.selection).is_empty() else PHASE_CONFIRM
+		document_id=""
+		zoom=1.;pan=Vector2.ZERO
+		_arrange(true)
+		return
+	stage=2
+	var active_document:=str(workspace.get("active_document",""))
+	if str(workspace.get("phase",""))==WORKSPACE.PHASE_INSPECT and DEDUCTION.DOC_IDS.has(active_document):
+		document_id=active_document
+		_load_lens_state()
+		phase=PHASE_PIN
+		_isolate_reading_sheet(document_id)
+	else:
+		document_id=""
+		zoom=1.;pan=Vector2.ZERO
+		phase=PHASE_INSPECT
+		_isolate_reading_sheet()
 
 func _reframe_book()->void:
 	if not active or not is_instance_valid(lens) or not is_instance_valid(body):return
@@ -359,9 +390,28 @@ func _tiny_name(id:String)->String:
 		"ferry_notice":return tx("Ferry notice","ใบแจ้งงดเรือ")
 	return tx("Rice receipt","ใบรับข้าว")
 
+func _pan_from_lens_center(id:String,center:Vector2)->Vector2:
+	var size:Vector2=PAPER_SIZES[id]
+	return Vector2((center.x-.5)*size.x,(center.y-.5)*size.y)
+
+func _load_lens_state()->void:
+	if document_id.is_empty() or not PAPER_SIZES.has(document_id):return
+	zoom=WORKSPACE.lens_zoom(deduction_state,document_id,DEDUCTION.DOC_IDS)
+	pan=_pan_from_lens_center(document_id,WORKSPACE.lens_center(deduction_state,document_id,DEDUCTION.DOC_IDS))
+
+func _lens_uv()->Vector2:
+	if document_id.is_empty():return Vector2(.5,.5)
+	return WORKSPACE.lens_center(deduction_state,document_id,DEDUCTION.DOC_IDS)
+
+func _pin_count_for_document(id:String)->int:
+	var count:=0
+	for row:Dictionary in deduction_state.get("pins",[]):
+		if str(row.get("document",""))==id:count+=1
+	return count
+
 func _footer(label:String,id:String)->Button:
 	var button:=_button(label,id)
-	if id in ["overview","turn","zoom_in","zoom_out","mark"]:
+	if id in ["overview","turn","zoom_in","zoom_out","mark","remove_pin","compare_pins"] or id.begins_with("pin:"):
 		if not is_instance_valid(shortcuts) or shortcuts.get_parent()!=buttons:
 			shortcuts=HFlowContainer.new();shortcuts.add_theme_constant_override("h_separation",4);buttons.add_child(shortcuts)
 		shortcuts.add_child(button)
@@ -416,12 +466,21 @@ func _step()->void:
 				_footer("−","zoom_out").accessibility_name=tx("Zoom out","ย่อ")
 				_footer("+","zoom_in").accessibility_name=tx("Zoom in","ขยาย")
 				_footer(tx("Pin detail","ปักหมุดรายละเอียด"),"mark")
+				if _pin_count_for_document(document_id)>0:
+					_footer(tx("Remove nearest pin","ถอนหมุดที่ใกล้สุด"),"remove_pin")
 			if DEDUCTION.view(deduction_state,locale).can_compare:
 				_footer(tx("Compare pinned evidence","เทียบหลักฐานที่ปักหมุด"),"compare")
 		3:
 			var view:=DEDUCTION.view(deduction_state,locale)
 			if paper_feedback.is_empty():
-				row_label.text=tx("Select a conclusion, then confirm it.","เลือกข้อสรุป แล้วกดยืนยัน")
+				if view.comparison_satisfied:
+					row_label.text=tx("Select a conclusion, then confirm it.","เลือกข้อสรุป แล้วกดยืนยัน")
+				else:
+					row_label.text=tx("Choose two pinned details to compare.","เลือกหมุดสองจุดเพื่อเทียบกัน")
+					readable.text=tx("Pins are your own marks. Compare a pair from different papers; the ledger will not grade a pin while you place it.","หมุดคือสิ่งที่คุณเลือกเอง ลองเทียบหมุดสองจุดจากเอกสารคนละฉบับ สมุดจะไม่ตัดสินว่าหมุดถูกหรือผิดระหว่างปัก")
+					if not view.comparisons.is_empty():
+						readable.text+="\n"+tx("That pairing did not form a useful cross-record link. Try another pair or revise the pins.","การจับคู่นั้นยังไม่เป็นเส้นเชื่อมข้ามเอกสารที่ใช้ได้ ลองอีกคู่หรือแก้ตำแหน่งหมุด")
+					readable.show()
 			else:
 				match feedback_status:
 					"verified":row_label.text=tx("Conclusion supported","ข้อสรุปได้รับการรองรับ")
@@ -429,6 +488,15 @@ func _step()->void:
 					_:row_label.text=tx("Evidence incomplete","หลักฐานยังไม่ครบ")
 				readable.text=paper_feedback+"\n"+_quality_label(feedback_quality)
 				readable.show()
+			if not view.proof:
+				for pin_row:Dictionary in view.pins:
+					var pin_marker:="●" if pin_row.selected else ("◆" if pin_row.compared else "○")
+					var pin_text:=pin_marker+"  "+tx("Pin","หมุด")+" "+str(pin_row.ordinal)+" · "+str(pin_row.title)
+					var chip:=_footer(pin_text,"pin:"+str(pin_row.id))
+					chip.accessibility_name=pin_text
+					chip.tooltip_text=pin_text
+				if view.selected_pins.size()==2:
+					_footer(tx("Compare selected pins","เทียบหมุดที่เลือก"),"compare_pins")
 			var selected:=str(view.selection)
 			for option:Dictionary in view.conclusions:
 				var claim:String=option.title
@@ -438,11 +506,12 @@ func _step()->void:
 				decision.accessibility_name=option.title
 				decision.tooltip_text=option.title
 				decision.disabled=view.proof
-			var confirm:=_footer(tx("Confirm conclusion","ยืนยันข้อสรุป"),"confirm")
-			confirm.disabled=selected.is_empty() or view.proof
+			if not view.conclusions.is_empty():
+				var confirm:=_footer(tx("Confirm conclusion","ยืนยันข้อสรุป"),"confirm")
+				confirm.disabled=selected.is_empty() or view.proof
 			if view.proof:
 				_footer(tx("Continue","ไปต่อ"),"continue")
-			var review:=_footer(tx("↶  Inspect or pin again","↶  กลับไปตรวจหรือปักหมุดเพิ่ม"),"review")
+			var review:=_footer(tx("↶  Revise evidence or pins","↶  แก้หลักฐานหรือตำแหน่งหมุด"),"review")
 			review.add_theme_font_size_override("font_size",15);review.add_theme_stylebox_override("normal",_ink_style(Color.TRANSPARENT,RULE))
 		4:
 			row_label.text=tx("What will you keep in your field notes?","ขิมจะเก็บอะไรไว้ในบันทึกภาคสนาม")
@@ -452,7 +521,17 @@ func _step()->void:
 	var preferred:=""
 	if stage==2 and not document_id.is_empty():
 		preferred="compare" if DEDUCTION.view(deduction_state,locale).can_compare else ("turn" if document_id in deduction_state.seen else "mark")
-	elif stage==3 and not str(deduction_state.selection).is_empty() and deduction_state.verdict.is_empty():preferred="confirm"
+	elif stage==3:
+		var view:=DEDUCTION.view(deduction_state,locale)
+		if not str(deduction_state.selection).is_empty() and deduction_state.verdict.is_empty():preferred="confirm"
+		elif not view.comparison_satisfied:
+			if view.selected_pins.size()==2:preferred="compare_pins"
+			else:
+				for pin_row:Dictionary in view.pins:
+					if not pin_row.selected:
+						preferred="pin:"+str(pin_row.id)
+						break
+		elif not view.conclusions.is_empty():preferred="choose:"+str(view.conclusions[0].id)
 	for control:Button in buttons.find_children("*","Button",true,false):
 		if not control.disabled and (preferred.is_empty() or control.get_meta("playtest_arg","")==preferred):
 			control.grab_focus()
@@ -493,8 +572,7 @@ func _focus_page(id:String,turn_sheet:=false)->void:
 	document_id=id
 	deduction_state=DEDUCTION.inspect_document(deduction_state,id)
 	_isolate_reading_sheet(id)
-	zoom=1.
-	pan=Vector2.ZERO
+	_load_lens_state()
 	phase=PHASE_PIN
 	if turn_sheet and not reduced:
 		var paper:Node3D=document_nodes[id]
@@ -517,8 +595,9 @@ func _clear_pin_visuals()->void:
 		if is_instance_valid(pin):pin.queue_free()
 	pin_visuals.clear()
 	document_marks.clear()
+	pin_nodes.clear()
 
-func _build_mark(id:String,uv:=Vector2.INF)->void:
+func _build_mark(id:String,uv:=Vector2.INF,pin_id:="")->void:
 	if not document_nodes.has(id):return
 	var doc:Node3D=document_nodes[id]
 	var size:Vector2=PAPER_SIZES[id]
@@ -530,6 +609,14 @@ func _build_mark(id:String,uv:=Vector2.INF)->void:
 		pin.position=Vector3((uv.x-.5)*size.x,.034,(uv.y-.5)*size.y)
 		_disc(pin,Vector3.ZERO,.032,.012,RUST,.72)
 		_disc(pin,Vector3.UP*.014,.012,.018,BRASS.lightened(.16),.64)
+		if not pin_id.is_empty():
+			pin.name=pin_id
+			pin.set_meta("pin_id",pin_id)
+			pin_nodes[pin_id]=pin
+			var selected:Array=deduction_state.workspace.get("selected_pins",[])
+			var compared:=WORKSPACE.compared_pin_ids(deduction_state)
+			if selected.has(pin_id):_disc(pin,Vector3.UP*.004,.047,.005,BRASS.lightened(.24),.7)
+			elif compared.has(pin_id):_disc(pin,Vector3.UP*.004,.042,.004,Color("#5f716a"),.48)
 		mark=pin
 	else:
 		# Legacy saves only recorded a whole-document brass clip in the corner.
@@ -548,11 +635,12 @@ func _rebuild_pin_visuals()->void:
 		var id:=str(row.get("document",""))
 		var atv:Variant=row.get("at",[])
 		if not document_nodes.has(id) or not atv is Array or atv.size()<2:continue
-		_build_mark(id,Vector2(float(atv[0]),float(atv[1])))
+		_build_mark(id,Vector2(float(atv[0]),float(atv[1])),str(row.get("id","")))
 
 func _pin_document(id:String,uv:Vector2)->bool:
 	var before:int=deduction_state.pins.size()
-	deduction_state=DEDUCTION.pin(deduction_state,id,uv)
+	if str(deduction_state.workspace.get("active_document",""))!=id:return false
+	deduction_state=DEDUCTION.pin_active_workspace(deduction_state,uv)
 	if deduction_state.pins.size()==before:return false
 	_rebuild_pin_visuals()
 	handling.emit()
@@ -574,17 +662,11 @@ func _pin_at_screen(at:Vector2)->bool:
 	if normalized.x<0. or normalized.x>1. or normalized.y<0. or normalized.y>1.:return false
 	return _pin_document(document_id,normalized)
 
-func _clamp_pan()->void:
-	if document_id.is_empty() or not PAPER_SIZES.has(document_id):return
-	var size:Vector2=PAPER_SIZES[document_id]
-	var reach:=.025+.31*maxf(0.,zoom-1.)/1.05
-	pan.x=clampf(pan.x,-size.x*reach,size.x*reach)
-	pan.y=clampf(pan.y,-size.y*reach,size.y*reach)
-
 func pan_page(delta:Vector2)->void:
 	if not active or stage!=2 or document_id.is_empty():return
-	pan+=delta
-	_clamp_pan()
+	var size:Vector2=PAPER_SIZES[document_id]
+	deduction_state=DEDUCTION.pan_workspace(deduction_state,Vector2(delta.x/maxf(.1,size.x),delta.y/maxf(.1,size.y)))
+	_load_lens_state()
 	_reframe_book()
 
 func _pan_sheet(delta:Vector2)->void:
@@ -594,16 +676,23 @@ func _pan_sheet(delta:Vector2)->void:
 
 func _mark_page()->void:
 	if document_id.is_empty():return
-	var size:Vector2=PAPER_SIZES[document_id]
-	var at:=Vector2(clampf(.5+pan.x/maxf(.1,size.x),0.,1.),clampf(.5+pan.y/maxf(.1,size.y),0.,1.))
-	_pin_document(document_id,at)
+	_pin_document(document_id,_lens_uv())
+
+func _remove_nearest_pin()->void:
+	if document_id.is_empty():return
+	var before:int=deduction_state.pins.size()
+	deduction_state=DEDUCTION.remove_nearest_pin(deduction_state,_lens_uv())
+	if deduction_state.pins.size()==before:return
+	_rebuild_pin_visuals()
+	handling.emit()
+	_step()
 
 func flow_state()->String:return phase
 
 func adjust_zoom(multiplier:float)->void:
 	if not active or stage!=2 or document_id.is_empty():return
-	zoom=clampf(zoom*multiplier,.83,2.05)
-	_clamp_pan()
+	deduction_state=DEDUCTION.adjust_workspace_zoom(deduction_state,multiplier)
+	_load_lens_state()
 	_reframe_book()
 	_refresh_reading_aid()
 
@@ -641,6 +730,7 @@ func turn(command:String)->void:
 		if command.begins_with("inspect:"):
 			_focus_page(command.trim_prefix("inspect:"))
 		elif command=="overview":
+			deduction_state=DEDUCTION.close_inspection(deduction_state)
 			document_id="";zoom=1.;pan=Vector2.ZERO;phase=PHASE_INSPECT;_isolate_reading_sheet();_reframe_book();_step()
 		elif command in ["turn","back_page"]:
 			var index:=DEDUCTION.DOC_IDS.find(document_id)
@@ -648,6 +738,8 @@ func turn(command:String)->void:
 			_focus_page(DEDUCTION.DOC_IDS[posmod(index+(1 if command=="turn" else -1),DEDUCTION.DOC_IDS.size())],true)
 		elif command=="mark":
 			_mark_page()
+		elif command=="remove_pin":
+			_remove_nearest_pin()
 		elif command=="compare" and DEDUCTION.view(deduction_state,locale).can_compare:
 			deduction_state=DEDUCTION.begin_compare(deduction_state)
 			stage=3;phase=PHASE_COMPARE;document_id="";zoom=1.;pan=Vector2.ZERO;paper_feedback="";feedback_status="";feedback_quality=""
@@ -657,7 +749,19 @@ func turn(command:String)->void:
 		return
 	if stage==3:
 		if command=="review":
+			deduction_state=DEDUCTION.revise(deduction_state)
 			stage=2;phase=PHASE_INSPECT;paper_feedback="";feedback_status="";feedback_quality="";_arrange(false);_step()
+		elif command.begins_with("pin:"):
+			deduction_state=DEDUCTION.toggle_compare_pin(deduction_state,command.trim_prefix("pin:"))
+			_rebuild_pin_visuals()
+			handling.emit()
+			_step()
+		elif command=="compare_pins":
+			var before:int=deduction_state.workspace.get("comparisons",[]).size()
+			deduction_state=DEDUCTION.compare_selected_pins(deduction_state)
+			if deduction_state.workspace.get("comparisons",[]).size()!=before:handling.emit()
+			_rebuild_pin_visuals()
+			_step()
 		elif command.begins_with("choose:"):
 			deduction_state=DEDUCTION.select(deduction_state,command.trim_prefix("choose:"))
 			if not deduction_state.selection.is_empty():phase=PHASE_CONFIRM
@@ -719,8 +823,9 @@ func _desk_input(event:InputEvent)->void:
 		fingers[event.index]=event.position
 		if pinching and fingers.size()==2:
 			var active_two:=fingers.values()
-			zoom=clampf(pinch_zoom*Vector2(active_two[0]).distance_to(active_two[1])/pinch_span,.83,2.05)
-			_clamp_pan()
+			var target_zoom:=clampf(pinch_zoom*Vector2(active_two[0]).distance_to(active_two[1])/pinch_span,WORKSPACE.MIN_ZOOM,WORKSPACE.MAX_ZOOM)
+			deduction_state=DEDUCTION.set_workspace_zoom(deduction_state,target_zoom)
+			_load_lens_state()
 			_reframe_book()
 			_refresh_reading_aid()
 		elif event.index==touch_owner and press_kind=="page" and zoom>1.08:
@@ -751,6 +856,15 @@ func _desk_down(at:Vector2)->void:
 				radius=gap
 				press_kind="inspect:"+id
 	elif stage==2:press_kind="page"
+	elif stage==3:
+		var radius:=42.
+		for key:Variant in pin_nodes.keys():
+			var pin:Node3D=pin_nodes[key]
+			if not is_instance_valid(pin) or not pin.is_visible_in_tree():continue
+			var gap:=at.distance_to(lens.unproject_position(pin.global_position))
+			if gap<radius:
+				radius=gap
+				press_kind="pin:"+str(key)
 
 func _desk_up(at:Vector2)->void:
 	var start:=press_start;var command:=press_kind
@@ -759,6 +873,7 @@ func _desk_up(at:Vector2)->void:
 	if command=="shift" and (at-start).length()>20.:turn(command)
 	elif command=="fold" and at.y<start.y-16.:turn(command)
 	elif command.begins_with("inspect:") and start.distance_to(at)<32.:turn(command)
+	elif command.begins_with("pin:") and start.distance_to(at)<32.:turn(command)
 	elif stage==2 and not document_id.is_empty():
 		if start.distance_to(at)<14.:_pin_at_screen(at)
 		elif zoom<=1.08 and absf(at.x-start.x)>58. and absf(at.y-start.y)<34.:

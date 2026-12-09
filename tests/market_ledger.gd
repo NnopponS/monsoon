@@ -50,6 +50,21 @@ func pin_current(page,u:float,v:float)->void:
 	page.pan_page(target-page.pan)
 	page.turn("mark")
 
+func compare_cross_pair(page)->bool:
+	var view:Dictionary=page.DEDUCTION.view(page.deduction_snapshot(),page.locale)
+	var first:Dictionary={}
+	var second:Dictionary={}
+	for row:Dictionary in view.pins:
+		if first.is_empty():first=row
+		elif str(row.get("document",""))!=str(first.get("document","")):
+			second=row
+			break
+	if first.is_empty() or second.is_empty():return false
+	page.turn("pin:"+str(first.id))
+	page.turn("pin:"+str(second.id))
+	page.turn("compare_pins")
+	return bool(page.DEDUCTION.view(page.deduction_snapshot(),page.locale).comparison_satisfied)
+
 func file_supported_receipt(policy:String)->void:
 	var page=g.market_ledger
 	buy_key("inspect:bus_strip")
@@ -60,6 +75,7 @@ func file_supported_receipt(policy:String)->void:
 	pin_current(page,.5,.58)
 	pin_current(page,.5,.22)
 	buy_key("compare")
+	ok(compare_cross_pair(page),"ledger player explicitly compares two pinned records before deduction choices")
 	buy_key("choose:lower_supply")
 	ok(page.deduction_snapshot().selection=="lower_supply" and page.deduction_snapshot().verdict.is_empty() and page.flow_state()=="confirm","ledger selection is recorded without verdict or feedback")
 	buy_key("confirm")

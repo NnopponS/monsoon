@@ -1,4 +1,5 @@
 extends SceneTree
+const Workspace:=preload("res://src/world/market_documents.gd")
 var g
 var n:=0
 var bad:=0
@@ -33,8 +34,55 @@ func page_point(book,id:String,u:float,v:float)->Vector2:
 	var local:=Vector3((u-.5)*size.x,.025,(v-.5)*size.y)
 	return book.lens.unproject_position(book.document_nodes[id].to_global(local))
 
+func compare_cross_pair(book)->bool:
+	var view:Dictionary=book.DEDUCTION.view(book.deduction_snapshot(),book.locale)
+	var first:Dictionary={}
+	var second:Dictionary={}
+	for row:Dictionary in view.pins:
+		if first.is_empty():first=row
+		elif str(row.get("document",""))!=str(first.get("document","")):
+			second=row
+			break
+	if first.is_empty() or second.is_empty():return false
+	if not await trigger("pin:"+str(first.id)):return false
+	if not await trigger("pin:"+str(second.id)):return false
+	return await trigger("compare_pins")
+
+func workspace_model()->void:
+	var docs:Array=["field_note","harbor_notice"]
+	var state:=Workspace.fresh_state()
+	ok(str(state.workspace.phase)==Workspace.PHASE_DESK and state.pins.is_empty(),"workspace starts in an explicit desk state with no secret pins")
+	state=Workspace.pin_active(state,Vector2(.3,.4),docs)
+	ok(state.pins.is_empty(),"strict workspace reducer cannot pin before inspecting a document")
+	state=Workspace.inspect(state,"field_note",docs)
+	state=Workspace.adjust_zoom(state,1.25,docs)
+	state=Workspace.pan(state,Vector2(.08,-.04),docs)
+	ok(is_equal_approx(Workspace.lens_zoom(state,"field_note",docs),1.25) and Workspace.lens_center(state,"field_note",docs).distance_to(Vector2(.58,.46))<.001,"workspace serializes explicit zoom and pan as normalized lens state")
+	state=Workspace.pin_active(state,Vector2(.31,.42),docs)
+	state=Workspace.pin_active(state,Vector2(.32,.43),docs)
+	ok(state.pins.size()==1 and not str(state.pins[0].get("id","")).is_empty() and is_equal_approx(float(state.pins[0].get("zoom",0.)),1.25),"inspecting pins one precise merged detail with a deterministic id and lens context")
+	state=Workspace.overview(state,docs)
+	state=Workspace.pin_active(state,Vector2(.5,.5),docs)
+	ok(state.pins.size()==1,"leaving inspect state prevents accidental desk pins")
+	state=Workspace.inspect(state,"harbor_notice",docs)
+	state=Workspace.pin_active(state,Vector2(.66,.54),docs)
+	state=Workspace.open_compare(state,docs)
+	var first:=str(state.pins[0].id)
+	var second:=str(state.pins[1].id)
+	state=Workspace.toggle_compare_pin(state,first,docs)
+	state=Workspace.toggle_compare_pin(state,second,docs)
+	state=Workspace.compare_selected(state,docs)
+	ok(state.workspace.comparisons.size()==1 and Workspace.is_cross_document_pair(state,state.workspace.comparisons[0]),"player-selected pins form an explicit cross-record comparison")
+	var roundtrip:Variant=JSON.parse_string(JSON.stringify(state))
+	ok(Workspace.restore(roundtrip,docs)==state,"full evidence workspace survives an exact JSON round-trip")
+	var removed:=Workspace.remove_pin(state,first,docs)
+	ok(removed.pins.size()==1 and removed.workspace.comparisons.is_empty() and int(removed.workspace.revision)==1,"removing a pin removes its comparison links and records evidence revision")
+	var revised:=Workspace.revise(state,docs)
+	ok(revised.pins.size()==2 and str(revised.workspace.phase)==Workspace.PHASE_DESK and int(revised.workspace.revision)==1,"revision returns to the desk without deleting pinned evidence")
+
 func _initialize()->void:run.call_deferred()
 func run()->void:
+	workspace_model()
 	root.size=Vector2i(1152,648)
 	g=load("res://main.tscn").instantiate();root.add_child(g);await settle()
 	g.rpg.save_path="user://market-docs-%d.json"%OS.get_process_id()
@@ -62,14 +110,21 @@ func run()->void:
 		book.pan_page(Vector2.ZERO-book.pan)
 		key(KEY_E);await settle()
 		ok(book.deduction_snapshot().pins.size()==1 and book.document_marks.has("bus_strip"),"native E pins the exposed bus paper")
+		var partial_workspace:Variant=JSON.parse_string(JSON.stringify(book.deduction_snapshot()))
+		book.open_book(book.locale,true,partial_workspace)
+		await settle()
+		ok(book.stage==2 and book.document_id=="bus_strip" and book.zoom>1.1 and book.deduction_snapshot().pins.size()==1,"serialized partial workspace restores the inspected sheet, lens and pin")
 		ok(await trigger("compare"),"one player pin is enough to open comparison")
 		ok(book.stage==3 and book.flow_state()=="compare" and book.document_nodes.bus_strip.visible,"comparison is an explicit player state")
 		ok(not book.document_nodes.ferry_notice.visible and not book.document_nodes.ice_receipt.visible,"comparison shows only pinned evidence, not every possible answer")
 		ok(not is_instance_valid(btn("confirm")),"confirm is unavailable before an explicit conclusion choice")
-		ok((book.row_label.text.contains("Select a conclusion") or book.row_label.text.contains("เลือกข้อสรุป")) and not book.readable.visible,"pre-confirmation panel is neutral and shows no feedback")
-		var neutral:String=str(book.row_label.text)+"\n"+str(book.doc_count.text)
+		ok((book.row_label.text.contains("Choose two pinned details") or book.row_label.text.contains("เลือกหมุดสองจุด")) and book.readable.visible,"pre-confirmation panel asks for pin comparison rather than offering answers")
+		ok(book.DEDUCTION.view(book.deduction_snapshot(),book.locale).conclusions.is_empty(),"conclusion choices stay hidden before explicit pin comparison")
+		var neutral:String=str(book.row_label.text)+"\n"+str(book.doc_count.text)+"\n"+str(book.readable.text)
 		ok(not neutral.contains("till strip") and not neutral.contains("cancellation notice") and not neutral.contains("stamped receipt") and not neutral.contains("/ 3"),"pre-confirmation guidance does not identify required documents or a completion total")
+		var prior_revision:int=int(book.deduction_snapshot().workspace.get("revision",0))
 		ok(await trigger("review"),"player can return from comparison to inspect and pin more")
+		ok(int(book.deduction_snapshot().workspace.get("revision",0))==prior_revision+1 and not book.deduction_snapshot().compared,"revision is serialized and requires a fresh comparison pass")
 		ok(await trigger("inspect:ferry_notice"),"individual ferry notice opens close-up")
 		native_pad(JOY_BUTTON_X);await settle()
 		ok(book.deduction_snapshot().pins.size()==2,"native X pins the ferry detail without a correctness verdict")
@@ -83,6 +138,8 @@ func run()->void:
 		ok(await trigger("compare"),"comparison reopens after additional player-selected pins")
 		ok(book.document_nodes.ice_receipt.position.distance_to(book.COMPARE_CENTRES.ice_receipt)<.02 and not book.hinge.visible,"comparison sets three pinned sheets side by side")
 		ok(book.document_nodes.bus_strip.visible and book.document_nodes.ferry_notice.visible and book.document_nodes.ice_receipt.visible,"all and only the pinned sheets are visible in the final comparison")
+		ok(await compare_cross_pair(book),"player explicitly selects and compares two pinned records")
+		ok(book.DEDUCTION.view(book.deduction_snapshot(),book.locale).comparison_satisfied,"cross-record pin comparison unlocks interpretation without grading pin placement")
 		for opt:Dictionary in book.DEDUCTION.view(book.deduction_snapshot(),book.locale).conclusions:
 			var button:=btn("choose:"+str(opt.id))
 			ok(button!=null and button.text.ends_with(str(opt.title)) and button.accessibility_name==opt.title and button.tooltip_text==opt.title,
@@ -91,10 +148,11 @@ func run()->void:
 		ok(book.deduction_snapshot().verdict.is_empty() and book.paper_feedback.is_empty() and book.flow_state()=="confirm","selection alone records no verdict and gives no feedback")
 		ok(await trigger("confirm"),"wrong explicit confirmation is playable")
 		ok(book.feedback_status=="unsupported" and book.readable.visible and (book.readable.text.contains("Evidence quality") or book.readable.text.contains("คุณภาพหลักฐาน")),"wrong confirmation produces explicit failure and evidence quality")
+		ok(not book.readable.text.contains("Three sacks") and not book.readable.text.contains("reached the lower landing") and not book.readable.text.contains("ข้าวสารสามกระสอบ") and not book.readable.text.contains("ถึงท่าล่างหลัง"),"wrong confirmation feedback does not reveal the supported answer")
 		ok(g.screen=="ledger" and g.progress.market.read.is_empty() and book.stage==3,"wrong answer remains retriable and grants nothing")
 		ok(await trigger("choose:passengers_confirmed"),"overclaim about named survivors is selectable")
 		ok(await trigger("confirm"),"second wrong explicit confirmation is playable")
-		ok(book.feedback_status=="unsupported" and ("passenger names" in book.readable.text or "ชื่อผู้โดยสาร" in book.readable.text),"retry explains the actual limit of the thumbprint after confirmation")
+		ok(book.feedback_status=="unsupported" and ("passenger list" in book.readable.text or "รายชื่อผู้โดยสาร" in book.readable.text),"retry explains the actual limit of the receiving mark after confirmation")
 		ok(await trigger("choose:lower_supply"),"supported deduction is selectable")
 		ok(book.deduction_snapshot().verdict.is_empty() and g.progress.market.read.is_empty(),"choosing the correct option still does not silently verify it")
 		ok(await trigger("confirm"),"correct explicit confirmation is playable")
@@ -107,6 +165,7 @@ func run()->void:
 		ok(g.screen=="shop" and g.progress.market.read==["market-note-0"],"single original proof stamp and return to Mali")
 		var saved:Dictionary=g.progress.get("market_deduction",{})
 		ok(saved.get("pins",[]).size()==4 and saved.get("attempts",[]).size()==3 and saved.get("choices",[]).size()==3,"saved snapshot serializes pins, choices and confirmation attempts")
+		ok(not str(saved.get("pins",[{}])[0].get("id","")).is_empty() and saved.get("workspace",{}).get("comparisons",[]).size()==1 and saved.get("workspace",{}).get("lens",{}).has("bus_strip"),"saved snapshot serializes precise pin IDs, comparison state and lens workspace")
 	else:
 		ok(false,"expanded comparison stage absent")
 	g._write();g._title();g._continue();await settle()
@@ -121,8 +180,9 @@ func run()->void:
 	g._greet_mali();g._action("inspect_market_ledger","");await settle()
 	for command:String in ["shift","fold","inspect:bus_strip","mark","turn","mark","compare"]:
 		ok(await trigger(command),"legacy actual desk command "+command)
-	ok(await trigger("choose:lower_supply"),"legacy correct conclusion remains selectable")
 	book=g.market_ledger
+	ok(await compare_cross_pair(book),"legacy player explicitly compares bus and ferry pins")
+	ok(await trigger("choose:lower_supply"),"legacy correct conclusion remains selectable")
 	ok(book.deduction_snapshot().verdict.is_empty(),"legacy selection still requires explicit confirmation")
 	ok(await trigger("confirm"),"legacy correct conclusion can be confirmed")
 	ok(book.deduction_snapshot().verdict=="lower_supply" and book.deduction_snapshot().quality=="adequate","legacy broad document mark verifies with lower evidence quality")

@@ -29,6 +29,21 @@ func pin_all_facts(state:Dictionary)->Dictionary:
 	state=Model.pin(state,"ice_receipt",Vector2(.5,.58))
 	return state
 
+func compare_documents(state:Dictionary,first_doc:String,second_doc:String)->Dictionary:
+	var first:=""
+	var second:=""
+	for row:Dictionary in state.pins:
+		if first.is_empty() and str(row.get("document",""))==first_doc:first=str(row.get("id",""))
+		if second.is_empty() and str(row.get("document",""))==second_doc:second=str(row.get("id",""))
+	state=Model.toggle_compare_pin(state,first)
+	state=Model.toggle_compare_pin(state,second)
+	return Model.compare_selected_pins(state)
+
+func compared_fact_state()->Dictionary:
+	var state:=pin_all_facts(Model.fresh())
+	state=Model.begin_compare(state)
+	return compare_documents(state,"bus_strip","ferry_notice")
+
 func player_facing_corpus()->String:
 	var parts:PackedStringArray=[]
 	for raw:Variant in Model.DOCUMENTS.values():
@@ -51,28 +66,29 @@ func strict_player_flow()->void:
 	check(driven.pins.size()==1 and driven.seen==["bus_strip"] and driven.inspected==["bus_strip"],"pinning records the exact player-selected evidence region")
 	driven=Model.begin_compare(driven)
 	check(driven.compared and Model.view(driven,"en").can_compare,"one pinned document is enough to open comparison without implying a complete set")
-	var no_choice:=Model.confirm(driven,"en")
-	check(no_choice.status=="missing" and no_choice.state.attempts.is_empty(),"confirm is explicitly disabled by the model until a choice exists")
 	driven=Model.select(driven,"lower_supply")
-	check(driven.selection=="lower_supply" and driven.choices==["lower_supply"],"selection is recorded without evaluating it")
-	var incomplete:=Model.confirm(driven,"en")
-	check(incomplete.status=="missing" and incomplete.quality=="incomplete" and incomplete.state.verdict.is_empty(),"underpinned correct guess fails without revealing success")
-	check(incomplete.state.attempts.size()==1 and incomplete.state.attempts[0].conclusion=="lower_supply","failed confirmation is serialized as a player attempt")
-	driven=pin_all_facts(incomplete.state)
-	check(driven.pins.size()==4 and driven.compared,"additional pins can be added after an incomplete confirmation")
+	check(driven.selection.is_empty() and driven.choices.is_empty(),"pinning alone does not unlock conclusion selection")
+	var isolated:=Model.confirm(driven,"en")
+	check(isolated.status=="missing" and isolated.state.attempts.is_empty(),"unlinked pins cannot be confirmed as a verdict")
+	driven=pin_all_facts(isolated.state)
+	driven=compare_documents(driven,"ferry_notice","ice_receipt")
+	check(Model.comparison_satisfied(driven),"explicit cross-document pin comparison unlocks interpretation")
 	driven=Model.select(driven,"none_crossed")
+	check(driven.selection=="none_crossed" and driven.choices==["none_crossed"],"selection is recorded without evaluating it")
 	var wrong:=Model.confirm(driven,"en")
 	check(wrong.status=="unsupported" and wrong.quality=="strong" and wrong.state.verdict.is_empty(),"wrong confirmation gives explicit failure without completing")
+	check(wrong.state.attempts.size()==1 and wrong.state.attempts[0].conclusion=="none_crossed","failed confirmation is serialized as a player attempt")
 	driven=Model.select(wrong.state,"lower_supply")
 	var yes:=Model.confirm(driven,"en")
 	check(yes.status=="verified" and yes.state.verdict==Model.PROOF and yes.quality=="strong","correct confirmation succeeds only after compare/select/confirm")
-	check(yes.state.choices==["lower_supply","none_crossed","lower_supply"] and yes.state.attempts.size()==3,"snapshot records selections and every confirmation attempt")
+	check(yes.state.choices==["none_crossed","lower_supply"] and yes.state.attempts.size()==2,"snapshot records selections and every confirmation attempt")
 	check(yes.state.pins.size()==4 and yes.state.compared and yes.state.selection=="lower_supply","snapshot serializes pins, comparison state, and final choice")
 	var roundtrip:Variant=JSON.parse_string(JSON.stringify(yes.state))
 	check(Model.restore(roundtrip)==yes.state,"player-driven snapshot survives an exact JSON round-trip")
 	var corrupted:Dictionary=yes.state.duplicate(true)
 	corrupted["pins"]=[]
 	corrupted["seen"]=[]
+	corrupted["broad"]=[]
 	check(Model.restore(corrupted).verdict.is_empty(),"deleting serialized evidence also removes trust in a persisted verdict")
 
 func legacy_broad_pin_retained()->void:
@@ -82,6 +98,7 @@ func legacy_broad_pin_retained()->void:
 	state=Model.pin(state,"bus_strip",Vector2(.5,.5))
 	state=Model.pin(state,"ferry_notice",Vector2(.5,.62))
 	state=Model.begin_compare(state)
+	state=compare_documents(state,"bus_strip","ferry_notice")
 	state=Model.select(state,"lower_supply")
 	var result:=Model.confirm(state,"en")
 	check(result.status=="verified" and result.quality=="adequate","adding an unfocused pin cannot erase migrated receipt evidence")
@@ -118,9 +135,11 @@ func run()->void:
 			var doc:=Model.document(id,lng)
 			check(doc.get("id")==id and str(doc.get("title","")).length()>3 and doc.get("lines",[]).size()==3,"readable physical print in "+lng+" for "+id)
 	var expected_rice:=["Three sacks of rice reached the lower landing after the last bus.","ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
+	var choice_state:=compared_fact_state()
+	check(not Model.view(state,"en").comparison_satisfied and Model.view(state,"en").conclusions.is_empty(),"broad legacy observations alone do not expose conclusion choices")
 	for lang:String in ["en","th"]:
 		var options:Dictionary={}
-		for row:Dictionary in Model.view(state,lang).conclusions:options[row.id]=row.title
+		for row:Dictionary in Model.view(choice_state,lang).conclusions:options[row.id]=row.title
 		check(options["lower_supply"]==expected_rice[int(lang=="th")],"correct claim records time, cargo and destination, not a vessel: "+lang)
 	var no_delivery:=Model.submit(state,"none_crossed",Model.DOC_IDS,"en")
 	check(no_delivery.status=="unsupported" and no_delivery.state==state and no_delivery.feedback.contains("receipt"),"the lower-landing receipt contradicts the no-delivery claim")
