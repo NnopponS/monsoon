@@ -41,6 +41,18 @@ func ledger_action(id:String)->void:
 			b.grab_focus();key(KEY_ENTER);await frames();return
 	ck(false,"visible dossier action "+id)
 
+func compare_cross_pair() -> bool:
+	var pin_by_document:={}
+	for row:Dictionary in game.market_ledger.DEDUCTION.view(game.market_ledger.deduction_snapshot(),game.lang).pins:
+		if not pin_by_document.has(str(row.document)):pin_by_document[str(row.document)]=str(row.id)
+	for pair in [["ferry_notice","ice_receipt"],["bus_strip","ferry_notice"],["bus_strip","ice_receipt"]]:
+		if not pin_by_document.has(pair[0]) or not pin_by_document.has(pair[1]):continue
+		await ledger_action("pin:"+pin_by_document[pair[0]])
+		await ledger_action("pin:"+pin_by_document[pair[1]])
+		await ledger_action("compare_pins")
+		return game.market_ledger.DEDUCTION.view(game.market_ledger.deduction_snapshot(),game.lang).comparison_satisfied
+	return false
+
 func snap(id:String)->void:
 	if out.is_empty() or DisplayServer.get_name()=="headless":return
 	await RenderingServer.frame_post_draw
@@ -87,6 +99,7 @@ func run()->void:
 		await ledger_action(id)
 	game.market_ledger.deduction_state=game.market_ledger.DEDUCTION.pin(game.market_ledger.deduction_state,"ice_receipt",Vector2(.5,.2))
 	await ledger_action("compare")
+	ck(await compare_cross_pair(),"Mali dossier compares explicit cross-document pins")
 	await ledger_action("choose:passengers_confirmed")
 	ck(game.screen=="ledger" and game.progress.market.read.is_empty() and npc._notice_elapsed<0.,"rejecting an overclaim does not cut away or make Mali approve it")
 	await ledger_action("choose:lower_supply")
