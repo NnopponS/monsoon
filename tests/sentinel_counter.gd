@@ -17,6 +17,7 @@ func run()->void:
 	await process_frame
 	g.rpg.save_path="user://sentinel-qa-%s.json"%OS.get_process_id()
 	g._new(true)
+	g._party_clear()
 	g._spawn_pack("tower",1)
 	var e:Node3D=g.live.back()
 	e.set_physics_process(false)
