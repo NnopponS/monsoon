@@ -10,6 +10,7 @@ const IVORY := Color("#fff1d2")
 const GOLD := Color("#eac184")
 const ANCHOR := Vector3(-46, 0.76, 4.4)
 const COMIC_MEMORY:=preload("res://src/world/monsoon_comic.gd")
+const CINEMATIC_ACTORS:=preload("res://src/story/cinematic_actors.gd")
 const MARKET_MEMORY_START:=8.0
 const RUN_LENGTH := {"market": 33.0, "pump": 9.6, "intro": 24.0, "tower": 8.3, "last_tape": 16.0, "ending": 13.2, "ending_reply": 13.8}
 const KLA_FINAL_TH := "พี่ไม่ต้องมาตามผมก็ได้ แค่กลับบ้านให้ถึงก็พอ"
@@ -36,6 +37,7 @@ var _thai := false
 var _return_cam: Camera3D
 var _shot: Camera3D
 var _rig: Node3D
+var _actors: Node3D
 var _deck: Node3D
 var _reels: Array[Node3D] = []
 var _overlay: Control
@@ -145,6 +147,9 @@ func play(cam: Camera3D, lang: String, kind: String = "intro", route: String = "
 	_rig.add_child(_shot)
 	_shot.near=0.025
 	_shot.far=420.0
+	_actors=CINEMATIC_ACTORS.new()
+	_rig.add_child(_actors)
+	_actors.begin(_actor_scene(_kind,total_duration),{"reduced_motion":_reduced_motion})
 	if _kind=="market":_build_receipt()
 	if _kind=="intro": _build_recorder()
 	if _kind=="ending": _build_epilogue()
@@ -159,6 +164,40 @@ func play(cam: Camera3D, lang: String, kind: String = "intro", route: String = "
 func _words(en: String, th: String) -> String:
 	return th if _thai else en
 
+func _actor_scene(kind: String, duration: float) -> Dictionary:
+	var center:=Vector3(0,0,10)
+	match kind:
+		"market": center=Vector3(-82.4,0,-78.4)
+		"pump": center=Vector3(-105.3,0,90.3)
+		"tower": center=Vector3(104.8,0,107.0)
+		"last_tape": center=Vector3(-.8,0,-170.1)
+		"ending","ending_reply": center=ANCHOR
+	var offsets:Array[Vector3]=[Vector3(-1.7,0,.4),Vector3(-.55,0,-.35),Vector3(.65,0,-.3),Vector3(1.75,0,.45)]
+	var presence:Array=[]
+	var tracks:Array=[]
+	for i in range(4):
+		var id:String=CINEMATIC_ACTORS.PARTY_IDS[i]
+		var at:=center+offsets[i]
+		presence.append({"actor":id,"kind":"party","source":"spawn","required":true,"at":[at.x,at.y,at.z],"yaw":PI})
+		var clip:String=["idle_breathe","talk","gesture","listen"][i]
+		tracks.append({"actor":id,"animation":clip,"start":0.0,"end":duration})
+	var npc:= ""
+	match kind:
+		"market": npc="mali"
+		"pump": npc="rit"
+		"tower","last_tape": npc="fon"
+	if not npc.is_empty():
+		var at:=center+Vector3(0,0,-1.8)
+		presence.append({"actor":npc,"kind":"merchant" if npc=="mali" else "npc","source":"spawn","at":[at.x,at.y,at.z],"yaw":0.0})
+		tracks.append({"actor":npc,"animation":"talk" if kind in ["market","pump"] else "use_handheld","start":duration*.12,"end":duration*.92})
+	if kind in ["tower","last_tape","ending_reply"]:
+		var at:=center+Vector3(0,0,2.3)
+		presence.append({"actor":"ghost","kind":"echo","source":"spawn","at":[at.x,at.y,at.z],"yaw":PI})
+		tracks.append({"actor":"ghost","animation":"ghost_emerge_submerge","start":0.0,"end":duration*.38})
+		tracks.append({"actor":"ghost","animation":"ghost_stalk_attack","start":duration*.38,"end":duration*.78})
+		tracks.append({"actor":"ghost","animation":"ghost_release_dissolve","start":duration*.78,"end":duration})
+	return {"schema_version":1,"scene_id":"film_"+kind,"duration":duration,"actor_presence":presence,"shots":[{"id":"film","start":0.0,"end":duration}],"lines":[],"tracks":tracks}
+
 func _process(dt: float) -> void:
 	if not running:
 		if is_instance_valid(_title_cam) and not _reduced_motion:
@@ -171,6 +210,7 @@ func _process(dt: float) -> void:
 		_finish(false)
 		return
 	_stage()
+	if is_instance_valid(_actors): _actors.evaluate(_kind,elapsed)
 
 func _input(e: InputEvent) -> void:
 	if not running: return
@@ -199,6 +239,8 @@ func _finish(was_skipped: bool) -> void:
 	set_process(false)
 	set_process_input(false)
 	if is_instance_valid(_return_cam): _return_cam.make_current()
+	if is_instance_valid(_actors): _actors.finish(was_skipped)
+	_actors=null
 	if is_instance_valid(_rig): _rig.queue_free()
 	if is_instance_valid(_overlay):
 		_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE

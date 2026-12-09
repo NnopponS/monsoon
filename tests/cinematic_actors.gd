@@ -1,0 +1,270 @@
+extends SceneTree
+## Minimal rig fixtures for the additive cinematic actor layer. No main scene,
+## save file, network room or project data is mutated by this test.
+const CA := preload("res://src/story/cinematic_actors.gd")
+const AV := preload("res://src/systems/coop_avatar.gd")
+const VILLAGE := preload("res://src/world/village_npcs.gd")
+
+var checks := 0
+var failures := 0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL: " + label)
+
+func vec_close(a: Vector3, b: Vector3, tolerance: float = 0.0001) -> bool:
+	return a.distance_to(b) <= tolerance
+
+func transform_close(a: Transform3D, b: Transform3D, tolerance: float = 0.0001) -> bool:
+	return vec_close(a.origin, b.origin, tolerance) and vec_close(a.basis.x, b.basis.x, tolerance) and vec_close(a.basis.y, b.basis.y, tolerance) and vec_close(a.basis.z, b.basis.z, tolerance)
+
+func skeleton_pose(skeleton: Skeleton3D) -> Array:
+	var rows: Array = []
+	if not is_instance_valid(skeleton): return rows
+	for i in range(skeleton.get_bone_count()):
+		rows.append([skeleton.get_bone_pose_position(i), skeleton.get_bone_pose_rotation(i), skeleton.get_bone_pose_scale(i)])
+	return rows
+
+func pose_close(a: Array, b: Array, tolerance: float = 0.0001) -> bool:
+	if a.size() != b.size(): return false
+	for i in range(a.size()):
+		if not vec_close(a[i][0], b[i][0], tolerance): return false
+		var qa: Quaternion = a[i][1]
+		var qb: Quaternion = b[i][1]
+		if absf(qa.dot(qb)) < 1.0 - tolerance: return false
+		if not vec_close(a[i][2], b[i][2], tolerance): return false
+	return true
+
+func find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D: return node
+	var direct: Variant = node.get("body")
+	if direct is Skeleton3D: return direct
+	var queue: Array = [node]
+	while not queue.is_empty():
+		var current: Node = queue.pop_front()
+		for child: Node in current.get_children():
+			if child is Skeleton3D: return child
+			if child is Node3D: queue.append(child)
+	return null
+
+func base_scene() -> Dictionary:
+	return {
+		"schema_version": 1,
+		"scene_id": "actors_contract_scene",
+		"duration": 4.0,
+		"actor_presence": [
+			{"actor": "ton", "kind": "party", "source": "spawn", "required": true, "at": [-1.5, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "khim", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "aom", "kind": "party", "source": "spawn", "required": true, "at": [1.5, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "ek", "kind": "party", "source": "spawn", "required": true, "at": [3.0, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "yaem", "kind": "npc", "source": "placeholder", "at": [-2.5, 0.0, -1.2], "yaw": 0.4},
+			{"actor": "ghost", "kind": "echo", "source": "spawn", "at": [0.0, 0.0, 2.5], "yaw": PI}
+		],
+		"shots": [
+			{"id": "arrival_wide", "start": 0.0, "end": 1.8},
+			{"id": "tape_close", "start": 1.8, "end": 4.0}
+		],
+		"lines": [
+			{"actor": "khim", "start": 0.2, "end": 1.4, "text": "The tape is still turning."},
+			{"actor": "yaem", "start": 2.0, "end": 3.0, "text": "Listen before you answer it."}
+		],
+		"tracks": [
+			{"actor": "khim", "animation": "locomote", "start": 0.0, "end": 1.8, "from": [0.0, 0.0, 0.0], "to": [0.0, 0.0, 1.6], "speed": 2.4},
+			{"actor": "khim", "animation": "talk", "start": 1.8, "end": 4.0},
+			{"actor": "ton", "animation": "idle_breathe", "start": 0.0, "end": 4.0},
+			{"actor": "aom", "animation": "gesture", "start": 0.2, "end": 2.2},
+			{"actor": "ek", "animation": "repair_tie", "start": 0.2, "end": 2.4},
+			{"actor": "yaem", "animation": "listen", "start": 0.1, "end": 2.5},
+			{"actor": "ghost", "animation": "ghost_emerge_submerge", "start": 0.0, "end": 2.0},
+			{"actor": "ghost", "animation": "scare_burst", "start": 2.2, "end": 3.4}
+		]
+	}
+
+func snapshot_user_files() -> Dictionary:
+	var out := {}
+	var root_path := ProjectSettings.globalize_path("user://")
+	_scan_user_dir(root_path, "", out)
+	return out
+
+func _scan_user_dir(path: String, prefix: String, out: Dictionary) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null: return
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while not name.is_empty():
+		if name != "." and name != "..":
+			var child := path.path_join(name)
+			var key := prefix + name
+			if dir.current_is_dir():
+				_scan_user_dir(child, key + "/", out)
+			else:
+				out[key] = str(FileAccess.get_modified_time(child))
+		name = dir.get_next()
+	dir.list_dir_end()
+
+func run() -> void:
+	var user_before := snapshot_user_files()
+	var module_source := FileAccess.get_file_as_string("res://src/story/cinematic_actors.gd")
+	check(not module_source.contains("FileAccess") and not module_source.contains("DirAccess"), "actor module contains no file write API")
+	check(CA.visual_role_for_character("ton") == "listener", "Ton canonical visual is listener rig, not a loadout")
+	check(CA.visual_role_for_character("khim") == "keeper", "Khim canonical visual is keeper rig")
+	check(CA.visual_role_for_character("aom") == "runner", "Aom canonical visual is runner rig")
+	check(CA.visual_role_for_character("ek") == "warden", "Ek canonical visual is warden rig")
+	var keys := CA.animation_keys()
+	check(keys.size() == 15 and keys.has("scare_burst") and keys.has("ghost_release_dissolve"), "all semantic animation keys are exposed")
+	var all_clips_scene := {
+		"scene_id": "all_clip_keys",
+		"duration": 10.0,
+		"actor_presence": [{"actor": "khim"}],
+		"tracks": []
+	}
+	for i in range(keys.size()):
+		all_clips_scene.tracks.append({"actor": "khim", "animation": keys[i], "start": float(i) * 0.5, "end": float(i) * 0.5 + 0.4})
+	check(CA.validate_scene(all_clips_scene).is_empty(), "schema accepts every semantic clip key")
+	var stage := Node3D.new()
+	stage.name = "CinematicActorsFixture"
+	root.add_child(stage)
+	var scene := base_scene()
+	check(CA.validate_scene(scene).is_empty(), "fixture scene validates")
+	var cast: Node3D = CA.new()
+	stage.add_child(cast)
+	check(cast.begin(scene, {"reduced_motion": false}), "actors begin from schema")
+	check(cast.running and cast.active_scene_id == "actors_contract_scene", "deterministic scene id is active")
+	for id in ["ton", "khim", "aom", "ek"]:
+		var node: Node3D = cast.actor_node(id)
+		check(is_instance_valid(node), "required party actor appears: " + id)
+		if is_instance_valid(node):
+			check(node.get_meta("canonical_character", "") == id, id + " keeps canonical character metadata")
+			check(String(node.get_meta("visual_role_not_loadout", "")) == CA.visual_role_for_character(id), id + " visual role is explicit non-loadout metadata")
+			check(node.body is Skeleton3D and node.body.get_bone_count() == 19, id + " uses the existing 19-bone party rig")
+			check(node.body.role == CA.visual_role_for_character(id), id + " visual silhouette matches canonical map")
+	check(cast.has_required_party(), "all required party actors are present")
+	var yaem: Node3D = cast.actor_node("yaem")
+	var ghost: Node3D = cast.actor_node("ghost")
+	check(is_instance_valid(yaem) and find_skeleton(yaem) != null, "NPC placeholder is skeletal")
+	check(is_instance_valid(ghost) and find_skeleton(ghost) != null, "echo ghost/mob instance is skeletal")
+	var khim: Node3D = cast.actor_node("khim")
+	var ton: Node3D = cast.actor_node("ton")
+	var ek: Node3D = cast.actor_node("ek")
+	var khim_rig: Skeleton3D = khim.body
+	var ton_rig: Skeleton3D = ton.body
+	var ek_rig: Skeleton3D = ek.body
+	check(cast.evaluate("actors_contract_scene", 0.35), "evaluate accepts matching scene id")
+	check(not cast.evaluate("wrong_scene", 0.35), "evaluate rejects mismatched scene id")
+	check(String(cast.active_shot.get("id", "")) == "arrival_wide", "shot schema resolves at elapsed time")
+	check(cast.active_lines.size() == 1 and String(cast.active_lines[0].get("actor", "")) == "khim", "line schema resolves speaker at elapsed time")
+	var khim_walk_a := skeleton_pose(khim_rig)
+	var ton_idle_a := skeleton_pose(ton_rig)
+	var ek_repair_a := skeleton_pose(ek_rig)
+	var walk_root_a: Vector3 = khim.position
+	cast.evaluate("actors_contract_scene", 0.80)
+	var khim_walk_b := skeleton_pose(khim_rig)
+	var ton_idle_b := skeleton_pose(ton_rig)
+	var ek_repair_b := skeleton_pose(ek_rig)
+	check(not pose_close(khim_walk_a, khim_walk_b), "locomote pose changes over time")
+	check(not pose_close(ton_idle_a, ton_idle_b), "idle_breathe pose changes over time")
+	check(not pose_close(ek_repair_a, ek_repair_b), "repair_tie pose changes over time")
+	check(khim.position.z > walk_root_a.z + 0.25, "locomote track moves the actor root deterministically")
+	cast.evaluate("actors_contract_scene", 2.55)
+	var khim_talk := skeleton_pose(khim_rig)
+	check(not pose_close(khim_walk_b, khim_talk), "talk produces a different clip pose from locomote")
+	cast.evaluate("actors_contract_scene", 1.13)
+	var deterministic_root_a: Transform3D = khim.transform
+	var deterministic_pose_a := skeleton_pose(khim_rig)
+	cast.evaluate("actors_contract_scene", 2.90)
+	cast.evaluate("actors_contract_scene", 1.13)
+	var deterministic_root_b: Transform3D = khim.transform
+	var deterministic_pose_b := skeleton_pose(khim_rig)
+	check(transform_close(deterministic_root_a, deterministic_root_b, 0.000001), "same scene_id + elapsed restores identical root transform")
+	check(pose_close(deterministic_pose_a, deterministic_pose_b, 0.000001), "same scene_id + elapsed restores identical skeletal pose")
+	check(is_instance_valid(cast.actor_node("ghost")), "ghost actor exists before scare check")
+	cast.evaluate("actors_contract_scene", 2.70)
+	var normal_scare_root: Transform3D = ghost.transform
+	cast.reduced_motion = true
+	cast.evaluate("actors_contract_scene", 2.70)
+	var reduced_scare_root: Transform3D = ghost.transform
+	check(not transform_close(normal_scare_root, reduced_scare_root, 0.00001), "scare_burst has a reduced-motion alternative")
+	cast.finish(true)
+	check(not cast.running, "skip finishes the scene")
+	check(khim.is_queued_for_deletion() or not is_instance_valid(khim), "owned spawned party actor is removed after skip")
+	check(cast.actor_ids().is_empty(), "cast registry is empty after skip")
+	# Borrowed party rig and an existing village NPC are returned byte-for-byte
+	# to their parent/local transforms and pre-scene skeletal poses.
+	var holder := Node3D.new()
+	holder.name = "BorrowedActorHome"
+	stage.add_child(holder)
+	var borrowed: Node3D = AV.new()
+	holder.add_child(borrowed)
+	borrowed.position = Vector3(3.0, 0.2, 4.0)
+	borrowed.rotation.y = 0.42
+	borrowed.build("fixture_aom", Color("#c9dda4"), "fixture", "runner")
+	var borrowed_rig: Skeleton3D = borrowed.body
+	var borrowed_transform_before: Transform3D = borrowed.transform
+	var borrowed_pose_before := skeleton_pose(borrowed_rig)
+	var borrowed_process_before := borrowed.is_processing()
+	var people: Node3D = VILLAGE.new()
+	stage.add_child(people)
+	people.build()
+	var rit: Node3D = people.actor("rit")
+	var rit_transform_before: Transform3D = rit.transform
+	var rit_pose_before := skeleton_pose(find_skeleton(rit))
+	var people_process_before := people.is_processing()
+	var borrow_scene := {
+		"schema_version": 1,
+		"scene_id": "borrow_restore_scene",
+		"duration": 1.2,
+		"actor_presence": [
+			{"actor": "aom", "kind": "party", "source": "borrow", "required": true, "at": [0.0, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "rit", "kind": "npc", "source": "borrow", "required": true, "at": [1.0, 0.0, 0.0], "yaw": 0.0}
+		],
+		"tracks": [
+			{"actor": "aom", "animation": "scare_burst", "start": 0.0, "end": 1.0},
+			{"actor": "rit", "animation": "use_handheld", "start": 0.0, "end": 1.0}
+		]
+	}
+	var borrow_cast: Node3D = CA.new()
+	stage.add_child(borrow_cast)
+	check(borrow_cast.begin(borrow_scene, {"party": {"aom": borrowed}, "npc_manager": people, "reduced_motion": false}), "borrowed actor scene begins")
+	borrow_cast.evaluate("borrow_restore_scene", 0.55)
+	check(not transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "borrowed party actor is placed/posed during scene")
+	borrow_cast.skip()
+	check(borrowed.get_parent() == holder, "borrowed party actor returns to original parent")
+	check(transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "borrowed party actor transform is restored")
+	check(pose_close(skeleton_pose(borrowed_rig), borrowed_pose_before, 0.00001), "borrowed party skeletal pose is restored")
+	check(borrowed.is_processing() == borrowed_process_before, "borrowed party process state is restored")
+	check(rit.get_parent() == people, "existing NPC instance returns to village manager")
+	check(transform_close(rit.transform, rit_transform_before, 0.00001), "existing NPC transform is restored")
+	check(pose_close(skeleton_pose(find_skeleton(rit)), rit_pose_before, 0.00001), "existing NPC skeletal pose is restored")
+	check(people.is_processing() == people_process_before, "village NPC manager process state is restored")
+	var bad_actor_scene := base_scene()
+	bad_actor_scene.tracks.append({"actor": "nobody", "animation": "idle_breathe", "start": 0.0, "end": 0.5})
+	var actor_errors := CA.validate_scene(bad_actor_scene)
+	var has_unknown_actor := false
+	for error: String in actor_errors:
+		if error.contains("unknown actor 'nobody'"): has_unknown_actor = true
+	check(has_unknown_actor, "unknown actor id fails validation")
+	var bad_clip_scene := base_scene()
+	bad_clip_scene.tracks.append({"actor": "khim", "animation": "dance", "start": 0.0, "end": 0.5})
+	var clip_errors := CA.validate_scene(bad_clip_scene)
+	var has_unknown_clip := false
+	for error: String in clip_errors:
+		if error.contains("unknown animation 'dance'"): has_unknown_clip = true
+	check(has_unknown_clip, "unknown animation key fails validation")
+	var invalid_cast: Node3D = CA.new()
+	stage.add_child(invalid_cast)
+	check(not invalid_cast.begin(bad_clip_scene, {}), "begin refuses a scene with an unknown animation")
+	check(not invalid_cast.validation_errors.is_empty() and invalid_cast.actor_ids().is_empty(), "validation failure spawns no actors")
+	invalid_cast.queue_free()
+	borrow_cast.queue_free()
+	cast.queue_free()
+	people.queue_free()
+	stage.queue_free()
+	var user_after := snapshot_user_files()
+	check(user_before == user_after, "no files in user storage are created or modified")
+	print("CINEMATIC ACTORS ", checks, " checks | ", failures, " failures")
+	quit(1 if failures else 0)

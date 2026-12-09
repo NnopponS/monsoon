@@ -35,8 +35,8 @@ Live implementation status for the redesign. This file is intentionally shorter 
 | Human-only team wipe | NOT IMPLEMENTED | current death/failure flow is still old |
 | Co-op party ownership/reclaim | NOT IMPLEMENTED | remote avatars are still mostly cosmetic |
 | Party HUD | NOT IMPLEMENTED | needs character/owner/HP/down frames |
-| Skeletal cinematic actors | NOT IMPLEMENTED | existing rigs exist, but cinematic remains camera-led |
-| NPC/mob animation in cutscenes | NOT IMPLEMENTED | reusable procedural clip layer needed |
+| Skeletal cinematic actors | PARTIAL | actor layer wired into films; four party actors plus scene NPC/ghost performers spawn, but not full canonical line choreography |
+| NPC/mob animation in cutscenes | PARTIAL | reusable procedural clips exist and are used in films; scene-specific choreography incomplete |
 | Jumpscare director | NOT IMPLEMENTED | no deterministic scare system yet |
 | Graphics presets/adaptive resolution | IMPLEMENTED, PENDING FINAL QA | module wired into game; 140/0 module checks, 11/0 integration checks, 59/0 integration smoke |
 | Web/mobile performance settings | IMPLEMENTED, PENDING BROWSER QA | web/mobile conservative defaults, bilinear scale, weather/light/detail hooks |
