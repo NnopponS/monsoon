@@ -63,12 +63,12 @@ const BONE_CANDIDATES := {
 	"elbow_r": ["elbow_R", "ElbowR", "Forearm.R"],
 	"wrist_l": ["wrist_L", "HandL", "Hand.L"],
 	"wrist_r": ["wrist_R", "HandR", "Hand.R"],
-	"thigh_l": ["thigh_L"],
-	"thigh_r": ["thigh_R"],
-	"knee_l": ["knee_L"],
-	"knee_r": ["knee_R"],
-	"ankle_l": ["ankle_L"],
-	"ankle_r": ["ankle_R"],
+	"thigh_l": ["thigh_L", "ThighL"],
+	"thigh_r": ["thigh_R", "ThighR"],
+	"knee_l": ["knee_L", "KneeL"],
+	"knee_r": ["knee_R", "KneeR"],
+	"ankle_l": ["ankle_L", "AnkleL"],
+	"ankle_r": ["ankle_R", "AnkleR"],
 	"eye_l": ["EyeL", "Eyes.L"],
 	"eye_r": ["EyeR", "Eyes.R"]
 }

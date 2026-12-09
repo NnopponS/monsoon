@@ -53,6 +53,16 @@ func run()->void:
 		var triangle_count:=int(float(verts[Mesh.ARRAY_INDEX].size())/3.0)
 		c(triangle_count>1500 and triangle_count<=29000,"character detail mesh budget")
 		c(verts[Mesh.ARRAY_BONES].size()==verts[Mesh.ARRAY_VERTEX].size()*4,"weights on all real geometry")
+		var leg_bones:=0
+		var weighted_leg_bones:=0
+		for side:String in ["L","R"]:
+			for part:String in ["Thigh","Knee","Ankle"]:
+				var bone_index:=skeleton.find_bone(part+side)
+				if bone_index>=0:
+					leg_bones+=1
+					if verts[Mesh.ARRAY_BONES].count(bone_index)>0: weighted_leg_bones+=1
+		c(leg_bones==6,"villager rig has articulated legs "+id)
+		c(weighted_leg_bones==6,"villager lower mesh is weighted to articulated legs "+id)
 		print(id,": ",triangle_count," triangles / ",skeleton.get_bone_count()," bones")
 		if not candidate.visible: continue
 		var head:=skeleton.find_bone("Head")

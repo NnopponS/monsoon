@@ -165,6 +165,11 @@ func _assemble(id:String) -> void:
 	var at:Dictionary={}
 	var pin:Dictionary=_pose_pins(id)
 	_make_bone(bones,"Hips","",Vector3(0,.89,0),at)
+	for side:String in ["L","R"]:
+		var sx:float=-1.0 if side=="L" else 1.0
+		_make_bone(bones,"Thigh"+side,"Hips",Vector3(sx*.087,.84,.002),at)
+		_make_bone(bones,"Knee"+side,"Thigh"+side,Vector3(sx*.092,.48,.006),at)
+		_make_bone(bones,"Ankle"+side,"Knee"+side,Vector3(sx*.096,.13,.018),at)
 	_make_bone(bones,"Chest","Hips",Vector3(0,1.2,0),at)
 	_make_bone(bones,"Head","Chest",Vector3(0,1.434,.006),at)
 	for side:String in ["L","R"]:
@@ -206,9 +211,18 @@ func _clear_vertices() -> void:
 func _v(p:Vector3,n:Vector3,c:Color,matter:float,bone:String,uv_at:=Vector2.INF,soft:=0.0) -> int:
 	var i:=_verts.size()
 	var dye:=c
+	var target:=bone
+	if bone=="LegL" or bone=="LegR":
+		var side:=bone.substr(3,1)
+		if p.y<.145: target="Ankle"+side
+		elif p.y<.515: target="Knee"+side
+		else: target="Thigh"+side
+	var fallback:="Hips"
+	if target.begins_with("Knee"): fallback="Thigh"+target.substr(4,1)
+	elif target.begins_with("Ankle"): fallback="Knee"+target.substr(5,1)
 	_verts.append(p);_normals.append(n);_colors.append(Color(dye.r,dye.g,dye.b,matter))
 	_uv.append(Vector2(p.x+p.z*.37,p.y+p.z*.24)*1.85 if not uv_at.is_finite() else uv_at)
-	_bindings.append(int(_build_bones[bone]));_bindings.append(int(_build_bones["Hips"]));_bindings.append(0);_bindings.append(0)
+	_bindings.append(int(_build_bones[target]));_bindings.append(int(_build_bones[fallback]));_bindings.append(0);_bindings.append(0)
 	_weights.append(1.0-soft);_weights.append(soft);_weights.append(0.0);_weights.append(0.0)
 	return i
 
@@ -343,28 +357,28 @@ func _figure(id:String,fit:Dictionary,pin:Dictionary) -> void:
 				var p:=Vector3(cos(theta)*.187,float(strip),.025+sin(theta)*.134)
 				_strand([p+Vector3(0,-.013,0),p+Vector3(0,.009,0)],[.0017,.0012],PAPER,WOVEN,"Hips",5)
 		for s in [-1.,1.]:
-			_lathe(s*.083,[Vector4(.075,.006,.041,.045),Vector4(.13,.003,.047,.049),Vector4(.215,.018,.05,.052),Vector4(.249,.012,.049,.049)],skin,SKIN,"Hips",18)
+			_lathe(s*.083,[Vector4(.075,.006,.041,.045),Vector4(.13,.003,.047,.049),Vector4(.215,.018,.05,.052),Vector4(.249,.012,.049,.049)],skin,SKIN,"LegL" if s<0.0 else "LegR",18)
 	else:
 		var wide:float=.102 if id=="rit" else .087
 		for s in [-1.,1.]:
 			var x:float=s*wide
-			_lathe(x,[Vector4(.076,-.003,.047,.046),Vector4(.105,-.011,.055,.052),Vector4(.155,-.012,.056,.053),Vector4(.256,.005,.058,.063),Vector4(.362,.015,.065,.068),Vector4(.495,.023,.065,.071),Vector4(.556,.019,.072,.074),Vector4(.683,.008,.078,.086),Vector4(.813,.001,.085,.100),Vector4(.881,.001,.083,.102),Vector4(.920,-.009,.061,.072)],pants,WOVEN,"Hips",23,.080)
-			_lathe(x,[Vector4(.086,-.007,.049,.049),Vector4(.109,-.011,.058,.056),Vector4(.139,-.012,.059,.057)],pants.lightened(.16),WOVEN,"Hips",20,.067)
-			_strand([Vector3(x+s*.043,.170,.035),Vector3(x+s*.053,.323,.047),Vector3(x+s*.059,.509,.049),Vector3(x+s*.074,.677,.049),Vector3(x+s*.079,.841,.066)],[.002,.003,.003,.003,.002],pants.lightened(.27),WOVEN,"Hips",6)
+			_lathe(x,[Vector4(.076,-.003,.047,.046),Vector4(.105,-.011,.055,.052),Vector4(.155,-.012,.056,.053),Vector4(.256,.005,.058,.063),Vector4(.362,.015,.065,.068),Vector4(.495,.023,.065,.071),Vector4(.556,.019,.072,.074),Vector4(.683,.008,.078,.086),Vector4(.813,.001,.085,.100),Vector4(.881,.001,.083,.102),Vector4(.920,-.009,.061,.072)],pants,WOVEN,"LegL" if s<0.0 else "LegR",23,.080)
+			_lathe(x,[Vector4(.086,-.007,.049,.049),Vector4(.109,-.011,.058,.056),Vector4(.139,-.012,.059,.057)],pants.lightened(.16),WOVEN,"LegL" if s<0.0 else "LegR",20,.067)
+			_strand([Vector3(x+s*.043,.170,.035),Vector3(x+s*.053,.323,.047),Vector3(x+s*.059,.509,.049),Vector3(x+s*.074,.677,.049),Vector3(x+s*.079,.841,.066)],[.002,.003,.003,.003,.002],pants.lightened(.27),WOVEN,"LegL" if s<0.0 else "LegR",6)
 		if id!="yaem":
 			_lathe(0.,[Vector4(.785,.002,.131,.103),Vector4(.835,.012,.176,.119),Vector4(.884,.004,.180,.108),Vector4(.926,-.002,.152,.094)],pants,WOVEN,"Hips",29,.047)
 	for s in [-1.,1.]:
 		var x:float=s*(.105 if id=="rit" else .084)
 		var front:=.104 if id=="rit" else .074
-		_oval(Vector3(x,.030,front),Vector3(.071,.027,.125),INK,HARD,"Hips",22,8)
-		_oval(Vector3(x,.056,front),Vector3(.067,.036,.116),shoes,LEATHER,"Hips",21,10)
+		_oval(Vector3(x,.030,front),Vector3(.071,.027,.125),INK,HARD,"AnkleL" if s<0.0 else "AnkleR",22,8)
+		_oval(Vector3(x,.056,front),Vector3(.067,.036,.116),shoes,LEATHER,"AnkleL" if s<0.0 else "AnkleR",21,10)
 		if id=="yaem":
-			_oval(Vector3(x,.079,.106),Vector3(.047,.025,.074),skin,SKIN,"Hips",17,7)
-			_strand([Vector3(x-.053,.058,.138),Vector3(x-.035,.096,.139),Vector3(x,.109,.145),Vector3(x+.041,.088,.145),Vector3(x+.058,.063,.142)],[.008,.010,.010,.010,.007],shoes,LEATHER,"Hips",9)
+			_oval(Vector3(x,.079,.106),Vector3(.047,.025,.074),skin,SKIN,"AnkleL" if s<0.0 else "AnkleR",17,7)
+			_strand([Vector3(x-.053,.058,.138),Vector3(x-.035,.096,.139),Vector3(x,.109,.145),Vector3(x+.041,.088,.145),Vector3(x+.058,.063,.142)],[.008,.010,.010,.010,.007],shoes,LEATHER,"AnkleL" if s<0.0 else "AnkleR",9)
 		else:
 			for row in 3:
 				var z:=.095+row*.021
-				_strand([Vector3(x-.035,.086,z),Vector3(x,.095,z+.002),Vector3(x+.032,.084,z)],[.0015,.0022,.0015],shoes.lightened(.35),LEATHER,"Hips",5)
+				_strand([Vector3(x-.035,.086,z),Vector3(x,.095,z+.002),Vector3(x+.032,.084,z)],[.0015,.0022,.0015],shoes.lightened(.35),LEATHER,"AnkleL" if s<0.0 else "AnkleR",5)
 	var chest:float=.198 if id=="rit" else .171
 	_lathe(0.,[Vector4(.860,.005,.167,.121),Vector4(.884,.004,.184,.137),Vector4(.931,.008,.181,.134),Vector4(.981,.004,.160,.116),Vector4(1.038,.007,.162,.121),Vector4(1.108,.011,.178,.136),Vector4(1.175,.014,chest,.142),Vector4(1.230,.014,chest+.006,.135),Vector4(1.277,.008,chest-.004,.112),Vector4(1.318,.006,.167,.101),Vector4(1.346,.008,.118,.081),Vector4(1.373,.010,.077,.066),Vector4(1.390,.010,.062,.055)],shirt,WOVEN,"Chest",37,.062,true)
 	_strand([Vector3(0,1.342,.003),Vector3(0,1.378,.006),Vector3(0,1.424,.010),Vector3(0,1.458,.009)],[.057,.057,.052,.057],skin,SKIN,"Head",22)
