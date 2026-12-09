@@ -83,12 +83,16 @@ func run()->void:
 	ck(game.screen=="ledger" and game.ledger_from_mali,"Mali’s own dialogue opens actual 3D evidence")
 	key(KEY_E);key(KEY_E);await frames()
 	ck(game.market_ledger.stage==2,"pressing E reveals the folded receipt and transit stamp")
-	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare"]:
+	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark"]:
 		await ledger_action(id)
+	game.market_ledger.deduction_state=game.market_ledger.DEDUCTION.pin(game.market_ledger.deduction_state,"ice_receipt",Vector2(.5,.2))
+	await ledger_action("compare")
 	await ledger_action("choose:passengers_confirmed")
 	ck(game.screen=="ledger" and game.progress.market.read.is_empty() and npc._notice_elapsed<0.,"rejecting an overclaim does not cut away or make Mali approve it")
 	await ledger_action("choose:lower_supply")
 	ck(game.screen=="ledger" and game.progress.market.read.is_empty(),"verified comparison still waits for filing privacy choice")
+	await ledger_action("confirm")
+	await ledger_action("continue")
 	await ledger_action("file:route_only")
 	ck(game.screen=="shop" and game.progress.market.read==["market-note-0"],"copy returns to Mali with exactly one actual proof")
 	ck("รอยนิ้วมือฝากไว้กับป้า" in game.ui.modal_data.body and npc._proof_nod,"filed policy selects true localized acknowledgment and restrained nod")
