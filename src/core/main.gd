@@ -375,9 +375,9 @@ func _party_key_for_claims(claims:Dictionary) -> String:
 
 func _party_transfer_runtime_state(previous:Dictionary) -> void:
 	if party_bots==null or previous.is_empty(): return
-	var shared_keys:Array[String]=["hp","max_hp","alive","downed","attack_clock","distract_clock","support_clock","investigate_clock","recovery_clock","recovered_clock","revive_progress","investigation_progress"]
+	var shared_keys:Array[String]=["hp","max_hp","alive","downed","attack_clock","distract_clock","support_clock","investigate_clock","recovery_clock","recovered_clock","revive_progress","investigation_progress","heading"]
 	var position_keys:Array[String]=["position","hold_position","investigation_position"]
-	var bot_keys:Array[String]=["state","command","follow_target","command_target"]
+	var bot_keys:Array[String]=["state","command","follow_target","command_target","action_state"]
 	var snap:Dictionary=party_bots.snapshot()
 	for member in snap.get("members",[]):
 		if not member is Dictionary: continue
@@ -470,7 +470,7 @@ func _party_update_host_mirror() -> void:
 	var max_hp:=float(_stats().get("max_hp",100.0))
 	_party_set_member_max_hp(character,max_hp)
 	var downed:=local_downed or hp<=0.0
-	party_bots.update_human(character,{"position":player.position,"hp":hp,"max_hp":max_hp,"downed":downed,"alive":not downed and hp>0.0})
+	party_bots.update_human(character,{"position":player.position,"heading":player.yaw,"hp":hp,"max_hp":max_hp,"downed":downed,"alive":not downed and hp>0.0})
 
 func _party_member_active(character:String) -> bool:
 	if party_bots==null: return false
@@ -516,12 +516,12 @@ func _party_human_context() -> Array:
 		var character:=str(row.get("character",""))
 		if seat==PARTY_BOTS.SEAT_HOST:
 			var downed:=local_downed or hp<=0.0
-			rows.append({"character":character,"position":player.position,"hp":hp,"downed":downed,"alive":not downed and hp>0.0})
+			rows.append({"character":character,"position":player.position,"heading":player.yaw,"hp":hp,"downed":downed,"alive":not downed and hp>0.0})
 		elif is_instance_valid(coop) and coop.host() and coop.poses.has(seat):
 			var pose:Dictionary=coop.poses[seat]
 			var peer_hp:=clampf(float(pose.get("hp",100.0)),0.0,1000.0)
 			var peer_down:=peer_hp<=0.0 or not bool(pose.get("alive",true))
-			rows.append({"character":character,"position":PARTY_BOTS.vec3(pose.get("pos"),player.position),"hp":peer_hp,"downed":peer_down,"alive":not peer_down})
+			rows.append({"character":character,"position":PARTY_BOTS.vec3(pose.get("pos"),player.position),"heading":float(pose.get("a",pose.get("yaw",0.0))),"hp":peer_hp,"downed":peer_down,"alive":not peer_down})
 	return rows
 
 func _party_enter_downed() -> void:
