@@ -29,9 +29,9 @@ Live implementation status for the redesign. This file is intentionally shorter 
 | Player-driven document investigation | NOT IMPLEMENTED | user explicitly requires inspection/marking/confirmation, not an answer panel |
 | 20 distinct redesigned side quests | NOT IMPLEMENTED | legacy IDs exist; repeated old mechanics still active |
 | Five canonical endings E1-E5 | NOT IMPLEMENTED | old endings still active |
-| Four canonical characters Ton/Khim/Aom/Ek | PARTIAL DATA ONLY | `party_bots.gd` contains canonical IDs/profiles, not integrated |
-| Bots fill vacant seats | MODULE EXISTS, UNINTEGRATED | no gameplay proof yet |
-| Bots down/recover, not counted as humans | MODULE LOGIC EXISTS, UNINTEGRATED | needs enemy targeting + main loop proof |
+| Four canonical characters Ton/Khim/Aom/Ek | PARTIAL | canonical bot roster visible in solo, but character select/cutscene identity still old-class-based |
+| Bots fill vacant seats | PARTIAL | solo spawns three visible bots; co-op seat reconfiguration incomplete |
+| Bots down/recover, not counted as humans | PARTIAL | enemies can target/down bots; solo human death ignores bots; multi-human rules incomplete |
 | Human-only team wipe | NOT IMPLEMENTED | current death/failure flow is still old |
 | Co-op party ownership/reclaim | NOT IMPLEMENTED | remote avatars are still mostly cosmetic |
 | Party HUD | NOT IMPLEMENTED | needs character/owner/HP/down frames |

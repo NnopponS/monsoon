@@ -30,6 +30,8 @@ const FOCUS = preload("res://src/systems/interaction_focus.gd")
 const ROUTE_CARD = preload("res://src/systems/field_route.gd")
 const FAR_SHORE_LOOP = preload("res://src/systems/field_ambush.gd")
 const GRAPHICS = preload("res://src/systems/graphics_settings.gd")
+const PARTY_BOTS = preload("res://src/systems/party_bots.gd")
+const PARTY_AVATAR = preload("res://src/systems/coop_avatar.gd")
 const INTERIORS = preload("res://src/world/district_interiors.gd")
 const ONBOARDING = preload("res://src/systems/onboarding.gd")
 const PEOPLE = preload("res://src/world/village_npcs.gd")
@@ -70,6 +72,8 @@ var wheel_restore_pointer:=Input.MOUSE_MODE_VISIBLE
 var wheel_restore_process:=Vector2i.ONE
 var atlas_survey:=preload("res://src/systems/atlas_survey.gd").new()
 var graphics: RefCounted
+var party_bots: RefCounted
+var party_avatars: Dictionary = {}
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var onboarding: CanvasLayer
@@ -273,6 +277,103 @@ func _boot_drive() -> void:
 	if is_instance_valid(ui): ui.set_boot_progress(float(boot_cursor)/float(maxi(1,boot_units.size())))
 	if boot_cursor >= boot_units.size():
 		_boot_finalize()
+
+func _canonical_character_for_class(role_id:String=selected_class) -> String:
+	match role_id:
+		"keeper": return PARTY_BOTS.CHARACTER_KHIM
+		"warden": return PARTY_BOTS.CHARACTER_EK
+		"runner": return PARTY_BOTS.CHARACTER_AOM
+		_: return PARTY_BOTS.CHARACTER_TON
+
+func _party_visual_role(character:String) -> String:
+	match character:
+		PARTY_BOTS.CHARACTER_KHIM: return "keeper"
+		PARTY_BOTS.CHARACTER_EK: return "warden"
+		PARTY_BOTS.CHARACTER_AOM: return "runner"
+		_: return "listener"
+
+func _party_color(character:String) -> Color:
+	match character:
+		PARTY_BOTS.CHARACTER_KHIM: return Color("#e6aaca")
+		PARTY_BOTS.CHARACTER_EK: return Color("#f2bd7c")
+		PARTY_BOTS.CHARACTER_AOM: return Color("#c9dda4")
+		_: return Color("#92e0cd")
+
+func _party_clear() -> void:
+	for avatar in party_avatars.values():
+		if is_instance_valid(avatar): avatar.queue_free()
+	party_avatars.clear()
+	party_bots=null
+
+func _party_reset() -> void:
+	_party_clear()
+	party_bots=PARTY_BOTS.new()
+	party_bots.configure(PARTY_BOTS.solo_roster(_canonical_character_for_class()),player.position)
+	for row in party_bots.roster():
+		if not bool(row.get("bot",false)): continue
+		var character:=str(row.get("character",""))
+		var avatar:Node3D=PARTY_AVATAR.new()
+		add_child(avatar)
+		avatar.position=row.get("position",player.position)
+		avatar.set_meta("party_character",character)
+		avatar.build(character,_party_color(character),character.capitalize(),_party_visual_role(character))
+		party_avatars[character]=avatar
+
+func _party_member_active(character:String) -> bool:
+	if party_bots==null: return false
+	var row:Dictionary=party_bots.member(character)
+	return not row.is_empty() and bool(row.get("alive",false)) and not bool(row.get("downed",false))
+
+func _party_target_for(e:Node3D) -> Node3D:
+	var best:Node3D=player
+	var best_distance:=e.position.distance_squared_to(player.position) if player.active and hp>0.0 else INF
+	for character in party_avatars.keys():
+		var avatar:Node3D=party_avatars[character]
+		if not is_instance_valid(avatar) or not _party_member_active(str(character)): continue
+		var distance:=e.position.distance_squared_to(avatar.position)
+		if distance<best_distance:
+			best=avatar
+			best_distance=distance
+	return best
+
+func _party_tick(dt:float) -> void:
+	if party_bots==null: return
+	var human_character:=_canonical_character_for_class()
+	var enemies:Array=[]
+	for e in live:
+		if is_instance_valid(e) and not e.get_meta("dead",false):
+			enemies.append({"id":str(e.get_instance_id()),"position":e.global_position,"hp":100.0})
+	var events:Array=party_bots.tick(dt,{
+		"humans":[{"character":human_character,"position":player.position,"hp":hp,"downed":hp<=0.0}],
+		"enemies":enemies,
+	})
+	for event in events:
+		match str(event.get("type","")):
+			"support","revive":
+				if str(event.get("target",""))==human_character:
+					hp=minf(float(_stats().get("max_hp",100.0)),hp+float(event.get("amount",0.0)))
+			"damage":
+				for e in live:
+					if is_instance_valid(e) and str(e.get_instance_id())==str(event.get("target","")) and not e.get_meta("dead",false):
+						e.hit(float(event.get("amount",0.0)))
+						break
+			"distract":
+				var character:=str(event.get("character",""))
+				if party_avatars.has(character) and is_instance_valid(party_avatars[character]):
+					for e in live:
+						if is_instance_valid(e) and str(e.get_instance_id())==str(event.get("target","")) and not e.get_meta("dead",false):
+							e.target=party_avatars[character]
+							break
+	for row in party_bots.roster():
+		if not bool(row.get("bot",false)): continue
+		var character:=str(row.get("character",""))
+		if not party_avatars.has(character) or not is_instance_valid(party_avatars[character]): continue
+		var avatar:Node3D=party_avatars[character]
+		var at:Vector3=row.get("position",avatar.position)
+		var face:=player.position-at
+		var heading:=atan2(face.x,face.z) if face.length_squared()>.04 else avatar.rotation.y
+		avatar.move_to(at,heading)
+		avatar.visible=true
 
 func _graphics_preset_label() -> String:
 	if graphics==null: return t("สมดุล","Balanced")
@@ -1005,6 +1106,7 @@ func _new(skip_opening:bool=false) -> void:
 	player.position = Vector3(0,1.1,12)
 	player.yaw = 0.0
 	player.pitch = 0.0
+	_party_reset()
 	_apply_stats()
 	opened = true
 	sound.start()
@@ -1044,6 +1146,7 @@ func _continue() -> void:
 	player.yaw = float(s.get("yaw",0.0))
 	player.pitch = 0.0
 	hp = clampf(float(s.get("hp",100.0)),1.0,float(_stats().get("max_hp",100.0)))
+	_party_reset()
 	cells.reset(s.get("cells",{}))
 	equipped="recorder"
 	energy=cells.read(equipped)
@@ -1826,7 +1929,7 @@ func _spawn_pack(rp: String, count: int) -> void:
 		if boss:
 			e.boss_phase_changed.connect(func(_phase:int,_safe:float): sound.directional("boss_breath",e.global_position+Vector3.UP,-9.0))
 			e.boss_attack_telegraphed.connect(func(key:String): sound.directional(key,e.global_position+Vector3.UP,-8.0))
-		e.setup(coop.target_for(e) if is_instance_valid(coop) else player, 3 if boss else (2 if rp in ["tower","finale"] else 1),shape,squad,_difficulty_id())
+		e.setup(coop.target_for(e) if is_instance_valid(coop) and coop.host() else _party_target_for(e), 3 if boss else (2 if rp in ["tower","finale"] else 1),shape,squad,_difficulty_id())
 		live.append(e)
 
 func _alive_at(rp: String) -> int:
@@ -1855,6 +1958,12 @@ func _defeated(at: Vector3, strength: int, e: Node3D) -> void:
 
 func _enemy_hit(d:float,e:Node3D) -> void:
 	if is_instance_valid(coop) and coop.remote_hurt(e,d):return
+	if is_instance_valid(e.target):
+		var bot_character:=str(e.target.get_meta("party_character",""))
+		if not bot_character.is_empty() and party_bots!=null:
+			party_bots.apply_damage(bot_character,d)
+			sound.directional("player_hurt",e.target.global_position+Vector3.UP,-13.0)
+			return
 	_damage(d)
 
 func _damage(d: float) -> void:
@@ -2005,7 +2114,7 @@ func _begin_area(id: String) -> void:
 			enemy.strike.connect(_enemy_hit.bind(enemy))
 			if int(list[k])==4:
 				enemy.sentinel_cue.connect(func(key:String): sound.directional(key,enemy.global_position+Vector3.UP,-13.0))
-			enemy.setup(coop.target_for(enemy) if is_instance_valid(coop) else player,int(s.get("tier",1)),int(list[k]),1,_difficulty_id())
+			enemy.setup(coop.target_for(enemy) if is_instance_valid(coop) and coop.host() else _party_target_for(enemy),int(s.get("tier",1)),int(list[k]),1,_difficulty_id())
 			live.append(enemy)
 	ui.toast(String(s.get("goal_th" if lang=="th" else "goal",id)))
 	_refresh_marks()
@@ -2393,6 +2502,7 @@ func _process(dt: float) -> void:
 	if field_wheel.advance(dt):_wheel_open()
 	time_played+=dt
 	field_loop.step(dt)
+	_party_tick(dt)
 	if not active_area.is_empty() and is_instance_valid(areas) and (not is_instance_valid(coop) or not coop.guest()):
 		var site := _site(active_area)
 		if not site.is_empty() and String(site.kind)=="defend" and player.position.distance_to(Vector3(site.position)+Vector3.UP) <= 7.0:
@@ -2430,6 +2540,9 @@ func _process(dt: float) -> void:
 		if is_instance_valid(coop) and coop.host():
 			for e in live:
 				if is_instance_valid(e) and not e.get_meta("dead",false) and int(e._mode) in [0,3]: e.target=coop.target_for(e)
+		else:
+			for e in live:
+				if is_instance_valid(e) and not e.get_meta("dead",false) and int(e._mode) in [0,3]: e.target=_party_target_for(e)
 		for o in nodes:
 			if is_instance_valid(o.glyph) and o.decor.visible: o.glyph.rotation.y += 0.09
 		_status()
