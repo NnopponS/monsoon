@@ -4,6 +4,13 @@ extends Node3D
 
 const POSITIONS := {"yaem":Vector3(90.2,0.,-88.35),"rit":Vector3(-89.3,0.,87.1),"fon":Vector3(102.,0.,90.4)}
 const TITLES := {"yaem":["Teacher Yaem","ครูแย้ม"],"rit":["Uncle Rit","ลุงฤทธิ์"],"fon":["Fon","ฝน"]}
+const EXTRA_TITLES := {
+	"somphon":["Somphon","สมพร"],"kla":["Kla","กล้า"],"sek":["Sek","เสก"],"chuen":["Chuen","ชวน"],
+	"kwan":["Uncle Kwan","ลุงขวัญ"],"preecha":["Preecha","ปรีชา"],"pheng":["Phor Khru Pheng","พ่อครูเพ็ง"],
+	"nop":["Nop","นพ"],"phanom":["Phanom","พนม"],"det":["Sia Det","เสี่ยเดช"],"chuap":["Village Head Chuap","ผู้ใหญ่จวบ"],
+	"driver":["Bus Driver","คนขับรถ"],"child":["Child","เด็ก"],"child_voice":["Child Voice","เสียงเด็ก"],
+	"paeng":["Paeng","แป้ง"],"tawi":["Tawi","ทวี"]
+}
 const ORDER := ["yaem","rit","fon"]
 const YAW := {"yaem":-.88,"rit":1.82,"fon":-1.14}
 const SKIN := .14
@@ -70,7 +77,30 @@ var _weights:=PackedFloat32Array()
 var _bindings:=PackedInt32Array()
 
 func display_name(id:String,language:String) -> String:
-	return String(TITLES.get(id,["",""])[1 if language=="th" else 0])
+	var names:Dictionary=TITLES if TITLES.has(id) else EXTRA_TITLES
+	return String(names.get(id,["",""])[1 if language=="th" else 0])
+
+func _profile_for(id:String) -> Dictionary:
+	if PROFILE.has(id): return PROFILE[id]
+	var h:=absi(hash(id))
+	var hue:=fposmod(float(h%997)/997.0,1.0)
+	var childlike:=id in ["child","child_voice","kla","paeng","tawi"]
+	return {
+		"skin":Color.from_hsv(.065+hue*.035,.32+.08*float((h>>3)%3),.58+.14*float((h>>5)%4)/3.0),
+		"hair":Color.from_hsv(.06+hue*.05,.28+.22*float((h>>7)%4)/3.0,.12+.16*float((h>>9)%4)/3.0),
+		"cloth":Color.from_hsv(hue,.34+.18*float((h>>11)%4)/3.0,.34+.18*float((h>>13)%4)/3.0),
+		"trim":Color.from_hsv(fposmod(hue+.13,1.0),.30,.58),
+		"lower":Color.from_hsv(fposmod(hue+.55,1.0),.24+.14*float((h>>15)%3)/2.0,.24+.12*float((h>>17)%3)/2.0),
+		"shoes":Color("#3e3934"),
+		"width":.88+.16*float((h>>19)%5)/4.0,
+		"height":(.78+.08*float((h>>21)%3)/2.0) if childlike else (.93+.12*float((h>>21)%5)/4.0)
+	}
+
+func ensure_actor(id:String) -> Node3D:
+	if _actors.has(id): return _actors[id]
+	if not (TITLES.has(id) or EXTRA_TITLES.has(id)): return null
+	_assemble(id)
+	return _actors.get(id)
 
 func actor(id:String) -> Node3D:
 	return _actors.get(id)
@@ -125,10 +155,10 @@ func _make_bone(arm:Skeleton3D,key:String,parent:String,at:Vector3,positions:Dic
 
 func _assemble(id:String) -> void:
 	var person:=Node3D.new()
-	person.name=id.capitalize();person.position=POSITIONS[id];person.rotation.y=YAW[id]
+	person.name=id.capitalize();person.position=POSITIONS.get(id,Vector3.ZERO);person.rotation.y=float(YAW.get(id,0.0))
 	add_child(person)
 	_actors[id]=person
-	var fit:Dictionary=PROFILE[id]
+	var fit:Dictionary=_profile_for(id)
 	person.scale=Vector3(float(fit.width),float(fit.height),1.)
 	var bones:=Skeleton3D.new();bones.name="VillageArmature";person.add_child(bones)
 	_build_id=id;_build_bones={}
@@ -143,7 +173,7 @@ func _assemble(id:String) -> void:
 		_make_bone(bones,"Hand"+side,"Elbow"+side,pin["Hand"+side],at)
 	_make_bone(bones,"EyeL","Head",Vector3(-.046,1.543,.117),at)
 	_make_bone(bones,"EyeR","Head",Vector3(.046,1.543,.117),at)
-	if id=="fon": _make_bone(bones,"Ponytail","Head",Vector3(0,1.577,-.109),at)
+	if id=="fon" or EXTRA_TITLES.has(id): _make_bone(bones,"Ponytail","Head",Vector3(0,1.577,-.109),at)
 	if not _atlas.has(id):
 		_clear_vertices()
 		_figure(id,fit,pin)
@@ -161,7 +191,7 @@ func _assemble(id:String) -> void:
 	person.add_child(model)
 	model.skeleton=model.get_path_to(bones)
 	model.custom_aabb=model.mesh.get_aabb().grow(.3)
-	_poses[id]={"bones":bones,"ids":_build_bones.duplicate(),"gaze":0.0,"greet":0.0,"seed":float(ORDER.find(id))*1.91}
+	_poses[id]={"bones":bones,"ids":_build_bones.duplicate(),"gaze":0.0,"greet":0.0,"seed":(float(ORDER.find(id))*1.91) if ORDER.has(id) else float(absi(hash(id))%23)*.37+5.0}
 	_animate(id,0.0,true)
 
 func _pose_pins(id:String)->Dictionary:
@@ -543,6 +573,6 @@ func _process(dt:float) -> void:
 	var camera:=get_viewport().get_camera_3d()
 	for id:String in ORDER:
 		var resident:=actor(id)
-		if not is_instance_valid(resident) or not resident.visible: continue
+		if not is_instance_valid(resident) or not resident.visible or not resident.is_inside_tree(): continue
 		if camera!=null and resident.global_position.distance_squared_to(camera.global_position)>720.0: continue
 		_animate(id,dt,_reduce_motion)

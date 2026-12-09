@@ -11,8 +11,9 @@ const GOLD := Color("#eac184")
 const ANCHOR := Vector3(-46, 0.76, 4.4)
 const COMIC_MEMORY:=preload("res://src/world/monsoon_comic.gd")
 const CINEMATIC_ACTORS:=preload("res://src/story/cinematic_actors.gd")
+const REDESIGN_STORY:=preload("res://src/story/redesign_story.gd")
 const MARKET_MEMORY_START:=8.0
-const RUN_LENGTH := {"market": 33.0, "pump": 9.6, "intro": 24.0, "tower": 8.3, "last_tape": 16.0, "ending": 13.2, "ending_reply": 13.8}
+const RUN_LENGTH := {"market": 33.0, "school": 21.0, "pump": 24.0, "intro": 24.0, "tower": 28.0, "last_tape": 22.0, "ending": 18.0, "ending_reply": 18.0}
 const KLA_FINAL_TH := "พี่ไม่ต้องมาตามผมก็ได้ แค่กลับบ้านให้ถึงก็พอ"
 const KLA_FINAL_EN := "You don’t have to come looking for me. Just make it home."
 const ARCHIVE_TABLE := Vector3(-82.4,1.43,-78.4)
@@ -164,10 +165,46 @@ func play(cam: Camera3D, lang: String, kind: String = "intro", route: String = "
 func _words(en: String, th: String) -> String:
 	return th if _thai else en
 
+func _speaker_name(id:String) -> String:
+	var thai_names:={
+		"ton":"ต้น","khim":"ขิม","aom":"อ้อม","ek":"เอก","mali":"ป้ามะลิ","yaem":"ครูแย้ม","rit":"ลุงฤทธิ์","fon":"ฝน",
+		"somphon":"สมพร","kla":"กล้า","sek":"เสก","chuen":"ชวน","kwan":"ลุงขวัญ","preecha":"ปรีชา","pheng":"พ่อครูเพ็ง",
+		"nop":"นพ","phanom":"พนม","det":"เสี่ยเดช","chuap":"ผู้ใหญ่จวบ","driver":"คนขับรถ","child":"เด็ก","child_voice":"เสียงเด็ก",
+		"paeng":"แป้ง","tawi":"ทวี","ghost":"เสียงที่ถูกผูก"
+	}
+	if _thai: return str(thai_names.get(id,id))
+	return str(thai_names.get(id,id.capitalize())) if id in ["mali","yaem","rit","fon"] else id.capitalize()
+
+func _story_dialogue_rows(kind:String) -> Array:
+	var district:String=str({"market":"market","school":"school_temple","pump":"pump","tower":"river_tower"}.get(kind,""))
+	if district.is_empty() and not kind in ["last_tape","ending","ending_reply"]: return []
+	var meta:Dictionary=REDESIGN_STORY.district_metadata().get(district,{})
+	var scene_ids:Array=meta.get("ordered_scene_ids",[])
+	if kind=="last_tape":
+		scene_ids=["SCN-A301","SCN-A303","SCN-A305","SCN-A307","SCN-A308","SCN-A310","SCN-A311"]
+	elif kind in ["ending","ending_reply"]:
+		scene_ids=["SCN-A402","SCN-A404","SCN-A406"]
+	var rows:Array=[]
+	for scene_id in scene_ids:
+		var record:Dictionary=REDESIGN_STORY.scene_record(str(scene_id))
+		var chosen:Dictionary={}
+		for raw:Variant in record.get("lines",[]):
+			if not raw is Dictionary: continue
+			var line:Dictionary=raw
+			var speaker:=str(line.get("speaker",""))
+			if speaker.is_empty() or not CINEMATIC_ACTORS.is_known_actor(speaker): continue
+			if chosen.is_empty() or (record.get("actor_presence",[]).has(speaker) and not CINEMATIC_ACTORS.PARTY_IDS.has(speaker)):
+				chosen=line
+				if record.get("actor_presence",[]).has(speaker) and not CINEMATIC_ACTORS.PARTY_IDS.has(speaker): break
+		if not chosen.is_empty():
+			rows.append({"scene":str(record.get("title_th","")),"actor":str(chosen.get("speaker","")),"text":str(chosen.get("text_th","")),"channel":str(chosen.get("channel",""))})
+	return rows
+
 func _actor_scene(kind: String, duration: float) -> Dictionary:
 	var center:=Vector3(0,0,10)
 	match kind:
 		"market": center=Vector3(-82.4,0,-78.4)
+		"school": center=Vector3(85.0,0,-95.0)
 		"pump": center=Vector3(-105.3,0,90.3)
 		"tower": center=Vector3(104.8,0,107.0)
 		"last_tape": center=Vector3(-.8,0,-170.1)
@@ -175,28 +212,54 @@ func _actor_scene(kind: String, duration: float) -> Dictionary:
 	var offsets:Array[Vector3]=[Vector3(-1.7,0,.4),Vector3(-.55,0,-.35),Vector3(.65,0,-.3),Vector3(1.75,0,.45)]
 	var presence:Array=[]
 	var tracks:Array=[]
+	var presence_ids:Array=[]
 	for i in range(4):
 		var id:String=CINEMATIC_ACTORS.PARTY_IDS[i]
 		var at:=center+offsets[i]
 		presence.append({"actor":id,"kind":"party","source":"spawn","required":true,"at":[at.x,at.y,at.z],"yaw":PI})
-		var clip:String=["idle_breathe","talk","gesture","listen"][i]
-		tracks.append({"actor":id,"animation":clip,"start":0.0,"end":duration})
+		presence_ids.append(id)
 	var npc:= ""
 	match kind:
 		"market": npc="mali"
+		"school": npc="yaem"
 		"pump": npc="rit"
 		"tower","last_tape": npc="fon"
-	if not npc.is_empty():
+	if not npc.is_empty() and not presence_ids.has(npc):
 		var at:=center+Vector3(0,0,-1.8)
 		presence.append({"actor":npc,"kind":"merchant" if npc=="mali" else "npc","source":"spawn","at":[at.x,at.y,at.z],"yaw":0.0})
-		tracks.append({"actor":npc,"animation":"talk" if kind in ["market","pump"] else "use_handheld","start":duration*.12,"end":duration*.92})
-	if kind in ["tower","last_tape","ending_reply"]:
+		presence_ids.append(npc)
+	if kind in ["tower","last_tape","ending_reply"] and not presence_ids.has("ghost"):
 		var at:=center+Vector3(0,0,2.3)
 		presence.append({"actor":"ghost","kind":"echo","source":"spawn","at":[at.x,at.y,at.z],"yaw":PI})
-		tracks.append({"actor":"ghost","animation":"ghost_emerge_submerge","start":0.0,"end":duration*.38})
-		tracks.append({"actor":"ghost","animation":"ghost_stalk_attack","start":duration*.38,"end":duration*.78})
-		tracks.append({"actor":"ghost","animation":"ghost_release_dissolve","start":duration*.78,"end":duration})
-	return {"schema_version":1,"scene_id":"film_"+kind,"duration":duration,"actor_presence":presence,"shots":[{"id":"film","start":0.0,"end":duration}],"lines":[],"tracks":tracks}
+		presence_ids.append("ghost")
+	var dialogue:=_story_dialogue_rows(kind)
+	var extra_index:=0
+	for row:Dictionary in dialogue:
+		var speaker:=str(row.get("actor",""))
+		if speaker.is_empty() or presence_ids.has(speaker): continue
+		var lane:=extra_index%5
+		var depth:=extra_index/5
+		var at:=center+Vector3(-2.6+lane*1.3,0,-2.15-depth*1.1)
+		presence.append({"actor":speaker,"kind":CINEMATIC_ACTORS.kind_for_actor(speaker),"source":"spawn","at":[at.x,at.y,at.z],"yaw":0.0})
+		presence_ids.append(speaker)
+		extra_index+=1
+	for row:Dictionary in presence:
+		tracks.append({"actor":str(row.get("actor","")),"animation":"idle_breathe","start":0.0,"end":duration,"layer":0})
+	var lines:Array=[]
+	if not dialogue.is_empty():
+		var span:=maxf(2.1,(duration-2.4)/float(dialogue.size()))
+		for i in range(dialogue.size()):
+			var row:Dictionary=dialogue[i]
+			var start_time:=1.05+float(i)*span
+			var end_time:=minf(duration-.35,start_time+span*.86)
+			var speaker:=str(row.get("actor",""))
+			lines.append({"actor":speaker,"start":start_time,"end":end_time,"text":str(row.get("text","")),"scene":str(row.get("scene","")),"channel":str(row.get("channel",""))})
+			tracks.append({"actor":speaker,"animation":"talk","start":start_time,"end":end_time,"layer":1})
+	if kind in ["tower","last_tape","ending_reply"]:
+		tracks.append({"actor":"ghost","animation":"ghost_emerge_submerge","start":0.0,"end":duration*.38,"layer":2})
+		tracks.append({"actor":"ghost","animation":"ghost_stalk_attack","start":duration*.38,"end":duration*.78,"layer":2})
+		tracks.append({"actor":"ghost","animation":"ghost_release_dissolve","start":duration*.78,"end":duration,"layer":2})
+	return {"schema_version":1,"scene_id":"film_"+kind,"duration":duration,"actor_presence":presence,"shots":[{"id":"film","start":0.0,"end":duration}],"lines":lines,"tracks":tracks}
 
 func _process(dt: float) -> void:
 	if not running:
@@ -340,6 +403,21 @@ func _stage() -> void:
 			if _market_memory.visible:
 				label=""
 				line=""
+	elif _kind=="school":
+		label=_words("YAEM  /  THE FULL FRAME","ครูแย้ม  /  ฟิล์มเต็มกรอบ")
+		var school:=Vector3(85.0,0,-95.0)
+		if t<7.0:
+			_beat(0,-22.0,"switch")
+			_rail(school+Vector3(-4.2,2.1,5.2),school+Vector3(-1.4,1.55,3.0),school+Vector3(0,1.2,0),school+Vector3(.2,1.35,-.4),54,47,t/7.0)
+			line=_words("YAEM: The wall photograph was cropped for the parents, not for the truth.","ครูแย้ม: รูปบนผนังถูกตัดเพื่อให้ดูเรียบร้อย ไม่ใช่เพราะบ้านพวกนั้นไม่มีจริง")
+		elif t<14.0:
+			_beat(1)
+			_rail(school+Vector3(.4,1.6,2.5),school+Vector3(.2,1.35,1.45),school+Vector3(0,1.1,-.8),school+Vector3(-.2,1.2,-1.1),43,38,(t-7.0)/7.0)
+			line=_words("KHIM: Three more stilt houses. And a fourth drawn by a child.","ขิม: มีบ้านใต้ถุนสูงเพิ่มสามหลัง และเด็กวาดอีกหลังไว้ข้างหลัง")
+		else:
+			_beat(2,-24.0,"cassette")
+			_rail(school+Vector3(2.2,1.7,-2.2),school+Vector3(3.4,2.4,-4.0),school+Vector3(0,1.2,0),school+Vector3(0,2.0,-4.5),45,52,(t-14.0)/(total_duration-14.0))
+			line=_words("YAEM: The register hid the names nobody came back to ask about.","ครูแย้ม: สมุดชื่อถูกซ่อนไว้เพราะไม่มีใครกลับมาถามหาคนพวกนั้นอีก")
 	elif _kind=="pump":
 		label=_words("RIT  /  RETURN SIGNAL","ลุงฤทธิ์  /  สัญญาณตอบกลับ")
 		var rig:=Vector3(-105.3,0,90.3)
@@ -429,6 +507,15 @@ func _stage() -> void:
 			elif _route=="witness": line=_words("KHIM: Good. That’s the part I wanted on tape.","ขิม: ดีแล้ว นี่แหละที่อยากบันทึกไว้")
 			else: line=_words("VOICE FROM THE LAST HOUSE: We’re here.","เสียงจากบ้านท้ายคลอง: พวกเราอยู่นี่")
 
+	if is_instance_valid(_actors) and not _actors.active_lines.is_empty() and not (is_instance_valid(_market_memory) and _market_memory.visible):
+		var active_line:Dictionary=_actors.active_lines[_actors.active_lines.size()-1]
+		var speaker_id:=str(active_line.get("actor",""))
+		var prefix:=_speaker_name(speaker_id)
+		var channel:=str(active_line.get("channel",""))
+		if not channel.is_empty(): prefix+=" · "+channel
+		line=prefix+": "+str(active_line.get("text",""))
+		var scene_title:=str(active_line.get("scene",""))
+		if not scene_title.is_empty(): label=scene_title
 	_phase.text=label
 	_phase.modulate.a=a
 	_head.text=title

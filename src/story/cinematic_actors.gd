@@ -27,7 +27,7 @@ const PARTY_VISUAL_BY_CHARACTER := {
 	"ek": "warden"
 }
 const PARTY_IDS := ["ton", "khim", "aom", "ek"]
-const NPC_IDS := ["yaem", "rit", "fon"]
+const NPC_IDS := ["yaem", "rit", "fon", "somphon", "kla", "sek", "chuen", "kwan", "preecha", "pheng", "nop", "phanom", "det", "chuap", "driver", "child", "child_voice", "paeng", "tawi"]
 const MERCHANT_IDS := ["mali"]
 const ECHO_FORMS := {
 	"ghost": 5,
@@ -567,6 +567,8 @@ func _spawn_npc_placeholder(id: String) -> Node3D:
 	add_child(factory)
 	factory.build()
 	var person: Node3D = factory.actor(id)
+	if not is_instance_valid(person) and factory.has_method("ensure_actor"):
+		person = factory.ensure_actor(id)
 	if not is_instance_valid(person):
 		_last_spawn_error = "village NPC placeholder '%s' is unavailable" % id
 		factory.queue_free()

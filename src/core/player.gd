@@ -106,6 +106,8 @@ func _ready() -> void:
 		_on_joy_connection_changed(id,true)
 
 func capture() -> void:
+	if OS.has_feature("web") and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func release() -> void:

@@ -75,6 +75,17 @@ func strict_player_flow()->void:
 	corrupted["seen"]=[]
 	check(Model.restore(corrupted).verdict.is_empty(),"deleting serialized evidence also removes trust in a persisted verdict")
 
+func legacy_broad_pin_retained()->void:
+	var state:=Model.restore({},["market-note-0"])
+	check(state.broad==["ice_receipt"],"legacy whole-receipt mark is tracked separately from precise pins")
+	state=Model.pin(state,"ice_receipt",Vector2(.1,.9))
+	state=Model.pin(state,"bus_strip",Vector2(.5,.5))
+	state=Model.pin(state,"ferry_notice",Vector2(.5,.62))
+	state=Model.begin_compare(state)
+	state=Model.select(state,"lower_supply")
+	var result:=Model.confirm(state,"en")
+	check(result.status=="verified" and result.quality=="adequate","adding an unfocused pin cannot erase migrated receipt evidence")
+
 func rice_canon()->void:
 	var word:=RegEx.new()
 	word.compile("\\bice\\b")
@@ -137,6 +148,7 @@ func run()->void:
 	check(Model.restore({"version":99,"seen":Model.DOC_IDS,"verdict":"lower_supply","policy":"seal_original"}).verdict=="","unknown version doesn't grant evidence or trust")
 	check(Model.view(Model.fresh(),"en").trust.is_empty(),"a fresh run discards verified deduction and trust")
 	strict_player_flow()
+	legacy_broad_pin_retained()
 	rice_canon()
 	truth_table()
 	print("MARKET DEDUCTION CHECKS ",tests," FAILURES ",failed)

@@ -43,13 +43,30 @@ func face_mali()->bool:
 		if g._interaction_focus().get("id","")=="mali":return true
 	return false
 
+func pin_current(page,u:float,v:float)->void:
+	while page.zoom<1.9:page.adjust_zoom(1.25)
+	var size:Vector2=page.PAPER_SIZES[page.document_id]
+	var target:=Vector2((u-.5)*size.x,(v-.5)*size.y)
+	page.pan_page(target-page.pan)
+	page.turn("mark")
+
 func file_supported_receipt(policy:String)->void:
-	for id:String in ["inspect:bus_strip","mark","turn","mark","turn","mark"]:
-		buy_key(id)
-	var book=g.market_ledger
-	book.deduction_state=book.DEDUCTION.pin(book.deduction_state,"ice_receipt",Vector2(.5,.2))
-	for id:String in ["compare","choose:lower_supply","confirm","continue","file:"+policy]:
-		buy_key(id)
+	var page=g.market_ledger
+	buy_key("inspect:bus_strip")
+	pin_current(page,.5,.5)
+	buy_key("turn")
+	pin_current(page,.5,.55)
+	buy_key("turn")
+	pin_current(page,.5,.58)
+	pin_current(page,.5,.22)
+	buy_key("compare")
+	buy_key("choose:lower_supply")
+	ok(page.deduction_snapshot().selection=="lower_supply" and page.deduction_snapshot().verdict.is_empty() and page.flow_state()=="confirm","ledger selection is recorded without verdict or feedback")
+	buy_key("confirm")
+	ok(page.deduction_snapshot().verdict=="lower_supply" and page.stage==3 and page.flow_state()=="feedback" and g.progress.market.read.is_empty(),"ledger confirmation verifies but does not auto-file")
+	buy_key("continue")
+	ok(page.stage==4 and page.flow_state()=="file" and g.progress.market.read.is_empty(),"ledger requires explicit continuation before filing")
+	buy_key("file:"+policy)
 
 func face(p:Vector3)->void:
 	for offset:Vector3 in [Vector3.BACK*2.4,Vector3.RIGHT*2.2,Vector3.LEFT*2.2,Vector3.FORWARD*2.4]:

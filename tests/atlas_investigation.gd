@@ -48,6 +48,12 @@ func follow(path:Array)->bool:
 	game.player.touch_move=Vector2.ZERO
 	await frames(12);game.player.set_physics_process(false)
 	return true
+func pin_current(page:Object,u:float,v:float)->void:
+	while page.zoom<1.9:page.adjust_zoom(1.25)
+	var size:Vector2=page.PAPER_SIZES[page.document_id]
+	var target:=Vector2((u-.5)*size.x,(v-.5)*size.y)
+	page.pan_page(target-page.pan)
+	page.turn("mark")
 func check()->void:
 	root.size=Vector2i(1280,720)
 	game=load("res://main.tscn").instantiate();root.add_child(game);await process_frame
@@ -91,14 +97,26 @@ func check()->void:
 		press(KEY_E);await frames()
 		press(KEY_E);await frames()
 		test(game.market_ledger.stage==2,"physical desk exposes three documents only after moving the token and paper")
-		for command:String in ["inspect:bus_strip","mark","turn","mark","turn","mark","compare"]:
+		for command:String in ["inspect:bus_strip","turn","turn","compare"]:
 			test(click_button(game.market_ledger.panel,"playtest_arg",command),"visible evidence command: "+command)
+			if command=="inspect:bus_strip":pin_current(game.market_ledger,.5,.5)
+			elif command=="turn":
+				if game.market_ledger.document_id=="ferry_notice":pin_current(game.market_ledger,.5,.55)
+				elif game.market_ledger.document_id=="ice_receipt":
+					pin_current(game.market_ledger,.5,.58)
+					pin_current(game.market_ledger,.5,.22)
 			await frames()
 		test(not game.progress.market.read.has("market-note-0"),"inspection and comparison alone grant no quest reward")
 		test(click_button(game.market_ledger.panel,"playtest_arg","choose:none_crossed"),"player can try the incorrect no-delivery claim")
 		await frames()
 		test(game.market_ledger.stage==3 and not game.progress.market.read.has("market-note-0"),"wrong inference is retriable with no ledger reward")
 		test(click_button(game.market_ledger.panel,"playtest_arg","choose:lower_supply"),"accept only the supported delivery")
+		await frames()
+		test(game.market_ledger.stage==3 and game.market_ledger.deduction_snapshot().verdict.is_empty(),"selection alone does not silently verify or file evidence")
+		test(click_button(game.market_ledger.panel,"playtest_arg","confirm"),"player explicitly confirms the supported delivery")
+		await frames()
+		test(game.market_ledger.deduction_snapshot().verdict=="lower_supply" and game.market_ledger.stage==3,"verified conclusion waits for player continuation")
+		test(click_button(game.market_ledger.panel,"playtest_arg","continue"),"player continues from verified feedback")
 		await frames()
 		test(game.market_ledger.stage==4 and not game.progress.market.read.has("market-note-0"),"verified conclusion waits for filing")
 		test(click_button(game.market_ledger.panel,"playtest_arg","file:route_only"),"file the verified route without exposing the original")

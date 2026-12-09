@@ -370,10 +370,21 @@ func _footer(label:String,id:String)->Button:
 		buttons.add_child(button)
 	return button
 
+func _reading_aid(page:Dictionary)->String:
+	var controls:=tx("Drag to pan, then pin a detail. Tapping the paper pins that spot.","ลากเพื่อเลื่อนดู แล้วปักหมุดรายละเอียด หรือแตะที่กระดาษเพื่อปักหมุดจุดนั้น")
+	if zoom<1.15:
+		return tx("Zoom in to read the print. ","ขยายเข้าไปเพื่ออ่านตัวพิมพ์ ")+controls
+	return "  ·  ".join(page.lines)+"\n"+controls
+
+func _refresh_reading_aid()->void:
+	if not is_instance_valid(readable) or stage!=2 or document_id.is_empty():return
+	readable.text=_reading_aid(DEDUCTION.document(document_id,locale))
+	readable.show()
+
 func _quality_label(quality:String)->String:
 	match quality:
-		"strong":return tx("Evidence quality: strong — each pinned detail supports the conclusion.","คุณภาพหลักฐาน: แข็งแกร่ง — รายละเอียดที่ปักหมุดแต่ละจุดรองรับข้อสรุป")
-		"adequate":return tx("Evidence quality: adequate — supported, but some evidence is broad or unfocused.","คุณภาพหลักฐาน: พอใช้ — รองรับข้อสรุป แต่บางส่วนยังกว้างหรือไม่ตรงจุด")
+		"strong":return tx("Evidence quality: strong — the pinned details are precise and coherent.","คุณภาพหลักฐาน: แข็งแกร่ง — รายละเอียดที่ปักหมุดตรงจุดและสอดคล้องกัน")
+		"adequate":return tx("Evidence quality: adequate — usable, but some evidence is broad or unfocused.","คุณภาพหลักฐาน: พอใช้ — ใช้ประกอบได้ แต่บางส่วนยังกว้างหรือไม่ตรงจุด")
 	return tx("Evidence quality: incomplete — the pins do not yet support a conclusion.","คุณภาพหลักฐาน: ยังไม่ครบ — จุดที่ปักหมุดยังไม่รองรับข้อสรุป")
 
 func _step()->void:
@@ -398,7 +409,7 @@ func _step()->void:
 			else:
 				var page:=DEDUCTION.document(document_id,locale)
 				row_label.text=page.title
-				readable.text="  ·  ".join(page.lines)+"\n"+tx("Zoom, drag to pan, then pin a detail. Tapping the paper pins that spot.","ขยาย ลากเพื่อเลื่อนดู แล้วปักหมุดรายละเอียด หรือแตะที่กระดาษเพื่อปักหมุดจุดนั้น")
+				readable.text=_reading_aid(page)
 				readable.show()
 				_footer(tx("Desk","โต๊ะ"),"overview")
 				_footer(tx("Turn ↻","พลิก ↻"),"turn")
@@ -531,15 +542,13 @@ func _build_mark(id:String,uv:=Vector2.INF)->void:
 func _rebuild_pin_visuals()->void:
 	_clear_pin_visuals()
 	if not is_instance_valid(scene):return
-	var precise:={}
+	for legacy:String in deduction_state.get("broad",[]):
+		_build_mark(legacy)
 	for row:Dictionary in deduction_state.get("pins",[]):
 		var id:=str(row.get("document",""))
 		var atv:Variant=row.get("at",[])
 		if not document_nodes.has(id) or not atv is Array or atv.size()<2:continue
-		precise[id]=true
 		_build_mark(id,Vector2(float(atv[0]),float(atv[1])))
-	for id:String in deduction_state.get("seen",[]):
-		if not precise.get(id,false):_build_mark(id)
 
 func _pin_document(id:String,uv:Vector2)->bool:
 	var before:int=deduction_state.pins.size()
@@ -596,6 +605,7 @@ func adjust_zoom(multiplier:float)->void:
 	zoom=clampf(zoom*multiplier,.83,2.05)
 	_clamp_pan()
 	_reframe_book()
+	_refresh_reading_aid()
 
 func _input(event:InputEvent)->void:
 	if not active or stage!=2 or document_id.is_empty():return
@@ -712,6 +722,7 @@ func _desk_input(event:InputEvent)->void:
 			zoom=clampf(pinch_zoom*Vector2(active_two[0]).distance_to(active_two[1])/pinch_span,.83,2.05)
 			_clamp_pan()
 			_reframe_book()
+			_refresh_reading_aid()
 		elif event.index==touch_owner and press_kind=="page" and zoom>1.08:
 			_pan_sheet(event.relative)
 		body.accept_event()

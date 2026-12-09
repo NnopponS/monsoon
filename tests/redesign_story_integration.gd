@@ -40,6 +40,20 @@ func run()->void:
 	var journal:String=g._redesign_journal_summary()
 	ok(journal.contains("15/15") and journal.contains("4/4"),"story journal summarizes completed truth and districts")
 	ok(not g._redesign_journal_entries().is_empty(),"story journal exposes completed scene recap entries")
+	var actor_schema:=preload("res://src/story/cinematic_actors.gd")
+	var film=load("res://src/story/cinematic.gd").new()
+	g.add_child(film)
+	for kind in ["market","school","pump","tower","last_tape","ending"]:
+		var scene:Dictionary=film._actor_scene(kind,float(film.RUN_LENGTH[kind]))
+		var errors:Array=actor_schema.validate_scene(scene)
+		ok(errors.is_empty(),"redesigned film schema validates: "+kind+(" "+str(errors) if not errors.is_empty() else ""))
+		ok(not scene.get("lines",[]).is_empty(),"redesigned film has canonical dialogue: "+kind)
+		for line:Dictionary in scene.get("lines",[]):
+			var speaker:=str(line.get("actor",""))
+			var present:=false
+			for row:Dictionary in scene.get("actor_presence",[]): present=present or str(row.get("actor",""))==speaker
+			ok(present,"speaker is physically present in "+kind+": "+speaker)
+	film.queue_free()
 	g.queue_free();await settle(6)
 	print("REDESIGN STORY INTEGRATION ",n," checks | ",bad," failures")
 	quit(int(bad>0))

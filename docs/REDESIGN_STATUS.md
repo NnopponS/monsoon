@@ -15,7 +15,7 @@ Last updated: 2026-12-09.
 | Fifteen mandatory facts | IMPLEMENTED | integration reaches 15/15 facts in one run |
 | Five endings E1-E5 | IMPLEMENTED | integration reaches all five available endings and exposes five ending choices |
 | Shared evidence/journal/recap | IMPLEMENTED first pass | field atlas prepends a persistent story journal; main districts expose completed scene recap details; journal state is replicated in co-op world packets |
-| Player-driven rice-ledger investigation | IMPLEMENTED, focused-tested | inspect, zoom/pan, pin, compare, explicit confirm/continue/file; 422/0 deduction checks, 48/0 document UI checks, 30/0 ledger checks |
+| Player-driven rice-ledger investigation | IMPLEMENTED, focused-tested | inspect, zoom/pan/read, region-pin, compare only pinned evidence, explicitly select/confirm, then feedback/continue/file; 441/0 deduction checks, 66/0 document UI checks, 36/0 ledger checks |
 | Aunt Mali rice canon | IMPLEMENTED | visible evidence uses relief rice/`ข้าวสารสามกระสอบ`; internal compatibility keys may still use legacy IDs |
 | Twenty side yards | IMPLEMENTED legacy architecture | `src/core/areas.gd` contains twenty hand-authored sites with sequence/collect/defend/purge mechanics; they have not been fully re-authored as the redesign's new narrative side quests |
 | Four canonical characters | PARTIAL | Ton/Khim/Aom/Ek canonical party/bot roster and visual casting exist; old class selection remains a compatibility layer |
@@ -47,12 +47,15 @@ Last updated: 2026-12-09.
 | `tests/jumpscare.gd` | 265 checks, 0 failures |
 | `tests/cinematic_actors.gd` | 89 checks, 0 failures |
 | `tests/cinematic_focus.gd` | 16 checks, 0 failures |
-| `tests/market_deduction.gd` | 422 checks, 0 failures |
-| `tests/market_documents.gd` | 48 checks, 0 failures |
-| `tests/market_ledger.gd` | 30 checks, 0 failures |
+| `tests/market_deduction.gd` | 441 checks, 0 failures |
+| `tests/market_documents.gd` | 66 checks, 0 failures |
+| `tests/market_ledger.gd` | 36 checks, 0 failures |
 | `tests/party_integration.gd` | 114 checks, 0 failures |
 | `tests/party_bots.gd` | 109 checks, 0 failures |
 | `tests/expedition.gd` | 78 checks, 0 failures |
+| `tests/browser.cjs` desktop | PASS: title, movement, atlas, talents, pulse; no pointer-lock browser errors |
+| `tests/browser.cjs` touch | PASS: touch tap and virtual-stick movement |
+| `net/test-transport.cjs` | PASS: reliable ordered WebRTC transport, four seats, full-room rejection, host-leave cleanup |
 | `tests/hud_smoke.gd` | 69 checks, 0 failures |
 
 ## Local/tool artifacts not for blind commit

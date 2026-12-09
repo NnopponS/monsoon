@@ -2388,7 +2388,7 @@ func _altar(rp: String, tuned: bool = false) -> void:
 		progress.gear=gear
 		ui.toast(t("ปลดล็อกกระสวยหยก กด 4","Jade Spool unlocked · Press 4"))
 	_write()
-	if rp in ["market","pump","tower"]: _film(rp,"play")
+	if rp in ["market","school","pump","tower"]: _film(rp,"play")
 
 func _recon_open(rp:String, feedback:String="") -> bool:
 	var key:="recon_"+rp
@@ -2837,7 +2837,7 @@ func _request_film_skip() -> bool:
 	return not is_instance_valid(coop) or coop.cinematic_skip()
 
 func _remote_film(kind:String, elapsed_seconds:float) -> void:
-	if not is_instance_valid(film) or not coop.guest() or kind not in ["market","pump","tower","last_tape"]:return
+	if not is_instance_valid(film) or not coop.guest() or kind not in ["market","school","pump","tower","last_tape"]:return
 	remote_film_active=true
 	_film(kind,"play")
 	film.elapsed=clampf(elapsed_seconds,0.0,maxf(0.0,film.total_duration-0.02))

@@ -55,7 +55,7 @@ const RESPONSES:={
 }
 
 static func fresh()->Dictionary:
-	return {"version":VERSION,"seen":[],"inspected":[],"pins":[],"compared":false,"selection":"","choices":[],"attempts":[],"verdict":"","policy":"","quality":""}
+	return {"version":VERSION,"seen":[],"inspected":[],"pins":[],"broad":[],"compared":false,"selection":"","choices":[],"attempts":[],"verdict":"","policy":"","quality":""}
 
 static func _numeric(value:Variant)->bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT]
@@ -82,6 +82,7 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 		valid=typeof(ver) in [TYPE_INT,TYPE_FLOAT] and ver==VERSION
 	var requested:={}
 	var opened:={}
+	var broad_requested:={}
 	var pin_docs:={}
 	if valid:
 		var seen:Variant=raw.get("seen",[])
@@ -92,6 +93,10 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 		if inspected is Array:
 			for id:Variant in inspected:
 				if DOC_IDS.has(str(id)):opened[str(id)]=true
+		var broad:Variant=raw.get("broad",[])
+		if broad is Array:
+			for id:Variant in broad:
+				if DOC_IDS.has(str(id)):broad_requested[str(id)]=true
 		var pins:Variant=raw.get("pins",[])
 		if pins is Array:
 			for row:Variant in pins:
@@ -111,9 +116,12 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 	if reads_legacy:
 		requested["ice_receipt"]=true
 		opened["ice_receipt"]=true
+		broad_requested["ice_receipt"]=true
 	for id:String in DOC_IDS:
 		if requested.get(id,false) or pin_docs.get(id,false):state.seen.append(id)
 		if opened.get(id,false) or requested.get(id,false) or pin_docs.get(id,false):state.inspected.append(id)
+		var legacy_unpinned:bool=valid and not raw.has("broad") and requested.get(id,false) and not pin_docs.get(id,false)
+		if broad_requested.get(id,false) or legacy_unpinned:state.broad.append(id)
 	if valid:
 		state.compared=typeof(raw.get("compared",false))==TYPE_BOOL and bool(raw.get("compared",false))
 		var selection:=str(raw.get("selection",""))
@@ -140,8 +148,7 @@ static func restore(raw:Variant,old_market_reads:Variant=[])->Dictionary:
 		state.verdict=PROOF
 		var policy:Variant=raw.get("policy","")
 		if policy is String and POLICIES.has(policy):state.policy=policy
-		var quality:=str(raw.get("quality",""))
-		state.quality=quality if QUALITIES.has(quality) and quality!="incomplete" else _quality_for_state(state)
+		state.quality=_quality_for_state(state)
 	return state
 
 static func reconstruction_ending(raw:Variant)->String:
@@ -199,6 +206,7 @@ static func observe(raw:Variant,id:String)->Dictionary:
 	if DOC_IDS.has(id):
 		state.seen=_with_doc(state.seen,id)
 		state.inspected=_with_doc(state.inspected,id)
+		state.broad=_with_doc(state.broad,id)
 	return state
 
 static func pin(raw:Variant,id:String,at:Vector2)->Dictionary:
@@ -251,12 +259,10 @@ static func _inside(point:Vector2,rect:Array)->bool:
 static func _evidence_report(state:Dictionary)->Dictionary:
 	var facts:Array[String]=[]
 	var broad:Array[String]=[]
-	var pinned_docs:Array=[]
 	var useful:=0
 	var extra:=0
 	for row:Dictionary in state.pins:
 		var doc:=str(row.get("document",""))
-		if not pinned_docs.has(doc):pinned_docs.append(doc)
 		var hit:=""
 		for fact:String in REQUIRED_FACTS:
 			var spec:Dictionary=FACT_REGIONS[fact]
@@ -265,9 +271,8 @@ static func _evidence_report(state:Dictionary)->Dictionary:
 		if not hit.is_empty() and not facts.has(hit):
 			facts.append(hit);useful+=1
 		else:extra+=1
-	for doc:String in state.seen:
-		if pinned_docs.has(doc):continue
-		broad.append(doc)
+	for doc:String in state.get("broad",[]):
+		if not broad.has(doc):broad.append(doc)
 		for fact:String in REQUIRED_FACTS:
 			var spec:Dictionary=FACT_REGIONS[fact]
 			if str(spec.get("document",""))==doc and not facts.has(fact):facts.append(fact)

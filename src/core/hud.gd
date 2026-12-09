@@ -844,7 +844,8 @@ func _build_title(data: Dictionary) -> void:
 		next_action=_add_button(actions,_t("Begin new expedition","เริ่มการสำรวจใหม่"),"review_new_run")
 	else:
 		title_default=_add_button(actions,_t("Begin expedition","เริ่มออกสำรวจ"),"new","",true)
-	for b: Button in [title_default,next_action]:
+	var coop_action:=_add_button(actions,_t("Play co-op","เล่นกับเพื่อน"),"coop_menu")
+	for b: Button in [title_default,next_action,coop_action]:
 		if not is_instance_valid(b): continue
 		b.custom_minimum_size.x=compact_wrap(224,278,compact)
 		b.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;b.alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -856,7 +857,6 @@ func _build_title(data: Dictionary) -> void:
 	var role:=str(data.get("role",""))
 	var role_btn:=_add_button(quick,_t("Role","บทบาท"),"classes")
 	if not role.is_empty(): role_btn.tooltip_text=role
-	_add_button(quick,_t("Co-op","เล่นกับเพื่อน"),"coop_menu")
 	_add_button(quick,_t("Legacy","สืบทอด"),"legacy")
 	_add_button(quick,_t("Controls","วิธีเล่น"),"help")
 	var graphics_text:=str(data.get("graphics_label",_t("Balanced","สมดุล")))
