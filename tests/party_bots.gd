@@ -41,6 +41,7 @@ func test_canonical_data()->void:
 	c(PB.tool_for("khim","not-a-tool")=="lantern","bad tool input falls back to preferred tool")
 	c(PB.tool_affinity("ton","recorder")>PB.tool_affinity("ton","bell"),"preferred tool affinity is stronger")
 	c(PB.COMMAND_WHEEL_ORDER==[PB.COMMAND_FOLLOW,PB.COMMAND_HOLD,PB.COMMAND_AID,PB.COMMAND_INVESTIGATE],"command wheel order is FOLLOW/HOLD/AID/INVESTIGATE")
+	c(PB.COMMAND_WHEEL_ORDER==[PB.FOLLOW,PB.HOLD,PB.AID,PB.INVESTIGATE],"short command constants mirror wheel labels")
 	c(PB.WHEEL_INDEX_FOLLOW==0 and PB.WHEEL_INDEX_HOLD==1 and PB.WHEEL_INDEX_AID==2 and PB.WHEEL_INDEX_INVESTIGATE==3,"command wheel index constants")
 
 func test_rosters()->void:
@@ -106,6 +107,11 @@ func test_human_only_accounting()->void:
 	c(PB.votes_required(roster)==2,"two humans require a strict majority of two")
 	c(not PB.vote_passes(roster,["host","p2","p3"]),"one human plus bots does not pass a two-human vote")
 	c(PB.vote_passes(roster,["host","p1","p2","p3"]),"two humans pass even when bot ballots are present")
+	var poisoned:=PB.derive_roster()
+	for row:Dictionary in poisoned:
+		if row.bot: row.human=true
+	c(PB.human_count(poisoned)==1,"contradictory bot rows still never count as humans")
+	c(PB.count_human_votes(poisoned,["host","p1","p2","p3"])==1,"contradictory bot rows cannot add votes")
 	var failed:=PB.derive_roster({"host":"ton","p1":"khim"})
 	for row:Dictionary in failed:
 		if row.human:

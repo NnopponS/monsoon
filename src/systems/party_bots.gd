@@ -38,6 +38,11 @@ const COMMAND_FOLLOW := STATE_FOLLOW
 const COMMAND_HOLD := STATE_HOLD
 const COMMAND_AID := STATE_AID
 const COMMAND_INVESTIGATE := STATE_INVESTIGATE
+# Short aliases mirror the command-wheel labels requested by the UX.
+const FOLLOW := COMMAND_FOLLOW
+const HOLD := COMMAND_HOLD
+const AID := COMMAND_AID
+const INVESTIGATE := COMMAND_INVESTIGATE
 const COMMAND_WHEEL_ORDER := [COMMAND_FOLLOW,COMMAND_HOLD,COMMAND_AID,COMMAND_INVESTIGATE]
 const WHEEL_INDEX_FOLLOW := 0
 const WHEEL_INDEX_HOLD := 1
@@ -324,17 +329,31 @@ static func validate_roster(roster:Variant) -> Array[String]:
 	return errors
 
 # ---------- Human-only failure, vote, and gate accounting ----------
+# Bot identity deliberately wins contradictory rows: a malformed `bot:true` row
+# must never become a human life, vote, or gate participant.
+static func row_is_bot(row:Variant) -> bool:
+	if not row is Dictionary: return false
+	var data:Dictionary=row
+	var owner:=str(data.get("owner","")).strip_edges().to_lower()
+	return owner=="bot" or _bool_value(data.get("bot"),false)
+
+static func row_is_human(row:Variant) -> bool:
+	if not row is Dictionary or row_is_bot(row): return false
+	var data:Dictionary=row
+	var owner:=str(data.get("owner","")).strip_edges().to_lower()
+	return owner=="human" or _bool_value(data.get("human"),false)
+
 static func human_rows(roster:Variant) -> Array[Dictionary]:
 	var out:Array[Dictionary]=[]
 	for row in _roster_rows(roster):
-		if row is Dictionary and _bool_value(Dictionary(row).get("human"),str(Dictionary(row).get("owner",""))=="human"):
+		if row is Dictionary and row_is_human(row):
 			out.append(Dictionary(row).duplicate(true))
 	return out
 
 static func bot_rows(roster:Variant) -> Array[Dictionary]:
 	var out:Array[Dictionary]=[]
 	for row in _roster_rows(roster):
-		if row is Dictionary and _bool_value(Dictionary(row).get("bot"),str(Dictionary(row).get("owner",""))=="bot"):
+		if row is Dictionary and row_is_bot(row):
 			out.append(Dictionary(row).duplicate(true))
 	return out
 
@@ -360,7 +379,7 @@ static func team_failed(roster:Variant) -> bool:
 	for row in _roster_rows(roster):
 		if not row is Dictionary: continue
 		var data:Dictionary=row
-		if not _bool_value(data.get("human"),str(data.get("owner",""))=="human"): continue
+		if not row_is_human(data): continue
 		humans+=1
 		if not row_incapacitated(data): standing+=1
 	return humans>0 and standing==0
@@ -383,7 +402,7 @@ static func _human_participants(roster:Variant,participants:Variant) -> Array[St
 	for row in _roster_rows(roster):
 		if not row is Dictionary: continue
 		var data:Dictionary=row
-		if not _bool_value(data.get("human"),str(data.get("owner",""))=="human"): continue
+		if not row_is_human(data): continue
 		var character:=normalize_character(data.get("character",""))
 		var seat:=normalize_seat(data.get("seat",""))
 		if character.is_empty() or counted.has(character): continue

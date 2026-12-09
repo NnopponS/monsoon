@@ -64,7 +64,7 @@ Event types are plain serializable dictionaries:
 - `investigate` for investigation progress
 - `recovered` when a bot finishes self-recovery
 
-Behavior constants are uppercase string IDs: `STATE_FOLLOW`, `STATE_HOLD`, `STATE_AID`, `STATE_INVESTIGATE`, `STATE_DEFEND`, `STATE_DOWNED`, and `STATE_RECOVERED`. The command wheel order is exactly `COMMAND_WHEEL_ORDER == [COMMAND_FOLLOW, COMMAND_HOLD, COMMAND_AID, COMMAND_INVESTIGATE]`; `DEFEND`, `DOWNED`, and `RECOVERED` are autonomous states rather than wheel commands.
+Behavior constants are uppercase string IDs: `STATE_FOLLOW`, `STATE_HOLD`, `STATE_AID`, `STATE_INVESTIGATE`, `STATE_DEFEND`, `STATE_DOWNED`, and `STATE_RECOVERED`. The command wheel order is exactly `COMMAND_WHEEL_ORDER == [COMMAND_FOLLOW, COMMAND_HOLD, COMMAND_AID, COMMAND_INVESTIGATE]` with short aliases `FOLLOW`/`HOLD`/`AID`/`INVESTIGATE`; `DEFEND`, `DOWNED`, and `RECOVERED` are autonomous states rather than wheel commands.
 
 Use `set_command(character, command, data)`, `command_all(command, data)`, `update_human`, `set_member_tool`/`set_bot_tool`, and `apply_damage` as integration mutation points. Commands apply only to bot-owned characters. `active_bot_ids()` is the intended enemy/distraction target candidate list; downed bots are omitted until recovery.
 
