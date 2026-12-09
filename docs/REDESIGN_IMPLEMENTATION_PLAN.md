@@ -330,6 +330,9 @@ Do not jump to deployment before steps 3–9 are at least functional.
 
 ## 7. Immediate next actions
 
+Current gap matrix: `docs/REDESIGN_GAP_MATRIX.md`. The older action list below is historical context where it conflicts with the matrix.
+
+
 1. Finish `docs/REDESIGN_STATUS.md` and `docs/REDESIGN_CANON_INDEX.md` and link them from `docs/STATUS.md`.
 2. Validate `tests/graphics_settings.gd` and finish graphics integration in `main.gd`/HUD/weather/world.
 3. Review `src/systems/party_bots.gd`; write or collect its tests before touching co-op integration.
