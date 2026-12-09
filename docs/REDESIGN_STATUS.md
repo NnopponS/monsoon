@@ -4,7 +4,7 @@ Last updated: 2026-12-09.
 
 ## Release readiness summary
 
-**Playable release candidate deployed.** The compressed redesign campaign, four-character party/bots, interactive rice evidence, jumpscares, graphics presets, Web export, browser gameplay, and real two-browser co-op QA now pass. Remaining gaps are content-depth gaps documented below, not known crash/release blockers.
+**Gameplay-foundation release candidate.** The compressed redesign campaign, four-character party/bots, player-driven rice evidence, tactical echo defenses, companion action replication, cinematic orientation validation, jumpscares, graphics presets, Web export, browser gameplay, and real two-browser co-op QA have passed in focused or prior release checks. This wave is still a foundation rather than AAA-feel completion: combat depth, side-quest runtime integration, scene-by-scene staging, localization, co-op hardening, and presentation polish remain open.
 
 ## Current integrated state
 
@@ -15,14 +15,16 @@ Last updated: 2026-12-09.
 | Fifteen mandatory facts | IMPLEMENTED | integration reaches 15/15 facts in one run |
 | Five endings E1-E5 | IMPLEMENTED | integration reaches all five available endings and exposes five ending choices |
 | Shared evidence/journal/recap | IMPLEMENTED first pass | field atlas prepends a persistent story journal; main districts expose completed scene recap details; journal state is replicated in co-op world packets |
-| Player-driven rice-ledger investigation | IMPLEMENTED, focused-tested | inspect, zoom/pan/read, region-pin, compare only pinned evidence, explicitly select/confirm, then feedback/continue/file; 441/0 deduction checks, 66/0 document UI checks, 36/0 ledger checks |
+| Player-driven rice-ledger investigation | IMPLEMENTED, focused-tested | inspect, zoom/pan/read, exact pins, pin removal/revision, explicit two-pin cross-document comparison, conclusion confirmation, feedback/continue/file; 446/0 deduction checks, 85/0 document UI checks, 38/0 ledger checks |
 | Aunt Mali rice canon | IMPLEMENTED | visible evidence uses relief rice/`ข้าวสารสามกระสอบ`; internal compatibility keys may still use legacy IDs |
 | Twenty side yards | IMPLEMENTED legacy architecture | `src/core/areas.gd` contains twenty hand-authored sites with sequence/collect/defend/purge mechanics; they have not been fully re-authored as the redesign's new narrative side quests |
 | Four canonical characters | PARTIAL | Ton/Khim/Aom/Ek canonical party/bot roster and visual casting exist; old class selection remains a compatibility layer |
 | Bots fill vacant seats | IMPLEMENTED, browser QA pending | deterministic seats and no fifth playable Kla |
-| Bots down/recover, humans-only wipe | IMPLEMENTED, browser QA pending | 114/0 party integration and 109/0 party bot checks |
-| Skeletal cinematic actors | IMPLEMENTED first pass | 89/0 actor checks; actor scene-ID evaluation fixed; exact scene-specific line choreography remains incomplete |
+| Bots down/recover, humans-only wipe | IMPLEMENTED, browser QA pending | 120/0 party integration and 121/0 party bot checks; replicated rows preserve companion orientation/action metadata |
+| Skeletal cinematic actors | IMPLEMENTED first pass | 103/0 actor checks; orientation, camera coverage, safe-distance validation, presence-level face targets, and eased explicit turns are validated; scene-specific choreography remains incomplete |
 | Jumpscare director | IMPLEMENTED first pass | 265/0 module checks; integrated into gameplay with reduced-motion handling and host-to-guest replication packets |
+| Tactical ordinary-echo defenses | IMPLEMENTED foundation | recorder/bell/lantern/thread families now interact with serializable sheath, rhythm-guard, weak-point, exposure, and bind state; boss behavior intentionally bypasses the ordinary model; 43/0 tactical checks |
+| Redesigned side-quest data | MODELED, runtime integration pending | twenty exact legacy IDs now have distinct redesign quest records and validation, but runtime yards still use the legacy architecture; 608/0 data checks |
 | Graphics presets/adaptive resolution | IMPLEMENTED, browser QA passed | 140/0 settings checks, 11/0 integration checks; desktop/touch browser QA passed; deeper low-end hardware tuning remains future work |
 | Native full suite | PASS | `tests/run-native.sh` completed exit 0 with no `SCRIPT ERROR`/`ERROR` gate failures after the release-candidate integration |
 | Web export | PASS local | Godot Web export exit 0; `build/web/index.html`, `.pck`, `.wasm`, and net scripts present |
@@ -45,14 +47,16 @@ Last updated: 2026-12-09.
 | `tests/redesign_story.gd` | 850 checks, 0 failures |
 | `tests/redesign_story_integration.gd` | 18 checks, 0 failures |
 | `tests/jumpscare.gd` | 265 checks, 0 failures |
-| `tests/cinematic_actors.gd` | 89 checks, 0 failures |
+| `tests/cinematic_actors.gd` | 103 checks, 0 failures |
 | `tests/cinematic_focus.gd` | 16 checks, 0 failures |
-| `tests/market_deduction.gd` | 441 checks, 0 failures |
-| `tests/market_documents.gd` | 66 checks, 0 failures |
-| `tests/market_ledger.gd` | 36 checks, 0 failures |
-| `tests/party_integration.gd` | 114 checks, 0 failures |
-| `tests/party_bots.gd` | 109 checks, 0 failures |
+| `tests/market_deduction.gd` | 446 checks, 0 failures |
+| `tests/market_documents.gd` | 85 checks, 0 failures |
+| `tests/market_ledger.gd` | 38 checks, 0 failures |
+| `tests/party_integration.gd` | 120 checks, 0 failures |
+| `tests/party_bots.gd` | 121 checks, 0 failures |
 | `tests/expedition.gd` | 78 checks, 0 failures |
+| `tests/tactical_combat.gd` | 43 checks, 0 failures |
+| `tests/redesign_sidequests.gd` | 608 checks, 0 failures |
 | `tests/browser.cjs` desktop | PASS: title, movement, atlas, talents, pulse; no pointer-lock browser errors |
 | `tests/browser.cjs` touch | PASS: touch tap and virtual-stick movement |
 | `net/test-transport.cjs` | PASS: reliable ordered WebRTC transport, four seats, full-room rejection, host-leave cleanup |
@@ -72,8 +76,11 @@ Last updated: 2026-12-09.
 
 ## Remaining release gates
 
-1. Replace automatic compressed scene completion with fully playable scene-by-scene presentation.
-2. Re-author all twenty legacy side yards around the redesign narrative roles rather than only preserving their IDs/mechanics.
-3. Add complete English localization rather than Thai-only canonical scene text/fallbacks.
-4. Extend browser co-op QA beyond the proven join/move/replicate core flow to reconnect/seat reclaim and long-session scare replication.
-5. Continue low-end device performance measurement and tune the adaptive preset with real hardware evidence.
+1. Deepen combat beyond the new defensive foundation: enemy roles, attack variety, visible telegraphs, distinct tool handling, and tuning against real play.
+2. Replace automatic compressed scene completion with fully playable scene-by-scene presentation.
+3. Integrate the twenty modeled redesign side quests into runtime yards rather than only validating their data.
+4. Generalize the player-driven investigation model to every major document and physical evidence object.
+5. Improve companion presence further: pathing, reactions, visible tool use, personality barks, and command-wheel depth.
+6. Add complete English localization rather than Thai-only canonical scene text/fallbacks.
+7. Extend browser co-op QA beyond the proven join/move/replicate core flow to reconnect/seat reclaim and long-session scare replication.
+8. Continue low-end device performance measurement and tune the adaptive preset with real hardware evidence.
