@@ -20,7 +20,7 @@ const ARCHETYPES := {
 
 # cut removes sheath integrity. leak is damage while the sheath holds, capped
 # as a fraction of max health. break_damage is the force that carries through
-# on the hit which finally tears the sheath.
+# on the hit which finally tears the sheath; break_cap bounds first contact.
 const SHEATH_RULES := {
 	"generic":{"cut":0.55,"leak":0.24,"leak_cap":0.16,"break_damage":0.42,"break_cap":0.24},
 	"recorder":{"cut":0.68,"leak":0.32,"leak_cap":0.20,"break_damage":0.52,"break_cap":0.28},
@@ -119,11 +119,14 @@ static func resolve_hit(raw_state:Variant, raw_family:Variant, amount:float, con
 		tags.append("exposed")
 
 	var sheath_before := float(next.get("sheath",0.0))
+	var fresh_sheath := sheath_before >= float(next.get("max_sheath",0.0))-0.0001
+	var first_contact_break := false
 	var sheath_absorbed := false
 	if sheath_before > 0.0:
 		next["sheath"] = maxf(0.0,sheath_before-float(sheath_rule["cut"]))
 		if float(next["sheath"]) <= 0.0:
 			attack *= float(sheath_rule["break_damage"])
+			first_contact_break = fresh_sheath
 			tags.append("sheath_broken")
 		else:
 			attack = minf(attack*float(sheath_rule["leak"]),max_health*float(sheath_rule["leak_cap"]))
@@ -161,4 +164,7 @@ static func resolve_hit(raw_state:Variant, raw_family:Variant, amount:float, con
 		# bounded so a huge unkeyed pulse cannot delete an ordinary echo.
 		factor = 1.0
 
-	return _result(next,attack*factor,_finish_outcome(tags,factor),tags,family)
+	var dealt := attack*factor
+	if first_contact_break:
+		dealt = minf(dealt,max_health*float(sheath_rule["break_cap"]))
+	return _result(next,dealt,_finish_outcome(tags,factor),tags,family)

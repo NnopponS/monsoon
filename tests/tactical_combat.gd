@@ -76,15 +76,23 @@ func tool_role_checks() -> void:
 	check(int(anchored.state.bind)==T.BIND_HITS-1 and float(anchored.damage)>float(loose.damage),"one bound hit is consumed for a stronger guard-piercing strike")
 	var thread_upkeep:=T.resolve_hit(bound.state,"thread",15.0,{"attack_state":"seek","max_health":33.0})
 	check(int(thread_upkeep.state.bind)==T.BIND_HITS-1 and not thread_upkeep.tags.has("bound"),"thread does not silently refresh an active bound state")
+	var clean_hit:=T.resolve_hit(rhythm,"recorder",20.0,{"attack_state":"seek","max_health":33.0})
+	check(str(clean_hit.outcome)=="damage" and float(clean_hit.damage)>0.0,"an undefended open hit still resolves as ordinary damage")
 
 func echo_checks() -> void:
-	var huge:=spawn(0)
 	var defeats:Array[int]=[]
-	huge.defeated.connect(func(_at:Vector3,power:int):defeats.append(power))
-	check(not huge.hit(9999.0) and huge.health>0.0,"one generic max-force hit cannot delete an ordinary echo")
-	check(str(huge.last_hit().outcome)=="resist" and huge.health<huge.max_health,"the same generic hit still leaves visible wound progress")
-	huge.free()
+	for kind in [0,1,2,4,5]:
+		var huge:=spawn(kind)
+		if kind==0:
+			huge.defeated.connect(func(_at:Vector3,power:int):defeats.append(power))
+		check(not huge.hit(9999.0) and huge.health>0.0,"one generic max-force hit cannot delete ordinary echo kind "+str(kind))
+		check(str(huge.last_hit().outcome)=="resist" and huge.health<huge.max_health,"generic overkill still leaves visible wound progress on kind "+str(kind))
+		huge.free()
 	check(defeats.is_empty(),"resisted overkill does not emit a defeat reward")
+	var bell_huge:=spawn(0)
+	var bell_overkill:Dictionary=bell_huge.hit_with_tool(9999.0,"bell")
+	check(not bool(bell_overkill.defeated) and bell_huge.health>0.0,"even a sheath-breaking tool cannot delete a fresh ordinary echo in one hit")
+	bell_huge.free()
 
 	var moth:=spawn(0)
 	var bell_report:Dictionary=moth.hit_with_tool(20.0,"bell")

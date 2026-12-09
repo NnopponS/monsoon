@@ -30,7 +30,7 @@ Outcomes are `resist`, `stagger`, `expose`, `interrupt`, and `damage`. Context c
 - `thread`: applies `bind = 2`; the next two hits that reach the open body consume the bound state for guard-piercing bonus damage. Hits still absorbed by the sheath do not spend the anchor.
 - `generic`: compatibility path for old one-argument `hit(damage)` callers. It can win slowly, but is inefficient against every defense.
 
-The numbers are first-pass tuning data, not final difficulty canon. They are centralized in `SHEATH_RULES` and `OPEN_RULES` so the parent integration can tune without hunting through echo logic.
+The numbers are first-pass tuning data, not final difficulty canon. They are centralized in `SHEATH_RULES` and `OPEN_RULES` so future integration can tune without hunting through echo logic.
 
 ## Echo integration
 
@@ -42,7 +42,7 @@ The numbers are first-pass tuning data, not final difficulty canon. They are cen
 - `apply_tactical_snapshot(snapshot)`
 - `last_hit() -> Dictionary`
 
-A single huge generic hit cannot delete an ordinary echo because sheath leakage is capped as a fraction of max health. Later hits can still break through, so debug cleanup and normal defeats remain possible.
+A single huge generic hit cannot delete an ordinary echo because sheath leakage is capped as a fraction of max health. First contact is also capped when a tool tears the whole sheath, so even a bell overkill cannot delete a fresh ordinary echo. Later hits can still break through, so debug cleanup and normal defeats remain possible.
 
 The boss (`kind == 3`) bypasses the model completely. Its direct damage, phase transition, replica metadata, and one-hit test-cleanup behavior are unchanged.
 
@@ -56,7 +56,7 @@ The intended call-site contract is small:
 - Host-side co-op fire passes the validated remote tool id, or `generic` for the emergency fallback pulse.
 - Use `hit_with_tool` instead of `hit` when audio, HUD, or combat telemetry needs the outcome in the same frame.
 
-This task did not edit `main.gd` or `coop_game.gd`. The hit signature is backward compatible, so those integrations can land independently without changing network messages.
+The hit signature is backward compatible, so solo and co-op caller integrations can land independently without changing network messages.
 
 No network schema change is required for compatibility. The host remains authoritative and guests only display cosmetic replicas. If reconnects or host migration later need mid-fight defense state, replicate `e.tactical_snapshot()` as an additive mob field and restore it with `apply_tactical_snapshot` only on the new authority.
 
