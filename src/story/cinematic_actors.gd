@@ -333,7 +333,7 @@ static func validate_orientation(data: Variant) -> Array[String]:
 		var midpoint := (float(line.get("start", 0.0)) + float(line.get("end", 0.0))) * 0.5
 		var speaker_pose := _validation_pose(scene, speaker, midpoint)
 		var listener_pose := _validation_pose(scene, listener, midpoint)
-		if _flat_distance(speaker_pose.position, listener_pose.position) < 0.18:
+		if _flat_distance(speaker_pose.position, listener_pose.position) < 0.45:
 			errors.append("speaker '%s' and listener '%s' are too close to face each other in lines[%d]" % [speaker, listener, i])
 	return errors
 
@@ -377,10 +377,11 @@ static func validate_camera_coverage(data: Variant) -> Array[String]:
 					backwards_samples += 1
 		if visible_samples == 0:
 			errors.append("actor '%s' is invisible in every camera-covered shot" % id)
-		elif backwards_samples == visible_samples:
-			errors.append("actor '%s' is backwards to the camera in every visible sample" % id)
-		elif closest_camera < closest_allowed:
-			errors.append("actor '%s' enters the camera safe distance" % id)
+		else:
+			if backwards_samples == visible_samples:
+				errors.append("actor '%s' is backwards to the camera in every visible sample" % id)
+			if closest_camera < closest_allowed:
+				errors.append("actor '%s' enters the camera safe distance" % id)
 	return errors
 
 static func _validate_participants(scene: Dictionary) -> Array[String]:
@@ -528,7 +529,10 @@ static func _point_visible_in_frame(point: Vector3, frame: Dictionary) -> bool:
 	var up := right.cross(forward).normalized()
 	var offset: Vector3 = point - frame.camera
 	var depth := offset.dot(forward)
-	if depth < float(frame.camera_min_distance) or depth > 220.0: return false
+	# camera_min_distance is a blocking safety constraint, not the lens near
+	# plane. Visibility must still be evaluated so the safety violation can be
+	# reported instead of being misclassified as an invisible actor.
+	if depth < maxf(0.05, float(frame.get("near", 0.05))) or depth > 220.0: return false
 	var half_y := tan(deg_to_rad(float(frame.fov)) * 0.5) * depth * float(frame.margin)
 	var half_x := half_y * float(frame.aspect)
 	return absf(offset.dot(right)) <= half_x and absf(offset.dot(up)) <= half_y

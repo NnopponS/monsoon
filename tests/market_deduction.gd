@@ -91,6 +91,16 @@ func strict_player_flow()->void:
 	corrupted["broad"]=[]
 	check(Model.restore(corrupted).verdict.is_empty(),"deleting serialized evidence also removes trust in a persisted verdict")
 
+func revision_clears_pending_choice()->void:
+	var state:=compared_fact_state()
+	state=Model.select(state,"lower_supply")
+	check(state.selection=="lower_supply","fixture starts with an explicit pending conclusion")
+	var removed_id:=str(state.pins[0].get("id",""))
+	state=Model.remove_pin(state,removed_id)
+	check(state.selection.is_empty(),"removing pinned evidence clears a conclusion chosen against the old chain")
+	check(not Model.comparison_satisfied(state),"removing a compared pin also removes its cross-record comparison")
+	check(not state.seen.has("bus_strip") and Model.evidence_quality(state)=="incomplete","removed evidence no longer contributes document discovery or proof quality")
+
 func legacy_broad_pin_retained()->void:
 	var state:=Model.restore({},["market-note-0"])
 	check(state.broad==["ice_receipt"],"legacy whole-receipt mark is tracked separately from precise pins")
@@ -167,6 +177,7 @@ func run()->void:
 	check(Model.restore({"version":99,"seen":Model.DOC_IDS,"verdict":"lower_supply","policy":"seal_original"}).verdict=="","unknown version doesn't grant evidence or trust")
 	check(Model.view(Model.fresh(),"en").trust.is_empty(),"a fresh run discards verified deduction and trust")
 	strict_player_flow()
+	revision_clears_pending_choice()
 	legacy_broad_pin_retained()
 	rice_canon()
 	truth_table()

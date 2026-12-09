@@ -171,6 +171,15 @@ func run() -> void:
 	for error: String in camera_errors:
 		if error.contains("backwards to the camera"): has_camera_backwards_error = true
 	check(has_camera_backwards_error, "validation catches an actor showing its back in every visible sample")
+	var unsafe_camera_scene := invisible_scene.duplicate(true)
+	unsafe_camera_scene.scene_id = "unsafe_camera_distance_fixture"
+	unsafe_camera_scene.actor_presence[0].at = [0.0, 0.0, 4.2]
+	unsafe_camera_scene.shots[0].camera_min_distance = 1.0
+	var unsafe_errors := CA.validate_scene(unsafe_camera_scene)
+	var has_unsafe_camera_error := false
+	for error: String in unsafe_errors:
+		if error.contains("camera safe distance"): has_unsafe_camera_error = true
+	check(has_unsafe_camera_error, "validation catches an actor inside the camera safe distance")
 	var face_runtime_scene := {
 		"schema_version": 1,
 		"scene_id": "presence_face_runtime_fixture",

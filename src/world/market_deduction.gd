@@ -258,7 +258,12 @@ static func remove_pin(raw:Variant,pin_id:String)->Dictionary:
 	if state.verdict==PROOF:return state
 	var before:int=state.pins.size()
 	state=WORKSPACE.remove_pin(state,pin_id,DOC_IDS)
-	if state.pins.size()<before:_sync_seen_after_pin_removal(state)
+	if state.pins.size()<before:
+		# Removing evidence is a revision of the reasoning chain, not merely an
+		# erasure of ink. A conclusion chosen against the old pins must be chosen
+		# again explicitly before it can be confirmed.
+		state.selection=""
+		_sync_seen_after_pin_removal(state)
 	return state
 
 static func remove_nearest_pin(raw:Variant,at:Vector2)->Dictionary:
@@ -266,7 +271,9 @@ static func remove_nearest_pin(raw:Variant,at:Vector2)->Dictionary:
 	if state.verdict==PROOF:return state
 	var before:int=state.pins.size()
 	state=WORKSPACE.remove_nearest(state,at,DOC_IDS)
-	if state.pins.size()<before:_sync_seen_after_pin_removal(state)
+	if state.pins.size()<before:
+		state.selection=""
+		_sync_seen_after_pin_removal(state)
 	return state
 
 static func begin_compare(raw:Variant)->Dictionary:

@@ -29,7 +29,7 @@ The reusable evidence workspace is a serializable JSON-safe dictionary fragment 
 - Pinning is precise evidence placement. It is not a correctness cue.
 - The strict workspace reducer pins only in `inspect` phase. The deduction reducer keeps a compatibility pin path for old saves and tests.
 - Comparison is explicit. The player selects two pins and records their pair; a deduction choice unlocks only after a cross-document comparison connects contributing evidence.
-- Removing a pin removes its comparison links and increments `revision`.
+- Removing a pin removes its comparison links, clears any pending deduction selection, and increments `revision`.
 - `revise` leaves evidence intact, clears the active conclusion, closes the comparison board, and increments `revision`.
 - Wrong confirmation feedback identifies the kind of evidentiary failure without stating the correct deduction.
 - Version-1 saves without workspace data migrate conservatively. Legacy broad document marks still count, but never mint a verdict by themselves.

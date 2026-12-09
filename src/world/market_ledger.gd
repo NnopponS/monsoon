@@ -421,8 +421,8 @@ func _footer(label:String,id:String)->Button:
 	return button
 
 func _reading_aid(page:Dictionary)->String:
-	var controls:=tx("Drag to pan, then pin a detail. Tapping the paper pins that spot.","ลากเพื่อเลื่อนดู แล้วปักหมุดรายละเอียด หรือแตะที่กระดาษเพื่อปักหมุดจุดนั้น")
-	if zoom<1.15:
+	var controls:=tx("Drag to pan. Tap paper to pin that spot; tap a pin to remove it.","ลากเพื่อเลื่อนดู แตะกระดาษเพื่อปักหมุดจุดนั้น และแตะหมุดเดิมเพื่อถอนออก")
+	if zoom<WORKSPACE.READ_ZOOM:
 		return tx("Zoom in to read the print. ","ขยายเข้าไปเพื่ออ่านตัวพิมพ์ ")+controls
 	return "  ·  ".join(page.lines)+"\n"+controls
 
