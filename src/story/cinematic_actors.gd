@@ -473,8 +473,17 @@ static func _validation_pose(scene: Dictionary, id: String, time: float) -> Dict
 			yaw = lerp_angle(ya, yb, blend)
 		if track.has("face"):
 			var target := _vec3(track.face, position)
-			if _flat_distance(position, target) > 0.0001: yaw = yaw_to_face(position, target)
+			if _flat_distance(position, target) > 0.0001:
+				yaw = lerp_angle(yaw, yaw_to_face(position, target), _face_turn_weight(track, time))
 	return {"position": position, "yaw": yaw}
+
+static func _face_turn_weight(track: Dictionary, time: float) -> float:
+	var start := float(track.get("start", 0.0))
+	var span := maxf(0.0001, float(track.get("end", start)) - start)
+	# Long enough to read as a deliberate turn, short enough not to consume a
+	# normal dialogue beat. Scale down for very short clips so they still arrive.
+	var turn_span := maxf(0.001, minf(0.32, span * 0.35))
+	return smoothstep(0.0, 1.0, clampf((time - start) / turn_span, 0.0, 1.0))
 
 static func _camera_frame_for_shot(shot: Dictionary, time: float) -> Dictionary:
 	var start := float(shot.get("start", 0.0))
@@ -1058,9 +1067,9 @@ func _evaluate_actor(actor: Dictionary, elapsed: float, root: Transform3D, posit
 func _apply_line_orientation(actor: Dictionary, root: Transform3D, positions: Dictionary, elapsed: float, active: Array) -> Transform3D:
 	if active_lines.is_empty(): return root
 	for track: Dictionary in active:
-		# A locomotion track owns the body direction while the actor is crossing
-		# the stage. Dialogue orientation resumes as soon as that crossing ends.
-		if bool(track.get("orient_to_motion", false)): return root
+		# Explicit movement/face choreography owns the body direction while it is
+		# active. Dialogue auto-facing is the fallback for simpler authored scenes.
+		if bool(track.get("orient_to_motion", false)) or bool(track.get("has_face", track.has("face"))): return root
 	var line: Dictionary = active_lines[active_lines.size() - 1]
 	if not bool(line.get("auto_face", true)): return root
 	var speaker := str(line.get("actor", ""))
@@ -1148,7 +1157,9 @@ func _sample_root(actor: Dictionary, active: Array, elapsed: float) -> Transform
 			yaw = lerp_angle(ya, yb, blend)
 		if bool(track.has_face):
 			var toward: Vector3 = track.face - pos
-			if toward.length_squared() > 0.0001: yaw = atan2(-toward.x, -toward.z)
+			toward.y = 0.0
+			if toward.length_squared() > 0.0001:
+				yaw = lerp_angle(yaw, atan2(-toward.x, -toward.z), _face_turn_weight(track, elapsed))
 	var euler: Vector3 = actor.base_rotation
 	euler.y = yaw
 	var scale: Vector3 = actor.base_scale

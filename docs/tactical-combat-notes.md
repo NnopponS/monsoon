@@ -60,6 +60,8 @@ The hit signature is backward compatible, so solo and co-op caller integrations 
 
 No network schema change is required for compatibility. The host remains authoritative and guests only display cosmetic replicas. If reconnects or host migration later need mid-fight defense state, replicate `e.tactical_snapshot()` as an additive mob field and restore it with `apply_tactical_snapshot` only on the new authority.
 
+Legacy tests or debug helpers that expect one fresh `hit(9999)` call to clear an ordinary echo now encode the old trivial-combat assumption. They should either make repeated hits or use an explicit tool sequence. Boss cleanup remains one direct hit because the boss bypasses this model.
+
 ## Verification
 
 Focused test: `tests/tactical_combat.gd`.

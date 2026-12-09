@@ -185,6 +185,23 @@ func run() -> void:
 	check(is_instance_valid(faced_node) and CA.actor_forward(faced_node).dot(Vector3.BACK) > 0.999, "presence-level face target controls initial actor yaw")
 	face_cast.finish()
 	face_cast.queue_free()
+	var eased_face_scene := {
+		"schema_version": 1,
+		"scene_id": "eased_face_track_fixture",
+		"duration": 1.0,
+		"actor_presence": [{"actor": "ton", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 0.0], "yaw": 0.0}],
+		"tracks": [{"actor": "ton", "animation": "turn_step", "start": 0.0, "end": 1.0, "amount": 0.0, "face": [0.0, 0.0, 2.0]}]
+	}
+	var eased_cast: Node3D = CA.new()
+	stage.add_child(eased_cast)
+	check(eased_cast.begin(eased_face_scene, {"reduced_motion": false}), "explicit face track begins at runtime")
+	var eased_node: Node3D = eased_cast.actor_node("ton")
+	eased_cast.evaluate("eased_face_track_fixture", 0.05)
+	check(is_instance_valid(eased_node) and CA.actor_forward(eased_node).dot(Vector3.FORWARD) > 0.90, "explicit face track eases in instead of snapping")
+	eased_cast.evaluate("eased_face_track_fixture", 0.50)
+	check(is_instance_valid(eased_node) and CA.actor_forward(eased_node).dot(Vector3.BACK) > 0.999, "explicit face track arrives at its target yaw")
+	eased_cast.finish()
+	eased_cast.queue_free()
 	var cast: Node3D = CA.new()
 	stage.add_child(cast)
 	check(cast.begin(scene, {"reduced_motion": false}), "actors begin from schema")
