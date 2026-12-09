@@ -643,7 +643,8 @@ func _party_network_rows() -> Array:
 			"hp":PARTY_BOTS.qfloat(float(row.hp)),
 			"mh":PARTY_BOTS.qfloat(float(row.max_hp)),
 			"dn":bool(row.downed),
-			"st":str(row.state)
+			"st":str(row.state),
+			"a":PARTY_BOTS.pack_action_state(row.get("action_state",{}),row.get("character",""),row.get("state",PARTY_BOTS.STATE_FOLLOW),row.get("tool",""))
 		})
 	return rows
 
@@ -706,7 +707,8 @@ func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=f
 			var down:=bool(row.get("dn",hpv<=0.0)) or hpv<=0.0
 			var state:=PARTY_BOTS.normalize_state(row.get("st",row.get("state","")))
 			if state.is_empty(): state=PARTY_BOTS.STATE_DOWNED if down else PARTY_BOTS.STATE_FOLLOW
-			wanted[character]={"seat":seat,"position":at,"hp":hpv,"max_hp":maxv,"downed":down,"alive":not down and hpv>0.0,"state":state}
+			var action_state:Dictionary=row.get("a",{}) if row.get("a",{}) is Dictionary else {}
+			wanted[character]={"seat":seat,"position":at,"hp":hpv,"max_hp":maxv,"downed":down,"alive":not down and hpv>0.0,"state":state,"action_state":action_state}
 	var snap:Dictionary=party_bots.snapshot()
 	var changed:=false
 	for member in snap.members:
@@ -728,6 +730,7 @@ func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=f
 				member["downed"]=bool(bv.downed)
 				member["alive"]=bool(bv.alive)
 				member["state"]=str(bv.state)
+				if bv.get("action_state") is Dictionary: member["action_state"]=Dictionary(bv.action_state).duplicate(true)
 			else:
 				member["hp"]=0.0
 				member["downed"]=true
@@ -747,7 +750,7 @@ func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=f
 		var avatar:=_party_spawn_avatar(String(character),Vector3(data.position))
 		var face:=player.position-Vector3(data.position)
 		var heading:=atan2(face.x,face.z) if face.length_squared()>.04 else avatar.rotation.y
-		avatar.move_to(Vector3(data.position),heading)
+		avatar.move_to(Vector3(data.position),heading,data.get("action_state",{}))
 		avatar.visible=true
 
 func _party_tick(dt:float) -> void:
@@ -770,7 +773,7 @@ func _party_tick(dt:float) -> void:
 			"damage":
 				for e in live:
 					if is_instance_valid(e) and str(e.get_instance_id())==str(event.get("target","")) and not e.get_meta("dead",false):
-						e.hit(float(event.get("amount",0.0)))
+						e.hit(float(event.get("amount",0.0)),str(event.get("tool","generic")))
 						break
 			"distract":
 				var character:=str(event.get("character",""))
@@ -785,18 +788,9 @@ func _party_tick(dt:float) -> void:
 		if not party_avatars.has(character) or not is_instance_valid(party_avatars[character]): continue
 		var avatar:Node3D=party_avatars[character]
 		var at:Vector3=row.get("position",avatar.position)
-		var movement:Vector3=at-PARTY_BOTS.vec3(avatar.get("target_pos"),avatar.position)
-		var heading:=avatar.rotation.y
-		if movement.length_squared()>.0025:
-			# Godot forward is -Z. Face where the bot is actually going instead of
-			# freezing in a perfect formation or turning its back to the player.
-			heading=atan2(-movement.x,-movement.z)
-		else:
-			var face:=player.position-at
-			heading=atan2(-face.x,-face.z) if face.length_squared()>.04 else heading
-			# Idle bots scan the street and rain line rather than staring as a static squad.
-			heading+=sin(float(Time.get_ticks_msec())*.00055+float(character.unicode_at(0))*.37)*.34
-		avatar.move_to(at,heading)
+		var action_state:Dictionary=row.get("action_state",{}) if row.get("action_state",{}) is Dictionary else {}
+		var heading:=float(action_state.get("facing",row.get("heading",avatar.rotation.y)))
+		avatar.move_to(at,heading,action_state)
 		avatar.visible=true
 	_party_check_team_failure()
 
@@ -2698,7 +2692,7 @@ func _pulse() -> void:
 		targets.append({"enemy":e,"dot":a})
 	targets.sort_custom(func(left,right): return left.dot > right.dot)
 	for n in range(mini(targets.size(),int(spec.limit))):
-		targets[n].enemy.hit(float(stats.get("damage",25.0))*float(spec.power))
+		targets[n].enemy.hit(float(stats.get("damage",25.0))*float(spec.power),"generic" if fallback else equipped)
 	if overload:
 		var focused:Node3D=null if targets.is_empty() else targets[0].enemy
 		field_loop.feedback(origin,direction,spec.tint,focused)

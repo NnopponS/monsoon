@@ -519,7 +519,7 @@ func _host_fire(pid:String,data:Dictionary) -> void:
 		targets.append({"e":e,"dot":dot_value})
 	targets.sort_custom(func(x,y): return x.dot>y.dot)
 	for j in range(mini(targets.size(),int(spec.limit))):
-		targets[j].e.hit(20.*float(role_spec.impact)*float(spec.power))
+		targets[j].e.hit(20.*float(role_spec.impact)*float(spec.power),"generic" if fallback else id)
 	g._ring(origin+d*1.3,d,spec.tint)
 
 func play_host_signal()->void:
@@ -556,7 +556,7 @@ func _broadcast_world() -> void:
 			warn=_pack_pos(e._marker.global_position)
 			var warning_shape:=int(e.get("_warning_shape")) if e.has_method("apply_warning") else 0
 			wh=[warning_shape,e._marker.rotation.y,_pack_pos(e._marker.scale)]
-		mobs.append({"id":int(e.get_meta("coop_e")),"k":e.kind,"p":_pack_pos(e.position),"a":snappedf(e.rotation.y,.01),"w":int(e._mode),"warn":warn,"wh":wh,"bp":e.boss_phase() if e.kind==3 else 1,"bs":e.boss_shift_active() if e.kind==3 else false,"sb":e.sentinel_beat() if e.kind==4 else 0})
+		mobs.append({"id":int(e.get_meta("coop_e")),"k":e.kind,"p":_pack_pos(e.position),"a":snappedf(e.rotation.y,.01),"w":int(e._mode),"warn":warn,"wh":wh,"bp":e.boss_phase() if e.kind==3 else 1,"bs":e.boss_shift_active() if e.kind==3 else false,"sb":e.sentinel_beat() if e.kind==4 else 0,"tc":e.tactical_snapshot() if e.has_method("tactical_snapshot") else {}})
 		if mobs.size()>=38:break
 	# The room only gets public expedition facts. The host retains timers, XP, and inventory.
 	var progress:Dictionary={}
@@ -654,6 +654,7 @@ func _guest_world(data:Dictionary) -> void:
 			e.set_meta("p",p)
 			e.set_meta("a",float(row.get("a",0.)))
 			e.set_meta("w",clampi(int(row.get("w",0)),0,3))
+			if row.get("tc") is Dictionary and e.has_method("apply_tactical_snapshot"):e.apply_tactical_snapshot(row.tc)
 			var mark:=_read_pos(row.get("warn"))
 			if e.kind==4:
 				var beat:=clampi(int(row.get("sb",0)),0,2)

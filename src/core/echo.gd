@@ -22,6 +22,7 @@ enum Move { SEEK, WARN, DIVE, REST }
 enum Pattern { MOTH_DART, REEL_MARK, SHELL_WAVE, DIAL_BEAM, FLOOD_FAN, CHANNEL_RING, CHANNEL_RUSH, FLOOD_DART }
 enum Warning { CIRCLE, LANE, FAN, ANNULUS }
 const DIFFICULTY := preload("res://src/systems/difficulty.gd")
+const TACTICAL := preload("res://src/systems/tactical_combat.gd")
 const SENTINEL_LOCK_BEAT := .62
 const SENTINEL_BROKEN_REST := 1.38
 const FAN_HALF := 0.96
@@ -51,7 +52,8 @@ var _attack := 0
 var _cycle := 0
 var _charged_phase := false
 var _sentinel_broken := false
-var _static_guard := true
+var _tactical: Dictionary = {}
+var _hit_report: Dictionary = {}
 var _sentinel_lock_cued := false
 var _remote_sentinel_beat := -1
 var _counter_ring:MeshInstance3D
@@ -193,7 +195,8 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=nu
 	_cycle = 0
 	_charged_phase = false
 	_sentinel_broken = false
-	_static_guard = true
+	_tactical = {} if kind==3 else TACTICAL.state_for_kind(kind)
+	_hit_report = {}
 	_sentinel_lock_cued = false
 	_remote_sentinel_beat = -1
 	_boss_phase_number = 1
@@ -208,20 +211,63 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=nu
 		_build_shape()
 	set_physics_process(true)
 
-func hit(damage: float) -> bool:
+func tactical_snapshot() -> Dictionary:
+	return {} if kind==3 else TACTICAL.serialize_state(_tactical,kind)
+
+func apply_tactical_snapshot(snapshot:Dictionary) -> void:
+	if kind!=3:
+		var typed_snapshot:=snapshot.duplicate(true)
+		typed_snapshot["kind"]=kind
+		_tactical=TACTICAL.sanitize_state(typed_snapshot,kind)
+
+func last_hit() -> Dictionary:
+	return _hit_report.duplicate(true)
+
+func hit_with_tool(damage:float, family:String, context:Dictionary={}) -> Dictionary:
+	if not _alive or damage <= 0.0 or not is_finite(damage):
+		return {"outcome":"resist","family":TACTICAL.family_id(family),"damage":0.0,"tags":[],"defeated":false}
+	var defeated_now := hit(damage,family,context)
+	var report := last_hit()
+	report["defeated"] = defeated_now
+	return report
+
+func hit(damage: float, family: String="generic", context: Dictionary={}) -> bool:
 	if not _alive or damage <= 0.0 or not is_finite(damage):
 		return false
-	if _static_guard and kind!=3:
-		# First contact tears the interference sheath instead of deleting the
-		# encounter. This makes even small echoes a two-beat fight while keeping
-		# the same tool economy and confirms the hit through the normal effect.
-		damage*=0.42
-		_static_guard=false
-	health = maxf(0.0, health - damage)
-	_impact = 0.18
+	var dealt := damage
+	var outcome := "damage"
+	var used_family := TACTICAL.family_id(family)
+	var tags: Array = []
+	if kind!=3:
+		var attack_state := "seek"
+		match _mode:
+			Move.WARN: attack_state = "warn"
+			Move.DIVE: attack_state = "dive"
+			Move.REST: attack_state = "rest"
+		var counter_window := sentinel_beat()==1 or (_mode==Move.WARN and _clock<=SENTINEL_LOCK_BEAT)
+		var tactical_context := {"attack_state":attack_state,"counter_window":counter_window,"max_health":max_health}
+		for key in context.keys():
+			tactical_context[key]=context[key]
+		var resolved: Dictionary = TACTICAL.resolve_hit(_tactical,family,damage,tactical_context)
+		_tactical = resolved["state"]
+		dealt = float(resolved["damage"])
+		outcome = str(resolved["outcome"])
+		used_family = str(resolved["family"])
+		tags = resolved["tags"]
+	_hit_report={"outcome":outcome,"family":used_family,"damage":dealt,"tags":tags.duplicate()}
+	health = maxf(0.0, health - dealt)
+	_impact = .26 if outcome in ["stagger","interrupt"] else .18
 	_wake = true
 	echo_hit.emit(global_position+Vector3.UP*.85,health<=0.0)
 	if health > 0.0:
+		# The dial sentinel keeps its stricter authored lock/cassette counter.
+		# Other rhythm guards use the generic interrupt outcome immediately.
+		if outcome=="interrupt" and kind!=4 and _mode in [Move.WARN,Move.DIVE]:
+			_finish_attack()
+			_clock=maxf(_clock,_recovery_time(.72))
+			_delay=maxf(_delay,_attack_gate_time(.95))
+		elif outcome=="stagger":
+			_delay=maxf(_delay,_attack_gate_time(.42))
 		# A single existing aimed tool pulse shorts the dial only while its hand
 		# is latched at twelve. A lethal shot is a defeat, never a second reward.
 		if _remote_sentinel_beat<0 and sentinel_beat()==1:

@@ -111,6 +111,11 @@ func run() -> void:
 	check(str(by.khim.seat)=="p1" and str(by.aom.seat)=="p2" and str(by.ek.seat)=="p3","solo bots fill p1/p2/p3 in canonical order")
 	for character in PARTY_BOTS.CHARACTER_IDS:
 		if bool(by[character].bot):
+			check(by[character].get("action_state") is Dictionary,"integrated bot row exposes action metadata for "+String(character))
+			if by[character].get("action_state") is Dictionary:
+				var action_keys:Dictionary=by[character].action_state
+				for key in ["kind","posture","target","tool","heading","facing","scan","scan_phase","moving","speed","detail"]:
+					if not action_keys.has(key): check(false,"integrated action metadata has "+key+" for "+String(character))
 			check(app.party_avatars.has(character),"bot avatar exists for "+String(character))
 			if app.party_avatars.has(character):
 				var avatar:Node3D=app.party_avatars[character]
@@ -136,9 +141,15 @@ func run() -> void:
 	for row:Dictionary in network_rows:
 		var keys:=row.keys()
 		keys.sort()
-		if keys!=["c","dn","hp","mh","p","s","st"]: compact_keys_ok=false
+		if keys!=["a","c","dn","hp","mh","p","s","st"]: compact_keys_ok=false
 		if not PARTY_BOTS.json_safe(row): compact_json_ok=false
-	check(compact_keys_ok,"compact bot rows use the stable c/s/p/hp/mh/dn/st keys")
+	check(compact_keys_ok,"compact bot rows use the stable action/c/s/p/hp/mh/dn/st keys")
+	var compact_action_ok:=not network_rows.is_empty()
+	for row:Dictionary in network_rows:
+		var action:Dictionary=row.get("a",{})
+		for key in ["kind","posture","tool","heading","facing","scan","moving","speed"]:
+			if not action.has(key): compact_action_ok=false
+	check(compact_action_ok,"compact bot rows replicate companion action posture metadata")
 	check(compact_json_ok,"compact bot rows are JSON safe")
 	var bounded_position:Vector3=Vector3(app._party_network_position([999.0,99.0,-999.0],Vector3.ZERO))
 	check(bounded_position==Vector3(202.0,18.0,-202.0),"replicated party positions are clamped to world bounds")
@@ -176,6 +187,10 @@ func run() -> void:
 		var probe:=Node3D.new()
 		probe.position=bot_avatar.position
 		check(app._party_target_for(probe)==bot_avatar,"active bot may be selected as an enemy target")
+		var cosmetic_action:Dictionary={"kind":"defend","posture":"defend","target":"echo-integration","tool":"bell","heading":0.6,"facing":0.4,"scan":0.2,"scan_phase":1.0,"moving":false,"speed":0.0,"detail":"bell_point"}
+		bot_avatar.move_to(bot_avatar.target_pos,0.4,cosmetic_action)
+		check(bot_avatar.current_action_state()==cosmetic_action,"avatar accepts serializable companion action metadata")
+		check(str(bot_avatar.get_meta("action_posture",""))=="defend" and str(bot_avatar.get_meta("action_detail",""))=="bell_point","avatar exposes posture and personality metadata for cosmetic replication")
 		app.party_bots.apply_damage(target_character,999.0)
 		check(not app._party_member_active(target_character),"damaged downed bot is not active")
 		check(app._party_target_for(probe)!=bot_avatar,"downed bot may not be selected as an enemy target")

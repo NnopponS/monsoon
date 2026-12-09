@@ -24,6 +24,31 @@ const CHARACTER_PROFILES := {
 	CHARACTER_AOM:{"name":"Aom","preferred_tool":"thread","color":"#c9dda4"},
 	CHARACTER_EK:{"name":"Ek","preferred_tool":"bell","color":"#f2bd7c"}
 }
+# Personality is data, not a branch table. `formation` is local to the leader:
+# X is the leader's right and positive Z trails behind the leader. Bias values
+# weight selection and focus; they never make bots count as players.
+const CHARACTER_TENDENCIES := {
+	CHARACTER_TON:{
+		"formation":[-1.30,1.35],"scan_arc":0.78,"scan_rate":0.82,
+		"aid_bias":0.95,"defend_bias":0.92,"investigate_bias":1.05,
+		"detail":"recorder_watch"
+	},
+	CHARACTER_KHIM:{
+		"formation":[-0.95,0.95],"scan_arc":0.55,"scan_rate":0.68,
+		"aid_bias":1.30,"defend_bias":0.82,"investigate_bias":0.92,
+		"detail":"medic_close"
+	},
+	CHARACTER_AOM:{
+		"formation":[1.25,1.75],"scan_arc":0.64,"scan_rate":0.74,
+		"aid_bias":0.90,"defend_bias":0.86,"investigate_bias":1.25,
+		"detail":"thread_scout"
+	},
+	CHARACTER_EK:{
+		"formation":[0.20,-1.15],"scan_arc":0.86,"scan_rate":0.58,
+		"aid_bias":0.85,"defend_bias":1.20,"investigate_bias":0.80,
+		"detail":"bell_point"
+	}
+}
 
 const STATE_FOLLOW := "FOLLOW"
 const STATE_HOLD := "HOLD"
@@ -69,13 +94,22 @@ const AID_HP_FRACTION := 0.78
 const DEFEND_RADIUS := 12.0
 const INVESTIGATE_RANGE := 2.2
 const INVESTIGATE_INTERVAL := 1.2
+# Bots can leave evidence hints, but this cap prevents them from finishing a
+# site for the player. Integration must keep completion authority with humans.
+const BOT_INVESTIGATION_CAP := 3.0
+const BOT_PERSONAL_SPACE := 0.82
+const BOT_TURN_RATE := 8.0
+const FOLLOW_ARRIVE_RADIUS := 0.34
 const NONPREFERRED_TOOL_AFFINITY := 0.88
-const FORMATION_OFFSETS := [
-	[-1.25,0.0,1.15],
-	[1.25,0.0,1.15],
-	[0.0,0.0,2.10],
-	[0.0,0.0,-1.35]
-]
+
+const POSTURE_SCAN := "scan"
+const POSTURE_MOVE := "move"
+const POSTURE_DEFEND := "defend"
+const POSTURE_INVESTIGATE := "investigate"
+const POSTURE_AID := "aid"
+const POSTURE_DOWNED := "downed"
+const POSTURE_RECOVERED := "recovered"
+const ACTION_POSTURES := [POSTURE_SCAN,POSTURE_MOVE,POSTURE_DEFEND,POSTURE_INVESTIGATE,POSTURE_AID,POSTURE_DOWNED,POSTURE_RECOVERED]
 
 # ---------- Immutable-ish canonical data and roster helpers ----------
 static func canonical_characters() -> Array[String]:
@@ -103,6 +137,75 @@ static func character_profile(raw:Variant) -> Dictionary:
 	var id:=normalize_character(raw)
 	if id.is_empty(): id=CHARACTER_TON
 	return Dictionary(CHARACTER_PROFILES[id]).duplicate(true)
+
+static func character_tendencies(raw:Variant) -> Dictionary:
+	var id:=normalize_character(raw)
+	if id.is_empty(): id=CHARACTER_TON
+	return Dictionary(CHARACTER_TENDENCIES[id]).duplicate(true)
+
+static func default_action_state(character:Variant,state:Variant=STATE_FOLLOW,tool:Variant="") -> Dictionary:
+	var id:=normalize_character(character)
+	if id.is_empty(): id=CHARACTER_TON
+	var clean_state:=normalize_state(state)
+	if clean_state.is_empty(): clean_state=STATE_FOLLOW
+	var tendencies:=character_tendencies(id)
+	var seed:=wrapf(0.47+float(CHARACTER_IDS.find(id))*1.618,0.0,TAU)
+	return {
+		"kind":clean_state.to_lower(),
+		"posture":POSTURE_SCAN if clean_state==STATE_FOLLOW or clean_state==STATE_HOLD else clean_state.to_lower(),
+		"target":"",
+		"tool":normalize_tool(tool,preferred_tool(id)),
+		"heading":0.0,
+		"facing":0.0,
+		"scan":0.0,
+		"scan_phase":seed,
+		"moving":false,
+		"speed":0.0,
+		"detail":str(tendencies.get("detail","companion"))
+	}
+
+# `action_state` is the serializable presentation contract consumed by avatars,
+# HUDs, and network replication. `facing` is the body yaw. `heading` is the
+# final attention yaw after the deterministic scan offset.
+static func normalize_action_state(raw:Variant,character:Variant,state:Variant=STATE_FOLLOW,tool:Variant="") -> Dictionary:
+	var out:=default_action_state(character,state,tool)
+	if not raw is Dictionary: return out
+	var source:Dictionary=raw
+	var posture:=str(source.get("posture",out.posture)).strip_edges().to_lower()
+	var posture_allowed:=false
+	match String(out.kind):
+		"follow","hold":
+			posture_allowed=posture==POSTURE_SCAN or posture==POSTURE_MOVE
+		"defend":
+			posture_allowed=posture==POSTURE_DEFEND
+		"investigate":
+			posture_allowed=posture==POSTURE_INVESTIGATE
+		"aid":
+			posture_allowed=posture==POSTURE_AID
+		"downed":
+			posture_allowed=posture==POSTURE_DOWNED
+		"recovered":
+			posture_allowed=posture==POSTURE_RECOVERED
+	if posture_allowed: out.posture=posture
+	out.target=str(source.get("target","")).left(64)
+	out.tool=normalize_tool(source.get("tool",out.tool),String(out.tool))
+	out.facing=wrapf(_finite_number(source.get("facing",source.get("heading",out.facing)),float(out.facing)),-PI,PI)
+	out.scan=clampf(_finite_number(source.get("scan"),0.0),-1.4,1.4)
+	out.heading=wrapf(float(out.facing)+float(out.scan),-PI,PI)
+	out.scan_phase=wrapf(_finite_number(source.get("scan_phase"),float(out.scan_phase)),0.0,TAU)
+	out.moving=_bool_value(source.get("moving"),false)
+	out.speed=clampf(_finite_number(source.get("speed"),0.0),0.0,20.0)
+	out.detail=str(source.get("detail",out.detail)).left(32)
+	return out
+
+static func pack_action_state(raw:Variant,character:Variant,state:Variant=STATE_FOLLOW,tool:Variant="") -> Dictionary:
+	var out:=normalize_action_state(raw,character,state,tool)
+	out.facing=qfloat(float(out.facing))
+	out.scan=qfloat(float(out.scan))
+	out.heading=qfloat(wrapf(float(out.facing)+float(out.scan),-PI,PI))
+	for key in ["scan_phase","speed"]:
+		out[key]=qfloat(float(out[key]))
+	return out
 
 static func preferred_tool(raw:Variant) -> String:
 	var id:=normalize_character(raw)
@@ -219,7 +322,9 @@ static func _make_roster_row(character:String,seat:String,human:bool,tool:String
 		"downed":false,
 		"state":"" if human else STATE_FOLLOW,
 		"command":"" if human else STATE_FOLLOW,
-		"formation_index":CHARACTER_IDS.find(character)
+		"formation_index":CHARACTER_IDS.find(character),
+		"heading":0.0,
+		"action_state":{} if human else default_action_state(character,STATE_FOLLOW,selected_tool)
 	}
 
 # Derivation is deterministic and total: host is always a human, valid explicit
@@ -523,9 +628,18 @@ func configure(roster_rows:Variant=null,origin:Vector3=Vector3.ZERO) -> void:
 			if clean.state.is_empty(): clean.state=STATE_FOLLOW
 			clean.command=normalize_command(clean.command)
 			if clean.command.is_empty(): clean.command=STATE_FOLLOW
+			var raw_action:Dictionary={}
+			if source.get("action_state") is Dictionary: raw_action=Dictionary(source.action_state).duplicate(true)
+			if source.has("heading") and not raw_action.has("heading"):
+				raw_action["heading"]=source.heading
+				raw_action["facing"]=source.heading
+			clean["action_state"]=normalize_action_state(raw_action,character,clean.state,clean.tool)
+			clean["heading"]=wrapf(_finite_number(Dictionary(clean.action_state).get("heading"),0.0),-PI,PI)
 		else:
 			clean.state=""
 			clean.command=""
+			clean["heading"]=wrapf(_finite_number(source.get("heading",source.get("yaw",0.0)),0.0),-PI,PI)
+			clean["action_state"]={}
 		for key in ["attack_clock","distract_clock","support_clock","investigate_clock","recovery_clock","recovered_clock","revive_progress"]:
 			clean[key]=maxf(0.0,_finite_number(source.get(key),0.0))
 		var progress:={}
@@ -551,8 +665,9 @@ static func normalize_command(raw:Variant) -> String:
 	return command if COMMAND_WHEEL_ORDER.has(command) else ""
 
 static func _formation_offset(index:int) -> Vector3:
-	var row:Array=FORMATION_OFFSETS[clampi(index,0,FORMATION_OFFSETS.size()-1)]
-	return Vector3(float(row[0]),float(row[1]),float(row[2]))
+	var character:=String(CHARACTER_IDS[clampi(index,0,CHARACTER_IDS.size()-1)])
+	var formation:Array=character_tendencies(character).get("formation",[0.0,0.0])
+	return Vector3(float(formation[0]),0.0,float(formation[1]))
 
 func roster() -> Array[Dictionary]:
 	var out:Array[Dictionary]=[]
@@ -619,7 +734,10 @@ func set_member_tool(character:Variant,tool:Variant) -> bool:
 	var id:=normalize_character(character)
 	var selected:=normalize_tool(tool)
 	if id.is_empty() or selected.is_empty() or not members.has(id): return false
-	Dictionary(members[id])["tool"]=selected
+	var row:Dictionary=members[id]
+	row["tool"]=selected
+	if bool(row.get("bot",false)) and row.get("action_state") is Dictionary:
+		Dictionary(row.action_state)["tool"]=selected
 	return true
 
 func set_bot_tool(character:Variant,tool:Variant) -> bool:
@@ -645,6 +763,7 @@ func apply_damage(character:Variant,amount:Variant) -> bool:
 			row.distract_clock=0.0
 			row.support_clock=0.0
 			row.investigate_clock=0.0
+			_write_action_state(row,STATE_DOWNED,"",0.0,0.0)
 	return true
 
 func set_command(character:Variant,order:Variant,data:Variant={}) -> bool:
@@ -680,8 +799,19 @@ func command_all(order:Variant,data:Variant={}) -> int:
 	return changed
 
 func _apply_human_update(row:Dictionary,data:Dictionary) -> void:
+	var old_position:=Vector3(row.position)
+	var explicit_heading:=data.has("heading") or data.has("yaw") or data.has("facing")
+	if explicit_heading:
+		row.heading=wrapf(_finite_number(data.get("heading",data.get("yaw",data.get("facing",row.heading))),float(row.heading)),-PI,PI)
 	if data.has("position") or data.has("pos"):
 		row.position=vec3(data.get("position",data.get("pos")),Vector3(row.position))
+		if not explicit_heading:
+			var travel:=Vector3(row.position)-old_position
+			travel.y=0.0
+			if travel.length_squared()>0.0004:
+				# Network poses often omit yaw. Infer the least surprising heading
+				# from motion, then hold it while the human stands still.
+				row.heading=atan2(-travel.x,-travel.z)
 	var explicit_downed:=data.has("downed")
 	var explicit_alive:=data.has("alive")
 	if data.has("hp"):
@@ -845,22 +975,23 @@ func _aid_target_character() -> String:
 		if not row.is_empty() and float(row.hp)<float(row.max_hp)*AID_HP_FRACTION: return String(row.character)
 	return ""
 
-# Autonomous aid is deliberately small: one nearest active bot helps while the
-# rest keep following, investigating, or distracting enemies. Explicit AID
-# commands can still send additional bots.
+# Autonomous aid is deliberately small: one active bot helps while the rest
+# keep following, investigating, or distracting enemies. Khim's medic tendency
+# weights the choice without giving bots extra player authority.
 func _primary_aid_bot(target_character:String) -> String:
 	if target_character.is_empty() or not members.has(target_character): return ""
 	var target:Dictionary=members[target_character]
 	var target_position:=Vector3(target.position)
 	var best:=""
-	var best_distance:=INF
+	var best_score:=INF
 	for character in CHARACTER_IDS:
 		if not members.has(character): continue
 		var row:Dictionary=members[character]
 		if not bool(row.bot) or row_incapacitated(row) or float(row.recovered_clock)>0.0: continue
-		var distance:=Vector3(row.position).distance_to(target_position)
-		if distance<best_distance:
-			best_distance=distance
+		var bias:=float(character_tendencies(character).get("aid_bias",1.0))
+		var score:=Vector3(row.position).distance_to(target_position)/maxf(0.1,bias)
+		if score<best_score:
+			best_score=score
 			best=String(character)
 	return best
 
@@ -878,26 +1009,140 @@ func _nearest_enemy(position:Vector3,enemies:Array[Dictionary],anchor:Vector3) -
 			best=enemy
 	return best
 
-func _move_toward(row:Dictionary,target:Vector3,dt:float,speed:float=BOT_SPEED) -> void:
+func _action_state(row:Dictionary) -> Dictionary:
+	if not row.get("action_state") is Dictionary:
+		row["action_state"]=default_action_state(row.get("character",""),row.get("state",STATE_FOLLOW),row.get("tool",""))
+	return Dictionary(row.action_state)
+
+func _face_angle(row:Dictionary,angle:float,dt:float,rate:float=BOT_TURN_RATE) -> void:
+	var action:=_action_state(row)
+	var weight:=1.0-exp(-maxf(dt,0.0)*rate) if dt>0.0 else 1.0
+	action.facing=wrapf(lerp_angle(float(action.facing),angle,clampf(weight,0.0,1.0)),-PI,PI)
+
+func _face_position(row:Dictionary,target:Vector3,dt:float,rate:float=BOT_TURN_RATE) -> void:
+	var delta:=target-Vector3(row.position)
+	delta.y=0.0
+	if delta.length_squared()<=0.0004: return
+	_face_angle(row,atan2(-delta.x,-delta.z),dt,rate)
+
+# Movement deliberately arrives beside a mark rather than snapping onto it. The
+# return value is measured ground speed for animation metadata, not a gameplay
+# reward or physics impulse.
+func _move_toward(row:Dictionary,target:Vector3,dt:float,speed:float=BOT_SPEED,arrive_radius:float=0.055) -> float:
 	var position:=Vector3(row.position)
 	var delta:=target-position
 	var distance:=delta.length()
-	if distance<=0.025:
-		row.position=target
-		return
-	var step:=speed*dt
-	if distance<=step:
-		row.position=target
-	else:
-		row.position=position+delta.normalized()*step
+	if distance<=arrive_radius or dt<=0.0: return 0.0
+	var remaining:=distance-arrive_radius
+	var approach_scale:=clampf(remaining/1.35,0.28,1.0)
+	var travel:=minf(remaining,speed*approach_scale*dt)
+	if travel<=0.0001: return 0.0
+	row.position=position+delta.normalized()*travel
+	var flat:=delta
+	flat.y=0.0
+	if flat.length_squared()>0.0004:
+		_face_angle(row,atan2(-flat.x,-flat.z),dt,BOT_TURN_RATE)
+	return travel/dt
+
+func _follow_character(row:Dictionary) -> String:
+	var target_character:=normalize_character(row.get("follow_target",""))
+	if target_character.is_empty() or not members.has(target_character) or not bool(Dictionary(members[target_character]).human) or row_incapacitated(members[target_character]):
+		target_character=_leader_character()
+	return target_character
+
+func _formation_world_offset(row:Dictionary,heading:float) -> Vector3:
+	return _formation_offset(int(row.formation_index)).rotated(Vector3.UP,heading)
 
 func _follow_anchor(row:Dictionary) -> Vector3:
-	var target_character:=normalize_character(row.get("follow_target",""))
-	if target_character.is_empty() or not members.has(target_character) or not bool(Dictionary(members[target_character]).human):
-		target_character=_leader_character()
+	var target_character:=_follow_character(row)
 	if target_character.is_empty() or not members.has(target_character): return Vector3(row.position)
 	var human:Dictionary=members[target_character]
-	return Vector3(human.position)+_formation_offset(int(row.formation_index))
+	return Vector3(human.position)+_formation_world_offset(row,float(human.get("heading",0.0)))
+
+# Deterministic separation is target-space only. It keeps companions apart
+# without physics, randomness, or network divergence.
+func _spaced_target(row:Dictionary,target:Vector3) -> Vector3:
+	var adjusted:=target
+	for character in CHARACTER_IDS:
+		if String(character)==String(row.character) or not members.has(character): continue
+		var other:Dictionary=members[character]
+		if bool(other.bot) and row_incapacitated(other): continue
+		var delta:=adjusted-Vector3(other.position)
+		delta.y=0.0
+		var distance:=delta.length()
+		if distance>=BOT_PERSONAL_SPACE: continue
+		var direction:=delta.normalized() if distance>0.001 else Vector3(1.0 if int(row.formation_index)%2==0 else -1.0,0.0,0.0)
+		adjusted+=direction*(BOT_PERSONAL_SPACE-distance)*0.65
+	return adjusted
+
+func _write_action_state(row:Dictionary,state:String,target:String,speed:float,dt:float) -> void:
+	var action:=_action_state(row)
+	var tendencies:=character_tendencies(row.get("character",""))
+	var moving:=speed>0.03
+	var scan_weight:=0.0
+	var scan_rate_mult:=1.0
+	match state:
+		STATE_FOLLOW:
+			scan_weight=0.34 if moving else 0.82
+			scan_rate_mult=1.0
+		STATE_HOLD:
+			scan_weight=0.48 if moving else 1.0
+			scan_rate_mult=0.78
+		STATE_DEFEND:
+			scan_weight=0.16
+			scan_rate_mult=1.35
+		STATE_INVESTIGATE:
+			scan_weight=0.22
+			scan_rate_mult=0.82
+		STATE_AID:
+			scan_weight=0.10
+			scan_rate_mult=0.66
+		STATE_RECOVERED:
+			scan_weight=0.92
+			scan_rate_mult=1.18
+		STATE_DOWNED:
+			scan_weight=0.0
+			scan_rate_mult=0.0
+	if scan_weight>0.0 and dt>0.0:
+		action.scan_phase=wrapf(float(action.scan_phase)+dt*float(tendencies.get("scan_rate",0.7))*scan_rate_mult,0.0,TAU)
+	action.scan=sin(float(action.scan_phase))*float(tendencies.get("scan_arc",0.6))*scan_weight
+	action.kind=state.to_lower()
+	match state:
+		STATE_FOLLOW,STATE_HOLD:
+			action.posture=POSTURE_MOVE if moving else POSTURE_SCAN
+		STATE_DEFEND:
+			action.posture=POSTURE_DEFEND
+		STATE_INVESTIGATE:
+			action.posture=POSTURE_INVESTIGATE
+		STATE_AID:
+			action.posture=POSTURE_AID
+		STATE_DOWNED:
+			action.posture=POSTURE_DOWNED
+		STATE_RECOVERED:
+			action.posture=POSTURE_RECOVERED
+	action.target=target.left(64)
+	action.tool=String(row.tool)
+	action.moving=moving
+	action.speed=maxf(0.0,speed)
+	action.detail=str(tendencies.get("detail","companion"))
+	action.heading=wrapf(float(action.facing)+float(action.scan),-PI,PI)
+	row.heading=float(action.heading)
+	row.action_state=action
+
+func _should_defend(row:Dictionary,enemy:Dictionary,desired:String,anchor:Vector3) -> bool:
+	if enemy.is_empty() or desired==STATE_AID: return false
+	if desired==STATE_FOLLOW or desired==STATE_HOLD: return true
+	var enemy_pos:=Vector3(enemy.position)
+	var bias:=float(character_tendencies(row.get("character","")).get("defend_bias",1.0))
+	var bot_close:=Vector3(row.position).distance_to(enemy_pos)<3.2+2.0*bias
+	var leader_close:=anchor.is_finite() and anchor.distance_to(enemy_pos)<2.8+1.2*bias
+	return bot_close or leader_close
+
+func _resolve_aid_target(row:Dictionary,urgent_target:String) -> String:
+	var target_character:=_character_for_seat_or_character(row.get("command_target",""),true)
+	if target_character.is_empty(): target_character=urgent_target
+	if target_character.is_empty(): target_character=_leader_character()
+	return target_character
 
 func _tick_bot(row:Dictionary,dt:float,enemies:Array[Dictionary],investigations:Array[Dictionary],events:Array[Dictionary]) -> void:
 	var character:=String(row.character)
@@ -914,11 +1159,15 @@ func _tick_bot(row:Dictionary,dt:float,enemies:Array[Dictionary],investigations:
 			row.recovered_clock=RECOVERED_SECONDS
 			_transition(row,STATE_RECOVERED,events)
 			_push_event(events,"recovered",character,{"hp":qfloat(float(row.hp)),"position":pack_vec3(Vector3(row.position))})
+			_write_action_state(row,STATE_RECOVERED,"",0.0,dt)
+		else:
+			_write_action_state(row,STATE_DOWNED,"",0.0,dt)
 		return
 	if float(row.recovered_clock)>0.0:
 		_transition(row,STATE_RECOVERED,events)
 		row.recovered_clock=maxf(0.0,float(row.recovered_clock)-dt)
 		if float(row.recovered_clock)<=0.0: _transition(row,String(row.command),events)
+		_write_action_state(row,normalize_state(row.state),"",0.0,dt)
 		return
 	var leader:=_leader_character()
 	var anchor:=Vector3(row.position)
@@ -928,33 +1177,49 @@ func _tick_bot(row:Dictionary,dt:float,enemies:Array[Dictionary],investigations:
 	var desired:=normalize_command(row.command)
 	if desired.is_empty(): desired=STATE_FOLLOW
 	if not urgent_aid.is_empty() and (desired==STATE_AID or character==_primary_aid_bot(urgent_aid)): desired=STATE_AID
-	elif not enemy.is_empty() and desired!=STATE_AID: desired=STATE_DEFEND
+	elif _should_defend(row,enemy,desired,anchor): desired=STATE_DEFEND
 	_transition(row,desired,events)
+	var speed:=0.0
+	var action_target:=""
 	match desired:
 		STATE_FOLLOW:
-			_move_toward(row,_follow_anchor(row),dt)
+			action_target=_follow_character(row)
+			speed=_move_toward(row,_spaced_target(row,_follow_anchor(row)),dt,BOT_SPEED,FOLLOW_ARRIVE_RADIUS)
+			if speed<=0.03 and not action_target.is_empty() and members.has(action_target):
+				_face_angle(row,float(Dictionary(members[action_target]).get("heading",0.0)),dt,2.4)
 		STATE_HOLD:
-			_move_toward(row,Vector3(row.hold_position),dt)
+			speed=_move_toward(row,Vector3(row.hold_position),dt,BOT_SPEED,0.12)
 		STATE_AID:
-			_tick_aid(row,dt,urgent_aid,events)
+			action_target=_resolve_aid_target(row,urgent_aid)
+			if not action_target.is_empty(): speed=_tick_aid(row,dt,action_target,events)
 		STATE_INVESTIGATE:
-			_tick_investigate(row,dt,investigations,events)
+			var site:=_nearest_investigation(row,investigations)
+			if not site.is_empty():
+				action_target=str(site.id)
+				speed=_tick_investigate(row,dt,site,events)
 		STATE_DEFEND:
-			_tick_defend(row,dt,enemy,events)
+			if not enemy.is_empty():
+				action_target=str(enemy.id)
+				speed=_tick_defend(row,dt,enemy,events)
+	_write_action_state(row,desired,action_target,speed,dt)
 
-func _tick_aid(row:Dictionary,dt:float,urgent_target:String,events:Array[Dictionary]) -> void:
-	var target_character:=_character_for_seat_or_character(row.get("command_target",""),true)
-	if target_character.is_empty(): target_character=urgent_target
-	if target_character.is_empty(): target_character=_leader_character()
-	if target_character.is_empty() or not members.has(target_character): return
+func _tick_aid(row:Dictionary,dt:float,target_character:String,events:Array[Dictionary]) -> float:
+	if target_character.is_empty() or not members.has(target_character): return 0.0
 	var target:Dictionary=members[target_character]
-	_move_toward(row,Vector3(target.position),dt)
-	if Vector3(row.position).distance_to(Vector3(target.position))>AID_RANGE:
+	var target_position:=Vector3(target.position)
+	var downed_now:=row_incapacitated(target)
+	var focus:=target_position
+	if not downed_now:
+		var side:=1.0 if _formation_offset(int(row.formation_index)).x>=0.0 else -1.0
+		focus+=Vector3(side*0.62,0.0,0.48).rotated(Vector3.UP,float(target.get("heading",0.0)))
+	var speed:=_move_toward(row,focus,dt,BOT_SPEED,0.16)
+	_face_position(row,target_position,dt,7.0)
+	if Vector3(row.position).distance_to(target_position)>AID_RANGE:
 		row.support_clock=0.0
-		return
-	if not row_incapacitated(target) and float(target.hp)>=float(target.max_hp)-0.001:
+		return speed
+	if not downed_now and float(target.hp)>=float(target.max_hp)-0.001:
 		row.support_clock=0.0
-		return
+		return speed
 	row.support_clock=float(row.support_clock)+dt
 	while float(row.support_clock)+0.000001>=BOT_SUPPORT_INTERVAL:
 		row.support_clock=float(row.support_clock)-BOT_SUPPORT_INTERVAL
@@ -976,9 +1241,11 @@ func _tick_aid(row:Dictionary,dt:float,urgent_target:String,events:Array[Diction
 			"target":target_character,
 			"amount":qfloat(amount),
 			"tool":String(row.tool),
+			"posture":POSTURE_AID,
 			"completed":completed,
 			"target_hp":qfloat(float(target.hp))
 		})
+	return speed
 
 func _nearest_investigation(row:Dictionary,investigations:Array[Dictionary]) -> Dictionary:
 	var wanted:=str(row.get("command_target",""))
@@ -995,30 +1262,52 @@ func _nearest_investigation(row:Dictionary,investigations:Array[Dictionary]) -> 
 			best=site
 	return best
 
-func _tick_investigate(row:Dictionary,dt:float,investigations:Array[Dictionary],events:Array[Dictionary]) -> void:
-	var site:=_nearest_investigation(row,investigations)
+func _tick_investigate(row:Dictionary,dt:float,site:Dictionary,events:Array[Dictionary]) -> float:
 	if site.is_empty():
 		row.investigate_clock=0.0
-		return
-	_move_toward(row,Vector3(site.position),dt)
+		return 0.0
+	var speed:=_move_toward(row,Vector3(site.position),dt,BOT_SPEED,0.22)
+	_face_position(row,Vector3(site.position),dt,6.0)
 	if Vector3(row.position).distance_to(Vector3(site.position))>float(site.radius):
 		row.investigate_clock=0.0
-		return
+		return speed
+	var progress:Dictionary=row.investigation_progress
+	var id:=str(site.id)
+	var before:=float(progress.get(id,0.0))
+	if before>=BOT_INVESTIGATION_CAP-0.001:
+		row.investigate_clock=0.0
+		return speed
 	row.investigate_clock=float(row.investigate_clock)+dt
 	while float(row.investigate_clock)+0.000001>=INVESTIGATE_INTERVAL:
 		row.investigate_clock=float(row.investigate_clock)-INVESTIGATE_INTERVAL
-		var progress:Dictionary=row.investigation_progress
-		var id:=str(site.id)
-		var amount:=1.0 if String(row.preferred_tool)=="thread" and String(row.tool)=="thread" else 0.85
-		progress[id]=float(progress.get(id,0.0))+amount
+		before=float(progress.get(id,0.0))
+		if before>=BOT_INVESTIGATION_CAP-0.001: break
+		var bias:=float(character_tendencies(row.get("character","")).get("investigate_bias",1.0))
+		var amount:=0.72*bias
+		if String(row.preferred_tool)=="thread" and String(row.tool)=="thread": amount*=1.18
+		amount=minf(amount,BOT_INVESTIGATION_CAP-before)
+		progress[id]=before+amount
 		row.investigation_progress=progress
-		_push_event(events,"investigate",String(row.character),{"target":id,"amount":qfloat(amount),"progress":qfloat(float(progress[id]))})
+		_push_event(events,"investigate",String(row.character),{
+			"target":id,
+			"amount":qfloat(amount),
+			"progress":qfloat(float(progress[id])),
+			"cap":qfloat(BOT_INVESTIGATION_CAP),
+			"tool":String(row.tool),
+			"posture":POSTURE_INVESTIGATE,
+			"assistance_only":true,
+			"player_progress":false,
+			"completed":false
+		})
+	return speed
 
-func _tick_defend(row:Dictionary,dt:float,enemy:Dictionary,events:Array[Dictionary]) -> void:
-	if enemy.is_empty(): return
+func _tick_defend(row:Dictionary,dt:float,enemy:Dictionary,events:Array[Dictionary]) -> float:
+	if enemy.is_empty(): return 0.0
 	var enemy_pos:=Vector3(enemy.position)
+	var speed:=0.0
 	if Vector3(row.position).distance_to(enemy_pos)>5.0:
-		_move_toward(row,enemy_pos,dt)
+		speed=_move_toward(row,enemy_pos,dt,BOT_SPEED,0.28)
+	_face_position(row,enemy_pos,dt,9.0)
 	row.attack_clock=float(row.attack_clock)+dt
 	row.distract_clock=float(row.distract_clock)+dt
 	while float(row.distract_clock)+0.000001>=BOT_DISTRACT_INTERVAL:
@@ -1026,15 +1315,19 @@ func _tick_defend(row:Dictionary,dt:float,enemy:Dictionary,events:Array[Dictiona
 		_push_event(events,"distract",String(row.character),{
 			"target":str(enemy.id),
 			"seconds":qfloat(BOT_DISTRACT_SECONDS),
-			"position":pack_vec3(Vector3(row.position))
+			"position":pack_vec3(Vector3(row.position)),
+			"tool":String(row.tool),
+			"posture":POSTURE_DEFEND
 		})
 	while float(row.attack_clock)+0.000001>=BOT_ATTACK_INTERVAL:
 		row.attack_clock=float(row.attack_clock)-BOT_ATTACK_INTERVAL
 		_push_event(events,"damage",String(row.character),{
 			"target":str(enemy.id),
 			"amount":bot_damage(String(row.character),String(row.tool)),
-			"tool":String(row.tool)
+			"tool":String(row.tool),
+			"posture":POSTURE_DEFEND
 		})
+	return speed
 
 # ---------- Snapshot / save / network restoration ----------
 func snapshot() -> Dictionary:
@@ -1060,6 +1353,8 @@ func snapshot() -> Dictionary:
 			"state":String(row.state),
 			"command":String(row.command),
 			"formation_index":int(row.formation_index),
+			"heading":qfloat(float(row.get("heading",0.0))),
+			"action_state":{} if bool(row.human) else pack_action_state(row.get("action_state",{}),row.get("character",""),row.get("state",STATE_FOLLOW),row.get("tool","")),
 			"position":pack_vec3(Vector3(row.position)),
 			"hold_position":pack_vec3(Vector3(row.hold_position)),
 			"investigation_position":pack_vec3(Vector3(row.investigation_position)),
@@ -1131,6 +1426,16 @@ static func sanitize_snapshot(raw:Variant) -> Dictionary:
 		if hp<=0.0:
 			downed=true
 			alive=false
+		var action:Dictionary={}
+		var heading:=wrapf(_finite_number(row.get("heading",row.get("yaw",0.0)),0.0),-PI,PI)
+		if bot:
+			var raw_action:Dictionary={}
+			if row.get("action_state") is Dictionary: raw_action=Dictionary(row.action_state).duplicate(true)
+			if row.has("heading") and not raw_action.has("heading"):
+				raw_action["heading"]=row.heading
+				raw_action["facing"]=row.heading
+			action=normalize_action_state(raw_action,character,state,row.get("tool",profile.preferred_tool))
+			heading=float(action.heading)
 		clean_rows.append({
 			"character":character,
 			"seat":normalize_seat(row.get("seat","")),
@@ -1146,6 +1451,8 @@ static func sanitize_snapshot(raw:Variant) -> Dictionary:
 			"state":state,
 			"command":command,
 			"formation_index":CHARACTER_IDS.find(character),
+			"heading":qfloat(heading),
+			"action_state":pack_action_state(action,character,state,row.get("tool",profile.preferred_tool)) if bot else {},
 			"position":pack_vec3(position),
 			"hold_position":pack_vec3(hold),
 			"investigation_position":pack_vec3(investigation),

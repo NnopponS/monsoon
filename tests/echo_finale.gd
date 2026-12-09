@@ -173,7 +173,10 @@ func recall_guards()->void:
 	var wounded:float=e.health
 	await step(e,1)
 	check(e.position.distance_to(home)<.5 and e._delay>=1.5 and awards.is_empty() and is_equal_approx(e.health,wounded),"unseen solo recall has a grace window, no healing and no rewards")
-	for i in 2:e.hit(e.max_health)
+	var defeat_attempts:=0
+	while awards.is_empty() and defeat_attempts<8:
+		e.hit(e.max_health)
+		defeat_attempts+=1
 	check(awards.size()==1,"existing actor still pays its ordinary defeat reward exactly once")
 	var boss:=E.new()
 	room.add_child(boss);boss.position=home;boss.set_meta("region","finale")
