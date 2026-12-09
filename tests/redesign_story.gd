@@ -1,135 +1,249 @@
 extends SceneTree
-## Data and state-contract checks for the compressed redesign campaign spine.
-const RS := preload("res://src/story/redesign_story.gd")
-const DATA := preload("res://src/story/redesign_story_data.gd")
+# Headless validation for the compressed redesign campaign canon data module.
+
+const RS = preload("res://src/story/redesign_story.gd")
 
 var checks := 0
 var failures := 0
 
-func _initialize() -> void:
-	run.call_deferred()
-
-func check(ok: bool, label: String) -> void:
+func check(condition: bool, label: String) -> void:
 	checks += 1
-	if not ok:
+	if condition:
+		print("ok: ", label)
+	else:
 		failures += 1
-		printerr("FAIL: " + label)
+		printerr("FAIL ", label)
 
-func json_safe(value: Variant) -> bool:
-	var text := JSON.stringify(value)
-	var parsed: Variant = JSON.parse_string(text)
-	return parsed != null
+func pure_variant(value: Variant) -> bool:
+	if value is Dictionary:
+		for key: Variant in value:
+			if not pure_variant(key) or not pure_variant(value[key]):
+				return false
+		return true
+	if value is Array:
+		for item: Variant in value:
+			if not pure_variant(item):
+				return false
+		return true
+	return typeof(value) in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME]
 
-func test_data_contract() -> void:
-	check(RS.validate_data().is_empty(), "embedded redesign data validates: " + str(RS.validate_data()))
-	check(DATA.SCENES.size() == 57, "exactly 57 main scenes embedded")
-	check(RS.party_characters() == ["ton", "khim", "aom", "ek"], "canonical playable party is exactly Ton/Khim/Aom/Ek")
-	check(not RS.party_characters().has("kla"), "Kla is not a fifth playable party member")
-	check(RS.mandatory_facts().size() == 15, "15 mandatory truth facts are present")
-	for id: String in RS.REQUIRED_MAIN_SCENE_IDS:
-		var row := RS.scene(id)
-		check(not row.is_empty(), "scene exists " + id)
-		check(not row.get("lines", []).is_empty(), "scene has spoken lines " + id)
-		check(str(row.get("title_th", "")).length() > 2, "scene has Thai title " + id)
-	for fact: String in RS.mandatory_facts():
-		check(not str(DATA.FACTS[fact].get("th", "")).is_empty(), "fact has Thai label " + fact)
-		check(not str(DATA.FACTS[fact].get("en", "")).is_empty(), "fact has English label " + fact)
-		check(not DATA.FACTS[fact].get("scenes", []).is_empty(), "fact has reveal scene " + fact)
-	var all_text := JSON.stringify(DATA.SCENES) + JSON.stringify(DATA.ENDING_SCENES)
-	check(not all_text.contains("น้ำแข็ง"), "no player-facing Thai ice wording remains")
-	check(all_text.contains("ข้าว"), "rice canon appears in embedded story")
-	check(json_safe(DATA.SCENES), "scene data is JSON-safe")
-	check(json_safe(DATA.ENDING_SCENES), "ending scene data is JSON-safe")
+func player_facing_texts() -> Array:
+	var texts: Array = []
+	for scene: Dictionary in RS.scenes_in_compressed_order():
+		texts.append(String(scene.get("title_th", "")))
+		texts.append(String(scene.get("objective_th", "")))
+		texts.append(String(scene.get("location_hint_th", "")))
+		for line: Dictionary in scene.get("lines", []):
+			texts.append(String(line.get("text_th", "")))
+	for evidence_id: String in RS.evidence_definitions():
+		var ev: Dictionary = RS.evidence_definition(evidence_id)
+		texts.append(String(ev.get("title_th", "")))
+		texts.append(String(ev.get("summary_th", "")))
+		texts.append(String(ev.get("player_facing_th", "")))
+	for ending_id: String in RS.ending_definitions():
+		var ending: Dictionary = RS.ending_definition(ending_id)
+		texts.append(String(ending.get("title_th", "")))
+		texts.append(String(ending.get("choice_text_th", "")))
+		for req: Variant in ending.get("resolution_requirements", []):
+			texts.append(String(req))
+		var epilogue: Dictionary = ending.get("epilogue", {})
+		texts.append(String(epilogue.get("card_th", "")))
+		texts.append(String(epilogue.get("summary_th", "")))
+	return texts
 
-func test_scene_content() -> void:
-	var opening := RS.scene_lines("SCN-P00")
-	check(opening.size() >= 4, "opening cinematic has authored lines")
-	check(str(opening[0].get("speaker", "")) == "ton", "opening speaker normalized to canonical Ton")
-	var market := RS.scene("SCN-M02")
-	check(str(market.get("district", "")) == "market", "market ledger scene assigned to market district")
-	check(bool(market.get("core", false)), "market ledger scene is core path")
-	check(RS.scene_facts("SCN-M06").has("M_EVAC_NOT_COMPLETE"), "market resolution reveals incomplete evacuation fact")
-	check(RS.scene_recap("SCN-P00", 2).split("\n").size() <= 2, "scene recap is bounded")
-	var ending := RS.ending_choice("END-E5", "en")
-	check(str(ending.get("title", "")) == "Return Every Name", "E5 has English choice metadata")
-	check(not DATA.ENDING_SCENES.get("END-E5-C1", {}).get("lines", []).is_empty(), "E5 ending scenes have authored lines")
+func test_schema_shape() -> void:
+	var errors: Array = RS.validate_schema()
+	check(errors.is_empty(), "module schema self-validation is clean: " + str(errors))
+	var summary: Dictionary = RS.canon_summary()
+	check(summary.get("locale_master", "") == "th_TH", "Thai locale is the creative master")
+	check(int(summary.get("present_year_be", 0)) == 2547 and int(summary.get("tragedy_year_be", 0)) == 2546, "canonical years are represented")
+	check(String(summary.get("village_th", "")) == "บ้านคลองตาล", "canonical village name is represented")
 
-func test_nonlinear_progress() -> void:
-	var state := RS.fresh_state()
-	check(RS.core_complete_count(state) == 0, "fresh campaign has zero district cores")
-	check(not RS.midpoint_due(state), "fresh campaign does not trigger midpoint")
-	state = RS.complete_district(state, "river")
-	check(RS.core_complete_count(state) == 1, "river can complete first")
-	check(RS.facts_found(state).has("R_EDITED_KLA_TAPE"), "river completion reveals edited Kla tape fact")
-	check(RS.facts_found(state).has("FON_PROTECT_WITNESS"), "river completion reveals Fon witness-protection fact")
-	state = RS.complete_district(state, "market")
-	check(RS.core_complete_count(state) == 2, "market can complete second after river")
-	check(RS.midpoint_due(state), "midpoint triggers after any two districts, independent of order")
-	check(RS.facts_found(state).has("M_EVAC_NOT_COMPLETE"), "market completion reveals incomplete evacuation fact")
-	state = RS.complete_scene(state, "SCN-MID03")
-	check(not RS.midpoint_due(state), "midpoint scene clears due flag")
-	check(RS.facts_found(state).has("SEK_MANIPULATED"), "midpoint reveals Sek manipulation")
-	state = RS.complete_district(state, "school")
-	state = RS.complete_district(state, "pump")
-	check(RS.core_ready(state), "all four independent districts can complete")
-	check(RS.core_complete_count(state) == 4, "core count reaches four")
-	check(RS.available_endings(state).is_empty(), "endings stay locked until full truth and final ritual facts")
+	var scenes: Dictionary = RS.scene_records()
+	check(scenes.size() >= 40, "compressed spine has substantial scene coverage")
+	check(scenes.size() == RS.compressed_scene_order().size(), "scene records and compressed order have the same coverage")
+	var required_keys := ["id", "title_th", "act", "district", "location_id", "location_hint_th", "order_group", "order_index", "unordered_group", "actor_presence", "lines", "objective_th", "evidence_granted", "required_evidence", "facts_granted", "flags_set", "requires"]
+	for scene_id: String in scenes:
+		var scene: Dictionary = scenes[scene_id]
+		var missing: Array = []
+		for key: String in required_keys:
+			if not scene.has(key):
+				missing.append(key)
+		check(missing.is_empty(), scene_id + " has the complete scene schema")
+		check(scene.get("lines", []) is Array and not scene.get("lines", []).is_empty(), scene_id + " has short playable Thai lines")
+		check(not String(scene.get("objective_th", "")).is_empty(), scene_id + " has a Thai objective summary")
+		check(scene.get("actor_presence", []) is Array and not scene.get("actor_presence", []).is_empty(), scene_id + " has actor presence")
+		check(pure_variant(scene), scene_id + " is pure serializable data")
+		for line: Dictionary in scene.get("lines", []):
+			check(scene.get("actor_presence", []).has(String(line.get("speaker", ""))), scene_id + " line speaker is present: " + String(line.get("speaker", "")))
+		var derived_facts: Array = []
+		for evidence_id: String in scene.get("evidence_granted", []):
+			var ev := RS.evidence_definition(evidence_id)
+			var fact_id := String(ev.get("fact_id", ""))
+			if not fact_id.is_empty() and not derived_facts.has(fact_id):
+				derived_facts.append(fact_id)
+		for fact_id: String in scene.get("facts_granted", []):
+			check(derived_facts.has(fact_id), scene_id + " direct fact " + fact_id + " is backed by granted evidence")
 
-func test_truth_and_endings() -> void:
-	var state := RS.fresh_state()
-	for district: String in RS.DISTRICT_ORDER:
-		state = RS.complete_district(state, district)
-	for sid in ["SCN-MID01", "SCN-MID02", "SCN-MID03", "SCN-A303", "SCN-A305", "SCN-A306", "SCN-A308", "SCN-A309", "SCN-A310", "SCN-A311", "SCN-A401", "SCN-A404", "SCN-A406"]:
-		state = RS.complete_scene(state, sid)
-	check(RS.truth_complete(state), "compressed core path reveals every mandatory fact in one run: " + str(RS.missing_facts(state)))
-	check(RS.facts_found(state).has("KLA_ALIVE"), "Kla-alive truth is mandatory path")
-	check(RS.facts_found(state).has("FATHER_MURDER"), "father murder truth is mandatory path")
-	check(RS.facts_found(state).has("FLOOD_REDIVERSION_STOPPED"), "final flood diversion truth is mandatory path")
-	var endings := RS.available_endings(state)
-	for id in ["END-E1", "END-E2", "END-E3", "END-E4"]:
-		check(endings.has(id), id + " is available after core truth")
-	check(not endings.has("END-E5"), "E5 is not automatic without care and preservation flags")
-	for mark in DATA.CARE_EVENTS.keys():
-		state = RS.add_care_mark(state, str(mark))
-	check(RS.care_count(state) == 7, "all seven care marks can be recorded without duplication")
-	state = RS.set_story_flag(state, "father_tape_preserved", true)
-	state = RS.set_story_flag(state, "fon_master_preserved", true)
-	state = RS.set_story_flag(state, "final_ritual_resolved", false)
-	check(not RS.available_endings(state).has("END-E5"), "E5 still requires final ritual resolution")
-	state = RS.set_story_flag(state, "final_ritual_resolved", true)
-	check(RS.available_endings(state).has("END-E5"), "E5 unlocks in the same run after care, Kla, preservation, and ritual conditions")
-	check(RS.available_endings(state).size() == 5, "all five endings available in one campaign")
-	state["ending"] = "END-E5"
-	var restored := RS.restore_state(JSON.parse_string(JSON.stringify(state)))
-	check(str(restored.get("ending", "")) == "END-E5", "story state survives JSON save roundtrip")
-	check(RS.available_endings(restored).has("END-E5"), "ending availability survives save roundtrip")
+	for evidence_id: String in RS.evidence_definitions():
+		var ev: Dictionary = RS.evidence_definition(evidence_id)
+		check(pure_variant(ev), "evidence is pure data: " + evidence_id)
+		check(not String(ev.get("player_facing_th", "")).is_empty(), "evidence has player-facing Thai: " + evidence_id)
 
-func test_checkpoint_contract() -> void:
-	var state := RS.complete_district(RS.fresh_state(), "market")
-	var party := [
-		{"character": "ton", "owner": "human", "hp": 100, "downed": false, "inventory": {}},
-		{"character": "khim", "owner": "bot", "hp": 100, "downed": false, "inventory": {}},
-		{"character": "aom", "owner": "bot", "hp": 100, "downed": false, "inventory": {}},
-		{"character": "ek", "owner": "bot", "hp": 100, "downed": false, "inventory": {}}
+func test_mandatory_facts_reachable_without_hero_or_side_grind() -> void:
+	var expected := [
+		"M_EVAC_NOT_COMPLETE", "S_HOUSES_EXIST", "P_ALTERNATE_CONTROL", "FATHER_ORDER_OPEN", "R_EDITED_KLA_TAPE",
+		"FON_PROTECT_WITNESS", "RIT_PARTIAL_TESTIMONY", "SEK_MANIPULATED", "PHENG_BOUND_DEAD", "NOP_MISTAKE",
+		"KLA_ALIVE", "FATHER_MURDER", "DET_COVERUP", "CHUAP_DIVERSION", "FLOOD_REDIVERSION_STOPPED",
 	]
-	var cp := RS.checkpoint(state, "CP_TEST", party, "campaign-test")
-	check(RS.validate_checkpoint(cp).is_empty(), "valid checkpoint passes schema checks: " + str(RS.validate_checkpoint(cp)))
-	check(json_safe(cp), "checkpoint is JSON-safe")
-	var bad := cp.duplicate(true)
-	bad["party"].append({"character": "kla", "owner": "bot"})
-	check(RS.validate_checkpoint(bad).has("party_size"), "checkpoint rejects fifth party member")
-	bad = cp.duplicate(true)
-	bad["party"][1]["character"] = "kla"
-	check(RS.validate_checkpoint(bad).has("party_character"), "checkpoint rejects Kla as playable character")
-	bad = cp.duplicate(true)
-	bad["party"][1]["character"] = "ton"
-	check(RS.validate_checkpoint(bad).has("party_duplicate"), "checkpoint rejects duplicate character claims")
+	check(RS.mandatory_facts() == expected, "mandatory fact IDs are exact and complete")
+	var scenes: Dictionary = RS.scene_records()
+	for fact_id: String in expected:
+		var fact := RS.fact_definition(fact_id)
+		check(not fact.is_empty() and not String(fact.get("truth_th", "")).is_empty(), "fact has Thai canonical truth: " + fact_id)
+		check(not fact.get("proof_evidence", []).is_empty(), "fact has proof evidence: " + fact_id)
+		var granting: Array = []
+		for scene_id: String in scenes:
+			if scenes[scene_id].get("facts_granted", []).has(fact_id):
+				granting.append(scene_id)
+		check(not granting.is_empty(), "mandatory fact is granted by a scene: " + fact_id)
+		for scene_id: String in granting:
+			var reqs: Dictionary = scenes[scene_id].get("requires", {})
+			check(String(reqs.get("hero", "")).is_empty(), fact_id + " does not require a specific hero in " + scene_id)
+			check(reqs.get("side_quests_required", []).is_empty(), fact_id + " does not require side-quest completion in " + scene_id)
 
-func run() -> void:
-	test_data_contract()
-	test_scene_content()
-	test_nonlinear_progress()
-	test_truth_and_endings()
-	test_checkpoint_contract()
-	print("REDESIGN STORY CHECKS " + str(checks) + " FAILURES " + str(failures))
-	quit(1 if failures > 0 else 0)
+	var state: Dictionary = RS.new_campaign_state()
+	for scene_id: String in RS.compressed_scene_order():
+		var missing: Dictionary = RS.missing_scene_requirements(state, scene_id)
+		check(RS.can_play_scene(state, scene_id), "compressed order prerequisite satisfied before " + scene_id + ": " + str(missing))
+		var result: Dictionary = RS.apply_scene_completion(state, scene_id)
+		check(bool(result.get("accepted", false)), "compressed order scene completion accepted: " + scene_id)
+		state = result.get("state", state)
+	for fact_id: String in expected:
+		check(state.get("facts", []).has(fact_id), "reachable compressed campaign grants " + fact_id)
+	check(RS.validate_campaign_graph().is_empty(), "campaign graph validation is clean: " + str(RS.validate_campaign_graph()))
+
+func test_four_canonical_characters_appear() -> void:
+	check(RS.party_characters() == ["ton", "khim", "aom", "ek"], "canonical four-character roster is exact")
+	var scenes: Dictionary = RS.scene_records()
+	for character: String in RS.party_characters():
+		var presence_count := 0
+		var spoken_count := 0
+		for scene_id: String in scenes:
+			var scene: Dictionary = scenes[scene_id]
+			if scene.get("actor_presence", []).has(character):
+				presence_count += 1
+			for line: Dictionary in scene.get("lines", []):
+				if String(line.get("speaker", "")) == character:
+					spoken_count += 1
+		check(presence_count >= 5, character + " appears in at least five scene records")
+		check(spoken_count >= 1, character + " has at least one playable Thai line")
+
+func test_rice_wording_and_no_player_facing_ice() -> void:
+	var combined := ""
+	for text: Variant in player_facing_texts():
+		combined += String(text) + "\n"
+	check("ข้าวสารสามกระสอบ" in combined, "Aunt Mali proof uses the exact relief-rice wording")
+	check(not "น้ำแข็ง" in combined, "player-facing text never uses ice cargo")
+	check(not "ice" in combined.to_lower(), "player-facing text never uses English ice wording")
+	var rice := RS.evidence_definition("EV_MALI_RELIEF_RICE_RECEIPT")
+	check("ข้าวสารสามกระสอบ" in String(rice.get("player_facing_th", "")), "canonical rice evidence itself is player-facing rice proof")
+	check(rice.get("legacy_ids", []).has("ice_receipt"), "legacy receipt ID is retained only as compatibility metadata")
+	for scene: Dictionary in RS.scenes_in_compressed_order():
+		var scene_text := String(scene.get("title_th", "")) + String(scene.get("objective_th", ""))
+		for line: Dictionary in scene.get("lines", []):
+			scene_text += String(line.get("text_th", ""))
+		check(not "น้ำแข็ง" in scene_text and not "ice_receipt" in scene_text and not "icehouse" in scene_text, String(scene.get("id", "")) + " has no old player-facing ice references")
+
+func test_district_order_metadata() -> void:
+	var metadata: Dictionary = RS.district_metadata()
+	for district: String in ["market", "school_temple", "pump", "river_tower"]:
+		check(metadata.has(district), "core district metadata exists: " + district)
+		var meta: Dictionary = metadata.get(district, {})
+		check(bool(meta.get("unordered", false)) and String(meta.get("unordered_group", "")) == "core_districts", district + " is explicitly unordered within the core district group")
+		var ordered: Array = meta.get("ordered_scene_ids", [])
+		check(not ordered.is_empty() and ordered[0] == String(meta.get("entry_scene", "")) and ordered[-1] == String(meta.get("completion_scene", "")), district + " exposes entry/completion and internally ordered scenes")
+		for i in range(1, ordered.size()):
+			var scene := RS.scene_record(String(ordered[i]))
+			check(scene.get("requires", {}).get("scenes", []).has(String(ordered[i - 1])), district + " internal order has a direct prerequisite: " + String(ordered[i]))
+		var entry := RS.scene_record(String(meta.get("entry_scene", "")))
+		check(entry.get("requires", {}).get("scenes", []) == ["SCN-P06"], district + " can start immediately after party assembly without another district")
+		check(entry.get("requires", {}).get("facts", []).is_empty() and entry.get("requires", {}).get("evidence", []).is_empty(), district + " entry does not depend on cross-district truth")
+
+func test_endings_are_five_distinct_and_testable() -> void:
+	var endings: Dictionary = RS.ending_definitions()
+	check(endings.size() == 5, "exactly five ending definitions exist")
+	var ids := ["E1", "E2", "E3", "E4", "E5"]
+	var cards := {}
+	var requirement_signatures := {}
+	var titles := {}
+	for ending_id: String in ids:
+		check(endings.has(ending_id), "canonical ending exists: " + ending_id)
+		var ending: Dictionary = endings.get(ending_id, {})
+		check(bool(ending.get("requires_all_mandatory_facts", false)), ending_id + " requires the full known case truth")
+		check(not ending.get("resolution_requirements", []).is_empty(), ending_id + " has distinct resolution requirements")
+		check(not String(ending.get("epilogue", {}).get("card_th", "")).is_empty(), ending_id + " has an epilogue card")
+		check(not cards.has(String(ending.get("epilogue", {}).get("card_th", ""))), ending_id + " epilogue card is distinct")
+		cards[String(ending.get("epilogue", {}).get("card_th", ""))] = true
+		check(not titles.has(String(ending.get("title_th", ""))), ending_id + " title is distinct")
+		titles[String(ending.get("title_th", ""))] = true
+		var signature := str(ending.get("resolution_requirements", []))
+		check(not requirement_signatures.has(signature), ending_id + " requirement set is distinct")
+		requirement_signatures[signature] = true
+	check(int(endings["E5"].get("min_care_marks", 0)) == 5, "E5 requires five of seven recoverable care marks")
+	for ending_id: String in ["E1", "E2", "E3", "E4"]:
+		check(int(endings[ending_id].get("min_care_marks", 99)) == 0, ending_id + " remains always available after the base truth")
+
+	var state: Dictionary = RS.new_campaign_state()
+	for scene_id: String in RS.compressed_scene_order():
+		state = RS.apply_scene_completion(state, scene_id).get("state", state)
+	var available: Array = RS.available_endings(state)
+	for ending_id: String in ["E1", "E2", "E3", "E4"]:
+		check(available.has(ending_id), ending_id + " is available after the complete compressed base campaign")
+	check(not available.has("E5"), "E5 is not silently available without care marks")
+	for care_index in range(5):
+		state = RS.grant_care_mark(state, String(RS.care_mark_ids()[care_index]))
+	available = RS.available_endings(state)
+	check(available.has("E5"), "E5 becomes available with five care marks in the same run")
+	var missing_e5: Dictionary = RS.ending_requirement_status(RS.new_campaign_state(), "E5")
+	check(not bool(missing_e5.get("available", true)) and int(missing_e5.get("care_marks_needed", 0)) == 5, "E5 missing-requirement reporting is explicit")
+
+func test_story_gates_checkpoints_and_migration() -> void:
+	var gates: Dictionary = RS.story_gates()
+	for gate_id: String in ["GATE_PARTY_RALLY", "GATE_MIDPOINT", "GATE_VAULT_ENTRY", "GATE_FINAL_CRISIS", "GATE_ENDING_CHOICE"]:
+		check(gates.has(gate_id), "story gate exists: " + gate_id)
+	check(gates["GATE_VAULT_ENTRY"].get("requires_party_characters", []) == ["ton", "khim", "aom", "ek"], "vault gate requires all four canonical characters")
+	check(not bool(gates["GATE_VAULT_ENTRY"].get("bots_count_as_human_confirmation", true)), "bots do not secretly satisfy human confirmation")
+	check(String(gates["GATE_ENDING_CHOICE"].get("required_fact_group", "")) == "all_mandatory", "ending gate requires all mandatory facts")
+	var checkpoints: Dictionary = RS.checkpoint_requirements()
+	check(checkpoints.has("CP_PRE_ENDING_CHOICE"), "pre-ending checkpoint requirement exists")
+	check(bool(checkpoints["CP_PRE_ENDING_CHOICE"].get("atomic_snapshot", false)) and bool(checkpoints["CP_PRE_ENDING_CHOICE"].get("allow_return_to_world", false)), "pre-ending checkpoint is atomic and allows return to the world")
+
+	check(RS.migrate_legacy_identity("listener") == "ton", "legacy listener loadout maps to Ton compatibility seat")
+	check(RS.migrate_legacy_identity("warden") == "khim", "legacy warden loadout maps to Khim compatibility seat")
+	check(RS.migrate_legacy_identity("keeper") == "aom", "legacy keeper loadout maps to Aom compatibility seat")
+	check(RS.migrate_legacy_identity("runner") == "ek", "legacy runner loadout maps to Ek compatibility seat")
+	check(RS.migrate_legacy_evidence_ids(["ice_receipt", "market-note-0", "unknown"]) == ["EV_MALI_RELIEF_RICE_RECEIPT"], "legacy receipt aliases migrate to canonical rice evidence exactly once")
+	check(RS.legacy_side_site_compatibility().size() == 20, "all twenty legacy side-site IDs are preserved as compatibility metadata")
+
+	var migrated: Dictionary = RS.migrate_legacy_progress({
+		"class": "warden",
+		"market_deduction": {"version": 1, "seen": ["bus_strip", "ferry_notice", "ice_receipt"], "verdict": "lower_supply", "policy": "route_only"},
+		"districts": {"icehouse": {"id": "icehouse", "done": true}},
+	})
+	check(String(migrated.get("hero", "")) == "khim", "legacy class migration chooses the compatible canonical character")
+	check(migrated.get("evidence", []).has("EV_MALI_RELIEF_RICE_RECEIPT"), "filed legacy rice proof migrates as rice evidence")
+	check(migrated.get("facts", []).has("M_EVAC_NOT_COMPLETE"), "filed legacy rice proof migrates the evacuation fact")
+	check(not migrated.get("finished_side_quests", []).has("icehouse"), "legacy side-site completion does not become a mandatory main-story requirement")
+	check(migrated.get("legacy", {}).get("side_sites", {}).has("icehouse"), "legacy icehouse side ID is preserved only in compatibility metadata")
+
+func _initialize() -> void:
+	test_schema_shape()
+	test_mandatory_facts_reachable_without_hero_or_side_grind()
+	test_four_canonical_characters_appear()
+	test_rice_wording_and_no_player_facing_ice()
+	test_district_order_metadata()
+	test_endings_are_five_distinct_and_testable()
+	test_story_gates_checkpoints_and_migration()
+	print("REDESIGN STORY CHECKS done, checks: ", checks, ", failures: ", failures)
+	quit(failures)

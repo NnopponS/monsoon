@@ -1,35 +1,61 @@
-# Redesign story module
+# Redesign story canon module notes
 
-`src/story/redesign_story.gd` is the compressed campaign-truth/state layer for the MONSOON redesign. `src/story/redesign_story_data.gd` is generated embedded data; edit canonical files in `tools/MONSOON_REDESIGN_FINAL/` and run `python tools/build_redesign_story.py` instead of editing generated rows by hand.
+`src/story/redesign_story.gd` is a self-contained, pure-data Thai-first canon module for the compressed campaign spine. It intentionally does not depend on gameplay scenes, UI nodes, central campaign state, or legacy story scripts. All exported records are plain dictionaries/arrays suitable for save-data inspection and future host integration.
 
-## Contract
+## Coverage
 
-- Canonical playable characters are exactly `ton`, `khim`, `aom`, `ek`; Kla is story NPC/family, never a fifth playable seat.
-- All 57 main scenes and ending scene text are embedded, so exported Web builds do not depend on files under `tools/`.
-- District completion is independent: `market`, `school`, `pump`, and `river` may complete in any order. `core_complete_count` is derived independently and `midpoint_due` becomes true after any two districts.
-- The 15 mandatory facts are represented as stable flags. The compressed core path can reveal all of them in one run; no fact requires replaying a different hero or completing all side quests.
-- Endings E1-E4 unlock after core truth. E5 additionally requires at least five of seven care marks, meeting real Kla, preserving both tapes, and resolving the final ritual in the same run.
-- Checkpoints use schema version 3 and validate exactly four canonical party rows. The module is rendering-independent and host-authoritative friendly.
+- 50 compressed scene records covering the package/opening tape, party assembly, market rice proof, pump/father proof, river/tower tape splice, hidden vault, betrayal/Kla truth, final water-gate crisis, and pre-ending choice.
+- 30 evidence records and the 15 mandatory causal facts.
+- Four unordered core districts (`market`, `school_temple`, `pump`, `river_tower`) with internal scene order and district completion flags.
+- Story gates, pre-ending checkpoint requirements, five endings (`E1`-`E5`), seven spirit-care marks, and compatibility metadata for legacy side-site IDs.
+- Legacy migration helpers for old loadout IDs, market receipt aliases, and old side-site completions.
 
-## Main APIs
+The module is compressed-complete rather than a copy of the full 214-section/851-line screenplay. Folded source scenes are named in `compressed_from` metadata where applicable.
 
-```gdscript
-const RS := preload("res://src/story/redesign_story.gd")
-var story := RS.fresh_state()
-story = RS.complete_district(story, "market")
-if RS.midpoint_due(story):
-    story = RS.complete_scene(story, "SCN-MID01")
-var endings := RS.available_endings(story)
-var checkpoint := RS.checkpoint(story, "CP_FLOOD_02", party_rows, campaign_id)
-var errors := RS.validate_checkpoint(checkpoint)
+## Public API surface
+
+Canonical/reference data:
+
+- `schema_version()`, `canon_summary()`
+- `party_characters()`, `mandatory_facts()`, `care_mark_ids()`
+- `fact_definitions()`, `fact_definition(fact_id)`
+- `evidence_definitions()`, `evidence_definition(evidence_id)`
+- `district_metadata()`, `legacy_side_site_compatibility()`
+- `scene_records()`, `scene_record(scene_id)`, `scene_ids()`, `compressed_scene_order()`, `scenes_in_compressed_order()`
+- `story_gates()`, `checkpoint_requirements()`
+- `ending_definitions()`, `ending_definition(ending_id)`
+
+State/progression helpers:
+
+- `new_campaign_state()`, `restore_campaign_state(raw)`
+- `missing_scene_requirements(state, scene_id)`, `can_play_scene(state, scene_id)`
+- `apply_scene_completion(state, scene_id)`
+- `grant_care_mark(state, care_mark)`
+- `available_endings(state)`, `ending_requirement_status(state, ending_id)`, `choose_ending(state, ending_id)`
+
+Migration/validation helpers:
+
+- `migrate_legacy_identity(raw_id)`
+- `migrate_legacy_evidence_id(raw_id)`, `migrate_legacy_evidence_ids(raw_ids)`
+- `migrate_legacy_side_site_id(raw_id)`, `migrate_legacy_progress(raw_progress)`
+- `validate_schema()`, `validate_campaign_graph()`
+
+## Integration notes
+
+- Treat all returned dictionaries/arrays as read-only snapshots and duplicate them before merging into host state.
+- Use `compressed_scene_order()` only as a deterministic validation/order authoring aid. In gameplay, the four core districts are unordered after `SCN-P06`; any two districts can trigger the midpoint branch and all four open the main gate.
+- Do not count bots as human players. `GATE_VAULT_ENTRY` requires all four canonical character seats (`ton`, `khim`, `aom`, `ek`) but explicitly keeps `bots_count_as_human_confirmation` false.
+- The exact rice wording is `ข้าวสารสามกระสอบ`. IDs such as `ice_receipt` and `icehouse` are retained only in legacy migration metadata and must never be shown as player-facing cargo.
+- Endings `E1`-`E4` become available after the shared base truth/final-state requirements. `E5` additionally requires at least five of seven care marks. The pre-ending checkpoint contract supports returning to the same run; no NG+ dependency is represented.
+- This file does not integrate with `src/core/main.gd`, HUD, save files, or scene flow. Integration should be done by the host owner after merging worker outputs.
+- The repository also contains a pre-existing generated `src/story/redesign_story_data.gd`; this replacement intentionally leaves it untouched and keeps the owned implementation self-contained. If the integrator prefers the generated 57-scene rows as the scene-text source, they can reconcile that data behind the same public contract without changing gameplay call sites.
+
+## Validation
+
+Native headless validation is in `tests/redesign_story.gd` and is run with:
+
+```powershell
+build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/redesign_story.gd
 ```
 
-Useful read APIs: `scene`, `scene_lines`, `scene_recap`, `scene_facts`, `facts_found`, `missing_facts`, `fact_label`, `objective`, `ending_choice`, `snapshot`, `restore_state`, `validate_data`.
-
-## Verification
-
-`tests/redesign_story.gd` passes 266 checks / 0 failures. It validates data coverage, rice-canon text, nonlinear district order, one-run truth completion, E1-E5 gating, JSON save roundtrip, and checkpoint rejection of Kla/fifth/duplicate party members.
-
-## Remaining integration work
-
-This module is not yet fully wired into `main.gd`: current gameplay still uses the older four-site progression and old ending IDs. Integration should map district completion to compressed scene playback/recap, journal evidence flags, checkpoint storage, and E1-E5 ending choice presentation without regressing existing saves.
+The current validation covers schema purity, Thai-first text, exact mandatory fact IDs, reachable one-run truth, no hero-only/side-quest-gated core facts, canonical character presence, rice-vs-legacy-ice separation, nonlinear district metadata, ending distinctness/availability, checkpoint requirements, and legacy migration.
