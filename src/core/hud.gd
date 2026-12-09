@@ -35,6 +35,7 @@ var last_hp:=-1.
 var last_energy:=-1.
 var field_rune_icons:Dictionary={}
 const FIELD_SIGHT:=preload("res://src/systems/field_sight.gd")
+const PARTY_BOTS:=preload("res://src/systems/party_bots.gd")
 const FIELD_LIVE_COL:=Color("#dfebe4")
 var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
@@ -84,6 +85,8 @@ var health: ProgressBar
 var focus: ProgressBar
 var stamina_meter: ProgressBar
 var oxygen_meter: ProgressBar
+var party_strip: HBoxContainer
+var party_frames: Dictionary = {}
 var reticle: Control
 var live_map
 var atlas_sheet:Control
@@ -341,6 +344,75 @@ func _reading(p: Control, tint: Color) -> Array:
 	row.add_child(meter)
 	return [label,meter]
 
+func _party_frame(parent:Control, character:String) -> Dictionary:
+	var profile:=PARTY_BOTS.character_profile(character)
+	var tone:=Color.from_string(str(profile.get("color","#92e0cd")),SEA)
+	var frame:=PanelContainer.new()
+	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	frame.custom_minimum_size=Vector2(52,43)
+	frame.add_theme_stylebox_override("panel",_box(Color("#0d2024a8"),Color(tone.r,tone.g,tone.b,.48),5))
+	parent.add_child(frame)
+	var stack:=VBoxContainer.new()
+	stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation",1)
+	frame.add_child(stack)
+	var title:=_label(str(profile.get("name",character.capitalize())),11,PAPER)
+	_subtitle_halo(title,3)
+	stack.add_child(title)
+	var meter:=_meter(tone)
+	meter.custom_minimum_size.y=3
+	meter.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	stack.add_child(meter)
+	var state:=_label("",9,MIST)
+	_subtitle_halo(state,3)
+	stack.add_child(state)
+	return {"frame":frame,"title":title,"meter":meter,"state":state}
+
+func _build_party_strip() -> void:
+	party_frames.clear()
+	party_strip=_row(field,4)
+	party_strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for character in PARTY_BOTS.CHARACTER_IDS:
+		party_frames[character]=_party_frame(party_strip,String(character))
+
+func _update_party_frames(rows:Variant) -> void:
+	if not is_instance_valid(party_strip): return
+	var by_character:Dictionary={}
+	if rows is Array:
+		for raw in Array(rows):
+			if raw is Dictionary:
+				var row:Dictionary=raw
+				var character:=PARTY_BOTS.normalize_character(row.get("character",""))
+				if not character.is_empty(): by_character[character]=row
+	for character in PARTY_BOTS.CHARACTER_IDS:
+		if not party_frames.has(character): continue
+		var refs:Dictionary=party_frames[character]
+		var frame:PanelContainer=refs.frame
+		var title:Label=refs.title
+		var meter:ProgressBar=refs.meter
+		var state:Label=refs.state
+		var profile:=PARTY_BOTS.character_profile(character)
+		var row:Dictionary=by_character.get(character,{})
+		if row.is_empty():
+			title.text=str(profile.get("name",String(character).capitalize()))
+			state.text="--"
+			meter.value=0.0
+			frame.modulate=Color(1,1,1,.34)
+			continue
+		var max_hp:=maxf(1.0,float(row.get("max_hp",100.0)))
+		var hp:=clampf(float(row.get("hp",max_hp)),0.0,max_hp)
+		var downed:=bool(row.get("downed",false)) or hp<=0.0
+		var active:=bool(row.get("active",false)) and not downed
+		var owner_text:=_t("BOT","บอต")
+		if bool(row.get("local",false)): owner_text=_t("YOU","คุณ")
+		elif bool(row.get("human",false)): owner_text=str(row.get("seat","")).to_upper()
+		var condition:=_t("DOWN","ล้ม") if downed else (_t("ACTIVE","พร้อม") if active else _t("OUT","หมดสติ"))
+		title.text=str(profile.get("name",String(character).capitalize()))+" "+str(int(round(hp)))
+		state.text=owner_text+"·"+condition
+		meter.value=100.0*hp/max_hp
+		frame.modulate=Color(1,1,1,.48 if downed else (1.0 if active else .68))
+		frame.accessibility_name=title.text+" "+state.text
+
 func _field_label(value:String,pt:int,tone:Color,scope:Control)->Label:
 	var l:=_label(value,pt,tone,true)
 	_subtitle_halo(l,5)
@@ -362,6 +434,7 @@ func _build_field() -> void:
 	var ox_line:=_reading(field_vitals,Color("#78aee8"));oxygen_text=ox_line[0];oxygen_meter=ox_line[1]
 	stamina_text.get_parent().visible=false;oxygen_text.get_parent().visible=false
 	cell_meter_text=_field_label("",13,Color("#b5dfd2"),field_vitals);cell_meter_text.visible=false
+	_build_party_strip()
 	reticle=FIELD_SIGHT.new();field.add_child(reticle)
 	_pin(reticle,.5,.5,.5,.5,-15,-9,15,9)
 	prompt_text=_field_label("",19,FIELD_LIVE_COL,field)
@@ -420,9 +493,11 @@ func _layout_field()->void:
 		_pin(field_refit,0.,1.,0.,1.,112.,-69.,158.,-23.)
 		var vitals_top:=minf(stage.size.y-219.,action_top-60.) if stage.size.x<460. else stage.size.y-219.
 		_pin(field_vitals,0.,0.,0.,0.,18.,vitals_top,180.,vitals_top+53.)
+		if is_instance_valid(party_strip):_pin(party_strip,0.,0.,0.,0.,18.,vitals_top-52.,266.,vitals_top-6.)
 	else:
 		_pin(field_actions,1.,1.,1.,1.,-215.,-60.,-18.,-14.)
 		_pin(field_vitals,0.,1.,0.,1.,23.,-91.,197.,-15.)
+		if is_instance_valid(party_strip):_pin(party_strip,0.,1.,0.,1.,23.,-146.,271.,-97.)
 
 func _field_visibility()->void:
 	if not is_instance_valid(field_request):return
@@ -447,6 +522,9 @@ func _field_visibility()->void:
 		stamina_text.get_parent().visible=water_visible
 		oxygen_text.get_parent().visible=water_visible
 	field_vitals.visible=not gear_modal and (life_visible or tool_visible or water_visible)
+	if is_instance_valid(party_strip):
+		var party_rows:Variant=status.get("party",[])
+		party_strip.visible=not gear_modal and party_rows is Array and not Array(party_rows).is_empty()
 	prompt_text.visible=not gear_modal and not prompt_text.text.is_empty()
 	reticle.visible=not gear_modal
 	reticle.aim(prompt_text.visible)
@@ -502,6 +580,7 @@ func set_status(data: Dictionary) -> void:
 	oxygen_meter.value=oxygen_value
 	stamina_text.text=_t("Stamina","พลังกาย")+"  %d"%int(stamina_value)
 	oxygen_text.text=_t("Oxygen","ออกซิเจน")+"  %d"%int(oxygen_value)
+	_update_party_frames(status.get("party",[]))
 	_field_visibility()
 	if active_screen in ["skills","legacy"]:
 		var k:=str(status.get("skills",[]))+str(status.get("shards",0))+str(status.get("sp",0))

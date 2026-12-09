@@ -95,6 +95,7 @@ func _reset_scene() -> void:
 	last_world=-1
 	reconciled=false
 	cinematic_state.clear();cinema_votes.clear();cinema_seen=0
+	if g!=null and g.has_method("_party_drop_network_replicas"): g._party_drop_network_replicas()
 
 func _set_status(next:String, detail:String)->void:
 	state=next
@@ -235,6 +236,7 @@ func _event(kind:String,sender:String,data:Dictionary)->void:
 				poses[sender]=prior if bool(data.get("resumed",false)) and not prior.is_empty() else {"pos":g.player.position+Vector3(1.05,0,1.4),"yaw":g.player.yaw,"role":"listener","stamp":Time.get_ticks_msec(),"alive":true,"hp":100.}
 				checkpoints.erase(sender)
 				_set_status("hosting",g.t("เพื่อนเข้าห้องแล้ว","A friend joined"))
+				if g.has_method("_party_refresh_claims"): g._party_refresh_claims()
 				_send_cinematic(sender)
 			return
 		"peer_left":
@@ -242,6 +244,7 @@ func _event(kind:String,sender:String,data:Dictionary)->void:
 			if bool(data.get("reserved",false)) and poses.has(sender):
 				checkpoints[sender]=poses[sender].duplicate()
 			_drop(sender)
+			if g.has_method("_party_refresh_claims"): g._party_refresh_claims()
 			if _vote_passes() and is_instance_valid(g.film):g.film.skip()
 			return
 		"seat_expired":
@@ -255,6 +258,7 @@ func _event(kind:String,sender:String,data:Dictionary)->void:
 					var profile:=_role(String(data.get("role","")))
 					row["role"]=String(profile.id)
 					row["hp"]=100.+float(profile.hp)
+					if g.has_method("_party_refresh_claims"): g._party_refresh_claims()
 			"case_step":_host_case_step(sender,data)
 			"cinema_vote": _accept_vote(sender,data)
 			"pose": _host_pose(sender,data)
@@ -275,6 +279,8 @@ func _event(kind:String,sender:String,data:Dictionary)->void:
 				if _finite(data.get("damage"),0,50):
 					if guest_case_token>0 and not g.salvage_id.is_empty():guest_case_step("leave")
 					g._damage(float(data.damage))
+			"party_fail":
+				if g.has_method("_party_fail_run"): g._party_fail_run(false)
 			"notice":
 				if _finite(data.get("xp"),1,100):g.rpg.grant_xp(int(data.xp))
 				if data.has("label"):g.ui.toast(String(data.label).left(160))
@@ -509,14 +515,20 @@ func _pack_pos(p:Vector3) -> Array: return [snappedf(p.x,.04),snappedf(p.y,.04),
 
 func _broadcast_world() -> void:
 	stamp+=1
-	var squad:Array=[{"id":"host","role":g.selected_class,"p":_pack_pos(g.player.position),"a":snappedf(g.player.yaw,.01),"sg":host_signal_serial}]
+	var host_character:String=g._party_character_for_seat("host") if g.has_method("_party_character_for_seat") else ""
+	var host_max_hp:=float(g._stats().get("max_hp",100.0))
+	var squad:Array=[{"id":"host","role":g.selected_class,"c":host_character,"p":_pack_pos(g.player.position),"a":snappedf(g.player.yaw,.01),"hp":clampf(float(g.hp),0.,host_max_hp),"mh":host_max_hp,"dn":bool(g.local_downed) or float(g.hp)<=0.,"sg":host_signal_serial}]
 	for pid in open_cases.keys():
 		if Time.get_ticks_msec()-int(open_cases[pid].t)>180000 or not poses.has(pid) or not bool(poses[pid].get("alive",false)):_close_case(pid)
 	for pid in poses:
 		var r:Dictionary=poses[pid]
 		var gear_id:=str(remote_charge.get(pid,{}).get("id",_role(str(r.get("role","listener"))).gear))
 		var mirror:=_remote_cell(pid,gear_id,Time.get_ticks_msec())
-		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.),"awards":r.get("awards",[]),"sg":int(r.get("signal_serial",0)),"rc":int(mirror.cells.reserve)})
+		var peer_max_hp:=maxf(1.,100.+float(_role(str(r.get("role","listener"))).hp))
+		var peer_hp:=clampf(float(r.get("hp",100.)),0.,peer_max_hp)
+		var peer_character:String=g._party_character_for_seat(pid) if g.has_method("_party_character_for_seat") else ""
+		var peer_down:=peer_hp<=0. or not bool(r.get("alive",true))
+		squad.append({"id":pid,"role":r.role,"c":peer_character,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":peer_hp,"mh":peer_max_hp,"dn":peer_down,"awards":r.get("awards",[]),"sg":int(r.get("signal_serial",0)),"rc":int(mirror.cells.reserve)})
 	var mobs:Array=[]
 	for e in g.live:
 		if not is_instance_valid(e) or e.get_meta("dead",false):continue
@@ -539,7 +551,8 @@ func _broadcast_world() -> void:
 	progress["records"]=g.progress.get("records",[])
 	progress["cache_radii"]=g.cache_radii
 	progress["districts"]=g.progress.get("districts",{})
-	net.send("world",{"seq":stamp,"players":squad,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave,"interference":g.final_alive})
+	var bot_rows:Array=g._party_network_rows() if g.has_method("_party_network_rows") else []
+	net.send("world",{"seq":stamp,"players":squad,"bots":bot_rows,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave,"interference":g.final_alive})
 
 func _guest_world(data:Dictionary) -> void:
 	if not _finite(data.get("seq"),0,20000000) or int(data.seq)<=last_world:return
@@ -557,6 +570,7 @@ func _guest_world(data:Dictionary) -> void:
 		if pid==net.self_id():
 			_apply_guest_awards(row.get("awards",[]))
 			if _finite(row.get("rc"),0,CELL_ECONOMY.MAX_RESERVE):g.cells.reserve=int(row.rc)
+			if _finite(row.get("hp"),0.,200.) and g.has_method("_party_sync_local_vitals"):g._party_sync_local_vitals(float(row.hp))
 		if pid==net.self_id() and awaiting_checkpoint:
 			awaiting_checkpoint=false;reconciled=true
 			var profile:=_role(str(row.get("role","listener")))
@@ -574,7 +588,6 @@ func _guest_world(data:Dictionary) -> void:
 			g.player.rotation.y=g.player.yaw
 			if _finite(row.get("hp"),0.,200.):
 				g.hp=clampf(float(row.hp),0.,float(g._stats().get("max_hp",100.)))
-				if g.hp<=0.:g._screen("death")
 		_seat(pid,String(row.get("role","listener")),p,float(row.a))
 		if peers.has(pid) and _finite(row.get("sg",0),0.,20000000.):
 			var avatar:Node3D=peers[pid]
@@ -584,6 +597,7 @@ func _guest_world(data:Dictionary) -> void:
 			avatar.set_meta("signal_serial",serial)
 	for id in peers.keys():
 		if not seen.has(id):_drop(id)
+	if g.has_method("_party_apply_network_rows"):g._party_apply_network_rows(group_vals,data.get("bots",[]))
 	if not reconciled and not awaiting_checkpoint and peers.has("host"):
 		reconciled=true
 		var start:Vector3=peers["host"].target_pos
@@ -665,14 +679,23 @@ func request_pulse(direction:Vector3,id:String) -> void:
 
 func target_for(e:Node3D) -> Node3D:
 	if not host():return g.player
-	var closest:Node3D=g.player
-	var dist:=e.position.distance_squared_to(g.player.position) if g.player.active else INF
+	var closest:Node3D=null
+	var dist:=INF
+	if is_instance_valid(g.player) and g.player.active and float(g.hp)>0. and not bool(g.local_downed):
+		closest=g.player
+		dist=e.position.distance_squared_to(g.player.position)
 	for pid in peers:
 		var a:Node3D=peers[pid]
-		if is_instance_valid(a) and poses.get(pid,{}).get("alive",false):
+		var pose:Dictionary=poses.get(pid,{})
+		if is_instance_valid(a) and bool(pose.get("alive",false)) and float(pose.get("hp",100.))>0.:
 			var d:=a.position.distance_squared_to(e.position)
 			if d<dist:closest=a;dist=d
-	return closest
+	for character in g.party_avatars.keys():
+		var bot:Node3D=g.party_avatars[character]
+		if not is_instance_valid(bot) or not g._party_member_active(str(character)):continue
+		var bot_distance:=bot.position.distance_squared_to(e.position)
+		if bot_distance<dist:closest=bot;dist=bot_distance
+	return closest if is_instance_valid(closest) else g.player
 
 func remote_hurt(e:Node3D, amount:float) -> bool:
 	if not host() or not is_instance_valid(e.target):return false
@@ -686,6 +709,7 @@ func remote_hurt(e:Node3D, amount:float) -> bool:
 		row["alive"]=false
 		_close_case(id)
 	net.send("hurt",{"damage":cut},id)
+	if g.has_method("_party_check_team_failure"): g._party_check_team_failure()
 	return true
 
 func reward(at:Vector3, strength:int) -> void:
@@ -696,6 +720,9 @@ func reward(at:Vector3, strength:int) -> void:
 
 func finish(id:String) -> void:
 	if host():net.send("finish",{"ending":id})
+
+func broadcast_party_failure(data:Dictionary={}) -> void:
+	if host():net.send("party_fail",data)
 
 func _process(dt:float)->void:
 	if not available() or not is_instance_valid(g.player):return

@@ -74,6 +74,10 @@ var atlas_survey:=preload("res://src/systems/atlas_survey.gd").new()
 var graphics: RefCounted
 var party_bots: RefCounted
 var party_avatars: Dictionary = {}
+var party_claim_key := ""
+var party_failure_done := false
+var party_replica_mode := false
+var local_downed := false
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var onboarding: CanvasLayer
@@ -304,29 +308,156 @@ func _party_clear() -> void:
 		if is_instance_valid(avatar): avatar.queue_free()
 	party_avatars.clear()
 	party_bots=null
+	party_claim_key=""
+
+func _party_spawn_avatar(character:String,at:Vector3) -> Node3D:
+	if party_avatars.has(character) and is_instance_valid(party_avatars[character]): return party_avatars[character]
+	var avatar:Node3D=PARTY_AVATAR.new()
+	add_child(avatar)
+	avatar.position=at
+	avatar.set_meta("party_character",character)
+	avatar.build(character,_party_color(character),character.capitalize(),_party_visual_role(character))
+	party_avatars[character]=avatar
+	return avatar
+
+func _party_prune_avatars(wanted:Dictionary) -> void:
+	for character in party_avatars.keys():
+		if wanted.has(character): continue
+		if is_instance_valid(party_avatars[character]): party_avatars[character].queue_free()
+		party_avatars.erase(character)
+
+func _party_sync_avatars() -> void:
+	var wanted:Dictionary={}
+	if party_bots!=null:
+		for row in party_bots.roster():
+			if bool(row.get("bot",false)): wanted[str(row.character)]=row
+	_party_prune_avatars(wanted)
+	for character in PARTY_BOTS.CHARACTER_IDS:
+		if not wanted.has(character): continue
+		var row:Dictionary=wanted[character]
+		var at:=PARTY_BOTS.vec3(row.get("position"),player.position)
+		_party_spawn_avatar(String(character),at)
+
+func _party_claims_from_poses(pose_rows:Dictionary) -> Dictionary:
+	var host_character:=_canonical_character_for_class()
+	var claims:Dictionary={"host":{"character":host_character}}
+	for seat in PARTY_BOTS.SEAT_ORDER:
+		if seat==PARTY_BOTS.SEAT_HOST or not pose_rows.has(seat): continue
+		var pose:Variant=pose_rows[seat]
+		if not pose is Dictionary: continue
+		var row:Dictionary=pose
+		var role:Dictionary=CL.get_role(str(row.get("role","listener")))
+		claims[seat]={"character":_canonical_character_for_class(String(role.id))}
+	return claims
+
+func _party_claims() -> Dictionary:
+	var pose_rows:Dictionary={}
+	if is_instance_valid(coop) and coop.host(): pose_rows=coop.poses
+	return _party_claims_from_poses(pose_rows)
+
+func _party_key_for_claims(claims:Dictionary) -> String:
+	var parts:Array[String]=[]
+	for seat in PARTY_BOTS.SEAT_ORDER:
+		if not claims.has(seat): continue
+		var item:Variant=claims[seat]
+		var character:=""
+		if item is Dictionary: character=PARTY_BOTS.normalize_character(Dictionary(item).get("character",""))
+		elif item is String: character=PARTY_BOTS.normalize_character(item)
+		parts.append(String(seat)+"="+character)
+	return "|".join(parts)
+
+func _party_transfer_runtime_state(previous:Dictionary) -> void:
+	if party_bots==null or previous.is_empty(): return
+	var shared_keys:Array[String]=["hp","max_hp","alive","downed","attack_clock","distract_clock","support_clock","investigate_clock","recovery_clock","recovered_clock","revive_progress","investigation_progress"]
+	var position_keys:Array[String]=["position","hold_position","investigation_position"]
+	var bot_keys:Array[String]=["state","command","follow_target","command_target"]
+	var snap:Dictionary=party_bots.snapshot()
+	for member in snap.get("members",[]):
+		if not member is Dictionary: continue
+		var row:Dictionary=member
+		var character:=str(row.get("character",""))
+		if not previous.has(character): continue
+		var before:Dictionary=previous[character]
+		for key in shared_keys:
+			if before.has(key): row[key]=before[key]
+		for key in position_keys:
+			if before.has(key): row[key]=PARTY_BOTS.pack_vec3(PARTY_BOTS.vec3(before[key],Vector3(row.position) if row.get("position") is Vector3 else Vector3.ZERO))
+		if bool(before.get("bot",false)) and bool(row.get("bot",false)):
+			for key in bot_keys:
+				if before.has(key): row[key]=before[key]
+		if bool(row.get("bot",false)) and (bool(row.get("downed",false)) or float(row.get("hp",0.0))<=0.0):
+			row["state"]=PARTY_BOTS.STATE_DOWNED
+			row["alive"]=false
+			row["downed"]=true
+	party_bots.restore_snapshot(snap)
+
+func _party_reconfigure(claims:Dictionary,origin:Vector3=Vector3.ZERO) -> void:
+	var previous:Dictionary={}
+	if party_bots!=null:
+		for row in party_bots.roster(): previous[str(row.character)]=row
+	var at:=origin
+	if at==Vector3.ZERO and is_instance_valid(player): at=player.position
+	var roster:=PARTY_BOTS.derive_roster(claims,_canonical_character_for_class())
+	party_bots=PARTY_BOTS.new()
+	party_bots.configure(roster,at)
+	_party_transfer_runtime_state(previous)
+	party_claim_key=_party_key_for_claims(claims)
+	_party_update_host_mirror()
+
+func _party_refresh_claims() -> void:
+	if party_bots==null or (is_instance_valid(coop) and coop.guest()): return
+	var claims:=_party_claims()
+	if _party_key_for_claims(claims)==party_claim_key: return
+	party_replica_mode=false
+	_party_reconfigure(claims,player.position)
+	_party_sync_avatars()
 
 func _party_reset() -> void:
 	_party_clear()
+	party_failure_done=false
+	party_replica_mode=false
+	local_downed=false
+	var claims:=_party_claims()
 	party_bots=PARTY_BOTS.new()
-	party_bots.configure(PARTY_BOTS.solo_roster(_canonical_character_for_class()),player.position)
+	party_bots.configure(PARTY_BOTS.derive_roster(claims,_canonical_character_for_class()),player.position)
+	party_claim_key=_party_key_for_claims(claims)
+	_party_update_host_mirror()
+	if not is_instance_valid(coop) or not coop.guest(): _party_sync_avatars()
+
+func _party_drop_network_replicas() -> void:
+	if not party_replica_mode: return
+	_party_prune_avatars({})
+	party_claim_key=""
+	party_replica_mode=false
+
+func _party_character_for_seat(seat:String) -> String:
+	if party_bots==null: return ""
+	var wanted:=PARTY_BOTS.normalize_seat(seat)
 	for row in party_bots.roster():
-		if not bool(row.get("bot",false)): continue
-		var character:=str(row.get("character",""))
-		var avatar:Node3D=PARTY_AVATAR.new()
-		add_child(avatar)
-		avatar.position=row.get("position",player.position)
-		avatar.set_meta("party_character",character)
-		avatar.build(character,_party_color(character),character.capitalize(),_party_visual_role(character))
-		party_avatars[character]=avatar
+		if str(row.get("seat",""))==wanted: return str(row.get("character",""))
+	return ""
+
+func _party_local_seat() -> String:
+	if is_instance_valid(coop) and coop.guest() and coop.net!=null:
+		var seat:=PARTY_BOTS.normalize_seat(coop.net.self_id())
+		if not seat.is_empty(): return seat
+	return PARTY_BOTS.SEAT_HOST
+
+func _party_update_host_mirror() -> void:
+	if party_bots==null: return
+	var character:=_party_character_for_seat(PARTY_BOTS.SEAT_HOST)
+	if character.is_empty(): return
+	var downed:=local_downed or hp<=0.0
+	party_bots.update_human(character,{"position":player.position,"hp":hp,"downed":downed,"alive":not downed and hp>0.0})
 
 func _party_member_active(character:String) -> bool:
 	if party_bots==null: return false
 	var row:Dictionary=party_bots.member(character)
-	return not row.is_empty() and bool(row.get("alive",false)) and not bool(row.get("downed",false))
+	return not row.is_empty() and bool(row.get("alive",false)) and not bool(row.get("downed",false)) and float(row.get("hp",0.0))>0.0
 
 func _party_target_for(e:Node3D) -> Node3D:
 	var best:Node3D=player
-	var best_distance:=e.position.distance_squared_to(player.position) if player.active and hp>0.0 else INF
+	var best_distance:=e.position.distance_squared_to(player.position) if player.active and hp>0.0 and not local_downed else INF
 	for character in party_avatars.keys():
 		var avatar:Node3D=party_avatars[character]
 		if not is_instance_valid(avatar) or not _party_member_active(str(character)): continue
@@ -336,22 +467,270 @@ func _party_target_for(e:Node3D) -> Node3D:
 			best_distance=distance
 	return best
 
+func _party_peer_max_hp(pose:Dictionary) -> float:
+	return maxf(1.0,100.0+float(CL.get_role(str(pose.get("role","listener"))).hp))
+
+func _party_host_regen(dt:float) -> void:
+	if not is_instance_valid(coop) or not coop.host(): return
+	var mult:=float(D.profile_for(_difficulty_id()).get("regen_mult",1.0))
+	for seat in ["p1","p2","p3"]:
+		if not coop.poses.has(seat): continue
+		var pose:Dictionary=coop.poses[seat]
+		var current:=float(pose.get("hp",100.0))
+		if current<=0.0 or not bool(pose.get("alive",true)): continue
+		var role:Dictionary=CL.get_role(str(pose.get("role","listener")))
+		pose["hp"]=minf(_party_peer_max_hp(pose),current+float(role.regen)*mult*dt)
+		pose["alive"]=true
+
+func _party_human_context() -> Array:
+	var rows:Array=[]
+	if party_bots==null: return rows
+	for row in party_bots.roster():
+		if not bool(row.get("human",false)): continue
+		var seat:=str(row.get("seat",""))
+		var character:=str(row.get("character",""))
+		if seat==PARTY_BOTS.SEAT_HOST:
+			var downed:=local_downed or hp<=0.0
+			rows.append({"character":character,"position":player.position,"hp":hp,"downed":downed,"alive":not downed and hp>0.0})
+		elif is_instance_valid(coop) and coop.host() and coop.poses.has(seat):
+			var pose:Dictionary=coop.poses[seat]
+			var peer_hp:=clampf(float(pose.get("hp",100.0)),0.0,1000.0)
+			var peer_down:=peer_hp<=0.0 or not bool(pose.get("alive",true))
+			rows.append({"character":character,"position":PARTY_BOTS.vec3(pose.get("pos"),player.position),"hp":peer_hp,"downed":peer_down,"alive":not peer_down})
+	return rows
+
+func _party_enter_downed() -> void:
+	if party_failure_done or screen=="death": return
+	var announce:=not local_downed
+	local_downed=true
+	player.velocity=Vector3.ZERO
+	player.touch_move=Vector2.ZERO
+	player.touch_look=Vector2.ZERO
+	player.active=false
+	player.release()
+	if announce and is_instance_valid(ui):
+		ui.toast(t("คุณล้มลง · รอเพื่อนหรือบอตช่วย","You are down · wait for a teammate or bot"))
+	_status()
+
+func _party_revive_local(value:float) -> void:
+	var was_downed:=local_downed
+	hp=clampf(value,0.0,float(_stats().get("max_hp",100.0)))
+	if hp<=0.0: return
+	local_downed=false
+	if screen=="play" and was_downed:
+		player.active=true
+		player.capture()
+	if was_downed and is_instance_valid(ui): ui.toast(t("ได้รับการช่วยขึ้นมาแล้ว","Revived by the party"))
+	_status()
+
+func _party_sync_local_vitals(value:float) -> void:
+	if party_failure_done or screen=="death": return
+	hp=clampf(value,0.0,float(_stats().get("max_hp",100.0)))
+	if hp<=0.0:
+		_party_enter_downed()
+	elif local_downed:
+		_party_revive_local(hp)
+
+func _party_apply_vital_event(event:Dictionary) -> void:
+	if party_bots==null: return
+	var target:=str(event.get("target",""))
+	var member:Dictionary=party_bots.member(target)
+	if member.is_empty() or not bool(member.get("human",false)): return
+	var kind:=str(event.get("type",""))
+	var completed:=bool(event.get("completed",false))
+	if kind=="revive" and not completed: return
+	var seat:=str(member.get("seat",""))
+	if seat==PARTY_BOTS.SEAT_HOST:
+		var next_hp:=float(event.get("target_hp",hp+float(event.get("amount",0.0))))
+		if kind=="support" or completed: _party_revive_local(next_hp)
+	elif is_instance_valid(coop) and coop.host() and coop.poses.has(seat):
+		var pose:Dictionary=coop.poses[seat]
+		var next_peer_hp:=clampf(float(event.get("target_hp",float(pose.get("hp",100.0))+float(event.get("amount",0.0)))),0.0,_party_peer_max_hp(pose))
+		if kind=="support" or completed:
+			pose["hp"]=next_peer_hp
+			pose["alive"]=next_peer_hp>0.0
+
+func _party_authoritative_rows() -> Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if party_bots==null: return rows
+	var network_replica:bool=party_replica_mode or (is_instance_valid(coop) and coop.guest())
+	for source in party_bots.roster():
+		var row:Dictionary=source
+		if bool(row.get("human",false)) and not network_replica:
+			var seat:=str(row.get("seat",""))
+			if seat==PARTY_BOTS.SEAT_HOST:
+				var downed:=local_downed or hp<=0.0
+				row["hp"]=hp
+				row["downed"]=downed
+				row["alive"]=not downed and hp>0.0
+			elif is_instance_valid(coop) and coop.host() and coop.poses.has(seat):
+				var pose:Dictionary=coop.poses[seat]
+				var peer_hp:=clampf(float(pose.get("hp",100.0)),0.0,1000.0)
+				var peer_down:=peer_hp<=0.0 or not bool(pose.get("alive",true))
+				row["hp"]=peer_hp
+				row["downed"]=peer_down
+				row["alive"]=not peer_down
+		row["active"]=bool(row.get("alive",false)) and not bool(row.get("downed",false)) and float(row.get("hp",0.0))>0.0
+		row["local"]=str(row.get("seat",""))==_party_local_seat()
+		rows.append(row)
+	return rows
+
+func _party_team_failed() -> bool:
+	return PARTY_BOTS.team_failed(_party_authoritative_rows())
+
+func _party_fail_run(broadcast:bool=true) -> void:
+	if party_failure_done: return
+	party_failure_done=true
+	local_downed=false
+	var paid: int = rpg.end_run(false)
+	rpg.save_game()
+	if broadcast and is_instance_valid(coop) and coop.host() and coop.has_method("broadcast_party_failure"):
+		coop.broadcast_party_failure({"seconds":int(time_played)})
+	_screen("death",{"title":t("คลื่นดับ","Signal lost"),"body":t("เศษเทปที่เก็บไว้ใช้ข้ามคืนได้","Banked fragments carry over to the next night"),"reward":paid,"shards":rpg.bank,"seconds":int(time_played)})
+
+func _party_check_team_failure() -> bool:
+	if party_failure_done or party_bots==null: return false
+	if is_instance_valid(coop) and coop.guest(): return false
+	if not _party_team_failed(): return false
+	_party_fail_run(true)
+	return true
+
+func _party_network_rows() -> Array:
+	var rows:Array=[]
+	if party_bots==null or (is_instance_valid(coop) and coop.guest()): return rows
+	for row in party_bots.roster():
+		if not bool(row.get("bot",false)): continue
+		rows.append({
+			"c":str(row.character),
+			"s":str(row.seat),
+			"p":PARTY_BOTS.pack_vec3(Vector3(row.position)),
+			"hp":PARTY_BOTS.qfloat(float(row.hp)),
+			"mh":PARTY_BOTS.qfloat(float(row.max_hp)),
+			"dn":bool(row.downed),
+			"st":str(row.state)
+		})
+	return rows
+
+func _party_hud_rows() -> Array:
+	var rows:Array=[]
+	for row in _party_authoritative_rows():
+		rows.append({
+			"character":str(row.get("character","")),
+			"seat":str(row.get("seat","")),
+			"owner":str(row.get("owner","")),
+			"human":bool(row.get("human",false)),
+			"bot":bool(row.get("bot",false)),
+			"hp":PARTY_BOTS.qfloat(float(row.get("hp",0.0))),
+			"max_hp":PARTY_BOTS.qfloat(float(row.get("max_hp",100.0))),
+			"alive":bool(row.get("alive",false)),
+			"downed":bool(row.get("downed",false)),
+			"active":bool(row.get("active",false)),
+			"state":str(row.get("state","")),
+			"local":bool(row.get("local",false))
+		})
+	return rows
+
+func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=false) -> void:
+	if not force and (not is_instance_valid(coop) or not coop.guest()): return
+	if party_bots==null: _party_reset()
+	var claims:Dictionary={}
+	var human_vitals:Dictionary={}
+	var used_characters:Dictionary={}
+	if player_rows is Array:
+		for raw in Array(player_rows).slice(0,4):
+			if not raw is Dictionary: continue
+			var row:Dictionary=raw
+			var seat:=PARTY_BOTS.normalize_seat(row.get("id",""))
+			var character:=PARTY_BOTS.normalize_character(row.get("c",row.get("character","")))
+			if seat.is_empty() or character.is_empty() or used_characters.has(character): continue
+			used_characters[character]=true
+			claims[seat]={"character":character}
+			var at:=PARTY_BOTS.vec3(row.get("p",row.get("position",[])),player.position)
+			var hpv:=clampf(float(row.get("hp",100.0)),0.0,1000.0)
+			var maxv:=clampf(float(row.get("mh",100.0)),1.0,1000.0)
+			var down:=bool(row.get("dn",hpv<=0.0)) or hpv<=0.0
+			human_vitals[character]={"position":at,"hp":hpv,"max_hp":maxv,"downed":down,"alive":not down and hpv>0.0}
+	if not claims.has(PARTY_BOTS.SEAT_HOST): claims[PARTY_BOTS.SEAT_HOST]={"character":_canonical_character_for_class()}
+	var key:=_party_key_for_claims(claims)
+	if key!=party_claim_key: _party_reconfigure(claims,player.position)
+	party_replica_mode=true
+	for character in human_vitals.keys():
+		party_bots.update_human(character,human_vitals[character])
+	var wanted:Dictionary={}
+	if bot_rows is Array:
+		for raw in Array(bot_rows).slice(0,4):
+			if not raw is Dictionary: continue
+			var row:Dictionary=raw
+			var character:=PARTY_BOTS.normalize_character(row.get("c",row.get("character","")))
+			var seat:=PARTY_BOTS.normalize_seat(row.get("s",row.get("seat","")))
+			var at:=PARTY_BOTS.vec3(row.get("p",row.get("position",[])),Vector3.INF)
+			if character.is_empty() or seat.is_empty() or not at.is_finite() or wanted.has(character): continue
+			var hpv:=clampf(float(row.get("hp",100.0)),0.0,1000.0)
+			var maxv:=clampf(float(row.get("mh",100.0)),1.0,1000.0)
+			var down:=bool(row.get("dn",hpv<=0.0)) or hpv<=0.0
+			var state:=PARTY_BOTS.normalize_state(row.get("st",row.get("state","")))
+			if state.is_empty(): state=PARTY_BOTS.STATE_DOWNED if down else PARTY_BOTS.STATE_FOLLOW
+			wanted[character]={"seat":seat,"position":at,"hp":hpv,"max_hp":maxv,"downed":down,"alive":not down and hpv>0.0,"state":state}
+	var snap:Dictionary=party_bots.snapshot()
+	var changed:=false
+	for member in snap.members:
+		var character:=str(member.character)
+		if bool(member.human) and human_vitals.has(character):
+			var hv:Dictionary=human_vitals[character]
+			member["position"]=PARTY_BOTS.pack_vec3(Vector3(hv.position))
+			member["hp"]=PARTY_BOTS.qfloat(float(hv.hp))
+			member["max_hp"]=PARTY_BOTS.qfloat(float(hv.max_hp))
+			member["downed"]=bool(hv.downed)
+			member["alive"]=bool(hv.alive)
+			changed=true
+		elif bool(member.bot):
+			if wanted.has(character):
+				var bv:Dictionary=wanted[character]
+				member["position"]=PARTY_BOTS.pack_vec3(Vector3(bv.position))
+				member["hp"]=PARTY_BOTS.qfloat(float(bv.hp))
+				member["max_hp"]=PARTY_BOTS.qfloat(float(bv.max_hp))
+				member["downed"]=bool(bv.downed)
+				member["alive"]=bool(bv.alive)
+				member["state"]=str(bv.state)
+			else:
+				member["hp"]=0.0
+				member["downed"]=true
+				member["alive"]=false
+				member["state"]=PARTY_BOTS.STATE_DOWNED
+			changed=true
+	if changed: party_bots.restore_snapshot(snap)
+
+	for character in party_avatars.keys():
+		if wanted.has(character) and bool(party_bots.member(character).get("bot",false)): continue
+		if is_instance_valid(party_avatars[character]): party_avatars[character].queue_free()
+		party_avatars.erase(character)
+	for character in PARTY_BOTS.CHARACTER_IDS:
+		if not wanted.has(character): continue
+		if not bool(party_bots.member(character).get("bot",false)): continue
+		var data:Dictionary=wanted[character]
+		var avatar:=_party_spawn_avatar(String(character),Vector3(data.position))
+		var face:=player.position-Vector3(data.position)
+		var heading:=atan2(face.x,face.z) if face.length_squared()>.04 else avatar.rotation.y
+		avatar.move_to(Vector3(data.position),heading)
+		avatar.visible=true
+
 func _party_tick(dt:float) -> void:
 	if party_bots==null: return
-	var human_character:=_canonical_character_for_class()
+	if is_instance_valid(coop) and coop.guest(): return
+	_party_refresh_claims()
+	_party_host_regen(dt)
 	var enemies:Array=[]
 	for e in live:
 		if is_instance_valid(e) and not e.get_meta("dead",false):
-			enemies.append({"id":str(e.get_instance_id()),"position":e.global_position,"hp":100.0})
+			enemies.append({"id":str(e.get_instance_id()),"position":e.global_position,"hp":float(e.health)})
 	var events:Array=party_bots.tick(dt,{
-		"humans":[{"character":human_character,"position":player.position,"hp":hp,"downed":hp<=0.0}],
+		"humans":_party_human_context(),
 		"enemies":enemies,
 	})
 	for event in events:
 		match str(event.get("type","")):
 			"support","revive":
-				if str(event.get("target",""))==human_character:
-					hp=minf(float(_stats().get("max_hp",100.0)),hp+float(event.get("amount",0.0)))
+				_party_apply_vital_event(event)
 			"damage":
 				for e in live:
 					if is_instance_valid(e) and str(e.get_instance_id())==str(event.get("target","")) and not e.get_meta("dead",false):
@@ -374,6 +753,9 @@ func _party_tick(dt:float) -> void:
 		var heading:=atan2(face.x,face.z) if face.length_squared()>.04 else avatar.rotation.y
 		avatar.move_to(at,heading)
 		avatar.visible=true
+	_party_check_team_failure()
+
+
 
 func _graphics_preset_label() -> String:
 	if graphics==null: return t("สมดุล","Balanced")
@@ -520,7 +902,7 @@ func _screen(name: String, data: Dictionary = {}) -> void:
 	ui.visible=name not in ["cinematic","ledger"]
 	if is_instance_valid(subtitles): subtitles.visible = name=="play"
 	if is_instance_valid(valley_light) and name in ["title","ending","death"]: valley_light.mood(name=="ending")
-	player.active = name == "play"
+	player.active = name == "play" and not local_downed
 	if is_instance_valid(route_trail):route_trail.visible=player.active and route_card.enabled
 	if is_instance_valid(recorder):
 		# A staged conversation or evidence inspection never changes the saved
@@ -1395,7 +1777,7 @@ func _entry(rp: String, key: String) -> String:
 	return String(item.get(key+"_th" if lang=="th" else key,loc(rp)))
 
 func _use_focused()->void:
-	if screen!="play" or field_wheel.opened or wheel_input_guard>0.:return
+	if screen!="play" or local_downed or field_wheel.opened or wheel_input_guard>0.:return
 	var o:=_interaction_focus()
 	if o.get("id","")=="market-note-0" and market_ledger_available():
 		_open_market_ledger(o,false)
@@ -1967,18 +2349,17 @@ func _enemy_hit(d:float,e:Node3D) -> void:
 	_damage(d)
 
 func _damage(d: float) -> void:
-	if screen!="play": return
+	if screen!="play" or party_failure_done or local_downed: return
 	var armor := float(game_stats.get("ward",0.0))
 	hp -= maxf(d*(1.0-armor), 1.0)
 	sound.cue("shadow",-9)
 	if hp<=0.0:
 		hp=0.0
-		var paid: int = rpg.end_run(false)
-		rpg.save_game()
-		_screen("death",{"title":t("คลื่นดับ","Signal lost"),"body":t("เศษเทปที่เก็บไว้ใช้ข้ามคืนได้","Banked fragments carry over to the next night"),"reward":paid,"shards":rpg.bank,"seconds":int(time_played)})
+		if _party_check_team_failure(): return
+		_party_enter_downed()
 
 func _pulse() -> void:
-	if field_wheel.opened or wheel_input_guard>0. or context_fire_guard>0. or wheel_hold_fire:return
+	if local_downed or field_wheel.opened or wheel_input_guard>0. or context_fire_guard>0. or wheel_hold_fire:return
 	if screen=="play" and field_holstered:
 		_set_holstered(false)
 		wheel_hold_fire=true
@@ -2440,7 +2821,7 @@ func _status() -> void:
 		for node:Dictionary in nodes:
 			if node.kind=="note" and node.id=="market-note-0":
 				var record:Dictionary=preload("res://src/world/market_deduction.gd").map_record(progress.get("market_deduction",{}),lang)
-				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือขนข้าว","Rrice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
+				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือขนข้าว","Rice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
 				break
 	for id in NARRATIVE_REGIONS:
 		if NS.seen(_narrative_state(),id):
@@ -2454,7 +2835,7 @@ func _status() -> void:
 	var route_pins:=_route_targets()
 	onboarding.set_language(lang)
 	onboarding.set_prompt_style(pad_type if pad_used else ("touch" if ui.touch_enabled else "keyboard"))
-	ui.set_status({"water_state":player.water_state,"stamina":player.stamina,"oxygen":player.oxygen,"water_depth":player.water_depth,"underwater":player.head_submerged,"water_volume":player.water_volume_id,"water_exit":player.water_exit_text,"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"reserve_cells":cells.reserve,"reserve_cap":CELL_ECONOMY.MAX_RESERVE,"merchant_cell_stock":cells.merchant_stock,"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+	ui.set_status({"water_state":player.water_state,"stamina":player.stamina,"oxygen":player.oxygen,"water_depth":player.water_depth,"underwater":player.head_submerged,"water_volume":player.water_volume_id,"water_exit":player.water_exit_text,"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"reserve_cells":cells.reserve,"reserve_cap":CELL_ECONOMY.MAX_RESERVE,"merchant_cell_stock":cells.merchant_stock,"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics,"party":_party_hud_rows(),"local_downed":local_downed})
 
 func _rain_zone(at:Vector3) -> String:
 	if is_instance_valid(interiors) and not String(interiors.room_at(at)).is_empty():return "rain_eave"
