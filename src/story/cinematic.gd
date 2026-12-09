@@ -150,7 +150,7 @@ func play(cam: Camera3D, lang: String, kind: String = "intro", route: String = "
 	_shot.far=420.0
 	_actors=CINEMATIC_ACTORS.new()
 	_rig.add_child(_actors)
-	_actors.begin(_actor_scene(_kind,total_duration),{"reduced_motion":_reduced_motion})
+	_actors.begin(_actor_scene(_kind,total_duration,_route),{"reduced_motion":_reduced_motion})
 	if _kind=="market":_build_receipt()
 	if _kind=="intro": _build_recorder()
 	if _kind=="ending": _build_epilogue()
@@ -190,35 +190,29 @@ func _story_dialogue_rows(kind:String) -> Array:
 	for scene_id in scene_ids:
 		var record:Dictionary=REDESIGN_STORY.scene_record(str(scene_id))
 		var chosen:Dictionary={}
-		for raw:Variant in record.get("lines",[]):
+		var chosen_index:=-1
+		var record_lines:Array=record.get("lines",[])
+		for line_index in range(record_lines.size()):
+			var raw:Variant=record_lines[line_index]
 			if not raw is Dictionary: continue
 			var line:Dictionary=raw
 			var speaker:=str(line.get("speaker",""))
 			if speaker.is_empty() or not CINEMATIC_ACTORS.is_known_actor(speaker): continue
 			if chosen.is_empty() or (record.get("actor_presence",[]).has(speaker) and not CINEMATIC_ACTORS.PARTY_IDS.has(speaker)):
 				chosen=line
+				chosen_index=line_index
 				if record.get("actor_presence",[]).has(speaker) and not CINEMATIC_ACTORS.PARTY_IDS.has(speaker): break
 		if not chosen.is_empty():
-			rows.append({"scene":str(record.get("title_th","")),"actor":str(chosen.get("speaker","")),"text":str(chosen.get("text_th","")),"channel":str(chosen.get("channel",""))})
+			rows.append({"scene":str(record.get("title_th","")),"actor":str(chosen.get("speaker","")),"text":str(chosen.get("text_th","")),"channel":str(chosen.get("channel","")),"source_scene":str(scene_id),"line_index":chosen_index})
 	return rows
 
-func _actor_scene(kind: String, duration: float) -> Dictionary:
-	var center:=Vector3(0,0,10)
-	match kind:
-		"market": center=Vector3(-82.4,0,-78.4)
-		"school": center=Vector3(85.0,0,-95.0)
-		"pump": center=Vector3(-105.3,0,90.3)
-		"tower": center=Vector3(104.8,0,107.0)
-		"last_tape": center=Vector3(-.8,0,-170.1)
-		"ending","ending_reply": center=ANCHOR
-	var offsets:Array[Vector3]=[Vector3(-1.7,0,.4),Vector3(-.55,0,-.35),Vector3(.65,0,-.3),Vector3(1.75,0,.45)]
-	var presence:Array=[]
-	var tracks:Array=[]
+func _actor_scene(kind: String, duration: float, route: String = "") -> Dictionary:
+	var beats:=_layout_beats(kind,duration,route)
+	var entries:Array=[]
 	var presence_ids:Array=[]
 	for i in range(4):
 		var id:String=CINEMATIC_ACTORS.PARTY_IDS[i]
-		var at:=center+offsets[i]
-		presence.append({"actor":id,"kind":"party","source":"spawn","required":true,"at":[at.x,at.y,at.z],"yaw":PI})
+		entries.append({"actor":id,"kind":"party","source":"spawn","required":true,"category":"party","party_index":i})
 		presence_ids.append(id)
 	var npc:= ""
 	match kind:
@@ -227,26 +221,41 @@ func _actor_scene(kind: String, duration: float) -> Dictionary:
 		"pump": npc="rit"
 		"tower","last_tape": npc="fon"
 	if not npc.is_empty() and not presence_ids.has(npc):
-		var at:=center+Vector3(0,0,-1.8)
-		presence.append({"actor":npc,"kind":"merchant" if npc=="mali" else "npc","source":"spawn","at":[at.x,at.y,at.z],"yaw":0.0})
+		entries.append({"actor":npc,"kind":"merchant" if npc=="mali" else "npc","source":"spawn","required":false,"category":"primary_npc"})
 		presence_ids.append(npc)
 	if kind in ["tower","last_tape","ending_reply"] and not presence_ids.has("ghost"):
-		var at:=center+Vector3(0,0,2.3)
-		presence.append({"actor":"ghost","kind":"echo","source":"spawn","at":[at.x,at.y,at.z],"yaw":PI})
+		entries.append({"actor":"ghost","kind":"echo","source":"spawn","required":false,"category":"echo"})
 		presence_ids.append("ghost")
 	var dialogue:=_story_dialogue_rows(kind)
-	var extra_index:=0
 	for row:Dictionary in dialogue:
 		var speaker:=str(row.get("actor",""))
 		if speaker.is_empty() or presence_ids.has(speaker): continue
-		var lane:=extra_index%5
-		var depth:=extra_index/5
-		var at:=center+Vector3(-2.6+lane*1.3,0,-2.15-depth*1.1)
-		presence.append({"actor":speaker,"kind":CINEMATIC_ACTORS.kind_for_actor(speaker),"source":"spawn","at":[at.x,at.y,at.z],"yaw":0.0})
+		var speaker_kind:=CINEMATIC_ACTORS.kind_for_actor(speaker)
+		if speaker_kind.is_empty(): continue
+		entries.append({"actor":speaker,"kind":speaker_kind,"source":"spawn","required":false,"category":"echo" if speaker_kind=="echo" else "npc"})
 		presence_ids.append(speaker)
-		extra_index+=1
-	for row:Dictionary in presence:
-		tracks.append({"actor":str(row.get("actor","")),"animation":"idle_breathe","start":0.0,"end":duration,"layer":0})
+	var placements:Array=[]
+	for beat:Dictionary in beats:
+		placements.append(_layout_positions(beat,entries))
+	var presence:Array=[]
+	for entry:Dictionary in entries:
+		var id:=str(entry.actor)
+		var first:Dictionary=placements[0].get(id,{})
+		var first_at:Vector3=first.get("position",Vector3.ZERO)
+		presence.append({"actor":id,"kind":str(entry.kind),"source":str(entry.source),"required":bool(entry.required),"at":_array3(first_at),"yaw":float(first.get("yaw",0.0))})
+	var tracks:Array=[]
+	# Blocking changes only on hard camera cuts. amount 0 keeps the root track
+	# from adding a step pose; the at/yaw values are the deterministic composition.
+	if beats.size()>1:
+		for beat_index in range(beats.size()):
+			var beat:Dictionary=beats[beat_index]
+			for entry:Dictionary in entries:
+				var id:=str(entry.actor)
+				var placement:Dictionary=placements[beat_index].get(id,{})
+				var at:Vector3=placement.get("position",Vector3.ZERO)
+				tracks.append({"actor":id,"animation":"turn_step","start":float(beat.start),"end":float(beat.end),"layer":-1,"amount":0.0,"at":_array3(at),"yaw":float(placement.get("yaw",0.0))})
+	for entry:Dictionary in entries:
+		tracks.append({"actor":str(entry.actor),"animation":"idle_breathe","start":0.0,"end":duration,"layer":0})
 	var lines:Array=[]
 	if not dialogue.is_empty():
 		var span:=maxf(2.1,(duration-2.4)/float(dialogue.size()))
@@ -255,13 +264,218 @@ func _actor_scene(kind: String, duration: float) -> Dictionary:
 			var start_time:=1.05+float(i)*span
 			var end_time:=minf(duration-.35,start_time+span*.86)
 			var speaker:=str(row.get("actor",""))
-			lines.append({"actor":speaker,"start":start_time,"end":end_time,"text":str(row.get("text","")),"scene":str(row.get("scene","")),"channel":str(row.get("channel",""))})
-			tracks.append({"actor":speaker,"animation":"talk","start":start_time,"end":end_time,"layer":1})
+			var listener:=_listener_for_dialogue(row,speaker,presence_ids)
+			lines.append({"actor":speaker,"listener":listener,"start":start_time,"end":end_time,"text":str(row.get("text","")),"scene":str(row.get("scene","")),"channel":str(row.get("channel","")),"source_scene":str(row.get("source_scene","")),"line_index":int(row.get("line_index",-1))})
+			var midpoint:=(start_time+end_time)*.5
+			var speaker_pos:=_position_in_layout(placements,beats,speaker,midpoint)
+			var listener_pos:=_position_in_layout(placements,beats,listener,midpoint)
+			tracks.append({"actor":speaker,"animation":"talk","start":start_time,"end":end_time,"layer":4,"face":_array3(listener_pos)})
+			var action:=_line_action(row,speaker)
+			if not action.is_empty() and action!="talk":
+				tracks.append({"actor":speaker,"animation":action,"start":start_time,"end":end_time,"layer":3,"amount":0.72,"face":_array3(listener_pos)})
+			for listener_id:String in presence_ids:
+				if listener_id==speaker: continue
+				var listener_amount:=0.9 if listener_id==listener else 0.48
+				tracks.append({"actor":listener_id,"animation":"listen","start":start_time,"end":end_time,"layer":2,"amount":listener_amount,"face":_array3(speaker_pos)})
 	if kind in ["tower","last_tape","ending_reply"]:
-		tracks.append({"actor":"ghost","animation":"ghost_emerge_submerge","start":0.0,"end":duration*.38,"layer":2})
-		tracks.append({"actor":"ghost","animation":"ghost_stalk_attack","start":duration*.38,"end":duration*.78,"layer":2})
-		tracks.append({"actor":"ghost","animation":"ghost_release_dissolve","start":duration*.78,"end":duration,"layer":2})
-	return {"schema_version":1,"scene_id":"film_"+kind,"duration":duration,"actor_presence":presence,"shots":[{"id":"film","start":0.0,"end":duration}],"lines":lines,"tracks":tracks}
+		tracks.append({"actor":"ghost","animation":"ghost_emerge_submerge","start":0.0,"end":duration*.38,"layer":5})
+		tracks.append({"actor":"ghost","animation":"ghost_stalk_attack","start":duration*.38,"end":duration*.78,"layer":5})
+		tracks.append({"actor":"ghost","animation":"ghost_release_dissolve","start":duration*.78,"end":duration,"layer":5})
+	return {"schema_version":1,"scene_id":"film_"+kind,"duration":duration,"actor_presence":presence,"shots":_film_shots(kind,duration,route),"lines":lines,"tracks":tracks}
+
+func _array3(v:Vector3) -> Array:
+	return [v.x,v.y,v.z]
+
+func _layout_beats(kind: String, duration: float, route: String = "") -> Array:
+	var school:=Vector3(85.0,0,-95.0)
+	var rig:=Vector3(-105.3,0,90.3)
+	var witness:=Vector3(-89.3,0,87.1)
+	var slip:=Vector3(-92.18,0,-96.72)
+	var tape_table:=Vector3(RADIO_DESK.x,0.0,RADIO_DESK.z)
+	var archive_table:=Vector3(ARCHIVE_TABLE.x,0.0,ARCHIVE_TABLE.z)
+	match kind:
+		"intro":
+			return [_layout_beat(0.0,duration,Vector3(ANCHOR.x,0.0,ANCHOR.z),Vector3(-54.0,1.7,8.0),ANCHOR)]
+		"market":
+			return [_layout_beat(0.0,duration,slip,slip+Vector3(.12,.42,.55),Vector3(-92.18,.90,-96.72))]
+		"school":
+			return [_layout_beat(0.0,duration,school,school+Vector3(-1.4,1.55,3.0),school+Vector3(0,1.2,0))]
+		"pump":
+			if duration>5.2:
+				return [
+					_layout_beat(0.0,4.6,rig,rig+Vector3(1.69,1.15,1.82),rig+Vector3(0,1.1,.62)),
+					_layout_beat(4.6,duration,witness,witness+Vector3(2.05,1.62,-.58),witness+Vector3(0,1.49,0))
+				]
+			return [_layout_beat(0.0,duration,rig,rig+Vector3(1.69,1.15,1.82),rig+Vector3(0,1.1,.62))]
+		"tower":
+			if duration>4.8:
+				return [
+					_layout_beat(0.0,4.0,Vector3(104.8,0,107.0),Vector3(103.2,7.5,109.0),Vector3(111.0,14.0,98.0)),
+					_layout_beat(4.0,duration,tape_table,Vector3(3.8,8.3,-132.0),Vector3(0.0,3.2,-177.0))
+				]
+			return [_layout_beat(0.0,duration,Vector3(104.8,0,107.0),Vector3(103.2,7.5,109.0),Vector3(111.0,14.0,98.0))]
+		"last_tape":
+			return [_layout_beat(0.0,duration,tape_table,RADIO_DESK+Vector3(.40,.36,.50),RADIO_DESK)]
+		"ending_reply":
+			return [_layout_beat(0.0,duration,Vector3(ANCHOR.x,0.0,ANCHOR.z),ANCHOR+Vector3(.27,.24,.43),ANCHOR)]
+		"ending":
+			var table:=archive_table if route=="archive" else tape_table
+			var focus:=ARCHIVE_TABLE if route=="archive" else RADIO_DESK
+			return [_layout_beat(0.0,duration,table,focus+Vector3(.35,.48,.52),focus)]
+	return [_layout_beat(0.0,duration,Vector3(0,0,10),Vector3(0,1.6,13),Vector3(0,1.1,10))]
+
+func _layout_beat(start_time: float, end_time: float, anchor: Vector3, camera: Vector3, focus: Vector3) -> Dictionary:
+	return {"start":start_time,"end":end_time,"anchor":anchor,"camera":camera,"focus":focus,"ground_y":0.0}
+
+func _layout_positions(beat: Dictionary, entries: Array) -> Dictionary:
+	var anchor:Vector3=beat.get("anchor",Vector3.ZERO)
+	var camera:Vector3=beat.get("camera",anchor+Vector3(0,1.6,3))
+	var focus:Vector3=beat.get("focus",anchor)
+	var forward:=focus-camera
+	forward.y=0.0
+	if forward.length_squared()<0.0001: forward=Vector3.FORWARD
+	else: forward=forward.normalized()
+	var right:=forward.cross(Vector3.UP)
+	if right.length_squared()<0.0001: right=Vector3.RIGHT
+	else: right=right.normalized()
+	var ground_y:=float(beat.get("ground_y",0.0))
+	var camera_distance:=maxf(camera.distance_to(anchor),0.8)
+	var spread:=clampf(camera_distance*0.28,0.78,1.62)
+	var out:={}
+	var npc_index:=0
+	var echo_index:=0
+	for entry:Dictionary in entries:
+		var id:=str(entry.actor)
+		var category:=str(entry.get("category","npc"))
+		var x:=0.0
+		var z:=1.0
+		match category:
+			"party":
+				var lane:=float(entry.get("party_index",0))-1.5
+				x=lane*spread*0.64
+				z=1.34+absf(lane)*0.13
+			"primary_npc":
+				x=-spread*0.82
+				z=0.42
+				npc_index+=1
+			"echo":
+				var echo_side:=1.0 if echo_index%2==0 else -1.0
+				x=echo_side*spread*(0.94+0.12*float(echo_index))
+				z=0.86+0.28*float(echo_index)
+				echo_index+=1
+			_:
+				var side:=-1.0 if npc_index%2==0 else 1.0
+				var row:=int(npc_index/2)
+				x=side*spread*(0.86+0.14*float(row))
+				z=0.50+0.34*float(row)
+				npc_index+=1
+		var position:=anchor+right*x+forward*z
+		position.y=ground_y
+		# Party members open toward the evidence/NPC lane; non-party performers
+		# answer toward the party semicircle. Line tracks refine this base blocking.
+		var target:=anchor+forward*(0.42 if category=="party" else 1.30)
+		target.y=ground_y
+		out[id]={"position":position,"yaw":CINEMATIC_ACTORS.yaw_to_face(position,target)}
+	return out
+
+func _position_in_layout(placements: Array, beats: Array, id: String, time: float) -> Vector3:
+	if placements.is_empty() or id.is_empty(): return Vector3.ZERO
+	for i in range(beats.size()):
+		var beat:Dictionary=beats[i]
+		if time>=float(beat.start) and time<=float(beat.end):
+			return placements[i].get(id,{}).get("position",Vector3.ZERO)
+	return placements[placements.size()-1].get(id,{}).get("position",Vector3.ZERO)
+
+func _listener_for_dialogue(row: Dictionary, speaker: String, cast_ids: Array) -> String:
+	var record:=REDESIGN_STORY.scene_record(str(row.get("source_scene","")))
+	var record_lines:Array=record.get("lines",[])
+	var chosen_index:=int(row.get("line_index",-1))
+	if chosen_index>=0:
+		for i in range(chosen_index+1,record_lines.size()):
+			var next_id:=str(record_lines[i].get("speaker",""))
+			if next_id!=speaker and cast_ids.has(next_id): return next_id
+		for i in range(chosen_index-1,-1,-1):
+			var previous_id:=str(record_lines[i].get("speaker",""))
+			if previous_id!=speaker and cast_ids.has(previous_id): return previous_id
+	if speaker in CINEMATIC_ACTORS.PARTY_IDS:
+		for id: String in cast_ids:
+			if not id in CINEMATIC_ACTORS.PARTY_IDS and id!=speaker: return id
+	elif cast_ids.has("ton") and speaker!="ton":
+		return "ton"
+	for id: String in cast_ids:
+		if id!=speaker: return id
+	return ""
+
+func _line_action(row: Dictionary, speaker: String) -> String:
+	var scene_id:=str(row.get("source_scene",""))
+	var channel:=str(row.get("channel",""))
+	var text:=str(row.get("text",""))
+	var speaker_kind:=CINEMATIC_ACTORS.kind_for_actor(speaker)
+	if speaker_kind=="echo":
+		return "ghost_stalk_attack" if scene_id=="SCN-A402" else "ghost_emerge_submerge"
+	if channel=="radio_live": return "use_handheld"
+	if scene_id=="SCN-A308" and speaker=="ton": return "recoil_down_getup"
+	var document_scenes:=["SCN-M01","SCN-M02","SCN-M04","SCN-M06","SCN-S01","SCN-S02","SCN-S05","SCN-R05","SCN-A307","SCN-A404"]
+	var document_terms:=["บัญชี","ใบรับ","รายงาน","ลายมือ","สมุด","ฟิล์ม","รูป","แผน","หลักฐาน","เทป","ม้วน","ผ้า"]
+	if scene_id in document_scenes and _text_has_any(text,document_terms): return "inspect_carry"
+	var pump_scenes:=["SCN-PM01","SCN-PM02","SCN-PM03","SCN-PM04","SCN-PM06","SCN-A301","SCN-A305"]
+	var machine_terms:=["ปั๊ม","วาล์ว","แผง","กล่อง","บาน","สวิตช์","ไฟ","สาย","กุญแจ","หัวเทป"]
+	if scene_id in pump_scenes and (speaker=="ek" or _text_has_any(text,machine_terms)): return "repair_tie"
+	var urgent_terms:=["หลบ","รีบ","เร็วเข้า","หยุด","อย่า","ไม่ยอม","ตะโกน"]
+	if speaker in CINEMATIC_ACTORS.PARTY_IDS and _text_has_any(text,urgent_terms): return "gesture"
+	return ""
+
+func _text_has_any(text: String, needles: Array) -> bool:
+	for needle: Variant in needles:
+		if text.contains(str(needle)): return true
+	return false
+
+func _camera_shot(id: String, start_time: float, end_time: float, camera_from: Vector3, camera_to: Vector3, focus_from: Vector3, focus_to: Vector3, fov_from: float, fov_to: float, coverage: bool = true) -> Dictionary:
+	return {"id":id,"start":start_time,"end":end_time,"camera_from":_array3(camera_from),"camera_to":_array3(camera_to),"focus_from":_array3(focus_from),"focus_to":_array3(focus_to),"fov_from":fov_from,"fov_to":fov_to,"coverage":coverage}
+
+func _film_shots(kind: String, duration: float, route: String = "") -> Array:
+	var shots:Array=[]
+	match kind:
+		"intro":
+			shots.append(_camera_shot("arrival_wide",0.0,5.8,Vector3(-64,3.2,13),Vector3(-54,1.7,8),Vector3(-43,.68,4),Vector3(-44,.78,3),58,46))
+			shots.append(_camera_shot("recorder_close",5.8,12.4,ANCHOR+Vector3(.33,.32,.55),ANCHOR+Vector3(.13,.24,.37),ANCHOR+Vector3(0,.042,0),ANCHOR+Vector3(-.018,.045,0),46,43))
+			shots.append(_camera_shot("canal_tape",12.4,17.0,Vector3(-44.37,1.66,10.6),Vector3(-45.01,2.05,8.88),Vector3(-46.52,1.65,-10.0),Vector3(-46.46,1.9,-12.1),60,55))
+			shots.append({"id":"return_home","start":17.0,"end":duration})
+		"market":
+			var counter:=Vector3(-93.7,0,-98.1)
+			var slip:=Vector3(-92.18,.90,-96.72)
+			var memory_end:=MARKET_MEMORY_START+COMIC_MEMORY.LENGTH
+			shots.append(_camera_shot("counter",0.0,4.2,counter+Vector3(-1.2,1.63,3.55),counter+Vector3(.36,1.5,2.84),counter+Vector3(0,1.33,0),counter+Vector3(-.18,1.30,0),54,48))
+			shots.append(_camera_shot("receipt",4.2,MARKET_MEMORY_START,slip+Vector3(.12,.42,.55),slip+Vector3(.04,.34,.4),slip,slip+Vector3(.015,.04,-.02),40,36))
+			shots.append(_camera_shot("memory_overlay",MARKET_MEMORY_START,memory_end,slip+Vector3(.04,.34,.4),slip+Vector3(.04,.34,.4),slip,slip,36,36,false))
+			shots.append(_camera_shot("receipt_return",memory_end,duration,slip+Vector3(.04,.34,.4),slip+Vector3(.28,.49,.84),slip,slip+Vector3(0,.071,0),36,42))
+		"school":
+			var school:=Vector3(85.0,0,-95.0)
+			shots.append(_camera_shot("school_wide",0.0,7.0,school+Vector3(-4.2,2.1,5.2),school+Vector3(-1.4,1.55,3.0),school+Vector3(0,1.2,0),school+Vector3(.2,1.35,-.4),54,47))
+			shots.append(_camera_shot("film_frame",7.0,14.0,school+Vector3(.4,1.6,2.5),school+Vector3(.2,1.35,1.45),school+Vector3(0,1.1,-.8),school+Vector3(-.2,1.2,-1.1),43,38))
+			shots.append(_camera_shot("register",14.0,duration,school+Vector3(2.2,1.7,-2.2),school+Vector3(3.4,2.4,-4.0),school+Vector3(0,1.2,0),school+Vector3(0,2.0,-4.5),45,52))
+		"pump":
+			var rig:=Vector3(-105.3,0,90.3)
+			var witness:=Vector3(-89.3,0,87.1)
+			shots.append(_camera_shot("pump_panel",0.0,4.6,rig+Vector3(2.54,1.56,2.50),rig+Vector3(1.69,1.15,1.82),rig+Vector3(-.12,1.20,.20),rig+Vector3(0,1.1,.62),47,42))
+			shots.append(_camera_shot("witness",4.6,duration,witness+Vector3(2.5,1.7,-.72),witness+Vector3(2.05,1.62,-.58),witness+Vector3(0,1.42,0),witness+Vector3(0,1.49,0),42,37))
+		"tower":
+			shots.append(_camera_shot("tower_reveal",0.0,4.0,Vector3(105,3.8,109),Vector3(103.2,7.5,109),Vector3(111,14,98),Vector3(111,24.5,98),57,49))
+			shots.append(_camera_shot("signal_descent",4.0,duration,Vector3(5,9,-125),Vector3(3.8,8.3,-132),Vector3(-.7,4,-174),Vector3(0,3.2,-177),46,42))
+		"last_tape":
+			shots.append(_camera_shot("radio_wide",0.0,3.35,Vector3(3.9,4.25,-153.6),Vector3(3.25,4.2,-155.2),Vector3(-.2,3.1,-174.5),Vector3(-.5,3.1,-174.8),52,50))
+			shots.append(_camera_shot("radio_close",3.35,duration,RADIO_DESK+Vector3(.52,.43,.58),RADIO_DESK+Vector3(.40,.36,.50),RADIO_DESK+Vector3(-.04,.07,0),RADIO_DESK+Vector3(-.045,.075,0),45,44))
+		"ending_reply":
+			shots.append(_camera_shot("ferry_return",0.0,4.25,Vector3(-42.2,2.55,17.5),Vector3(-42.4,2.25,15.4),Vector3(-47.5,1.3,-14.0),Vector3(-47.4,1.4,-14.0),63,60))
+			shots.append(_camera_shot("reply_recorder",4.25,10.05,ANCHOR+Vector3(.48,.26,.49),ANCHOR+Vector3(.27,.24,.43),ANCHOR+Vector3(.02,.05,-.037),ANCHOR+Vector3(-.01,.05,-.042),46,44))
+			shots.append(_camera_shot("not_broadcast",10.05,duration,Vector3(-47.4,1.7,14.7),Vector3(-47.1,2.25,16.9),Vector3(-45.65,1.25,-28.0),Vector3(-45.45,1.7,-30.0),57,63))
+		"ending":
+			var at:=ARCHIVE_TABLE if route=="archive" else RADIO_DESK
+			shots.append(_camera_shot("morning_wide",0.0,4.15,Vector3(-41.35,2.5,15.1),Vector3(-41.75,4.85,19),Vector3(-47.6,1.25,-11),Vector3(-47.2,2.4,-17),61,70))
+			shots.append(_camera_shot("epilogue_table",4.15,9.5,at+Vector3(.68,.53,.65),at+Vector3(.35,.48,.52),at+Vector3(0,.06,0),at+Vector3(0,.085,0),45,43))
+			shots.append(_camera_shot("last_house",9.5,duration,Vector3(-15,5.5,-159),Vector3(-20,8.5,-155),Vector3(0,4.2,-176),Vector3(1,7.5,-177),49,55))
+	if shots.is_empty(): shots.append({"id":"film","start":0.0,"end":duration})
+	return shots
 
 func _process(dt: float) -> void:
 	if not running:

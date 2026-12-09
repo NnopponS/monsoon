@@ -130,6 +130,47 @@ func run() -> void:
 	clip_cast.queue_free()
 	var scene := base_scene()
 	check(CA.validate_scene(scene).is_empty(), "fixture scene validates")
+	check(CA.forward_for_yaw(0.0).distance_to(Vector3.FORWARD) < 0.0001, "yaw zero uses Godot forward -Z")
+	check(CA.forward_for_yaw(PI).distance_to(Vector3.BACK) < 0.0001, "yaw PI uses Godot back +Z")
+	var face_yaw := CA.yaw_to_face(Vector3.ZERO, Vector3(2.0, 0.0, 0.0))
+	check(CA.forward_for_yaw(face_yaw).dot(Vector3.RIGHT) > 0.999, "yaw_to_face faces +X without a sign flip")
+	var backwards_scene := {
+		"schema_version": 1,
+		"scene_id": "backwards_orientation_fixture",
+		"duration": 1.0,
+		"actor_presence": [
+			{"actor": "khim", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 0.0], "yaw": 0.0, "face": [0.0, 0.0, 2.0]},
+			{"actor": "ton", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 2.0], "yaw": PI}
+		],
+		"tracks": []
+	}
+	var backwards_errors := CA.validate_scene(backwards_scene)
+	var has_backwards_error := false
+	for error: String in backwards_errors:
+		if error.contains("backwards"): has_backwards_error = true
+	check(has_backwards_error, "validation catches an actor facing away from its target")
+	var invisible_scene := {
+		"schema_version": 1,
+		"scene_id": "invisible_actor_fixture",
+		"duration": 1.0,
+		"actor_presence": [{"actor": "khim", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 8.0], "yaw": 0.0}],
+		"shots": [{"id": "coverage", "start": 0.0, "end": 1.0, "camera": [0.0, 1.5, 5.0], "focus": [0.0, 1.0, 0.0], "fov": 50.0}],
+		"tracks": []
+	}
+	var invisible_errors := CA.validate_scene(invisible_scene)
+	var has_invisible_error := false
+	for error: String in invisible_errors:
+		if error.contains("invisible"): has_invisible_error = true
+	check(has_invisible_error, "validation catches an actor outside every camera-covered shot")
+	var backwards_to_camera := invisible_scene.duplicate(true)
+	backwards_to_camera.scene_id = "backwards_camera_fixture"
+	backwards_to_camera.actor_presence[0].at = [0.0, 0.0, 0.0]
+	backwards_to_camera.actor_presence[0].yaw = 0.0
+	var camera_errors := CA.validate_scene(backwards_to_camera)
+	var has_camera_backwards_error := false
+	for error: String in camera_errors:
+		if error.contains("backwards to the camera"): has_camera_backwards_error = true
+	check(has_camera_backwards_error, "validation catches an actor showing its back in every visible sample")
 	var cast: Node3D = CA.new()
 	stage.add_child(cast)
 	check(cast.begin(scene, {"reduced_motion": false}), "actors begin from schema")
@@ -176,6 +217,12 @@ func run() -> void:
 	cast.evaluate("actors_contract_scene", 2.55)
 	var khim_talk := skeleton_pose(khim_rig)
 	check(not pose_close(khim_walk_b, khim_talk), "talk produces a different clip pose from locomote")
+	var yaem_to_khim: Vector3 = khim.position - yaem.position
+	yaem_to_khim.y = 0.0
+	var khim_to_yaem: Vector3 = yaem.position - khim.position
+	khim_to_yaem.y = 0.0
+	check(CA.actor_forward(yaem).dot(yaem_to_khim.normalized()) > 0.90, "active speaker faces the inferred listener")
+	check(CA.actor_forward(khim).dot(khim_to_yaem.normalized()) > 0.90, "listening actor faces the active speaker")
 	cast.evaluate("actors_contract_scene", 1.13)
 	var deterministic_root_a: Transform3D = khim.transform
 	var deterministic_pose_a := skeleton_pose(khim_rig)

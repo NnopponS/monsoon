@@ -140,6 +140,30 @@ static func kind_for_actor(id: String) -> String:
 	if ECHO_FORMS.has(id): return "echo"
 	return ""
 
+# Godot cameras and characters face their local -Z axis. All cinematic blocking
+# uses these two helpers instead of open-coded sign conventions.
+static func forward_for_yaw(yaw: float) -> Vector3:
+	return Vector3(-sin(yaw), 0.0, -cos(yaw)).normalized()
+
+static func yaw_to_face(from_position: Vector3, target_position: Vector3) -> float:
+	var offset := target_position - from_position
+	offset.y = 0.0
+	if offset.length_squared() < 0.000001: return 0.0
+	return atan2(-offset.x, -offset.z)
+
+static func facing_dot(position: Vector3, yaw: float, target_position: Vector3) -> float:
+	var offset := target_position - position
+	offset.y = 0.0
+	if offset.length_squared() < 0.000001: return 1.0
+	return forward_for_yaw(yaw).dot(offset.normalized())
+
+static func actor_forward(node: Node3D) -> Vector3:
+	if not is_instance_valid(node): return Vector3.FORWARD
+	var forward := -node.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.000001: return Vector3.FORWARD
+	return forward.normalized()
+
 static func validate_scene(data: Variant) -> Array[String]:
 	var errors: Array[String] = []
 	if not data is Dictionary:
@@ -186,6 +210,12 @@ static func validate_scene(data: Variant) -> Array[String]:
 				if row.has("rotation") and not _is_vec3ish(row.rotation): errors.append("rotation must be a Vector3 or [x,y,z] in " + where)
 				if row.has("yaw") and not _is_num(row.yaw): errors.append("yaw must be numeric in " + where)
 				if row.has("scale") and not _is_scaleish(row.scale): errors.append("scale must be numeric, Vector3 or [x,y,z] in " + where)
+				if row.has("face") and not _is_vec3ish(row.face): errors.append("face must be a Vector3 or [x,y,z] in " + where)
+				if row.has("face_actor"):
+					var face_actor := str(row.face_actor)
+					if face_actor.is_empty() or not is_known_actor(face_actor): errors.append("unknown face_actor '%s' in %s" % [face_actor, where])
+					elif face_actor == id: errors.append("face_actor cannot be the actor itself in " + where)
+				if row.has("visible") and not row.visible is bool: errors.append("visible must be a bool in " + where)
 	if scene.has("tracks"):
 		if not scene.tracks is Array:
 			errors.append("tracks must be an Array")
@@ -216,6 +246,10 @@ static func validate_scene(data: Variant) -> Array[String]:
 					errors.append(where + " must be a Dictionary")
 				else:
 					_validate_span(row, where, errors)
+					for key in ["camera", "focus", "camera_from", "camera_to", "focus_from", "focus_to"]:
+						if row.has(key) and not _is_vec3ish(row[key]): errors.append(key + " must be a Vector3 or [x,y,z] in " + where)
+					for key in ["fov", "fov_from", "fov_to", "aspect", "camera_min_distance"]:
+						if row.has(key) and not _is_num(row[key]): errors.append(key + " must be numeric in " + where)
 	if scene.has("lines"):
 		if not scene.lines is Array:
 			errors.append("lines must be an Array")
@@ -227,7 +261,17 @@ static func validate_scene(data: Variant) -> Array[String]:
 					errors.append(where + " must be a Dictionary")
 				else:
 					if row.has("actor"): _validate_actor(str(row.actor), where, errors)
+					if row.has("listener"):
+						var listener := str(row.listener)
+						_validate_actor(listener, where, errors)
+						if listener == str(row.get("actor", "")): errors.append("listener cannot be the speaker in " + where)
+					for key in ["animation", "action", "listener_animation"]:
+						if row.has(key) and str(row[key]) not in ANIMATION_KEYS: errors.append("unknown " + key + " '" + str(row[key]) + "' in " + where)
 					_validate_span(row, where, errors)
+	if errors.is_empty():
+		for error: String in validate_orientation(scene): errors.append(error)
+		for error: String in validate_camera_coverage(scene): errors.append(error)
+		for error: String in _validate_participants(scene): errors.append(error)
 	return errors
 
 static func _validate_actor(id: String, where: String, errors: Array[String]) -> void:
@@ -255,6 +299,228 @@ static func _is_vec3ish(v: Variant) -> bool:
 
 static func _is_scaleish(v: Variant) -> bool:
 	return _is_num(v) or _is_vec3ish(v)
+
+static func validate_orientation(data: Variant) -> Array[String]:
+	var errors: Array[String] = []
+	if not data is Dictionary: return errors
+	var scene: Dictionary = data
+	var presence := _presence_by_id(scene)
+	for row: Dictionary in presence.values():
+		var id := str(row.get("actor", ""))
+		var where := "actor_presence[%s]" % id
+		if not row.has("at"): continue
+		var position := _vec3(row.at)
+		var has_authored_yaw := row.has("yaw") or row.has("rotation")
+		var yaw := _presence_yaw(row)
+		if row.has("face") and has_authored_yaw:
+			var target := _vec3(row.face)
+			if _flat_distance(position, target) > 0.05 and facing_dot(position, yaw, target) < -0.35:
+				errors.append("actor '%s' is backwards from its face target in %s" % [id, where])
+		if row.has("face_actor"):
+			var target_id := str(row.face_actor)
+			if not presence.has(target_id):
+				errors.append("face_actor '%s' is not present for actor '%s'" % [target_id, id])
+			elif has_authored_yaw:
+				var target_position := _vec3(presence[target_id].get("at", Vector3.ZERO))
+				if _flat_distance(position, target_position) > 0.05 and facing_dot(position, yaw, target_position) < -0.35:
+					errors.append("actor '%s' is backwards from actor '%s'" % [id, target_id])
+	for i in range(scene.get("lines", []).size()):
+		var line: Variant = scene.lines[i]
+		if not line is Dictionary or not line.has("listener"): continue
+		var speaker := str(line.get("actor", ""))
+		var listener := str(line.get("listener", ""))
+		if not presence.has(speaker) or not presence.has(listener): continue
+		var midpoint := (float(line.get("start", 0.0)) + float(line.get("end", 0.0))) * 0.5
+		var speaker_pose := _validation_pose(scene, speaker, midpoint)
+		var listener_pose := _validation_pose(scene, listener, midpoint)
+		if _flat_distance(speaker_pose.position, listener_pose.position) < 0.18:
+			errors.append("speaker '%s' and listener '%s' are too close to face each other in lines[%d]" % [speaker, listener, i])
+	return errors
+
+static func validate_camera_coverage(data: Variant) -> Array[String]:
+	var errors: Array[String] = []
+	if not data is Dictionary: return errors
+	var scene: Dictionary = data
+	var shots: Array = []
+	for row: Variant in scene.get("shots", []):
+		if not row is Dictionary: continue
+		if not bool(row.get("coverage", true)): continue
+		if row.has("camera") or row.has("camera_from"): shots.append(row)
+	if shots.is_empty(): return errors
+	for row: Variant in scene.get("actor_presence", []):
+		if not row is Dictionary: continue
+		var id := str(row.get("actor", ""))
+		if id.is_empty() or not bool(row.get("visible", true)): continue
+		var visible_samples := 0
+		var backwards_samples := 0
+		var closest_camera := INF
+		var nearest_allowed := 0.35
+		for shot: Dictionary in shots:
+			var start := maxf(float(shot.get("start", 0.0)), 0.0)
+			var shot_end := minf(float(shot.get("end", start)), float(scene.get("duration", shot.get("end", start))))
+			if shot_end < start: continue
+			var times := [start, (start + shot_end) * 0.5, shot_end]
+			for sample_time: float in times:
+				var pose := _validation_pose(scene, id, sample_time)
+				var frame := _camera_frame_for_shot(shot, sample_time)
+				if frame.is_empty(): continue
+				nearest_allowed = float(shot.get("camera_min_distance", nearest_allowed))
+				var torso: Vector3 = pose.position + Vector3(0.0, 1.15, 0.0)
+				if not _point_visible_in_frame(torso, frame): continue
+				visible_samples += 1
+				closest_camera = minf(closest_camera, frame.camera.distance_to(torso))
+				var toward_camera: Vector3 = frame.camera - pose.position
+				toward_camera.y = 0.0
+				if toward_camera.length_squared() > 0.0001 and forward_for_yaw(float(pose.yaw)).dot(toward_camera.normalized()) < -0.78:
+					backwards_samples += 1
+		if visible_samples == 0:
+			errors.append("actor '%s' is invisible in every camera-covered shot" % id)
+		elif backwards_samples == visible_samples:
+			errors.append("actor '%s' is backwards to the camera in every visible sample" % id)
+		elif closest_camera < nearest_allowed:
+			errors.append("actor '%s' enters the camera safe distance" % id)
+	return errors
+
+static func _validate_participants(scene: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var participants := {}
+	var speakers := {}
+	for row: Variant in scene.get("actor_presence", []):
+		if row is Dictionary: participants[str(row.get("actor", ""))] = true
+	for row: Variant in scene.get("tracks", []):
+		if row is Dictionary: participants[str(row.get("actor", ""))] = true
+	for i in range(scene.get("lines", []).size()):
+		var line: Variant = scene.lines[i]
+		if not line is Dictionary: continue
+		var speaker := str(line.get("actor", ""))
+		if not speaker.is_empty():
+			speakers[speaker] = true
+			if not participants.has(speaker): errors.append("line speaker '%s' is not present or animated in lines[%d]" % [speaker, i])
+		var listener := str(line.get("listener", ""))
+		if not listener.is_empty() and not participants.has(listener): errors.append("listener '%s' is not present or animated in lines[%d]" % [listener, i])
+	for row: Variant in scene.get("actor_presence", []):
+		if not row is Dictionary: continue
+		var id := str(row.get("actor", ""))
+		if bool(row.get("visible", true)): continue
+		if bool(row.get("required", false)): errors.append("required actor '%s' cannot be invisible" % id)
+		elif speakers.has(id): errors.append("speaking actor '%s' cannot be invisible" % id)
+	return errors
+
+static func _presence_by_id(scene: Dictionary) -> Dictionary:
+	var out := {}
+	for row: Variant in scene.get("actor_presence", []):
+		if row is Dictionary and is_known_actor(str(row.get("actor", ""))): out[str(row.actor)] = row
+	return out
+
+static func _presence_yaw(row: Dictionary) -> float:
+	if row.has("rotation"): return _vec3(row.rotation).y
+	return float(row.get("yaw", 0.0))
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	var d := b - a
+	d.y = 0.0
+	return d.length()
+
+static func _validation_pose(scene: Dictionary, id: String, time: float) -> Dictionary:
+	var row: Dictionary = {}
+	for candidate: Variant in scene.get("actor_presence", []):
+		if candidate is Dictionary and str(candidate.get("actor", "")) == id:
+			row = candidate
+			break
+	var position := _vec3(row.get("at", Vector3.ZERO))
+	var yaw := _presence_yaw(row) if not row.is_empty() else 0.0
+	if row.has("face") and not row.has("yaw") and not row.has("rotation"):
+		yaw = yaw_to_face(position, _vec3(row.face))
+	elif row.has("face_actor") and not row.has("yaw") and not row.has("rotation"):
+		for target_row: Variant in scene.get("actor_presence", []):
+			if target_row is Dictionary and str(target_row.get("actor", "")) == str(row.face_actor):
+				yaw = yaw_to_face(position, _vec3(target_row.get("at", Vector3.ZERO)))
+				break
+	var timed: Array = []
+	var raw_tracks: Array = scene.get("tracks", [])
+	for i in range(raw_tracks.size()):
+		var track: Variant = raw_tracks[i]
+		if not track is Dictionary or str(track.get("actor", "")) != id: continue
+		if time < float(track.get("start", 0.0)) or time > float(track.get("end", 0.0)): continue
+		var copy: Dictionary = track.duplicate(true)
+		copy["index"] = i
+		copy["layer"] = int(copy.get("layer", 0))
+		timed.append(copy)
+	timed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.layer != b.layer: return int(a.layer) < int(b.layer)
+		if not is_equal_approx(float(a.start), float(b.start)): return float(a.start) < float(b.start)
+		return int(a.index) < int(b.index)
+	)
+	for track: Dictionary in timed:
+		var span := maxf(0.0001, float(track.end) - float(track.start))
+		var u := clampf((time - float(track.start)) / span, 0.0, 1.0)
+		var blend := u if str(track.get("ease", "smooth")) == "linear" else smoothstep(0.0, 1.0, u)
+		if track.has("at"):
+			position = _vec3(track.at, position)
+		elif track.has("from") or track.has("to"):
+			var a: Vector3 = _vec3(track.get("from", position), position)
+			var b: Vector3 = _vec3(track.get("to", a), a)
+			position = a.lerp(b, blend)
+			if bool(track.get("orient_to_motion", false)) and a.distance_squared_to(b) > 0.0001:
+				yaw = yaw_to_face(a, b)
+		if track.has("yaw"):
+			yaw = float(track.yaw)
+		elif track.has("from_yaw") or track.has("to_yaw"):
+			var ya := float(track.get("from_yaw", yaw))
+			var yb := float(track.get("to_yaw", ya))
+			yaw = lerp_angle(ya, yb, blend)
+		if track.has("face"):
+			var target := _vec3(track.face, position)
+			if _flat_distance(position, target) > 0.0001: yaw = yaw_to_face(position, target)
+	return {"position": position, "yaw": yaw}
+
+static func _camera_frame_for_shot(shot: Dictionary, time: float) -> Dictionary:
+	var start := float(shot.get("start", 0.0))
+	var end := maxf(start + 0.0001, float(shot.get("end", start + 0.0001)))
+	var u := clampf((time - start) / (end - start), 0.0, 1.0)
+	var blend := u if str(shot.get("ease", "smooth")) == "linear" else smoothstep(0.0, 1.0, u)
+	var camera := Vector3.ZERO
+	var focus := Vector3.FORWARD
+	var has_camera := false
+	if shot.has("camera"):
+		camera = _vec3(shot.camera)
+		has_camera = true
+	elif shot.has("camera_from") or shot.has("camera_to"):
+		camera = _vec3(shot.get("camera_from", Vector3.ZERO)).lerp(_vec3(shot.get("camera_to", shot.get("camera_from", Vector3.ZERO))), blend)
+		has_camera = true
+	if not has_camera: return {}
+	if shot.has("focus"):
+		focus = _vec3(shot.focus)
+	elif shot.has("focus_from") or shot.has("focus_to"):
+		focus = _vec3(shot.get("focus_from", camera + Vector3.FORWARD)).lerp(_vec3(shot.get("focus_to", shot.get("focus_from", camera + Vector3.FORWARD))), blend)
+	else:
+		focus = camera + Vector3.FORWARD
+	var fov := float(shot.get("fov", 55.0))
+	if shot.has("fov_from") or shot.has("fov_to"):
+		fov = lerpf(float(shot.get("fov_from", fov)), float(shot.get("fov_to", fov)), blend)
+	return {
+		"camera": camera,
+		"focus": focus,
+		"fov": fov,
+		"aspect": maxf(0.1, float(shot.get("aspect", 16.0 / 9.0))),
+		"camera_min_distance": maxf(0.05, float(shot.get("camera_min_distance", 0.35))),
+		"margin": clampf(float(shot.get("margin", 0.88)), 0.5, 1.0)
+	}
+
+static func _point_visible_in_frame(point: Vector3, frame: Dictionary) -> bool:
+	var forward: Vector3 = frame.focus - frame.camera
+	if forward.length_squared() < 0.000001: return false
+	forward = forward.normalized()
+	var right := forward.cross(Vector3.UP)
+	if right.length_squared() < 0.000001: right = Vector3.RIGHT
+	else: right = right.normalized()
+	var up := right.cross(forward).normalized()
+	var offset: Vector3 = point - frame.camera
+	var depth := offset.dot(forward)
+	if depth < float(frame.camera_min_distance) or depth > 220.0: return false
+	var half_y := tan(deg_to_rad(float(frame.fov)) * 0.5) * depth * float(frame.margin)
+	var half_x := half_y * float(frame.aspect)
+	return absf(offset.dot(right)) <= half_x and absf(offset.dot(up)) <= half_y
 
 func _ready() -> void:
 	set_process(false)
@@ -308,8 +574,21 @@ func evaluate(scene_id: String, elapsed_time: float) -> bool:
 	active_lines = lines_at(t)
 	var ids := _actors.keys()
 	ids.sort()
+	# Orientation is a group constraint. Sample every root first, then let the
+	# speaker and listeners face one another from those same deterministic
+	# positions instead of depending on evaluation order.
+	var roots := {}
+	var positions := {}
+	var active_by_actor := {}
 	for id: String in ids:
-		_evaluate_actor(_actors[id], t)
+		var actor: Dictionary = _actors[id]
+		var active := _active_tracks(id, t)
+		var root := _sample_root(actor, active, t)
+		active_by_actor[id] = active
+		roots[id] = root
+		positions[id] = root.origin
+	for id: String in ids:
+		_evaluate_actor(_actors[id], t, roots[id], positions, active_by_actor[id])
 	return true
 
 func finish(skipped: bool = false) -> void:
@@ -425,13 +704,13 @@ func _prepare_data() -> void:
 		copy["end"] = float(copy.end)
 		_lines.append(copy)
 
-func _vec3(v: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:
+static func _vec3(v: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:
 	if v is Vector3: return v
 	if v is Array and v.size() == 3: return Vector3(float(v[0]), float(v[1]), float(v[2]))
 	if v is Dictionary and v.has("x") and v.has("y") and v.has("z"): return Vector3(float(v.x), float(v.y), float(v.z))
 	return fallback
 
-func _scale_vec(v: Variant) -> Vector3:
+static func _scale_vec(v: Variant) -> Vector3:
 	if _is_num(v):
 		var s := float(v)
 		return Vector3(s, s, s)
@@ -741,7 +1020,7 @@ func _map_bones(skeleton: Skeleton3D) -> Dictionary:
 				break
 	return out
 
-func _evaluate_actor(actor: Dictionary, elapsed: float) -> void:
+func _evaluate_actor(actor: Dictionary, elapsed: float, root: Transform3D, positions: Dictionary, active: Array) -> void:
 	var node: Node3D = actor.node
 	if not is_instance_valid(node): return
 	var skeleton: Skeleton3D = actor.skeleton
@@ -755,15 +1034,75 @@ func _evaluate_actor(actor: Dictionary, elapsed: float) -> void:
 			actor.original_bones = snapshot.duplicate(true)
 	if is_instance_valid(skeleton): _restore_skeleton_rows(skeleton, actor.neutral_bones)
 	node.visible = bool(actor.base_visible)
-	var active := _active_tracks(str(actor.id), elapsed)
-	var root := _sample_root(actor, active, elapsed)
-	node.transform = root
+	node.transform = _apply_line_orientation(actor, root, positions, elapsed, active)
 	if bool(actor.spec.get("idle", true)):
 		if str(actor.kind) == "echo": _pose_echo_idle(actor, elapsed, 0.32)
 		else: _pose_idle_breathe(actor, elapsed, 0.0, 0.32, float(actor.seed))
 	for track: Dictionary in active:
 		_apply_animation(actor, track, elapsed)
 	if is_instance_valid(skeleton): skeleton.force_update_all_bone_transforms()
+
+func _apply_line_orientation(actor: Dictionary, root: Transform3D, positions: Dictionary, elapsed: float, active: Array) -> Transform3D:
+	if active_lines.is_empty(): return root
+	for track: Dictionary in active:
+		# A locomotion track owns the body direction while the actor is crossing
+		# the stage. Dialogue orientation resumes as soon as that crossing ends.
+		if bool(track.get("orient_to_motion", false)): return root
+	var line: Dictionary = active_lines[active_lines.size() - 1]
+	if not bool(line.get("auto_face", true)): return root
+	var speaker := str(line.get("actor", ""))
+	if speaker.is_empty() or not positions.has(speaker): return root
+	var id := str(actor.id)
+	var target_id := ""
+	if id == speaker:
+		target_id = str(line.get("listener", ""))
+		if target_id.is_empty(): target_id = _inferred_listener_for_line(line)
+		if target_id.is_empty(): target_id = _nearest_actor_id(id, positions)
+	else:
+		target_id = speaker
+	if target_id.is_empty() or target_id == id or not positions.has(target_id): return root
+	var target: Vector3 = positions[target_id]
+	var flat := target - root.origin
+	flat.y = 0.0
+	if flat.length_squared() < 0.0064: return root
+	var forward := -root.basis.z.normalized()
+	var current_yaw := atan2(-forward.x, -forward.z)
+	var target_yaw := yaw_to_face(root.origin, target)
+	var turn := clampf((elapsed - float(line.get("start", 0.0))) / 0.32, 0.0, 1.0)
+	var weight := smoothstep(0.0, 1.0, turn)
+	var euler: Vector3 = actor.base_rotation
+	euler.y = lerp_angle(current_yaw, target_yaw, weight)
+	return Transform3D(Basis.from_euler(euler).scaled(actor.base_scale), root.origin)
+
+func _inferred_listener_for_line(line: Dictionary) -> String:
+	var speaker := str(line.get("actor", ""))
+	var index := -1
+	for i in range(_lines.size()):
+		var candidate: Dictionary = _lines[i]
+		if str(candidate.get("actor", "")) == speaker and is_equal_approx(float(candidate.get("start", -1.0)), float(line.get("start", -2.0))) and is_equal_approx(float(candidate.get("end", -1.0)), float(line.get("end", -2.0))):
+			index = i
+			break
+	if index < 0: return ""
+	for i in range(index + 1, _lines.size()):
+		var next_speaker := str(_lines[i].get("actor", ""))
+		if not next_speaker.is_empty() and next_speaker != speaker: return next_speaker
+	for i in range(index - 1, -1, -1):
+		var previous_speaker := str(_lines[i].get("actor", ""))
+		if not previous_speaker.is_empty() and previous_speaker != speaker: return previous_speaker
+	return ""
+
+func _nearest_actor_id(id: String, positions: Dictionary) -> String:
+	if not positions.has(id): return ""
+	var best := ""
+	var best_distance := INF
+	var origin: Vector3 = positions[id]
+	for candidate: String in positions.keys():
+		if candidate == id: continue
+		var distance := origin.distance_squared_to(positions[candidate])
+		if distance < best_distance:
+			best_distance = distance
+			best = candidate
+	return best
 
 func _active_tracks(id: String, elapsed: float) -> Array:
 	var out: Array = []
