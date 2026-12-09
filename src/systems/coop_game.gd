@@ -281,6 +281,8 @@ func _event(kind:String,sender:String,data:Dictionary)->void:
 					g._damage(float(data.damage))
 			"party_fail":
 				if g.has_method("_party_fail_run"): g._party_fail_run(false)
+			"scare":
+				if g.has_method("_receive_scare"): g._receive_scare(data)
 			"notice":
 				if _finite(data.get("xp"),1,100):g.rpg.grant_xp(int(data.xp))
 				if data.has("label"):g.ui.toast(String(data.label).left(160))
@@ -565,6 +567,7 @@ func _broadcast_world() -> void:
 	progress["records"]=g.progress.get("records",[])
 	progress["cache_radii"]=g.cache_radii
 	progress["districts"]=g.progress.get("districts",{})
+	progress["redesign_story"]=g.progress.get("redesign_story",{})
 	var bot_rows:Array=g._party_network_rows() if g.has_method("_party_network_rows") else []
 	net.send("world",{"seq":stamp,"players":squad,"bots":bot_rows,"mobs":mobs,"progress":progress,"active":g.active_area,"wave":g.final_wave,"interference":g.final_alive})
 
@@ -623,7 +626,7 @@ func _guest_world(data:Dictionary) -> void:
 		if is_instance_valid(g.interiors) and incoming.get("interiors") is Dictionary:
 			g.interiors.apply_party_snapshot(incoming.interiors)
 			g.progress["indoor_evidence"]=g.interiors.collected.duplicate()
-		for rp in ["market","school","pump","tower","records","districts"]:
+		for rp in ["market","school","pump","tower","records","districts","redesign_story"]:
 			if incoming.has(rp):g.progress[rp]=incoming[rp]
 		g.active_area=String(data.get("active","")).left(42)
 		g.final_wave=clampi(int(data.get("wave",0)),0,3)

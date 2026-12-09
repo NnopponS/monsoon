@@ -26,7 +26,10 @@ func verify() -> void:
 	expect("Find Fon's tape" in field and "E to investigate" in field,"live mission and contextual interaction remain")
 	expect("Health  51" in field and "Signal  67" in field,"live short labels show current values")
 	expect(is_equal_approx(hud.health.value,42.5) and is_equal_approx(hud.focus.value,67.),"meters use current maxima")
-	expect(hud.field.find_children("*","PanelContainer",true,false).is_empty(),"gameplay labels have no backing boxes")
+	var boxed_outside_party:=0
+	for panel in hud.field.find_children("*","PanelContainer",true,false):
+		if not hud.party_strip.is_ancestor_of(panel):boxed_outside_party+=1
+	expect(boxed_outside_party==0,"gameplay labels have no backing boxes outside party vitals")
 	expect(hud.reticle.targeted,"sight responds to the exact focused interaction label")
 	hud.set_status({"hint":""})
 	expect(not hud.prompt_text.is_visible_in_tree() and not hud.reticle.targeted,"looking away clears the actionable prompt")

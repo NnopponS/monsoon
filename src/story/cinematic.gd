@@ -210,7 +210,7 @@ func _process(dt: float) -> void:
 		_finish(false)
 		return
 	_stage()
-	if is_instance_valid(_actors): _actors.evaluate(_kind,elapsed)
+	if is_instance_valid(_actors): _actors.evaluate("film_"+_kind,elapsed)
 
 func _input(e: InputEvent) -> void:
 	if not running: return

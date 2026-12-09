@@ -83,6 +83,7 @@ var local_downed := false
 var redesign_story_state: Dictionary = {}
 var jumpscare_director: Node
 var scare_actors: Dictionary = {}
+var scare_net_serial := 0
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var onboarding: CanvasLayer
@@ -854,6 +855,47 @@ func _redesign_final_truth_ready() -> void:
 	if after>before:
 		ui.toast(t("หลักฐานครบแล้ว ทุกคนสามารถตัดสินใจตอนจบได้ในคืนเดียว","The proof is complete; every ending can be decided in this run"))
 
+func _redesign_journal_entries(limit:int=4) -> Array:
+	var entries:Array=[]
+	var state:Dictionary=_redesign_state()
+	var records:Dictionary=REDESIGN_STORY.scene_records()
+	var completed:Array=state.get("completed_scenes",[])
+	for scene_id in completed:
+		var row:Dictionary=records.get(str(scene_id),{})
+		if row.is_empty(): continue
+		entries.append({"id":str(scene_id),"district":str(row.get("district","")),"title":str(row.get("title_th","")),"objective":str(row.get("objective_th",""))})
+	if entries.size()>limit: entries=entries.slice(entries.size()-limit)
+	return entries
+
+func _redesign_journal_summary() -> String:
+	var state:Dictionary=_redesign_state()
+	var facts:int=state.get("facts",[]).size()
+	var districts:int=state.get("districts_completed",[]).size()
+	var endings:int=REDESIGN_STORY.available_endings(state).size()
+	var latest:=t("รอฟังเสียงแรก","Waiting for the first voice")
+	var entries:Array=_redesign_journal_entries(1)
+	if not entries.is_empty():
+		var row:Dictionary=entries[entries.size()-1]
+		latest=str(row.get("title",""))
+	if lang=="th":
+		return "สมุดเรื่อง · พื้นที่หลัก "+str(districts)+"/4 · ข้อเท็จจริง "+str(facts)+"/15 · ทางจบ "+str(endings)+"/5 · ล่าสุด: "+latest
+	return "Story journal · core districts "+str(districts)+"/4 · facts "+str(facts)+"/15 · endings "+str(endings)+"/5 · latest: "+latest
+
+func _redesign_district_detail(rp:String) -> String:
+	var district:=_redesign_district_id(rp)
+	if district.is_empty(): return ""
+	var meta:Dictionary=REDESIGN_STORY.district_metadata().get(district,{})
+	var records:Dictionary=REDESIGN_STORY.scene_records()
+	var completed:Array=_redesign_state().get("completed_scenes",[])
+	var lines:Array=[]
+	for scene_id in meta.get("ordered_scene_ids",[]):
+		if completed.has(str(scene_id)) and records.has(str(scene_id)):
+			lines.append("• "+str(records[str(scene_id)].get("title_th","")))
+	if lines.is_empty():
+		return t("ยังไม่ได้รวบรวมหลักฐานของเขตนี้","This district’s evidence is not assembled yet")
+	return "
+".join(lines.slice(0,4))
+
 func _redesign_ending_rows() -> Array:
 	var rows:Array=[]
 	for id in REDESIGN_STORY.available_endings(_redesign_state()):
@@ -884,11 +926,12 @@ func _boot_jumpscare() -> void:
 		var resolved:=_scare_key(key)
 		sound.directional(resolved,at,-14.0+float(intensity-1)*2.0)
 	)
-	jumpscare_director.camera_impulse_requested.connect(func(strength:float,duration:float,_id:String):
+	jumpscare_director.camera_impulse_requested.connect(func(strength:float,duration:float,scare_id:String):
 		player.rumble(duration,strength*1.5,strength)
 		if is_instance_valid(player.camera):
-			player.camera.h_offset+=randf_range(-strength,strength)*0.05
-			player.camera.v_offset+=randf_range(-strength,strength)*0.035
+			var side:=-1.0 if absi(hash(scare_id))%2==0 else 1.0
+			player.camera.h_offset+=side*strength*0.05
+			player.camera.v_offset-=strength*0.035
 	)
 	jumpscare_director.actor_visibility_requested.connect(func(actor_key:String,visible:bool,_id:String,pose:String):
 		if not scare_actors.has(actor_key): return
@@ -942,7 +985,7 @@ func _jumpscare_context() -> Dictionary:
 		"role":role,
 		"participant":"host" if role!="guest" else str(coop.net.self_id()) if is_instance_valid(coop) and coop.guest() else "solo",
 		"dead":local_downed or hp<=0.0 or screen=="death",
-		"reduced_motion":false,
+		"reduced_motion":player.reduced_motion,
 		"story_flags":{
 			"rice_storehouse_open":bool(progress.get("market",{}).get("done",false)) or not progress.get("market_deduction",{}).is_empty(),
 			"hidden_room_opened":_restored()>=4,
@@ -951,6 +994,31 @@ func _jumpscare_context() -> Dictionary:
 			"ending_started":final_tape_played or screen in ["choice","ending"]
 		}
 	}
+
+func _broadcast_scare(scare_id:String) -> void:
+	if not is_instance_valid(coop) or not coop.host() or not is_instance_valid(jumpscare_director): return
+	if not jumpscare_director.definitions.has(scare_id): return
+	scare_net_serial+=1
+	var definition:Dictionary=jumpscare_director.definition(scare_id)
+	var focus:Vector3=definition.get("focus",Vector3.ZERO)
+	var active:Dictionary=jumpscare_director.active
+	coop.net.send("scare",{
+		"version":jumpscare_director.VERSION,
+		"id":scare_id,
+		"seq":scare_net_serial,
+		"participant":"host",
+		"intensity":int(active.get("intensity",1)),
+		"reduced":bool(active.get("reduced_motion",false)),
+		"host_clock":snappedf(float(jumpscare_director.clock),0.001),
+		"focus":[focus.x,focus.y,focus.z]
+	})
+
+func _receive_scare(packet:Dictionary) -> void:
+	if not is_instance_valid(jumpscare_director): return
+	jumpscare_director.set_authority_role("guest")
+	var result:Dictionary=jumpscare_director.guest_receive_scare_event(packet,_jumpscare_context())
+	if not bool(result.get("ok",false)) and OS.is_debug_build():
+		print_verbose("Rejected scare packet: ",result.get("errors",[]))
 
 func _graphics_preset_label() -> String:
 	if graphics==null: return t("สมดุล","Balanced")
@@ -1029,7 +1097,7 @@ func _playtest_snapshot() -> void:
 	var visible_targets: Array = []
 	for o in nodes:
 		if is_instance_valid(o.decor) and o.decor.visible: visible_targets.append([o.id,o.position.x,o.position.z])
-	var state:Dictionary={"screen":screen,"x":p.x,"y":p.y,"z":p.z,"heading":player.yaw,"hp":hp,"energy":energy,"level":rpg.level,"skill_points":rpg.skill_points,"restored":_restored(),"final_wave":final_wave,"active_echoes":_alive_at(nearest_region),"objective":_objective(),"targets":visible_targets,"area_count":areas.SITES.size() if is_instance_valid(areas) else 0,"caption":subtitles.phrase.text if is_instance_valid(subtitles.plate) and subtitles.plate.visible else "","intro_elapsed":film.elapsed if is_instance_valid(film) and screen=="cinematic" else 0,"gear":equipped,"balance":rpg.fragments,"music_track":"monsoon" if sound.music.stream!=null and sound.music.stream==sound.clips.get("monsoon") else "fallback","music_playing":sound.music.playing}
+	var state:Dictionary={"screen":screen,"x":p.x,"y":p.y,"z":p.z,"heading":player.yaw,"hp":hp,"energy":energy,"level":rpg.level,"skill_points":rpg.skill_points,"restored":_restored(),"final_wave":final_wave,"active_echoes":_alive_at(nearest_region),"story_journal":_redesign_journal_summary(),"story_entries":_redesign_journal_entries(),"objective":_objective(),"targets":visible_targets,"area_count":areas.SITES.size() if is_instance_valid(areas) else 0,"caption":subtitles.phrase.text if is_instance_valid(subtitles.plate) and subtitles.plate.visible else "","intro_elapsed":film.elapsed if is_instance_valid(film) and screen=="cinematic" else 0,"gear":equipped,"balance":rpg.fragments,"music_track":"monsoon" if sound.music.stream!=null and sound.music.stream==sound.clips.get("monsoon") else "fallback","music_playing":sound.music.playing}
 	if ui.has_method("playtest_button_center"):
 		state["start_button_center"]=ui.playtest_button_center("new")
 		state["skill_button_center"]=ui.playtest_button_center("buy_skill","echo")
@@ -3025,7 +3093,10 @@ func _status() -> void:
 	var stat: Dictionary = _stats()
 	var map_items: Array = []
 	for rp in SPOTS:
-		map_items.append({"id":rp,"title":loc(rp),"position":SPOTS[rp],"surveyed":rp=="hub" or bool(progress.get(rp,{}).get("spawned",false)) or bool(progress.get(rp,{}).get("done",false)) or (rp=="finale" and final_wave>0),"color":MINT if progress.get(rp,{}).get("done",false) else BRASS,"done":progress.get(rp,{}).get("done",false)})
+		var row:Dictionary={"id":rp,"title":loc(rp),"position":SPOTS[rp],"surveyed":rp=="hub" or bool(progress.get(rp,{}).get("spawned",false)) or bool(progress.get(rp,{}).get("done",false)) or (rp=="finale" and final_wave>0),"color":MINT if progress.get(rp,{}).get("done",false) else BRASS,"done":progress.get(rp,{}).get("done",false)}
+		var journal_detail:=_redesign_district_detail(str(rp))
+		if not journal_detail.is_empty():row["detail"]=journal_detail
+		map_items.append(row)
 	if is_instance_valid(areas):
 		for site in areas.SITES:
 			var id:=String(site.id)
@@ -3108,8 +3179,9 @@ func _process(dt: float) -> void:
 	_party_tick(dt)
 	if is_instance_valid(jumpscare_director):
 		var scare_context:=_jumpscare_context()
-		jumpscare_director.attempt(scare_context)
-		jumpscare_director.step(dt,scare_context)
+		jumpscare_director.set_authority_role(str(scare_context.get("role","solo")))
+		var scare_step:Dictionary=jumpscare_director.step(dt,scare_context)
+		if not str(scare_step.get("started","")).is_empty(): _broadcast_scare(str(scare_step.get("started","")))
 	if not active_area.is_empty() and is_instance_valid(areas) and (not is_instance_valid(coop) or not coop.guest()):
 		var site := _site(active_area)
 		if not site.is_empty() and String(site.kind)=="defend" and player.position.distance_to(Vector3(site.position)+Vector3.UP) <= 7.0:

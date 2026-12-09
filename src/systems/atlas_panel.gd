@@ -110,7 +110,7 @@ func refresh(d:Dictionary,first:=false)->void:
 		if choices[j].id==exact:index=j;break
 	last_pin=pin;chart.data=d;chart.queue_redraw()
 	guide_button.text=tr2("Guide: on","นำทาง: เปิด") if route.get("enabled",false) else tr2("Guide: off","นำทาง: ปิด")
-	note_cache=str(d.get("objective",""));caption.text=note_cache
+	var objective_text:=str(d.get("objective",""));var journal:=str(d.get("story_journal",""));note_cache=(journal+"    ·    "+objective_text) if not journal.is_empty() else objective_text;caption.text=note_cache
 	_update(false)
 func cycle(step:int)->void:
 	if choices.is_empty():return

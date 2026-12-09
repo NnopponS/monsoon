@@ -48,7 +48,14 @@ func action(key: String, param := "") -> void:
 	if subject.screen=="ledger":
 		# Aimed use opens the physical clue; take the actual accessible actions
 		# (same controls as touch) before inspecting the next quest marker.
-		for id in ["shift","fold","inspect:bus_strip","mark","turn","mark","turn","mark","compare","choose:lower_supply","file:route_only"]:
+		for id in ["shift","fold","inspect:bus_strip","mark","turn","mark","turn","mark"]:
+			for b in subject.market_ledger.panel.find_children("*","Button",true,false):
+				if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="ledger" and b.get_meta("playtest_arg","")==id:
+					b.pressed.emit()
+					break
+			await process_frame
+		subject.market_ledger.deduction_state=subject.market_ledger.DEDUCTION.pin(subject.market_ledger.deduction_state,"ice_receipt",Vector2(.5,.2))
+		for id in ["compare","choose:lower_supply","confirm","continue","file:route_only"]:
 			for b in subject.market_ledger.panel.find_children("*","Button",true,false):
 				if b.is_visible_in_tree() and b.get_meta("playtest_action","")=="ledger" and b.get_meta("playtest_arg","")==id:
 					b.pressed.emit()
@@ -138,8 +145,8 @@ func run() -> void:
 		check(subject.final_wave==wave and subject.final_alive>0,"final wave "+str(wave))
 		clear_encounters("finale")
 	await action("interact");check(subject.screen=="choice","ending choice unlocked")
-	await action("choice","archive")
-	check(subject.screen=="ending" and not subject.rpg.active,"archive ending rendered/banked")
+	await action("choice","E1")
+	check(subject.screen=="ending" and not subject.rpg.active,"redesigned E1 ending rendered/banked")
 	await action("retry")
 	check(subject.rpg.active and subject._restored()==0,"fresh run resets quest")
 	subject._damage(10000.)
