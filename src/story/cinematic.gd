@@ -177,10 +177,12 @@ func _speaker_name(id:String) -> String:
 
 func _story_dialogue_rows(kind:String) -> Array:
 	var district:String=str({"market":"market","school":"school_temple","pump":"pump","tower":"river_tower"}.get(kind,""))
-	if district.is_empty() and not kind in ["last_tape","ending","ending_reply"]: return []
+	if district.is_empty() and not kind in ["intro","last_tape","ending","ending_reply"]: return []
 	var meta:Dictionary=REDESIGN_STORY.district_metadata().get(district,{})
 	var scene_ids:Array=meta.get("ordered_scene_ids",[])
-	if kind=="last_tape":
+	if kind=="intro":
+		scene_ids=["SCN-P00","SCN-P01","SCN-P02","SCN-P03","SCN-P04","SCN-P05","SCN-P06"]
+	elif kind=="last_tape":
 		scene_ids=["SCN-A301","SCN-A303","SCN-A305","SCN-A307","SCN-A308","SCN-A310","SCN-A311"]
 	elif kind in ["ending","ending_reply"]:
 		scene_ids=["SCN-A402","SCN-A404","SCN-A406"]

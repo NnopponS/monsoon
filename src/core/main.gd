@@ -146,6 +146,7 @@ var legacy_back := "title"
 var help_from := "title"
 var controls_from := "pause"
 var browser_playtest = null
+var playtest_last_action := ""
 var boot_units: Array = []
 var boot_cursor := 0
 var boot_complete := false
@@ -1116,6 +1117,8 @@ func _playtest_snapshot() -> void:
 	state["class"]=selected_class
 	state["controller_active"]=pad_used
 	state["controller_type"]=pad_type
+	state["boot_fraction"]=boot_fraction()
+	state["last_ui_action"]=playtest_last_action
 	var remote:Array=[]
 	if is_instance_valid(coop):
 		for id in coop.peers:
@@ -1199,6 +1202,7 @@ func _screen(name: String, data: Dictionary = {}) -> void:
 	_status()
 
 func _action(id: String, arg: String) -> void:
+	playtest_last_action=id+(":"+arg if not arg.is_empty() else "")
 	if screen=="ledger":return
 	if field_wheel.opened and id=="pause":_wheel_cancel();return
 	if field_wheel.opened and id not in ["gear_hold_end","gear_wheel_toggle"]:return

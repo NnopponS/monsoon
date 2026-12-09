@@ -75,7 +75,7 @@ async function run(){
  try{
   const primary=await openBrowser()
   async function tab(name,url){
-   const browser=name==='guest'&&process.env.COOP_SPLIT_BROWSER==='1'?await openBrowser():primary
+   const browser=name==='guest'&&process.env.COOP_SPLIT_BROWSER!=='0'?await openBrowser():primary
    const ctx=await browser.newContext({viewport:{width,height}})
    await ctx.route(base+'net/peerjs.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:rewrite}))
    const p=await ctx.newPage();tabs.push([name,p,ctx])
@@ -99,6 +99,7 @@ async function run(){
    await p.goto(url,{waitUntil:'domcontentloaded'});await scene(p,['title']);return [p,ctx]
   }
   const [host,hc]=await tab('host',base+'?playtest=1')
+  await wait(host,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.boot_fraction>=1)
   await choose(host,'coop_menu_center');await scene(host,['coop'])
   await choose(host,'coop_host_center')
   await wait(host,()=>{const q=JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null');return q?.party_status==='hosting'&&q.room_code.length===6})
@@ -113,6 +114,7 @@ async function run(){
   console.log('Godot host started through UI; real signal opened')
   const [guest,gc]=await tab('guest',share+'&playtest=1')
   console.log('Guest title booted on invite')
+  await wait(guest,()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.boot_fraction>=1)
   await choose(guest,'coop_menu_center');await scene(guest,['coop']);console.log('Guest Field Radio opened')
   // The invite query populates the normal UI field. The enabled Join button
   // and a successful connection verify prefill, without evaluating game actions.

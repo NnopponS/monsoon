@@ -43,7 +43,7 @@ func run()->void:
 	var actor_schema:=preload("res://src/story/cinematic_actors.gd")
 	var film=load("res://src/story/cinematic.gd").new()
 	g.add_child(film)
-	for kind in ["market","school","pump","tower","last_tape","ending"]:
+	for kind in ["intro","market","school","pump","tower","last_tape","ending"]:
 		var scene:Dictionary=film._actor_scene(kind,float(film.RUN_LENGTH[kind]))
 		var errors:Array=actor_schema.validate_scene(scene)
 		ok(errors.is_empty(),"redesigned film schema validates: "+kind+(" "+str(errors) if not errors.is_empty() else ""))
