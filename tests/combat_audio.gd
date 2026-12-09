@@ -82,6 +82,9 @@ func run()->void:
 	check(strike_hits.size()==1 and is_equal_approx(float(strike_hits[0][1]),6.0),"strike_landed preserves exact standard damage")
 	check(strike_hits.size()==1 and Vector3(strike_hits[0][0]).is_finite(),"strike_landed carries finite world position")
 	check(not enemy.hit(5.0) and positional_hits.size()==1 and not bool(positional_hits[0][1]),"non-lethal pulse hit emitted once")
+	# Tactical durability is covered in its own contract. This audio fixture only
+	# needs the second authority hit to cross the lethal boundary exactly once.
+	enemy.health=1.0
 	check(enemy.hit(enemy.max_health) and positional_hits.size()==2 and bool(positional_hits[1][1]),"lethal pulse hit marked exactly once")
 	check(defeats.size()==1 and int(defeats[0][1])==1,"existing defeat reward signal unchanged")
 
