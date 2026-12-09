@@ -31,6 +31,7 @@ func _initialize()->void:run.call_deferred()
 func run()->void:
 	# Rebinding tests can leave a user-specific InputMap behind; include the
 	# default keyboard bindings so this physical traversal test is deterministic.
+	CONTROLS.ensure_actions()
 	for action: String in CONTROLS.ACTIONS:
 		var has_key:=false
 		for ev: InputEvent in InputMap.action_get_events(action):

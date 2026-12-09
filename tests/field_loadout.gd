@@ -61,6 +61,7 @@ func run()->void:
 	g._action("refit_cell","")
 	check(g.cells.refit_id=="","cannot start a full-cell refit")
 	g.energy=26.
+	g.cells.reserve=1
 	g._action("refit_cell","")
 	g._screen("pause")
 	g._process(5.)
@@ -74,7 +75,7 @@ func run()->void:
 	check(g.equipped=="recorder" and g.energy==17. and g.cells.read("thread")==26.,"saved charge retained for equipped and spare")
 	g.energy=0.
 	g._process(1.)
-	check(g.energy>0. and g.energy<15.,"automatic slow recovery needs no purchases")
+	check(is_zero_approx(g.energy),"finite cells do not passively regenerate")
 	g.energy=0.
 	for marker in g.nodes:
 		if marker.kind=="altar" and marker.region=="school":

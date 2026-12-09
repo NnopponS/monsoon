@@ -8,6 +8,8 @@ const E = preload("res://src/core/echo.gd")
 const A = preload("res://src/systems/atmosphere.gd")
 const I = preload("res://src/systems/instrument.gd")
 const G = preload("res://src/systems/gear.gd")
+const CELL_ECONOMY = preload("res://src/systems/cell_economy.gd")
+const D = preload("res://src/systems/difficulty.gd")
 const C = preload("res://src/systems/captions.gd")
 const V = preload("res://src/systems/weather.gd")
 const CL = preload("res://src/systems/classes.gd")
@@ -110,6 +112,7 @@ var hp := 100.0
 var energy := 100.0
 var cells:=preload("res://src/systems/field_cells.gd").new()
 var cooldown := 0.0
+var dry_notice := 0.0
 var time_played := 0.0
 var update_clock := 0.0
 var save_clock := 0.0
@@ -205,6 +208,7 @@ func _boot_collect() -> void:
 	boot_units.append(func(): valley_light.install(world,player))
 	for i in range(first_flush+1, world_steps.size()):
 		boot_units.append(world_steps[i])
+	boot_units.append(func(): valley_light.register_dynamic_practicals(world))
 	boot_units.append(_boot_interiors)
 	boot_units.append(_boot_people)
 	if ResourceLoader.exists("res://src/core/areas.gd"):
@@ -839,7 +843,7 @@ func _wheel_touch_pick(at:Vector2)->void:
 func _wheel_paint()->void:
 	var rows:Array=[]
 	for id:String in G.ORDER:
-		rows.append({"title":G.title(id,lang),"owned":id in field_wheel.owned,"charge":energy if id==equipped else cells.read(id)})
+		rows.append({"title":G.title(id,lang),"owned":id in field_wheel.owned,"charge":energy if id==equipped else cells.read(id),"reserve":cells.reserve})
 	wheel_face.paint(rows,field_wheel,lang,pad_type,field_holstered)
 
 func _set_holstered(value:bool)->void:
@@ -1290,7 +1294,7 @@ func _focus_candidate(o:Dictionary)->Dictionary:
 		"note":
 			if progress.get(o.region,{}).get("read",[]).has(id):return {}
 			result["aim"]=Vector3(o.position)+Vector3.UP*.31
-			result["name"]=t("บัญชีน้ำแข็ง","ice ledger") if id=="market-note-0" else t("หลักฐาน ","evidence ")+("1" if id.ends_with("-0") else "2")
+			result["name"]=t("บัญชีข้าว","rice ledger") if id=="market-note-0" else t("หลักฐาน ","evidence ")+("1" if id.ends_with("-0") else "2")
 			result["verb"]=t("อ่าน","Read")
 		"narrative":
 			result["aim"]=Vector3(o.position)+Vector3.UP*.88
@@ -1405,9 +1409,10 @@ func _perform(o:Dictionary,quiet_evidence:=false) -> void:
 				_write()
 		"camp":
 			hp = float(_stats().get("max_hp",100.0))
-			energy = 100.0
+			# Rest is shelter, not a generator. Dry cells stay exactly as scarce as
+			# they were before sleeping, so the player chooses when to spend one.
 			sound.cue("open")
-			ui.toast(t("พักและบันทึกแล้ว · กด K เพื่ออัปสกิล","Rested and saved · Press K for skills"))
+			ui.toast(t("พักและบันทึกแล้ว · ถ่านไม่ถูกเติม · กด K เพื่ออัปสกิล","Rested and saved · Cells not refilled · Press K for skills"))
 			_write()
 		"merchant":
 			if merchant.has_method("greet"): merchant.greet()
@@ -1473,7 +1478,7 @@ func _greet_mali()->void:
 	_frame_speaker(merchant)
 	var replies:Array=[{"id":"talk","text":t("ถามเรื่องเทป","Ask about the tape")},{"id":"trade","text":t("ดูของที่ขาย","Browse supplies")},{"id":"resume","text":t("ไว้คุยกันใหม่","Take care.")}]
 	if has_method("market_ledger_available") and bool(call("market_ledger_available")):
-		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับน้ำแข็งหน่อยได้ไหม","May I see the ice receipt?")})
+		replies.push_front({"id":"inspect_market_ledger","text":t("ขอดูใบรับข้าวหน่อยได้ไหม","May I see the rice receipt?")})
 	_screen("shop",{"speaker_id":"mali","speaker":t("ป้ามะลิ","Aunt Mali"),"body":merchant.welcome(lang,_restored()),"replies":replies})
 
 
@@ -1501,8 +1506,13 @@ func _take_salvage(id:String,reward:int) -> void:
 	progress["records"]=record
 	rpg.award_encounter(id,reward)
 	_apply_stats()
+	# Cache power is a physical finite pickup, not a slow trickle. The payload is
+	# fixed by public cache ID so co-op guests can apply the same award locally.
+	var spare_cells:=cells.grant_cache(id)
 	sound.cue("reveal" if reward>1 else "clue")
-	ui.toast(t("ได้เศษเทปและ XP","Tape recovered · XP earned"))
+	var message:=t("ได้เศษเทปและ XP","Tape recovered · XP earned")
+	if spare_cells>0:message+=" · "+t("ถ่านสำรอง +","Spare cells +")+str(spare_cells)
+	ui.toast(message)
 	_refresh_marks()
 	_write()
 
@@ -1567,10 +1577,9 @@ func _altar(rp: String, tuned: bool = false) -> void:
 				ui.toast(t("ทั้งสองหน้าประกบกันแล้ว","The two sides line up"))
 				data.solved = true
 			"pump":
-				if energy < 60.0:
-					ui.toast(t("รอให้พลังเทปกลับมาถึง 60 ก่อน","Recharge to 60 signal before syncing the pump"))
-					return
-				energy -= 50.0
+				# The pump's mechanical sync must never hard-lock an expedition.
+				# Under finite ammunition its cost is paid while defending the
+				# receiver, not by an arbitrary plot-mine of fifty charge.
 				data.solved = true
 				ui.toast(t("เปิดเครื่องสูบแล้ว คลื่นรบกวนกำลังเข้ามา","Pump tuned. Interference is inbound."))
 			"tower":
@@ -1584,7 +1593,7 @@ func _altar(rp: String, tuned: bool = false) -> void:
 	rpg.award_encounter("site-"+rp,3)
 	_apply_stats()
 	hp = minf(hp+42.0,float(_stats().get("max_hp",100.0)))
-	energy = 100.0
+	# Restoration is progress and first aid, not an ammunition fountain.
 	sound.cue("open")
 	ui.toast(t("คืนสัญญาณแล้ว: ","Signal restored: ")+loc(rp))
 	_refresh_marks()
@@ -1840,14 +1849,27 @@ func _pulse() -> void:
 		if is_instance_valid(coop) and coop.guest(): coop.request_use("school-pulse")
 		else: _altar("school",true)
 		return
-	if not cells.refit_id.is_empty() or energy<float(spec.cost):return
-	energy -= float(spec.cost)
+	if not cells.refit_id.is_empty():return
+	var fallback:=energy<float(spec.cost)
+	if fallback:
+		spec=G.fallback_spec(spec)
+		if dry_notice<=0.:
+			ui.toast(t("ถ่านแห้ง · ใช้คลื่นสถิตฉุกเฉินที่อ่อนกว่า","Cell dry · using a weaker emergency static pulse"))
+			dry_notice=4.0
+	else:
+		energy -= float(spec.cost)
 	onboarding.notify_pulse()
-	cooldown = clampf(float(stats.get("pulse_cooldown",0.42))*float(spec.factor)*(0.66 if field_loop.running() else 1.0),0.15,2.5)
+	if fallback:
+		# Reuse the inherited class energy-rate values as hand-crank recovery
+		# speed, and make the already-defined difficulty multiplier observable.
+		cooldown=CELL_ECONOMY.fallback_cooldown(stats.get("energy_rate",22.0),D.profile_for(_difficulty_id()).get("energy_rate_mult",1.0))
+	else:
+		cooldown = clampf(float(stats.get("pulse_cooldown",0.42))*float(spec.factor)*(0.66 if field_loop.running() else 1.0),0.15,2.5)
 	var overload:bool=field_loop.running()
-	player.rumble(0.1,0.55 if overload else 0.3,0.22)
+	player.rumble(0.1,(0.18 if fallback else (0.55 if overload else 0.3)),0.22)
 	var pulse_pitch:=0.80 if equipped=="bell" else (1.23 if equipped=="thread" else 1.0)
-	sound.cue("signal_cast" if overload and "signal_cast" in sound.clips else "pulse",-9. if overload else -6.,pulse_pitch)
+	if fallback:pulse_pitch*=0.72
+	sound.cue("signal_cast" if overload and "signal_cast" in sound.clips else "pulse",-12. if fallback else (-9. if overload else -6.),pulse_pitch)
 	recorder.flash()
 	var origin: Vector3 = player.camera.global_position
 	var direction: Vector3 = -player.camera.global_transform.basis.z
@@ -2028,9 +2050,15 @@ func _film_ended(_kind: String, _skipped: bool) -> void:
 			ui.toast(t("ไปที่เครื่องรับปลายคลอง","Go to the receiver at the canal landing"))
 
 func _refit_field_cell() -> void:
-	if field_wheel.opened or screen!="play" or not cells.begin(equipped,energy):return
+	if field_wheel.opened or screen!="play":return
+	if not cells.begin(equipped,energy):
+		if cells.reserve<=0 and cells.refit_id.is_empty():
+			ui.toast(t("ไม่มีถ่านสำรอง · ใช้คลื่นฉุกเฉินหรือรื้อของจากแคช","No spare cells · use emergency static or scavenge caches"))
+			sound.cue("deny",-16.)
+		return
 	if field_holstered:_set_holstered(false)
 	if is_instance_valid(coop) and coop.guest():coop.request_field_op(equipped,"refit")
+	sound.cue("switch",-12.)
 	_status()
 
 func _cycle_field_gear(direction:int) -> void:
@@ -2066,7 +2094,10 @@ func _show_shop() -> void:
 	for row in catalog:
 		var id := String(row.id)
 		var gear_id := id if id in ["bell","lantern","thread"] else ""
-		row["disabled"] = rpg.fragments < int(row.price) or (not gear_id.is_empty() and progress.get("gear",[]).has(gear_id)) or (id=="heal" and hp>=float(game_stats.get("max_hp",100.0))-0.001) or (id=="charge" and energy>=99.999)
+		var charge_useless:=energy>=99.999 and not cells.can_add_reserve()
+		row["disabled"] = rpg.fragments < int(row.price) or (not gear_id.is_empty() and progress.get("gear",[]).has(gear_id)) or (id=="heal" and hp>=float(game_stats.get("max_hp",100.0))-0.001) or (id=="charge" and (cells.merchant_stock<=0 or charge_useless))
+		if id=="charge":
+			row["description"]=t("ชุดถ่านแห้ง 1 ชุด · เปลี่ยนให้ทันทีถ้าช่องใส่ไม่เต็ม มิฉะนั้นเก็บเป็นถ่านสำรอง","One dry-cell kit · fitted at once unless the fitted cell is full, then carried as a spare")+" · "+t("สต็อก","Stock")+" "+str(cells.merchant_stock)
 	_screen("shop",{"items":catalog,"balance":rpg.fragments,"line":merchant.dialogue(lang,_restored()),"talk":true})
 
 func _buy(id: String) -> void:
@@ -2076,7 +2107,8 @@ func _buy(id: String) -> void:
 		var price := int(row.price)
 		if rpg.fragments<price: return
 		if id=="heal" and hp>=float(game_stats.get("max_hp",100.0))-0.001: return
-		if id=="charge" and energy>=99.999: return
+		var charge_full:=energy>=99.999
+		if id=="charge" and (cells.merchant_stock<=0 or (charge_full and not cells.can_add_reserve())): return
 		var gear: Array=progress.get("gear",["recorder"])
 		if id in ["bell","lantern","thread"]:
 			var loot := id
@@ -2084,7 +2116,10 @@ func _buy(id: String) -> void:
 			gear.append(loot)
 			progress["gear"]=gear
 		elif id=="heal": hp=minf(float(game_stats.get("max_hp",100.0)),hp+60)
-		elif id=="charge": energy=100.0
+		elif id=="charge":
+			if not cells.buy_merchant_cell(): return
+			if charge_full: cells.add_reserve(1)
+			else: energy=100.0
 		else: return
 		rpg.fragments-=price
 		sound.cue("clue")
@@ -2263,7 +2298,7 @@ func _status() -> void:
 		for node:Dictionary in nodes:
 			if node.kind=="note" and node.id=="market-note-0":
 				var record:Dictionary=preload("res://src/world/market_deduction.gd").map_record(progress.get("market_deduction",{}),lang)
-				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือน้ำแข็ง","Ice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
+				map_items.append({"id":node.id,"title":str(record.get("title",t("สมุดเรือขนข้าว","Rrice-boat ledger"))),"detail":str(record.get("detail","")),"position":node.position,"done":true,"minor":true,"clue":true})
 				break
 	for id in NARRATIVE_REGIONS:
 		if NS.seen(_narrative_state(),id):
@@ -2277,7 +2312,7 @@ func _status() -> void:
 	var route_pins:=_route_targets()
 	onboarding.set_language(lang)
 	onboarding.set_prompt_style(pad_type if pad_used else ("touch" if ui.touch_enabled else "keyboard"))
-	ui.set_status({"water_state":player.water_state,"stamina":player.stamina,"oxygen":player.oxygen,"water_depth":player.water_depth,"underwater":player.head_submerged,"water_volume":player.water_volume_id,"water_exit":player.water_exit_text,"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
+	ui.set_status({"water_state":player.water_state,"stamina":player.stamina,"oxygen":player.oxygen,"water_depth":player.water_depth,"underwater":player.head_submerged,"water_volume":player.water_volume_id,"water_exit":player.water_exit_text,"field_holstered":field_holstered,"field_threat":field_threat,"field_objective_live":(field_loop.running() or not active_area.is_empty() or final_alive>0),"hint_kind":str(closest.get("action","use")),"wheel_open":field_wheel.opened,"route_guidance":_route_status(route_pins),"route_targets":route_pins,"footprints":atlas_survey.footprints(world.blockers) if screen=="map" else [],"cell_shots":floori(energy/shot_cost),"cell_capacity":floori(100./shot_cost),"cell_refitting":not cells.refit_id.is_empty(),"reserve_cells":cells.reserve,"reserve_cap":CELL_ECONOMY.MAX_RESERVE,"merchant_cell_stock":cells.merchant_stock,"hp":hp,"max_hp":stat.get("max_hp",100.0),"energy":energy,"max_energy":100.0,"equipped":G.title(equipped,lang),"level":rpg.level,"xp":rpg.xp,"xp_next":rpg.xp_needed(),"sp":rpg.skill_points,"shards":rpg.bank,"seed":rpg.run_seed,"position":player.position,"heading":player.yaw,"region":loc(nearest_region),"role":CL.get_role(selected_class).get(lang,""),"objective":_objective(),"hint":close_hint,"pad_active":pad_used,"pad_type":pad_type,"markers":map_items,"roads":route_card.roads,"canals":world.CANALS,"skills":skills,"scan_radius":stat.get("scan_radius",24.0),"relics":rpg.relics})
 
 func _rain_zone(at:Vector3) -> String:
 	if is_instance_valid(interiors) and not String(interiors.room_at(at)).is_empty():return "rain_eave"
@@ -2323,8 +2358,9 @@ func _process(dt: float) -> void:
 	if was_refitting and cells.refit_id.is_empty():sound.cue("cell_seated",-8.)
 	recorder.tick(dt,Vector2(player.velocity.x,player.velocity.z).length(),energy,cells.motion())
 	cooldown=maxf(0,cooldown-dt)
+	dry_notice=maxf(0,dry_notice-dt)
 	if cooldown<=0. and field_loop.repeat_held():_pulse()
-	hp=minf(float(game_stats.get("max_hp",100.0)),hp+float(game_stats.get("regen",0.0))*dt)
+	hp=minf(float(game_stats.get("max_hp",100.0)),hp+float(game_stats.get("regen",0.0))*float(D.profile_for(_difficulty_id()).get("regen_mult",1.0))*dt)
 	update_clock+=dt
 	save_clock+=dt
 	if update_clock>0.13:

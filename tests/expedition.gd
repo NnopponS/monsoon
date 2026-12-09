@@ -85,8 +85,9 @@ func run() -> void:
 	await action("map");check(subject.screen=="play","atlas closes")
 	await action("skills");await action("buy_skill","echo");check(subject.rpg.ranks.get("echo",0)==1,"talent purchase through HUD")
 	await action("resume");await action("pulse");check(subject.energy<100,"pulse consumes energy")
+	var charge_after_pulse:float=subject.energy
 	check(seek("hub","camp"),"shelter marker");await action("interact")
-	check(subject.energy==100.,"rest restores focus")
+	check(is_equal_approx(subject.energy,charge_after_pulse),"rest preserves finite cell charge instead of generating ammunition")
 	await action("pause");await action("quit_to_title");await action("continue")
 	check(subject.screen=="play" and subject.rpg.ranks.get("echo",0)==1,"saved run and purchased talent persist")
 	check(seek("finale","finale"),"finale location");await action("interact")

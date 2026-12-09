@@ -1,0 +1,1630 @@
+{
+  "project": "MONSOON — มรสุม: เสียงจากอีกฝั่ง",
+  "locale_master": "th_TH",
+  "year_BE": 2547,
+  "tragedy_year_BE": 2546,
+  "source_type": "proposed_new_script_not_yet_integrated_into_godot",
+  "party": {
+    "roles": [
+      "ton",
+      "khim",
+      "aom",
+      "ek"
+    ],
+    "human_players_min": 1,
+    "human_players_max": 4,
+    "bot_fills_unclaimed": true,
+    "story_same_for_any_roster": true
+  },
+  "weapon_families": [
+    "cassette_recorder",
+    "brass_bell",
+    "reflector_lantern",
+    "thread_copper_kit"
+  ],
+  "major_districts": [
+    "market",
+    "school_temple",
+    "pump",
+    "river_tower"
+  ],
+  "legacy_side_site_ids": [
+    "icehouse",
+    "looms",
+    "kiln",
+    "weighhouse",
+    "shadow",
+    "rainlab",
+    "observatory",
+    "botany",
+    "typeset",
+    "masks",
+    "sluice",
+    "pots",
+    "paddy",
+    "mill",
+    "boatyard",
+    "kites",
+    "battery",
+    "gong",
+    "relay",
+    "antenna"
+  ],
+  "required_endings": [
+    "END-E1",
+    "END-E2",
+    "END-E3",
+    "END-E4",
+    "END-E5"
+  ],
+  "counts": {
+    "scenes_by_type": {
+      "main": 57,
+      "side_quest": 20,
+      "systemic": 107,
+      "ending": 30
+    },
+    "all_scene_sections": 214,
+    "structured_spoken_lines": 851
+  },
+  "required_main_scene_ids": [
+    "SCN-P00",
+    "SCN-P01",
+    "SCN-P02",
+    "SCN-P03",
+    "SCN-P04",
+    "SCN-P05",
+    "SCN-P06",
+    "SCN-M01",
+    "SCN-M02",
+    "SCN-M03",
+    "SCN-M04",
+    "SCN-M05",
+    "SCN-M06",
+    "SCN-S01",
+    "SCN-S02",
+    "SCN-S03",
+    "SCN-S04",
+    "SCN-S05",
+    "SCN-S06",
+    "SCN-PM01",
+    "SCN-PM02",
+    "SCN-PM03",
+    "SCN-PM04",
+    "SCN-PM05",
+    "SCN-PM06",
+    "SCN-R01",
+    "SCN-R02",
+    "SCN-R03",
+    "SCN-R04",
+    "SCN-R05",
+    "SCN-R06",
+    "SCN-MID01",
+    "SCN-MID02",
+    "SCN-MID03",
+    "SCN-A301",
+    "SCN-A302",
+    "SCN-A303",
+    "SCN-A304",
+    "SCN-A305",
+    "SCN-A306",
+    "SCN-A307",
+    "SCN-A308",
+    "SCN-A309",
+    "SCN-A310",
+    "SCN-A311",
+    "SCN-A401",
+    "SCN-A402",
+    "SCN-A403",
+    "SCN-A404",
+    "SCN-A405",
+    "SCN-A406",
+    "SCN-FB01",
+    "SCN-FB02",
+    "SCN-CAMP01",
+    "SCN-CAMP02",
+    "SCN-CAMP03",
+    "SCN-CAMP04"
+  ],
+  "scene_sections": [
+    {
+      "scene_id": "SCN-P00",
+      "scene_type": "main",
+      "title": "ซองพัสดุเปียกฝน — Opening cinematic",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 17
+    },
+    {
+      "scene_id": "SCN-P01",
+      "scene_type": "main",
+      "title": "ป้ายรถข้างทุ่ง — First playable",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 35
+    },
+    {
+      "scene_id": "SCN-P02",
+      "scene_type": "main",
+      "title": "ร้านป้ามะลิ — Team assembles",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 53
+    },
+    {
+      "scene_id": "SCN-P03",
+      "scene_type": "main",
+      "title": "บ้านสมพร — Base opening",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 71
+    },
+    {
+      "scene_id": "SCN-P04",
+      "scene_type": "main",
+      "title": "คนหลังมุ้ง — First spectral lesson",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 87
+    },
+    {
+      "scene_id": "SCN-P05",
+      "scene_type": "main",
+      "title": "เสียงแรกจากวิทยุ — Guide introduced",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 103
+    },
+    {
+      "scene_id": "SCN-P06",
+      "scene_type": "main",
+      "title": "ตั้งทีมก่อนออก — Party rules in world",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 119
+    },
+    {
+      "scene_id": "SCN-M01",
+      "scene_type": "main",
+      "title": "ร้านเก่ากับคนที่ยังรอ",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 135
+    },
+    {
+      "scene_id": "SCN-M02",
+      "scene_type": "main",
+      "title": "บัญชีสามใบ — Investigation puzzle",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 148
+    },
+    {
+      "scene_id": "SCN-M03",
+      "scene_type": "main",
+      "title": "คนในเรือขนข้าว — Spectral encounter",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 161
+    },
+    {
+      "scene_id": "SCN-M04",
+      "scene_type": "main",
+      "title": "เอกสารสองลายมือ",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 175
+    },
+    {
+      "scene_id": "SCN-M05",
+      "scene_type": "main",
+      "title": "คนลากเรือ — Market mini-boss",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 186
+    },
+    {
+      "scene_id": "SCN-M06",
+      "scene_type": "main",
+      "title": "ความจริงของตลาด — Core resolution",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 201
+    },
+    {
+      "scene_id": "SCN-S01",
+      "scene_type": "main",
+      "title": "โรงเรียนวัดคลองตาล",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 215
+    },
+    {
+      "scene_id": "SCN-S02",
+      "scene_type": "main",
+      "title": "ฟิล์มเต็มกรอบ — Photo reconstruction",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 227
+    },
+    {
+      "scene_id": "SCN-S03",
+      "scene_type": "main",
+      "title": "ศาลเพียงตาท้ายโรงเรียน — Folklore dialogue",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 239
+    },
+    {
+      "scene_id": "SCN-S04",
+      "scene_type": "main",
+      "title": "เด็กในห้องเก็บพัดลม — Investigation horror",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 252
+    },
+    {
+      "scene_id": "SCN-S05",
+      "scene_type": "main",
+      "title": "ห้องสมุดกับชื่อที่เหลืออยู่",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 267
+    },
+    {
+      "scene_id": "SCN-S06",
+      "scene_type": "main",
+      "title": "ระฆังวัดไม่ดังเอง — School/Temple core resolution",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 280
+    },
+    {
+      "scene_id": "SCN-PM01",
+      "scene_type": "main",
+      "title": "หน้าสถานีสูบน้ำ 2",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 295
+    },
+    {
+      "scene_id": "SCN-PM02",
+      "scene_type": "main",
+      "title": "ห้องแผงควบคุม — Electrical evidence",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 308
+    },
+    {
+      "scene_id": "SCN-PM03",
+      "scene_type": "main",
+      "title": "ลุงฤทธิ์ให้การ — First confrontation",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 321
+    },
+    {
+      "scene_id": "SCN-PM04",
+      "scene_type": "main",
+      "title": "เทปเสียงแผงจริง — Time proof",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 338
+    },
+    {
+      "scene_id": "SCN-PM05",
+      "scene_type": "main",
+      "title": "ผู้เฝ้าใต้แผง — Pump boss stage",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 351
+    },
+    {
+      "scene_id": "SCN-PM06",
+      "scene_type": "main",
+      "title": "ประตูหลังโรงสูบ — Core resolution",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 364
+    },
+    {
+      "scene_id": "SCN-R01",
+      "scene_type": "main",
+      "title": "ท่าน้ำล่าง — อ้อมกลับบ้าน",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 376
+    },
+    {
+      "scene_id": "SCN-R02",
+      "scene_type": "main",
+      "title": "บ้านแม่คำแก้ว — Emotional investigation",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 390
+    },
+    {
+      "scene_id": "SCN-R03",
+      "scene_type": "main",
+      "title": "เรือเที่ยว 21:18 — Witness proof",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 403
+    },
+    {
+      "scene_id": "SCN-R04",
+      "scene_type": "main",
+      "title": "หอกระจายข่าว — ฝนเจอต้น",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 415
+    },
+    {
+      "scene_id": "SCN-R05",
+      "scene_type": "main",
+      "title": "รอยต่อเทปสองชั้น — Audio mystery",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 431
+    },
+    {
+      "scene_id": "SCN-R06",
+      "scene_type": "main",
+      "title": "เสียงเหนือคุ้ง — Tower haunt / resolution",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 445
+    },
+    {
+      "scene_id": "SCN-MID01",
+      "scene_type": "main",
+      "title": "หลังคืนหลักฐานสองย่าน — First consequence",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 462
+    },
+    {
+      "scene_id": "SCN-MID02",
+      "scene_type": "main",
+      "title": "อ้อมกับแม่ชื่น — Hidden rituals explained",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 474
+    },
+    {
+      "scene_id": "SCN-MID03",
+      "scene_type": "main",
+      "title": "จังหวะที่ไม่ควรมีในเทป",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 485
+    },
+    {
+      "scene_id": "SCN-A301",
+      "scene_type": "main",
+      "title": "พายุใหญ่เปลี่ยนทาง — Flood phase 2",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 502
+    },
+    {
+      "scene_id": "SCN-A302",
+      "scene_type": "main",
+      "title": "เรืออพยพครั้งใหม่",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 515
+    },
+    {
+      "scene_id": "SCN-A303",
+      "scene_type": "main",
+      "title": "ลุงฤทธิ์ยอมพูดจนหมด",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 526
+    },
+    {
+      "scene_id": "SCN-A304",
+      "scene_type": "main",
+      "title": "กุญแจห้องที่ไม่มีในแบบ",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 539
+    },
+    {
+      "scene_id": "SCN-A305",
+      "scene_type": "main",
+      "title": "ห้องลับใต้ประตูน้ำ — Set piece",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 551
+    },
+    {
+      "scene_id": "SCN-A306",
+      "scene_type": "main",
+      "title": "คนช่วยชีวิตที่หลอกเรา — Radio betrayal reveal",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 565
+    },
+    {
+      "scene_id": "SCN-A307",
+      "scene_type": "main",
+      "title": "กล้าจากม้วนเทปไม่ได้อยู่ตรงนี้ — False voice dismantled",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 581
+    },
+    {
+      "scene_id": "SCN-A308",
+      "scene_type": "main",
+      "title": "ความตายของช่างสมพร — Father's murder proof",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 593
+    },
+    {
+      "scene_id": "SCN-A309",
+      "scene_type": "main",
+      "title": "คนที่พ่อครูเรียกว่าลูกศิษย์ — Moral split",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 609
+    },
+    {
+      "scene_id": "SCN-A310",
+      "scene_type": "main",
+      "title": "กล้าตัวจริง — Reunion with independent verification",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 621
+    },
+    {
+      "scene_id": "SCN-A311",
+      "scene_type": "main",
+      "title": "พ่อครูเพ็งออกจากเงา — Confrontation",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 640
+    },
+    {
+      "scene_id": "SCN-A401",
+      "scene_type": "main",
+      "title": "บานหลัก / บานเบี่ยง — Crisis puzzle",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 657
+    },
+    {
+      "scene_id": "SCN-A402",
+      "scene_type": "main",
+      "title": "ผู้เฝ้าบานเบี่ยง — Main boss",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 669
+    },
+    {
+      "scene_id": "SCN-A403",
+      "scene_type": "main",
+      "title": "วิทยุที่ไม่มีใครพูดแล้ว — Last deceptive call",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 684
+    },
+    {
+      "scene_id": "SCN-A404",
+      "scene_type": "main",
+      "title": "พยานสุดท้าย — Human conspiracy exposure",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 695
+    },
+    {
+      "scene_id": "SCN-A405",
+      "scene_type": "main",
+      "title": "สิ่งที่อยู่กับคลองมาก่อน — Final threat",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 709
+    },
+    {
+      "scene_id": "SCN-A406",
+      "scene_type": "main",
+      "title": "คืนที่ไม่มีเสียงตอบแทน — Pre-ending decision",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 720
+    },
+    {
+      "scene_id": "SCN-FB01",
+      "scene_type": "main",
+      "title": "สมพรสอนต้นฟังเสียง — Flashback in base",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 735
+    },
+    {
+      "scene_id": "SCN-FB02",
+      "scene_type": "main",
+      "title": "คืนเรือปี 2546 — playable rescue fragment",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 746
+    },
+    {
+      "scene_id": "SCN-CAMP01",
+      "scene_type": "main",
+      "title": "ข้าวต้มในคืนที่สอง — team relationship",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 761
+    },
+    {
+      "scene_id": "SCN-CAMP02",
+      "scene_type": "main",
+      "title": "รอยแผลที่ไม่มีใครถาม — Khim healing",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 774
+    },
+    {
+      "scene_id": "SCN-CAMP03",
+      "scene_type": "main",
+      "title": "คืนหลังรู้เรื่องเทปฝน — Trust rupture",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 785
+    },
+    {
+      "scene_id": "SCN-CAMP04",
+      "scene_type": "main",
+      "title": "ก่อนลงห้องลับ — full-team commitment",
+      "source_file": "03_MAIN_STORY_FULL_DIALOGUE_TH.md",
+      "source_line": 794
+    },
+    {
+      "scene_id": "SQ-icehouse",
+      "scene_type": "side_quest",
+      "title": "โรงเก็บข้าว — รหัสเดิม `icehouse`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 11
+    },
+    {
+      "scene_id": "SQ-looms",
+      "scene_type": "side_quest",
+      "title": "เรือนทอผ้าป้าสาย — รหัสเดิม `looms`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 30
+    },
+    {
+      "scene_id": "SQ-kiln",
+      "scene_type": "side_quest",
+      "title": "ลานเผาโอ่ง — รหัสเดิม `kiln`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 46
+    },
+    {
+      "scene_id": "SQ-weighhouse",
+      "scene_type": "side_quest",
+      "title": "โรงชั่งข้าว — รหัสเดิม `weighhouse`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 62
+    },
+    {
+      "scene_id": "SQ-shadow",
+      "scene_type": "side_quest",
+      "title": "ศาลาคณะลิเก — รหัสเดิม `shadow`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 77
+    },
+    {
+      "scene_id": "SQ-rainlab",
+      "scene_type": "side_quest",
+      "title": "กระท่อมวัดฝนของครูแย้ม — รหัสเดิม `rainlab`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 96
+    },
+    {
+      "scene_id": "SQ-observatory",
+      "scene_type": "side_quest",
+      "title": "ห้องเก็บอุปกรณ์วิทยาศาสตร์ — รหัสเดิม `observatory`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 109
+    },
+    {
+      "scene_id": "SQ-botany",
+      "scene_type": "side_quest",
+      "title": "สวนกล้วยหลังโรงเรียน — รหัสเดิม `botany`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 123
+    },
+    {
+      "scene_id": "SQ-typeset",
+      "scene_type": "side_quest",
+      "title": "ห้องโรเนียวใบประกาศ — รหัสเดิม `typeset`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 138
+    },
+    {
+      "scene_id": "SQ-masks",
+      "scene_type": "side_quest",
+      "title": "ห้องเก็บหัวโขนงานวัด — รหัสเดิม `masks`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 153
+    },
+    {
+      "scene_id": "SQ-sluice",
+      "scene_type": "side_quest",
+      "title": "ประตูระบายน้ำเก่า — รหัสเดิม `sluice`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 171
+    },
+    {
+      "scene_id": "SQ-pots",
+      "scene_type": "side_quest",
+      "title": "ลานสานลอบ — รหัสเดิม `pots`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 184
+    },
+    {
+      "scene_id": "SQ-paddy",
+      "scene_type": "side_quest",
+      "title": "ยุ้งพันธุ์ข้าว — รหัสเดิม `paddy`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 197
+    },
+    {
+      "scene_id": "SQ-mill",
+      "scene_type": "side_quest",
+      "title": "โรงสีสมหวัง — รหัสเดิม `mill`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 211
+    },
+    {
+      "scene_id": "SQ-boatyard",
+      "scene_type": "side_quest",
+      "title": "อู่เรือลุงขวัญ — รหัสเดิม `boatyard`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 225
+    },
+    {
+      "scene_id": "SQ-kites",
+      "scene_type": "side_quest",
+      "title": "ลานว่าวหลังวัด — รหัสเดิม `kites`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 242
+    },
+    {
+      "scene_id": "SQ-battery",
+      "scene_type": "side_quest",
+      "title": "ห้องเก็บแบตเตอรี่หอ — รหัสเดิม `battery`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 257
+    },
+    {
+      "scene_id": "SQ-gong",
+      "scene_type": "side_quest",
+      "title": "ศาลาระฆังวัดเก่า — รหัสเดิม `gong`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 270
+    },
+    {
+      "scene_id": "SQ-relay",
+      "scene_type": "side_quest",
+      "title": "โรงเก็บสายช่างหอ — รหัสเดิม `relay`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 284
+    },
+    {
+      "scene_id": "SQ-antenna",
+      "scene_type": "side_quest",
+      "title": "เสารับวิทยุหลังหอ — รหัสเดิม `antenna`",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 298
+    },
+    {
+      "scene_id": "SIDE-GLOBAL",
+      "scene_type": "systemic",
+      "title": "Side quest repeat / completion VO (global, triggered as appropriate)",
+      "source_file": "04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md",
+      "source_line": 313
+    },
+    {
+      "scene_id": "NPC-MALI-0",
+      "scene_type": "systemic",
+      "title": "ป้ามะลิ — ก่อนพบหลักฐานตลาด",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 19
+    },
+    {
+      "scene_id": "NPC-MALI-1",
+      "scene_type": "systemic",
+      "title": "ป้ามะลิ — หลัง MARKET_DONE",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 26
+    },
+    {
+      "scene_id": "NPC-MALI-2",
+      "scene_type": "systemic",
+      "title": "ป้ามะลิ — MIDPOINT",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 33
+    },
+    {
+      "scene_id": "NPC-MALI-3",
+      "scene_type": "systemic",
+      "title": "ป้ามะลิ — ก่อนห้องลับ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 38
+    },
+    {
+      "scene_id": "NPC-MALI-4",
+      "scene_type": "systemic",
+      "title": "ป้ามะลิ — หลัง finale",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 43
+    },
+    {
+      "scene_id": "NPC-YAEM-0",
+      "scene_type": "systemic",
+      "title": "ครูแย้ม — ครั้งแรก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 46
+    },
+    {
+      "scene_id": "NPC-YAEM-1",
+      "scene_type": "systemic",
+      "title": "ครูแย้ม — หลัง S done",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 51
+    },
+    {
+      "scene_id": "NPC-YAEM-2",
+      "scene_type": "systemic",
+      "title": "ครูแย้ม — เมื่อพายุใหญ่",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 56
+    },
+    {
+      "scene_id": "NPC-RIT-0",
+      "scene_type": "systemic",
+      "title": "ลุงฤทธิ์ — ก่อนเจอ bypass",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 60
+    },
+    {
+      "scene_id": "NPC-RIT-1",
+      "scene_type": "systemic",
+      "title": "ลุงฤทธิ์ — หลังพบ bypass",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 65
+    },
+    {
+      "scene_id": "NPC-RIT-2",
+      "scene_type": "systemic",
+      "title": "ลุงฤทธิ์ — ก่อน finale",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 71
+    },
+    {
+      "scene_id": "NPC-FON-0",
+      "scene_type": "systemic",
+      "title": "ฝน — วิทยุช่วงต้น",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 75
+    },
+    {
+      "scene_id": "NPC-FON-1",
+      "scene_type": "systemic",
+      "title": "ฝน — เมื่อได้เทปปลอม",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 80
+    },
+    {
+      "scene_id": "NPC-FON-2",
+      "scene_type": "systemic",
+      "title": "ฝน — เมื่อความลับแตก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 85
+    },
+    {
+      "scene_id": "NPC-FON-3",
+      "scene_type": "systemic",
+      "title": "ฝน — หลังยืนยันเสียงเสก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 91
+    },
+    {
+      "scene_id": "NPC-CHUEN-0",
+      "scene_type": "systemic",
+      "title": "แม่ชื่น — เรื่องข้อห้าม",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 96
+    },
+    {
+      "scene_id": "NPC-CHUEN-1",
+      "scene_type": "systemic",
+      "title": "แม่ชื่น — ของเขมรในคำเรียกชาวบ้าน",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 101
+    },
+    {
+      "scene_id": "NPC-KWAN-0",
+      "scene_type": "systemic",
+      "title": "ลุงขวัญ — สอนเรือ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 107
+    },
+    {
+      "scene_id": "NPC-KWAN-1",
+      "scene_type": "systemic",
+      "title": "ลุงขวัญ — ที่เรือคว่ำ/ติด",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 111
+    },
+    {
+      "scene_id": "NPC-CHUAP",
+      "scene_type": "systemic",
+      "title": "ผู้ใหญ่จวบ — ก่อน confrontation",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 114
+    },
+    {
+      "scene_id": "NPC-DET",
+      "scene_type": "systemic",
+      "title": "เสี่ยเดช — การพบครั้งแรก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 119
+    },
+    {
+      "scene_id": "NPC-PHENG",
+      "scene_type": "systemic",
+      "title": "พ่อครูเพ็ง — เสียงกึ่งคำสารภาพ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 125
+    },
+    {
+      "scene_id": "NPC-NOP",
+      "scene_type": "systemic",
+      "title": "นพ — เงื่อนไขแก้พิธี",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 130
+    },
+    {
+      "scene_id": "PARTY-01",
+      "scene_type": "systemic",
+      "title": "น้ำขึ้นข้างทาง (flood phase 1)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 137
+    },
+    {
+      "scene_id": "PARTY-02",
+      "scene_type": "systemic",
+      "title": "บ้านที่ยังมีคน",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 143
+    },
+    {
+      "scene_id": "PARTY-03",
+      "scene_type": "systemic",
+      "title": "คนปกปิดความผิด",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 148
+    },
+    {
+      "scene_id": "PARTY-04",
+      "scene_type": "systemic",
+      "title": "หยุดให้ผีผ่าน",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 154
+    },
+    {
+      "scene_id": "PARTY-05",
+      "scene_type": "systemic",
+      "title": "แสงกับผีโขมด",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 160
+    },
+    {
+      "scene_id": "PARTY-06",
+      "scene_type": "systemic",
+      "title": "อ้อมได้ยินแม่",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 166
+    },
+    {
+      "scene_id": "PARTY-07",
+      "scene_type": "systemic",
+      "title": "เอกเริ่มยอมรับ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 171
+    },
+    {
+      "scene_id": "PARTY-08",
+      "scene_type": "systemic",
+      "title": "กล้าสมัยเด็ก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 176
+    },
+    {
+      "scene_id": "PARTY-09",
+      "scene_type": "systemic",
+      "title": "เพื่อนในคืนที่เงียบ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 182
+    },
+    {
+      "scene_id": "PARTY-10",
+      "scene_type": "systemic",
+      "title": "นั่งเงียบโดยไม่ต้องอธิบาย",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 186
+    },
+    {
+      "scene_id": "PARTY-11",
+      "scene_type": "systemic",
+      "title": "หน้าศาลผีเก่า",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 191
+    },
+    {
+      "scene_id": "PARTY-12",
+      "scene_type": "systemic",
+      "title": "พายุผ่านทุ่งนา",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 196
+    },
+    {
+      "scene_id": "PARTY-13",
+      "scene_type": "systemic",
+      "title": "หลังป้อมวิทยุโกหก",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 202
+    },
+    {
+      "scene_id": "PARTY-14",
+      "scene_type": "systemic",
+      "title": "พบชื่อผี",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 207
+    },
+    {
+      "scene_id": "PARTY-15",
+      "scene_type": "systemic",
+      "title": "หลังคืนหลักฐานพ่อ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 212
+    },
+    {
+      "scene_id": "PARTY-16",
+      "scene_type": "systemic",
+      "title": "ระหว่างรถ/เรือ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 217
+    },
+    {
+      "scene_id": "REL-TON-KHIM-STRAINED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 225
+    },
+    {
+      "scene_id": "REL-TON-KHIM-RECONCILED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 231
+    },
+    {
+      "scene_id": "REL-AOM-EK-STRAINED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 237
+    },
+    {
+      "scene_id": "REL-AOM-EK-RECONCILED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 241
+    },
+    {
+      "scene_id": "REL-FON-TON-STRAINED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 247
+    },
+    {
+      "scene_id": "REL-FON-TON-RECONCILED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 252
+    },
+    {
+      "scene_id": "RADIO-LIVE-01",
+      "scene_type": "systemic",
+      "title": "เสกช่วยชีวิตจริง (LIVE)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 259
+    },
+    {
+      "scene_id": "RADIO-LIVE-02",
+      "scene_type": "systemic",
+      "title": "เสกเลี่ยงคำตอบ (LIVE)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 263
+    },
+    {
+      "scene_id": "RADIO-EDIT-01",
+      "scene_type": "systemic",
+      "title": "กล้าตัดต่อ (EDITED)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 268
+    },
+    {
+      "scene_id": "RADIO-EDIT-02",
+      "scene_type": "systemic",
+      "title": "เสียงเตือนผิดจังหวะ (EDITED)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 272
+    },
+    {
+      "scene_id": "RADIO-BOUND-01",
+      "scene_type": "systemic",
+      "title": "เสียงแม่คำแก้ว (BOUND)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 276
+    },
+    {
+      "scene_id": "RADIO-BOUND-02",
+      "scene_type": "systemic",
+      "title": "ผีใช้เสียงกล้า (BOUND)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 281
+    },
+    {
+      "scene_id": "RADIO-BOUND-03",
+      "scene_type": "systemic",
+      "title": "ผีตายโหงจำผิด (BOUND)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 287
+    },
+    {
+      "scene_id": "RADIO-LIVE-03",
+      "scene_type": "systemic",
+      "title": "ฝนยืนยันตัว (LIVE)",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 291
+    },
+    {
+      "scene_id": "RADIO-NOP-01",
+      "scene_type": "systemic",
+      "title": "นพไม่ยืนยันทุกอย่าง",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 296
+    },
+    {
+      "scene_id": "GHOST-BELL-01",
+      "scene_type": "systemic",
+      "title": "ผีผูกของถูกระฆังขัด",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 299
+    },
+    {
+      "scene_id": "GHOST-WATER-01",
+      "scene_type": "systemic",
+      "title": "พรายน้ำบอกก่อนดึง",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 302
+    },
+    {
+      "scene_id": "GHOST-MIMIC-01",
+      "scene_type": "systemic",
+      "title": "เสียงถามทางในบ้านร้าง",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 305
+    },
+    {
+      "scene_id": "GHOST-GUARDIAN-01",
+      "scene_type": "systemic",
+      "title": "ศาลตะเคียนสงบ",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 309
+    },
+    {
+      "scene_id": "SYS-HP-LOW",
+      "scene_type": "systemic",
+      "title": "Critical health",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 315
+    },
+    {
+      "scene_id": "SYS-HEAL-START",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 319
+    },
+    {
+      "scene_id": "SYS-HEAL-SUCCESS",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 322
+    },
+    {
+      "scene_id": "SYS-HEAL-NO-MEDS",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 325
+    },
+    {
+      "scene_id": "SYS-REVIVE-START",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 328
+    },
+    {
+      "scene_id": "SYS-REVIVE-SUCCESS",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 331
+    },
+    {
+      "scene_id": "SYS-ALLY-DOWN",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 334
+    },
+    {
+      "scene_id": "SYS-TEAM-WIPE",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 338
+    },
+    {
+      "scene_id": "SYS-AMMO-LOW",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 343
+    },
+    {
+      "scene_id": "SYS-GHOST-IMMUNE",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 347
+    },
+    {
+      "scene_id": "SYS-BOSS-TELEGRAPH",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 350
+    },
+    {
+      "scene_id": "SYS-BOSS-WINDOW",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 354
+    },
+    {
+      "scene_id": "SYS-WARD-PLACED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 357
+    },
+    {
+      "scene_id": "SYS-ORDER-FOLLOW",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 360
+    },
+    {
+      "scene_id": "SYS-ORDER-HOLD",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 363
+    },
+    {
+      "scene_id": "SYS-ORDER-HEAL",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 366
+    },
+    {
+      "scene_id": "SYS-ORDER-DEFEND",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 369
+    },
+    {
+      "scene_id": "SYS-ORDER-ATTACK",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 372
+    },
+    {
+      "scene_id": "SYS-ORDER-RETREAT",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 375
+    },
+    {
+      "scene_id": "SYS-ORDER-INVESTIGATE",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 378
+    },
+    {
+      "scene_id": "SYS-ORDER-RESOURCE-SAVE",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 381
+    },
+    {
+      "scene_id": "SYS-ORDER-FAILED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 384
+    },
+    {
+      "scene_id": "SYS-BOAT-BOARD",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 390
+    },
+    {
+      "scene_id": "SYS-BOAT-READY-4",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 393
+    },
+    {
+      "scene_id": "SYS-BOAT-MISSING",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 396
+    },
+    {
+      "scene_id": "SYS-BOAT-FUEL",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 399
+    },
+    {
+      "scene_id": "SYS-BOAT-STRANDED",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 402
+    },
+    {
+      "scene_id": "SYS-MOTORBIKE-1",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 405
+    },
+    {
+      "scene_id": "SYS-MOTORBIKE-FLOOD",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 408
+    },
+    {
+      "scene_id": "SYS-PARTY-RALLY",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 411
+    },
+    {
+      "scene_id": "SYS-PARTY-BOT-ARRIVING",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 414
+    },
+    {
+      "scene_id": "SYS-PARTY-HUMAN-NOT-READY",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 417
+    },
+    {
+      "scene_id": "SYS-PARTY-DISCONNECT",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 420
+    },
+    {
+      "scene_id": "SYS-PARTY-REJOIN",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 424
+    },
+    {
+      "scene_id": "SYS-PARTY-ALL-READY",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 427
+    },
+    {
+      "scene_id": "SYS-SWIM-SHALLOW",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 430
+    },
+    {
+      "scene_id": "SYS-SWIM-DEEP",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 433
+    },
+    {
+      "scene_id": "SYS-WATER-CURRENT",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 436
+    },
+    {
+      "scene_id": "SYS-CHECKPOINT",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 439
+    },
+    {
+      "scene_id": "SYS-FARM-WORK",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 442
+    },
+    {
+      "scene_id": "SYS-LOOT-PERMISSION",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 445
+    },
+    {
+      "scene_id": "SYS-LOOT-THEFT",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 448
+    },
+    {
+      "scene_id": "SYS-GHOST-AT-SAFEHOUSE",
+      "scene_type": "systemic",
+      "title": "",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 451
+    },
+    {
+      "scene_id": "POST-TRUTH-01",
+      "scene_type": "systemic",
+      "title": "Family apology is not simple",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 458
+    },
+    {
+      "scene_id": "POST-TRUTH-02",
+      "scene_type": "systemic",
+      "title": "Aunt Mali protects living witness",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 463
+    },
+    {
+      "scene_id": "POST-TRUTH-03",
+      "scene_type": "systemic",
+      "title": "Aom's lack of forced forgiveness",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 466
+    },
+    {
+      "scene_id": "POST-TRUTH-04",
+      "scene_type": "systemic",
+      "title": "Ek accepts legal responsibility",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 470
+    },
+    {
+      "scene_id": "POST-TRUTH-05",
+      "scene_type": "systemic",
+      "title": "Ton and Fon post-confession",
+      "source_file": "05_NPC_BARKS_PARTY_VARIANTS_TH.md",
+      "source_line": 474
+    },
+    {
+      "scene_id": "END-SHARED",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 8
+    },
+    {
+      "scene_id": "END-E1",
+      "scene_type": "ending",
+      "title": "“เสียงที่ทุกบ้านได้ยิน” / PUBLIC BROADCAST",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 21
+    },
+    {
+      "scene_id": "END-E1-C1",
+      "scene_type": "ending",
+      "title": "หอกระจายข่าวเปิดอีกครั้ง",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 24
+    },
+    {
+      "scene_id": "END-E1-C2",
+      "scene_type": "ending",
+      "title": "ประกาศไม่ใช่การชนะทันที",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 37
+    },
+    {
+      "scene_id": "END-E2",
+      "scene_type": "ending",
+      "title": "“หลักฐานที่ไม่หายไปอีก” / PRESERVE & OUTSIDE INQUIRY",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 49
+    },
+    {
+      "scene_id": "END-E2-C1",
+      "scene_type": "ending",
+      "title": "ตู้เอกสารเหนือระดับน้ำ",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 52
+    },
+    {
+      "scene_id": "END-E2-C2",
+      "scene_type": "ending",
+      "title": "ตราประทับ",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 63
+    },
+    {
+      "scene_id": "END-E3",
+      "scene_type": "ending",
+      "title": "“คนตายไม่ใช่เครื่องมือ” / SPIRIT-FIRST RELEASE",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 75
+    },
+    {
+      "scene_id": "END-E3-C1",
+      "scene_type": "ending",
+      "title": "ท่าน้ำที่เคยรับแต่ของ",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 78
+    },
+    {
+      "scene_id": "END-E3-C2",
+      "scene_type": "ending",
+      "title": "พ่อครูยอมรับผลของตัวเอง",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 88
+    },
+    {
+      "scene_id": "END-E4",
+      "scene_type": "ending",
+      "title": "“ปิดห้องไว้ก่อนฟ้าสาง” / CONTAINMENT & PROTECT LIVING",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 100
+    },
+    {
+      "scene_id": "END-E4-C1",
+      "scene_type": "ending",
+      "title": "ประตูที่ต้องปิด",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 103
+    },
+    {
+      "scene_id": "END-E4-C2",
+      "scene_type": "ending",
+      "title": "น้ำที่หยุด ไม่ใช่เรื่องที่จบ",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 112
+    },
+    {
+      "scene_id": "END-E5",
+      "scene_type": "ending",
+      "title": "“คืนชื่อให้ทุกคน” / TRUE ENDING",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 125
+    },
+    {
+      "scene_id": "END-E5-C1",
+      "scene_type": "ending",
+      "title": "ของที่ไม่ใช่ของเรา",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 142
+    },
+    {
+      "scene_id": "END-E5-C2",
+      "scene_type": "ending",
+      "title": "คนที่เฝ้าคลองไม่ใช่ฆาตกร",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 151
+    },
+    {
+      "scene_id": "END-E5-C3",
+      "scene_type": "ending",
+      "title": "เทปพ่ออยู่ในมือคนเป็น",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 160
+    },
+    {
+      "scene_id": "END-E5-C4",
+      "scene_type": "ending",
+      "title": "คำให้การจากทั้งสองฝั่ง",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 170
+    },
+    {
+      "scene_id": "END-E5-C5",
+      "scene_type": "ending",
+      "title": "เช้าวันใหม่ที่ไม่เหมือนเดิม",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 182
+    },
+    {
+      "scene_id": "EPI-TON",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 197
+    },
+    {
+      "scene_id": "EPI-KHIM",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 201
+    },
+    {
+      "scene_id": "EPI-AOM",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 205
+    },
+    {
+      "scene_id": "EPI-EK",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 209
+    },
+    {
+      "scene_id": "EPI-FON",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 213
+    },
+    {
+      "scene_id": "EPI-MARKET",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 217
+    },
+    {
+      "scene_id": "EPI-SCHOOL",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 221
+    },
+    {
+      "scene_id": "EPI-PUMP",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 225
+    },
+    {
+      "scene_id": "EPI-FAR_BANK",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 229
+    },
+    {
+      "scene_id": "EPI-GHOST-RELEASED",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 233
+    },
+    {
+      "scene_id": "EPI-GHOST-BOUND",
+      "scene_type": "ending",
+      "title": "",
+      "source_file": "06_FIVE_ENDINGS_AND_EPILOGUES_TH.md",
+      "source_line": 236
+    }
+  ],
+  "implementation_note": "Scene text is complete proposed authoring; implement all conditional interactions, cinematics, 3D, gameplay and English localization separately."
+}

@@ -64,7 +64,7 @@ func run()->void:
 	ck(g.hp==24. and g.energy==22.,"facing away from physical rest seat does not consume E")
 	g.player.camera.look_at(LANDING.SHELTER_AIM)
 	tap()
-	ck(is_equal_approx(g.hp,float(g._stats().get("max_hp",100.))) and is_equal_approx(g.energy,100.),"actual shelter use still heals, refills and saves")
+	ck(is_equal_approx(g.hp,float(g._stats().get("max_hp",100.))) and is_equal_approx(g.energy,22.),"actual shelter use heals and saves without free finite-cell refills")
 	await sight(Vector3(2.7,.03,14.),LANDING.MARKET_SIGN)
 	ck(g._interaction_focus().get("kind")!="merchant","scene landmark is readable from entrance without a prompt")
 	await sight(Vector3(-3.37,.03,6.59),LANDING.MALI_AIM)

@@ -5,7 +5,8 @@ const root=path.resolve(process.argv[2]||'build/web'), evidence=process.env.EVID
 const width=Number(process.env.BROWSER_WIDTH||1280), height=Math.round(width*9/16)
 const hosted=process.env.GAME_URL, touch=process.argv.includes('--touch') || process.env.DEVICE==='touch', requireIntro=process.argv.includes('--cinematic'), roadOnly=process.argv.includes('--road-proof-only'), roadProof=process.argv.includes('--road-proof')||roadOnly
 const mime={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.png':'image/png','.pck':'application/octet-stream'}
-function staticSite(req,res){const url=new URL(req.url,'http://localhost');const prefix='/the-last-night/'
+const subpath=(()=>{const raw=process.env.GAME_SUBPATH||'/monsoon/';return (raw.startsWith('/')?raw:'/'+raw)+(raw.endsWith('/')?'':'/')})()
+function staticSite(req,res){const url=new URL(req.url,'http://localhost');const prefix=subpath
  if(!url.pathname.startsWith(prefix)){res.writeHead(404).end();return}
  const name=url.pathname.slice(prefix.length)||'index.html'
  if(!/^(?:[A-Za-z0-9._-]+|net\/[A-Za-z0-9._-]+)$/.test(name)||name.includes('..')||!fs.existsSync(path.join(root,name))){res.writeHead(404).end();return}
@@ -82,7 +83,7 @@ async function testBrowser(){
  const svc=http.createServer(staticSite);await new Promise(r=>svc.listen(0,'127.0.0.1',r))
  let browser
  try{
- const target=new URL(hosted||'http://127.0.0.1:'+svc.address().port+'/the-last-night/');target.searchParams.set('playtest','1')
+ const target=new URL(hosted||'http://127.0.0.1:'+svc.address().port+subpath);target.searchParams.set('playtest','1')
  const url=target.href
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
  const ctx=await browser.newContext(touch?{viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:1}:{viewport:{width,height}})

@@ -1,6 +1,6 @@
 extends Node
 ## MONSOON sound direction: crossfaded field recordings and recorded foley.
-## Real weather and exterior foley; two offline Bfxr kit cues, no runtime synthesizer or speech.
+## Real weather, mechanical kit foley and layered combat cues; no runtime synthesizer or speech.
 signal heard(key: String)
 
 const BED_LEVELS := {"rain":-22.0,"rain_eave":-21.5,"canal":-20.0}
@@ -10,11 +10,16 @@ const WEATHER_BUS := &"MonsoonWeather"
 const MUSIC_BUS := &"MonsoonScore"
 const FOCUS_WEATHER_DB := -9.0
 const FOCUS_MUSIC_DB := -5.5
-const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2","ui_hover","ui_confirm","ui_back"]
+const SILENT_DB := -60.0
+const LAYER_FADE_DB_PER_SEC := 36.0
+const RAIN_INTENSITY_DROP_DB := 8.5
+const ECHO_GROUP := &"monsoon_echo"
+const WEATHER_GROUP := &"monsoon_weather"
+const FIELD_KEYS := ["rain","rain_eave","canal","cassette","switch","clue","open","reveal","dash","pulse","shadow","end","deny","boss_ring","boss_rush","boss_breath","step_stone0","step_stone1","step_stone2","step_wood0","step_wood1","step_wood2","step_mud0","step_mud1","step_mud2","ui_hover","ui_confirm","ui_back","hit_confirm","player_hurt","enemy_defeat","telegraph_lane","telegraph_circle","telegraph_fan","thunder_far","thunder_near"]
 const SCORE_FILE := {"explore":"res://audio/scorepack/explore.ogg","tension":"res://audio/scorepack/tension.ogg","boss":"res://audio/scorepack/boss.ogg","ending":"res://audio/scorepack/ending.ogg"}
 const TRACK_FOR := {"play":"monsoon","explore":"explore","combat":"tension","boss":"boss","ending":"ending"}
 const SCORE_DB := {"play":-10.5,"explore":-12.0,"combat":-15.5,"boss":-13.0,"ending":-15.0}
-const ESSENTIAL := ["boss_ring","boss_rush","boss_breath","cassette","switch","pulse"]
+const ESSENTIAL := ["boss_ring","boss_rush","boss_breath","cassette","switch","pulse","hit_confirm","player_hurt","enemy_defeat","telegraph_lane","telegraph_circle","telegraph_fan"]
 var clips: Dictionary = {}
 var CLIP_FILE := {}
 var _warm_order: Array = []
@@ -55,6 +60,8 @@ func warm_next()->bool:
 
 var ambience: AudioStreamPlayer
 var tail: AudioStreamPlayer
+var canal_layer: AudioStreamPlayer
+var eave_layer: AudioStreamPlayer
 var music:AudioStreamPlayer
 var music_tail:AudioStreamPlayer
 var score_mix:Tween
@@ -71,6 +78,26 @@ var bed_name := ""
 var current_mood := ""
 var last_step := -1
 var warned:Dictionary = {}
+# Continuous weather layers. `ambience` remains the rain-base voice for
+# compatibility with the original tests; canal/eave material now sits beside it
+# instead of replacing all rain when the player crosses a zone boundary.
+var rain_intensity := 1.0
+var canal_presence := 0.0
+var _source_scan := 0.0
+# Bus gain is composed rather than directly owned by either focus or water
+# treatment, so reading a clue while surfacing cannot erase either duck.
+var focus_weather_db := 0.0
+var focus_music_db := 0.0
+var water_weather_db := 0.0
+var water_music_db := 0.0
+var water_state := 0
+var water_depth := 0.0
+var head_submerged := false
+var water_mix := 0.0
+var _water_target := 0.0
+var water_tween: Tween
+var weather_filter: AudioEffectLowPassFilter
+var music_filter: AudioEffectLowPassFilter
 
 # Focus gain is separate from crossfades so stepping through a doorway while
 # reading a clue never restores rain over the clue or alters transient foley.
@@ -85,37 +112,107 @@ func _bus(name_key:StringName)->int:
 		AudioServer.set_bus_send(idx,&"Master")
 	return idx
 
+func _apply_bus_levels()->void:
+	AudioServer.set_bus_volume_db(_bus(WEATHER_BUS),focus_weather_db+water_weather_db)
+	AudioServer.set_bus_volume_db(_bus(MUSIC_BUS),focus_music_db+water_music_db)
+
+func _ensure_lowpass(bus_idx:int)->AudioEffectLowPassFilter:
+	for i in AudioServer.get_bus_effect_count(bus_idx):
+		var existing:=AudioServer.get_bus_effect(bus_idx,i)
+		if existing is AudioEffectLowPassFilter:return existing
+	var filter:=AudioEffectLowPassFilter.new()
+	filter.cutoff_hz=20500.0
+	filter.resonance=.42
+	AudioServer.add_bus_effect(bus_idx,filter)
+	return filter
+
+func _install_water_filters()->void:
+	weather_filter=_ensure_lowpass(_bus(WEATHER_BUS))
+	music_filter=_ensure_lowpass(_bus(MUSIC_BUS))
+
+func _apply_water_treatment()->void:
+	# Weather disappears furthest below the surface; the score is ducked less so
+	# the mix never feels as if the application muted. The low-pass curve spends
+	# most of its travel in the last part of submersion, matching the way the
+	# first wading centimetres should remain airy.
+	water_weather_db=lerpf(0.0,-16.0,water_mix)
+	water_music_db=lerpf(0.0,-8.0,water_mix)
+	var curved:=pow(clampf(water_mix,0.0,1.0),1.35)
+	var cutoff:=lerpf(20500.0,880.0,curved)
+	if is_instance_valid(weather_filter):weather_filter.cutoff_hz=cutoff
+	if is_instance_valid(music_filter):music_filter.cutoff_hz=lerpf(20500.0,1250.0,curved)
+	_apply_bus_levels()
+
+# Public water hook. State intentionally uses the player's numeric WaterState
+# order (0 dry, 1 wading, 2 swimming, 3 exiting) without depending on player.gd;
+# main can forward player.water_status() through set_water_audio() each frame.
+func set_water_audio_state(state:int,depth:float=0.0,submerged:bool=false)->void:
+	water_state=clampi(state,0,3)
+	water_depth=maxf(0.0,depth)
+	head_submerged=submerged
+	var depth_part:=clampf(water_depth/1.35,0.0,1.0)
+	var target:=0.0
+	match water_state:
+		1: target=.20+.24*depth_part
+		2: target=.56+.18*depth_part
+		3: target=.42
+	if submerged:target=1.0
+	_water_target=target
+	if water_tween and water_tween.is_valid():water_tween.kill()
+	if not is_inside_tree():
+		water_mix=target
+		_apply_water_treatment()
+		return
+	var from:=water_mix
+	var duration:=.22 if target<1.0 else .16
+	water_tween=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	water_tween.tween_method(func(t:float):
+		water_mix=lerpf(from,target,t)
+		_apply_water_treatment(),0.0,1.0,duration)
+
+func set_water_audio(status:Dictionary)->void:
+	set_water_audio_state(int(status.get("water_state",0)),float(status.get("water_depth",0.0)),bool(status.get("underwater",false)))
+
 func set_listening_focus(active:bool)->void:
 	if listening_focus==active:return
 	listening_focus=active
-	var weather:=_bus(WEATHER_BUS)
-	var score:=_bus(MUSIC_BUS)
 	if focus_mix and focus_mix.is_valid():focus_mix.kill()
-	var from_w:=AudioServer.get_bus_volume_db(weather)
-	var from_s:=AudioServer.get_bus_volume_db(score)
+	var from_w:=focus_weather_db
+	var from_s:=focus_music_db
 	var to_w:=FOCUS_WEATHER_DB if active else 0.0
 	var to_s:=FOCUS_MUSIC_DB if active else 0.0
 	focus_mix=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	focus_mix.tween_method(func(t:float):
-		AudioServer.set_bus_volume_db(weather,lerpf(from_w,to_w,t))
-		AudioServer.set_bus_volume_db(score,lerpf(from_s,to_s,t)),0.0,1.0,.38 if active else .88)
+		focus_weather_db=lerpf(from_w,to_w,t)
+		focus_music_db=lerpf(from_s,to_s,t)
+		_apply_bus_levels(),0.0,1.0,.38 if active else .88)
 
 func _ready() -> void:
 	rng.randomize()
 	ambience = AudioStreamPlayer.new()
 	tail = AudioStreamPlayer.new()
+	canal_layer = AudioStreamPlayer.new()
+	eave_layer = AudioStreamPlayer.new()
 	music = AudioStreamPlayer.new()
 	music_tail=AudioStreamPlayer.new()
 	AudioServer.set_bus_volume_db(_bus(WEATHER_BUS),0.0)
 	AudioServer.set_bus_volume_db(_bus(MUSIC_BUS),0.0)
 	ambience.bus=WEATHER_BUS
 	tail.bus=WEATHER_BUS
+	canal_layer.bus=WEATHER_BUS
+	eave_layer.bus=WEATHER_BUS
 	music.bus=MUSIC_BUS
 	music_tail.bus=MUSIC_BUS
+	for voice:AudioStreamPlayer in [ambience,tail,canal_layer,eave_layer]:
+		voice.volume_db=SILENT_DB
 	add_child(ambience)
 	add_child(tail)
+	add_child(canal_layer)
+	add_child(eave_layer)
 	add_child(music)
 	add_child(music_tail)
+	_install_water_filters()
+	_apply_water_treatment()
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -139,30 +236,111 @@ func _ready() -> void:
 func _can_mix()->bool:
 	return DisplayServer.get_name()!="headless"
 
+# Atmosphere is a service, not a hard dependency of echo/weather fixtures. It
+# discovers authority emitters by group a few times per second; production has
+# one of each, while small tests can omit either side without null plumbing.
+func _process(delta:float)->void:
+	_source_scan+=delta
+	if _source_scan>=.20:
+		_source_scan=0.0
+		_scan_audio_sources()
+	if _can_mix():_update_weather_layers(delta)
+
+func _scan_audio_sources()->void:
+	if not is_inside_tree():return
+	for node:Node in get_tree().get_nodes_in_group(ECHO_GROUP):
+		if not node.has_signal("attack_telegraphed"):continue
+		var attack:=Callable(self,"_on_echo_attack_telegraphed")
+		if not node.is_connected("attack_telegraphed",attack):node.connect("attack_telegraphed",attack)
+	for node:Node in get_tree().get_nodes_in_group(WEATHER_GROUP):
+		var rain_call:=Callable(self,"_on_weather_rain_audio")
+		var canal_call:=Callable(self,"_on_weather_canal_audio")
+		var thunder_call:=Callable(self,"_on_weather_thunder")
+		if node.has_signal("rain_audio_changed") and not node.is_connected("rain_audio_changed",rain_call):node.connect("rain_audio_changed",rain_call)
+		if node.has_signal("canal_audio_changed") and not node.is_connected("canal_audio_changed",canal_call):node.connect("canal_audio_changed",canal_call)
+		if node.has_signal("thunder_struck") and not node.is_connected("thunder_struck",thunder_call):node.connect("thunder_struck",thunder_call)
+		var rain_value:Variant=node.get("rain_audio_intensity")
+		if rain_value is float or rain_value is int:set_rain_intensity(float(rain_value))
+		var canal_value:Variant=node.get("canal_audio_presence")
+		if canal_value is float or canal_value is int:set_canal_presence(float(canal_value))
+
+func _on_echo_attack_telegraphed(cue:String,world_at:Vector3)->void:
+	directional(cue,world_at,-11.5)
+
+func _on_weather_rain_audio(intensity:float)->void:
+	set_rain_intensity(intensity)
+
+func _on_weather_canal_audio(presence:float)->void:
+	set_canal_presence(presence)
+
+func _on_weather_thunder(cue:String,world_at:Vector3)->void:
+	# Weather is built behind the title for progressive boot. Thunder is part of
+	# the expedition soundscape, so do not let it fire before the first bed/start.
+	if bed_name.is_empty():return
+	directional(cue,world_at,-13.0 if cue=="thunder_near" else -16.0)
+
+func set_rain_intensity(value:float)->void:
+	rain_intensity=clampf(value,0.0,1.0)
+
+func set_canal_presence(value:float)->void:
+	canal_presence=clampf(value,0.0,1.0)
+
+func _start_loop(voice:AudioStreamPlayer,key:String)->bool:
+	if not is_instance_valid(voice):return false
+	var asset:AudioStream=_clip(key)
+	if asset==null:return false
+	if asset is AudioStreamOggVorbis:asset.loop=true
+	if voice.stream!=asset:voice.stream=asset
+	if not voice.playing:voice.play()
+	return true
+
+func _ensure_weather_layers()->bool:
+	var ok:=_start_loop(ambience,"rain")
+	ok=_start_loop(canal_layer,"canal") and ok
+	ok=_start_loop(eave_layer,"rain_eave") and ok
+	return ok
+
+func _rain_occlusion()->float:
+	match bed_name:
+		"rain_eave":return .26
+		"canal":return .90
+		_:return 1.0
+
+func _rain_target_db()->float:
+	var occlusion:=_rain_occlusion()
+	if occlusion<=.015:return SILENT_DB
+	return float(BED_LEVELS.get("rain",-22.0))-(1.0-rain_intensity)*RAIN_INTENSITY_DROP_DB+linear_to_db(occlusion)
+
+func _canal_target_db()->float:
+	# The legacy zone is only a hint (audible in fixture tests). Weather's
+	# distance-following presence controls the full near-water level in play.
+	var level:=maxf(canal_presence,.58 if bed_name=="canal" else 0.0)
+	if level<=.015:return SILENT_DB
+	return float(BED_LEVELS.get("canal",-20.0))+linear_to_db(level)
+
+func _eave_target_db()->float:
+	return float(BED_LEVELS.get("rain_eave",-21.5)) if bed_name=="rain_eave" else SILENT_DB
+
+func _fade_weather_voice(voice:AudioStreamPlayer,target:float,delta:float)->void:
+	if not is_instance_valid(voice) or voice.stream==null:return
+	voice.volume_db=move_toward(voice.volume_db,target,delta*LAYER_FADE_DB_PER_SEC)
+
+func _update_weather_layers(delta:float)->void:
+	if bed_name.is_empty() or not _ensure_weather_layers():return
+	_fade_weather_voice(ambience,_rain_target_db(),delta)
+	_fade_weather_voice(canal_layer,_canal_target_db(),delta)
+	_fade_weather_voice(eave_layer,_eave_target_db(),delta)
+
+# The public zone API is intentionally unchanged. Internally the zone chooses
+# layer weights rather than crossfading one all-purpose bed: rain continues
+# under canal water, and sheltered tin patter layers over dimmed outdoor rain.
 func bed(key: String) -> void:
 	if not _can_mix(): return
 	var scene := String({"frog":"canal"}.get(key,key))
-	var asset: AudioStream=_clip(scene)
-	if asset==null or bed_name==scene: return
-	if mix and mix.is_valid(): mix.kill()
-	var previous:=ambience
-	ambience=tail
-	tail=previous
-	ambience.stop()
-	ambience.stream=asset
-	if asset is AudioStreamOggVorbis: asset.loop=true
-	ambience.volume_db=-52.0
-	ambience.play()
+	if scene not in ["rain","rain_eave","canal"]:return
+	if not _ensure_weather_layers():return
+	if bed_name==scene:return
 	bed_name=scene
-	mix=create_tween()
-	var new_amp:=db_to_linear(float(BED_LEVELS.get(scene,-20.0)))
-	var old_amp:=db_to_linear(tail.volume_db)
-	var front:=ambience
-	var previous_voice:=tail
-	mix.tween_method(func(t:float):
-		front.volume_db=linear_to_db(maxf(.002,new_amp*sin(t*PI*.5)))
-		previous_voice.volume_db=linear_to_db(maxf(.002,old_amp*cos(t*PI*.5))),0.0,1.0,.82)
-	mix.tween_callback(previous_voice.stop)
 	heard.emit(scene)
 
 static func key_for_mood(mode:String)->String:
@@ -239,8 +417,24 @@ func footstep(surface:String) -> void:
 	last_step=i
 	_play("step_"+surface+str(i),-18.0,rng.randf_range(.95,1.045),"step_"+surface)
 
+func _semantic_cue(key:String,loudness:float)->String:
+	# Compatibility shim for pre-audio-grammar call sites that cannot yet name
+	# the new cues directly. The exact gain/legacy-key pairs are unique in the
+	# runtime: -20 dB shadow was normal hit confirmation, -9 dB shadow was
+	# player injury, and -14 dB clue was enemy defeat. New callers should use
+	# the explicit keys instead of relying on this translation.
+	if key=="shadow" and loudness<=-18.0:return "hit_confirm"
+	if key=="shadow" and loudness>=-10.5:return "player_hurt"
+	if key=="clue" and is_equal_approx(loudness,-14.0):return "enemy_defeat"
+	return key
+
 func cue(key: String, loudness: float = -10.0, pitch: float = 1.0) -> void:
-	_play(key,loudness,pitch,key)
+	var resolved:=_semantic_cue(key,loudness)
+	# The old normal-hit fallback was nearly subliminal at -20 dB. When that
+	# legacy call is translated, give the purpose-built transient a readable
+	# feedback level; direct hit_confirm calls still honor their requested gain.
+	var gain:=-15.5 if resolved!=key and resolved=="hit_confirm" else loudness
+	_play(resolved,gain,pitch,resolved)
 
 # Interface tones use the same voice pool but never emit captions: a hover tick
 # is not dialogue and must not spam the subtitle plate (sound audit coverage).
@@ -280,13 +474,25 @@ func directional(key:String,at:Vector3,volume:float=-10.0) -> void:
 	var clip:AudioStream=_clip(key)
 	if clip==null:return
 	var now:=Time.get_ticks_msec()
-	if now-int(warned.get(key,-30000))<160:return
-	warned[key]=now
+	# Debounce machine-gun repetition per nearby source, not globally per cue:
+	# two simultaneous lane warnings on opposite sides of the player are separate
+	# safety information and must not suppress one another.
+	var bucket:=key+"@"+str(roundi(at.x*1.5))+","+str(roundi(at.z*1.5))
+	if now-int(warned.get(bucket,-30000))<160:return
+	var selected:AudioStreamPlayer3D
 	for voice in spatial:
 		if voice.playing:continue
-		voice.global_position=at
-		voice.stream=clip
-		voice.volume_db=clampf(volume,-35.,-6.)
-		voice.play()
-		heard.emit(key)
-		return
+		selected=voice
+		break
+	if selected==null:
+		if key not in ESSENTIAL:return
+		# Safety cues prefer stealing the oldest slot over disappearing. The
+		# pool is tiny by design; ordinary ambience one-shots still drop quietly.
+		selected=spatial[0]
+		selected.stop()
+	warned[bucket]=now
+	selected.global_position=at
+	selected.stream=clip
+	selected.volume_db=clampf(volume,-35.,-6.)
+	selected.play()
+	heard.emit(key)

@@ -13,5 +13,23 @@ static func starter_kit(primary:String) -> Array:
 	# their specialist instrument and a spare recorder.
 	return ["recorder","thread"] if primary=="recorder" else ["recorder",primary]
 
+const FALLBACK_RANGE := 9.0
+const FALLBACK_AIM := 0.72
+const FALLBACK_POWER_MULT := 0.32
+
+## A hand-cranked static discharge. It never consumes a dry cell, but it is a
+## close-range single-target scratch rather than a replacement for ammunition.
+static func fallback_spec(base:Dictionary) -> Dictionary:
+	var spec:=base.duplicate(true)
+	spec["cost"]=0.
+	spec["range"]=minf(float(spec.get("range",FALLBACK_RANGE)),FALLBACK_RANGE)
+	spec["aim"]=minf(float(spec.get("aim",FALLBACK_AIM)),FALLBACK_AIM)
+	spec["power"]=float(spec.get("power",1.))*FALLBACK_POWER_MULT
+	spec["limit"]=1
+	spec["fallback"]=true
+	var tint:Color=spec.get("tint",Color.WHITE)
+	spec["tint"]=tint.lerp(Color("#96aaa1"),.62)
+	return spec
+
 static func title(id: String, lang: String) -> String:
 	return str(ITEMS.get(id,ITEMS.recorder).get(lang,""))

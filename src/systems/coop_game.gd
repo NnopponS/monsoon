@@ -4,6 +4,8 @@ extends Node
 const CL=preload("res://src/systems/classes.gd")
 const AV=preload("res://src/systems/coop_avatar.gd")
 const GE=preload("res://src/systems/gear.gd")
+const CELL_ECONOMY=preload("res://src/systems/cell_economy.gd")
+const DIFFICULTY=preload("res://src/systems/difficulty.gd")
 const EE=preload("res://src/core/echo.gd")
 var g
 var net:Node
@@ -358,6 +360,11 @@ func _award_guest_cache(pid:String,id:String)->void:
 	if not awards.has(id):awards.append(id)
 	row["awards"]=awards
 	records.append(id);g.progress["records"]=records
+	# Mirror the deterministic finite-cell pickup in the host-authoritative copy
+	# of this guest's kit. The guest applies the same public payload locally when
+	# the award list returns in the next world snapshot.
+	var gear_id:=str(remote_charge.get(pid,{}).get("id",_role(_pose_role(pid)).gear))
+	_remote_cell(pid,gear_id,Time.get_ticks_msec()).cells.grant_cache(id)
 	g._refresh_marks();g._write()
 
 func _host_case_step(pid:String,data:Dictionary)->void:
@@ -411,23 +418,29 @@ func _leave_guest_case()->void:
 func _apply_guest_awards(raw:Variant)->void:
 	if not raw is Array or raw.size()>12:return
 	for item:Variant in raw:
-		if not item is String or not item.begins_with("stash-"):continue
-		var ix:=int(item.trim_prefix("stash-"))
-		if ix<0 or ix>=12 or item!="stash-"+str(ix):continue
-		if not g.rpg.award_encounter(item,2 if SAL.sealed(item) else 1).is_empty():
+		if not item is String or not CELL_ECONOMY.valid_cache_id(item):continue
+		var award:Dictionary=g.rpg.award_encounter(item,2 if SAL.sealed(item) else 1)
+		if not award.is_empty():
+			var spare_cells:int=g.cells.grant_cache(item)
 			g._apply_stats();g.sound.cue("reveal" if SAL.sealed(item) else "clue")
-			g.ui.toast(g.t("ได้เศษเทปและ XP","Tape recovered · XP earned"))
+			var message:String=g.t("ได้เศษเทปและ XP","Tape recovered · XP earned")
+			if spare_cells>0:message+=" · "+g.t("ถ่านสำรอง +","Spare cells +")+str(spare_cells)
+			g.ui.toast(message)
 
 func _kit_allowed(role_id:String,id:String) -> bool:
 	var kit:Variant=g.progress.get("gear",[])
 	return GE.ITEMS.has(id) and (id in GE.starter_kit(str(_role(role_id).gear)) or (kit is Array and id in kit))
+
+func _pose_role(pid:String) -> String:
+	var pose:Variant=poses.get(pid,{})
+	return str(pose.get("role","listener")) if pose is Dictionary else "listener"
 
 func _remote_cell(pid:String,id:String,now:int) -> Dictionary:
 	var row:Dictionary=remote_charge.get(pid,{})
 	if row.is_empty():
 		row={"cells":preload("res://src/systems/field_cells.gd").new(),"at":now,"id":id,"energy":100.}
 		remote_charge[pid]=row
-	var rate:=float(_role(str(poses[pid].role)).energy)
+	var rate:=float(_role(_pose_role(pid)).energy)
 	row.energy=row.cells.advance(maxf(0.,(now-int(row.at))/1000.),row.id,row.energy,rate)
 	row.at=now
 	if str(row.id)!=id:
@@ -439,7 +452,7 @@ func _host_field_op(pid:String,data:Dictionary) -> void:
 	if not poses.has(pid) or not poses[pid].alive or not cinematic_state.is_empty():return
 	var id:=str(data.get("g",""))
 	var op:=str(data.get("op",""))
-	if op not in ["select","refit"] or not _kit_allowed(str(poses[pid].role),id):return
+	if op not in ["select","refit"] or not _kit_allowed(_pose_role(pid),id):return
 	var row:=_remote_cell(pid,id,Time.get_ticks_msec())
 	if op=="refit":row.cells.begin(id,row.energy)
 
@@ -448,13 +461,13 @@ func request_field_op(id:String,op:String) -> void:
 
 func _host_fire(pid:String,data:Dictionary) -> void:
 	var row:Dictionary=poses[pid]
-	if not row.alive:return
+	if not bool(row.get("alive",false)):return
 	var vector:=_read_pos(data.get("d"))
 	if not vector.is_finite() or vector.length()<.65 or vector.length()>1.38:return
 	var d:=vector.normalized()
 	var id:=String(data.get("g","recorder"))
 	if not GE.ITEMS.has(id):return
-	var role_id:=str(row.role)
+	var role_id:=str(row.get("role","listener"))
 	var role_spec:=_role(role_id)
 	if not _kit_allowed(role_id,id):
 		net.send("notice",{"label":g.t("ใช้เครื่องมือประจำบทบาทหรือของที่ห้องปลดล็อก","Use your role kit or a tool unlocked by this expedition")},pid)
@@ -462,14 +475,17 @@ func _host_fire(pid:String,data:Dictionary) -> void:
 	if not cinematic_state.is_empty():return
 	var spec:=CL.tool_spec(role_id,id)
 	var now:=Time.get_ticks_msec()
-	var prior:=int(shot_at.get(pid,-2000))
-	if now-prior<int(clampf(.42*float(spec.factor),.15,2.5)*1000.):return
 	var cell:=_remote_cell(pid,id,now)
-	if not cell.cells.refit_id.is_empty() or cell.energy<float(spec.cost):return
+	if not cell.cells.refit_id.is_empty():return
+	var fallback:bool=cell.energy<float(spec.cost)
+	if fallback:spec=GE.fallback_spec(spec)
+	var interval:=CELL_ECONOMY.fallback_cooldown(role_spec.energy,DIFFICULTY.profile_for(g._difficulty_id()).get("energy_rate_mult",1.0)) if fallback else clampf(.42*float(spec.factor),.15,2.5)
+	var prior:=int(shot_at.get(pid,-2000))
+	if now-prior<int(interval*1000.):return
 	shot_at[pid]=now
 	row["signal_serial"]=int(row.get("signal_serial",0))+1
 	if peers.has(pid) and is_instance_valid(peers[pid]):peers[pid].play_signal()
-	cell.energy-=float(spec.cost)
+	if not fallback:cell.energy-=float(spec.cost)
 	var origin:=Vector3(row.pos)+Vector3.UP*1.61
 	var targets:Array[Dictionary]=[]
 	for e in g.live:
@@ -498,7 +514,9 @@ func _broadcast_world() -> void:
 		if Time.get_ticks_msec()-int(open_cases[pid].t)>180000 or not poses.has(pid) or not bool(poses[pid].get("alive",false)):_close_case(pid)
 	for pid in poses:
 		var r:Dictionary=poses[pid]
-		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.),"awards":r.get("awards",[]),"sg":int(r.get("signal_serial",0))})
+		var gear_id:=str(remote_charge.get(pid,{}).get("id",_role(str(r.get("role","listener"))).gear))
+		var mirror:=_remote_cell(pid,gear_id,Time.get_ticks_msec())
+		squad.append({"id":pid,"role":r.role,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":clampf(float(r.get("hp",100.)),0.,200.),"awards":r.get("awards",[]),"sg":int(r.get("signal_serial",0)),"rc":int(mirror.cells.reserve)})
 	var mobs:Array=[]
 	for e in g.live:
 		if not is_instance_valid(e) or e.get_meta("dead",false):continue
@@ -536,7 +554,9 @@ func _guest_world(data:Dictionary) -> void:
 		var p:=_read_pos(row.get("p"))
 		if not p.is_finite() or not _finite(row.get("a"),-200000,200000):continue
 		seen[pid]=true
-		if pid==net.self_id():_apply_guest_awards(row.get("awards",[]))
+		if pid==net.self_id():
+			_apply_guest_awards(row.get("awards",[]))
+			if _finite(row.get("rc"),0,CELL_ECONOMY.MAX_RESERVE):g.cells.reserve=int(row.rc)
 		if pid==net.self_id() and awaiting_checkpoint:
 			awaiting_checkpoint=false;reconciled=true
 			var profile:=_role(str(row.get("role","listener")))

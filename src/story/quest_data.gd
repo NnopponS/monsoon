@@ -4,12 +4,12 @@ extends RefCounted
 const ORDER := ["market", "school", "pump", "tower", "finale"]
 const LOCATIONS := {
 	"market": {
-		"title": "The last ice boat", "title_th": "เรือน้ำแข็งเที่ยวสุดท้าย",
-		"objective": "Read Mali’s ice ledger and recover the ferry token.", "objective_th": "อ่านบัญชีน้ำแข็งของป้ามะลิและเก็บเหรียญเรือข้ามฟาก",
-		"line": "Mali: Rice sacks went uphill. The ice boat went the other way. I still have the receipt.",
-		"line_th": "ป้ามะลิ: กระสอบข้าวขึ้นฝั่ง แต่เรือน้ำแข็งล่องสวนไป ป้ายังเก็บใบรับของไว้",
+		"title": "The last rrice boat", "title_th": "เรือขนข้าวเที่ยวสุดท้าย",
+		"objective": "Read Mali’s rice ledger and recover the ferry token.", "objective_th": "อ่านบัญชีข้าวของป้ามะลิและเก็บเหรียญเรือข้ามฟาก",
+		"line": "Mali: Rice sacks went uphill. The rice boat went the other way. I still have the receipt.",
+		"line_th": "ป้ามะลิ: กระสอบข้าวขึ้นฝั่ง แต่เรือขนข้าวล่องสวนไป ป้ายังเก็บใบรับของไว้",
 		"reveal": "Three baskets reached the far bank after the last bus. Someone was still home.",
-		"reveal_th": "น้ำแข็งสามเข่งไปถึงอีกฝั่งหลังรถเที่ยวสุดท้ายออก ที่นั่นยังมีคนอยู่",
+		"reveal_th": "ข้าวสารสามกระสอบไปถึงอีกฝั่งหลังรถเที่ยวสุดท้ายออก ที่นั่นยังมีคนอยู่",
 		"item": "Brass ferry token", "item_th": "เหรียญเรือทองเหลือง",
 		"detail": "The last invoice is damp at the edge. Someone folded it into a little roof to keep the thumbprint dry.",
 		"detail_th": "ขอบใบรับของเปียก แต่ตรงรอยนิ้วมือแห้งสนิท มีคนพับกระดาษเป็นหลังคาเล็ก ๆ กันฝนให้มัน"

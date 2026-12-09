@@ -55,7 +55,7 @@ func run()->void:
 			# Worst-case verified caption only, not a synthetic admission of
 			# evidence into the campaign. The separate receipt test drives it.
 			game._screen("play")
-			var long_line:="เรือโดยสารเที่ยวสุดท้ายงด แต่น้ำแข็งสามเข่งยังไปถึงท่าล่าง มีคนรับของจริง ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้" if lang=="th" else "The last passenger ferry was canceled. Three baskets of ice still reached the lower landing. Somebody took them in. Who made it home? I can’t tell you."
+			var long_line:="เรือโดยสารเที่ยวสุดท้ายงด แต่ข้าวสารสามกระสอบยังไปถึงท่าล่าง มีคนรับของจริง ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้" if lang=="th" else "The last passenger ferry was canceled. Three sacks of rice still reached the lower landing. Somebody took them in. Who made it home? I can’t tell you."
 			game.merchant.notice_evidence(long_line,"recognize")
 			game._greet_mali();await settle()
 			await inspect("long-proof-"+id)

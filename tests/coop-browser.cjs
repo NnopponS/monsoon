@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const express=require('express'),{ExpressPeerServer}=require('peer'),{chromium}=require('playwright')
 const root=path.resolve(process.argv[2]||'build/web')
 const output=path.resolve(process.env.EVIDENCE_DIR||'build/evidence')
-const project='/the-last-night/',peerPath='/signal'
+const project=(()=>{const raw=process.env.GAME_SUBPATH||'/monsoon/';return (raw.startsWith('/')?raw:'/'+raw)+(raw.endsWith('/')?'':'/')})(),peerPath='/signal'
 const width=Number(process.env.COOP_BROWSER_WIDTH||832),height=Math.round(width*9/16)
 const listen=(srv,method='listen')=>new Promise((resolve,reject)=>{srv.once('error',reject);srv[method](0,'127.0.0.1',resolve)})
 const snapshot=p=>p.evaluate(()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null'))

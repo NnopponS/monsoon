@@ -4,7 +4,7 @@ extends SceneTree
 const IDS := ["ack","far_shore","childhood","kla","father","fon","recordings"]
 const FOUR := ["archive","broadcast","silence","witness"]
 const LAST_LINE := "พี่ไม่ต้องมาตามผมก็ได้ แค่กลับบ้านให้ถึงก็พอ"
-const SIDE := ["icehouse","looms","kiln","weighhouse"]
+const SIDE := ["icehouse","looms","battery","relay"]
 
 var g
 var ok_count := 0
@@ -109,6 +109,11 @@ func new_scene(suffix:String)->bool:
 	if not is_instance_valid(g.ui) or not is_instance_valid(g.player):return false
 	g.rpg.save_path="user://narrative-qa-%d-%s.json"%[OS.get_process_id(),suffix]
 	var started:=await click("new")
+	if not started and await click("review_new_run"):
+		# The shared user checkpoint may make the title screen offer Continue plus
+		# a review step before the real Begin action. Exercise that same visible
+		# replacement flow rather than depending on a clean user profile.
+		started=await click("new")
 	return started and g.screen=="play"
 
 func leave_dialogue()->void:
@@ -161,8 +166,8 @@ func run()->void:
 	await settle()
 	check(g.rpg.active and str(g.progress.get("ending","")).is_empty(),"guard rejects direct fifth choice before acknowledgement and consent")
 
-	check(await click("choice","witness"),"the four market yards and listening stance unlock the Witness epilogue")
-	check(g.screen=="ending" and g.progress.ending=="witness","the four-yard Witness route concludes")
+	check(await click("choice","witness"),"four yards including two tower signal sites plus listening unlock the Witness epilogue")
+	check(g.screen=="ending" and g.progress.ending=="witness","the infrastructure-backed Witness route concludes")
 	check(all_labels().contains("อีกคนก็ขอพูดบ้าง") and not all_labels().contains("หอดูดาว"),"second voice answers without claiming unrestored observatory or press")
 
 	if not check(await new_scene("completed"),"independent playthrough starts without reusing prior route state"):quit(1);return

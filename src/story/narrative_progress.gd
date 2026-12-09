@@ -3,6 +3,7 @@ extends RefCounted
 ## rewards, or numeric trust are stored or exposed. Optional clues never gate
 ## the regular finale. Every fresh run starts with an empty ledger.
 
+const QR := preload("res://src/story/quest_routes.gd")
 const IDS := ["ack", "far_shore", "childhood", "kla", "father", "fon", "recordings"]
 const _VERSION := 1
 const _REVEAL_MIN := 4
@@ -41,10 +42,7 @@ static func _accepted_choice(id:String, action:Variant) -> String:
 	return _NORMALIZED.get(action,"")
 
 static func _finished_reconstruction(old:Dictionary, district:String) -> bool:
-	var entry:Variant=old.get("recon_"+district,{})
-	if not (entry is Dictionary) or entry.get("district",district)!=district: return false
-	if entry.get("seen",0)!=3: return false
-	return entry.get("ending","") in ["signal","seal"]
+	return QR.complete(old.get("recon_"+district,{}),district)
 
 static func _migrate(legacy:Variant) -> Dictionary:
 	var state:=fresh()

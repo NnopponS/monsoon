@@ -2,6 +2,8 @@ extends RefCounted
 ## Four small instruments. The saved state is data, not UI: an opened frame,
 ## recorded receipt, or marked splice survives a language switch and reload.
 ## An action's node is part of its ID so double clicks cannot cross a step.
+## `complete` is additive but derived during every sanitize cycle; `filed_ending`
+## is market-only additive migration data. Neither replaces the terminal `ending`.
 
 # Each instrument node: [readout EN, TH, controls]. Control rows are
 # [id, destination, label EN, TH, optional refusal EN, TH]. A dash means a
@@ -13,11 +15,11 @@ const MACHINES := {
    "start":["The till strip reads BUS → shutter closed. A second sheet is still folded under the brass ferry token.","แถบกระดาษที่ลิ้นชักเขียนว่า รถออก → ปิดร้าน มีกระดาษอีกใบพับอยู่ใต้เหรียญเรือ",[
     ["bus","-","File the bus slip as the last delivery","เก็บตั๋วรถเป็นหลักฐานเที่ยวสุดท้าย","The bus slip has no consignee. The token is holding down a separate receipt.","ตั๋วรถไม่มีชื่อผู้รับ ใต้เหรียญยังมีใบรับของอีกใบ"],
     ["lift","manifest","Lift the token and unfold the receipt","ยกเหรียญแล้วคลี่ใบรับของ"]]],
-   "manifest":["Three ice baskets. Dispatch: AFTER THE BUS. Receipt: a dry thumbprint under a fold. The pier stamp shows its letters backwards.","น้ำแข็งสามเข่ง ออกหลังรถเที่ยวสุดท้าย รอยนิ้วมือใต้รอยพับยังแห้งอยู่ ส่วนตัวอักษรในตราท่าเรือกลับด้าน",[
+   "manifest":["Three rice sacks. Dispatch: AFTER THE BUS. Receipt: a dry thumbprint under a fold. The pier stamp shows its letters backwards.","ข้าวสารสามกระสอบ ออกหลังรถเที่ยวสุดท้าย รอยนิ้วมือใต้รอยพับยังแห้งอยู่ ส่วนตัวอักษรในตราท่าเรือกลับด้าน",[
     ["open","start","Turn back to the till strip","พลิกกลับไปดูตั๋วรถ"],
     ["mirror","stamp","Hold the stamp to the lamp from behind","ยกตราทาบไฟแล้วอ่านจากด้านหลัง"],
     ["guess","-","Write ‘nobody home’ in the margin","เขียนว่า ‘ไม่มีคนอยู่’ ที่ริมกระดาษ","Then who took receipt of the baskets? Read the second pier stamp.","แล้วใครรับเข่งไป? ลองอ่านตราท่าเรือบนใบรับของ"]]],
-   "stamp":["LOWER LANDING. Mali matches the brass token to the receipt. Three baskets of ice were received here after the last bus. What should the village keep?","ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ หลังรถเที่ยวสุดท้ายออก ที่นี่รับน้ำแข็งสามเข่ง จะเก็บหลักฐานแบบไหนดี",[
+   "stamp":["LOWER LANDING. Mali matches the brass token to the receipt. Three sacks of rice were received here after the last bus. What should the village keep?","ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ หลังรถเที่ยวสุดท้ายออก ที่นี่รับข้าวสารสามกระสอบ จะเก็บหลักฐานแบบไหนดี",[
     ["copy","!signal","Post the delivery details, not the thumbprint","ติดเฉพาะรายการรับของ ไม่ลงรอยนิ้วมือ"],
     ["wrap","!seal","Wrap the stamped original for Mali","ห่อใบรับของฉบับจริงไว้ให้ป้ามะลิ"]]]
   }
@@ -71,20 +73,75 @@ const MACHINES := {
  }
 }
 
+const TERMINAL_ENDINGS := ["signal","seal"]
+# Additive save key used only by market. It records which terminal custody the
+# immutable ledger filing implies, so the reconstruction can reject a contradictory
+# second answer without ever overwriting the player's original filing.
+const MARKET_FILED_ENDING_KEY := "filed_ending"
+
 static func _tr(pair:Array, lang:String) -> String:
 	return String(pair[1 if lang == "th" else 0])
 
 static func _clean(district:String, raw:Dictionary) -> Dictionary:
-	var state := {"district":district,"seen":0,"node":"start","ending":"","refusal":""}
+	var state := {"district":district,"seen":0,"node":"start","ending":"","refusal":"","complete":false}
 	if not MACHINES.has(district) or String(raw.get("district",district)) != district: return state
 	state.seen=clampi(int(raw.get("seen",0)),0,3)
 	var node := String(raw.get("node","start"))
 	var nodes:Dictionary=MACHINES[district].nodes
 	if nodes.has(node): state.node=node
-	if int(state.seen)==3 and String(raw.get("ending","")) in ["signal","seal"]:
+	if int(state.seen)==3 and String(raw.get("ending","")) in TERMINAL_ENDINGS:
 		state.ending=String(raw.ending)
+	# `complete` is a sanitized derived cache, never independent proof. Corrupt
+	# true values cannot mint completion, and corrupt false values cannot erase a
+	# valid terminal ending through save/restore cycles.
+	state.complete=int(state.seen)==3 and String(state.ending) in TERMINAL_ENDINGS
 	state.refusal=String(raw.get("refusal",""))
+	if district=="market" and String(raw.get(MARKET_FILED_ENDING_KEY,"")) in TERMINAL_ENDINGS:
+		state[MARKET_FILED_ENDING_KEY]=String(raw.get(MARKET_FILED_ENDING_KEY,""))
 	return state
+
+static func sanitize(district:String, raw:Variant) -> Dictionary:
+	return _clean(district,raw if raw is Dictionary else {})
+
+static func complete(state:Variant, district_hint:String="") -> bool:
+	if not (state is Dictionary): return false
+	# Callers that know which progress key supplied the state should pass that
+	# district as a hint. This prevents a corrupted cross-district record from
+	# completing the wrong receiver while still allowing the simple one-argument
+	# query for reducer-owned data.
+	var district := district_hint if not district_hint.is_empty() else String(state.get("district",""))
+	if not MACHINES.has(district): return false
+	return bool(_clean(district,state).get("complete",false))
+
+static func custody_ending(state:Variant, district_hint:String="") -> String:
+	# The reducer's `ending` remains the historical instrument answer. For market,
+	# a validated filed ledger decision is the externally authoritative custody
+	# fact, so epilogues and other downstream readers should use this projection.
+	if not (state is Dictionary): return ""
+	var district := district_hint if not district_hint.is_empty() else String(state.get("district",""))
+	if district=="market":
+		var filed:=String(state.get(MARKET_FILED_ENDING_KEY,""))
+		if filed in TERMINAL_ENDINGS: return filed
+	var ending:=String(state.get("ending",""))
+	return ending if ending in TERMINAL_ENDINGS else ""
+
+static func reconcile_filing(district:String, state:Variant, filed_ending:String) -> Dictionary:
+	var out:=_clean(district,state if state is Dictionary else {})
+	# Treat the additive link as a synchronized cache of the immutable filing,
+	# never as independent proof. An empty or invalid canonical policy clears an
+	# orphaned cache; a valid policy is authoritative.
+	out.erase(MARKET_FILED_ENDING_KEY)
+	if district=="market" and filed_ending in TERMINAL_ENDINGS:
+		out[MARKET_FILED_ENDING_KEY]=filed_ending
+	return out
+
+static func _filing_note(matches:bool, lang:String) -> String:
+	if matches:
+		return _tr(["Consistent with the ledger already filed with Mali.","สอดคล้องกับบัญชีที่ขิมเลือกเก็บไว้กับป้ามะลิแล้ว"],lang)
+	return _tr(["Conflicts with the ledger already filed with Mali.","ขัดกับบัญชีที่ขิมเลือกเก็บไว้กับป้ามะลิแล้ว"],lang)
+
+static func _filing_refusal(lang:String) -> String:
+	return _tr(["Mali already filed the ledger the other way. The notebook cannot overwrite that custody choice; choose the matching record.","ป้ามะลิเก็บบัญชีไว้อีกแบบแล้ว บันทึกภาคสนามเขียนทับการตัดสินใจนั้นไม่ได้ เลือกบันทึกที่ตรงกัน"],lang)
 
 static func observe(district:String, state:Dictionary, index:int) -> Dictionary:
 	var out:=_clean(district,state)
@@ -96,7 +153,7 @@ static func panel(district:String, state:Dictionary, lang:String) -> Dictionary:
 	var s:=_clean(district,state)
 	var valid:=MACHINES.has(district)
 	var ready:=valid and int(s.seen)==3
-	var done:=ready and String(s.ending)!=""
+	var done:=ready and bool(s.get("complete",false))
 	var p:Dictionary={"ready":ready,"complete":done,"choices":[],"title":"","body":""}
 	if not valid: return p
 	var machine:Dictionary=MACHINES[district]
@@ -110,15 +167,24 @@ static func panel(district:String, state:Dictionary, lang:String) -> Dictionary:
 		return p
 	var node:Array=machine.nodes[s.node]
 	p.body=_tr(node,lang)
+	var filed:=String(s.get(MARKET_FILED_ENDING_KEY,"")) if district=="market" else ""
 	for row:Array in node[2]:
 		var id:="recon:%s:%s:%s"%[district,s.node,row[0]]
-		p.choices.append({"id":id,"title":_tr([row[2],row[3]],lang),"description":""})
-		if row.size()==6 and String(s.refusal)==id: p.body=_tr([row[4],row[5]],lang)+"\n"+String(p.body)
+		var destination:=String(row[1])
+		var description:=""
+		var terminal:=destination.begins_with("!")
+		if terminal and not filed.is_empty():
+			description=_filing_note(destination.substr(1)==filed,lang)
+		p.choices.append({"id":id,"title":_tr([row[2],row[3]],lang),"description":description})
+		if row.size()==6 and String(s.refusal)==id:
+			p.body=_tr([row[4],row[5]],lang)+"\n"+String(p.body)
+		elif terminal and not filed.is_empty() and String(s.refusal)==id:
+			p.body=_filing_refusal(lang)+"\n"+String(p.body)
 	return p
 
 static func answer(district:String,state:Dictionary,choice_id:String,lang:String) -> Dictionary:
 	var s:=_clean(district,state)
-	var out:Dictionary={"state":s,"accepted":false,"feedback":"","complete":String(s.ending)!=""}
+	var out:Dictionary={"state":s,"accepted":false,"feedback":"","complete":bool(s.get("complete",false))}
 	if not MACHINES.has(district) or int(s.seen)!=3 or out.complete: return out
 	var node:Array=MACHINES[district].nodes[s.node]
 	for row:Array in node[2]:
@@ -128,13 +194,25 @@ static func answer(district:String,state:Dictionary,choice_id:String,lang:String
 			s.refusal=choice_id
 			out.feedback=_tr([row[4],row[5]],lang)
 			return out
-		s.refusal=""
-		out.accepted=true
 		if destination.begins_with("!"):
-			s.ending=destination.substr(1)
+			var terminal:=destination.substr(1)
+			var filed:=String(s.get(MARKET_FILED_ENDING_KEY,"")) if district=="market" else ""
+			if not filed.is_empty() and terminal!=filed:
+				# The immutable ledger filing was the player's real editorial choice.
+				# Do not silently overwrite either fact; reject the contradictory
+				# notebook answer with explicit feedback and keep the terminal open.
+				s.refusal=choice_id
+				out.feedback=_filing_refusal(lang)
+				return out
+			s.refusal=""
+			out.accepted=true
+			s.ending=terminal
+			s.complete=true
 			out.complete=true
 			out.feedback=_tr(["Reconstruction recorded.","บันทึกผลแล้ว"],lang)
 		else:
+			s.refusal=""
+			out.accepted=true
 			s.node=destination
 		return out
 	return out

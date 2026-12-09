@@ -28,8 +28,11 @@ func run() -> void:
 	game._title()
 	game._continue()
 	want(game.selected_class=="warden" and game.equipped=="bell","class and equipment survive reload")
-	want(STORY_DB.choices("th",3,"listen").size()==3 and STORY_DB.choices("en",4,"listen").size()==4,"exclusive finale needs a real route")
-	want(not STORY_DB.allowed("witness",4,"preserve"),"side objectives without listening do not unlock alternate end")
+	var yards:Dictionary={}
+	for id in ["icehouse","looms","battery","relay"]:yards[id]={"id":id,"done":true}
+	var witness_progress:Dictionary={"districts":yards,"stance":"listen","witness_legacy":false}
+	want(STORY_DB.choices_for_progress("th",{"districts":{},"stance":"listen","witness_legacy":false}).size()==3 and STORY_DB.choices_for_progress("en",witness_progress).size()==4,"exclusive finale needs real side-channel repairs")
+	want(not STORY_DB.allowed_for_progress("witness",{"districts":yards,"stance":"preserve","witness_legacy":false}),"side objectives without listening do not unlock alternate end")
 	want(not STORY_DB.allowed("fabricated",20,"listen"),"invalid route not accepted")
 	want(STORY_DB.allowed("silence",0,"") and STORY_DB.allowed("broadcast",0,""),"quiet and public endings available")
 	for choice in ["broadcast","archive","silence","witness"]:

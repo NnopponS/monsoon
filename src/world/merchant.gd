@@ -1,5 +1,5 @@
 extends Node3D
-## Mali, keeper of the ice-boat ledger. Front of the trading counter is +Z.
+## Mali, keeper of the rice-boat ledger. Front of the trading counter is +Z.
 ## Distinctive inventory objects double as a language-independent shop sign.
 
 const GOODS := [
@@ -10,7 +10,7 @@ const GOODS := [
 	["thread", 6, "Jade Spool", "กระสวยหยก", "Unlock quick pulses for echoes that get close.", "ปลดล็อกคลื่นระยะใกล้ที่ปล่อยซ้ำได้เร็ว"]
 ]
 const LINES := [
-	["Count the ice baskets, Khim. Three went over the river after the last bus. I wrote it down.", "ขิม ลองนับเข่งน้ำแข็งดูสิ หลังรถเที่ยวสุดท้ายออก ยังมีคนขนข้ามฟากอีกสามเข่ง ป้าจดไว้เอง"],
+	["Count the rice sacks, Khim. Three went over the river after the last bus. I wrote it down.", "ขิม ลองนับกระสอบข้าวดูสิ หลังรถเที่ยวสุดท้ายออก ยังมีคนขนข้ามฟากอีกสามเข่ง ป้าจดไว้เอง"],
 	["See the waterline on my counter? The schoolroom was higher. Ask Teacher Yaem what she kept up there.", "เห็นคราบน้ำตรงเคาน์เตอร์ไหม ห้องเรียนอยู่สูงกว่านี้ ลองถามครูแย้มดูว่าตอนนั้นเก็บอะไรไว้บ้าง"],
 	["The pump log has a box for replies. Blank doesn't mean everyone got out.", "ในสมุดที่สถานีสูบน้ำมีช่องให้จดเสียงตอบกลับนะ ช่องว่างไม่ได้แปลว่าทุกคนหนีทัน"],
 	["When Fon came for batteries she knocked twice, waited, then knocked once. Even when the shop was open.", "ตอนฝนมาซื้อถ่าน ชอบเคาะสองที เว้นจังหวะ แล้วเคาะอีกที ร้านเปิดอยู่ก็ยังเคาะ"],

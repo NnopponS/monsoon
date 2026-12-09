@@ -50,7 +50,7 @@ func run() -> void:
 			g._narrative_answer("narr:cancel")
 		g._screen("play")
 		g.progress.stance = "listen"
-		for id in ["icehouse","looms","kiln","weighhouse"]: g.progress.districts[id] = {"id":id,"done":true}
+		for id in ["icehouse","looms","battery","relay"]: g.progress.districts[id] = {"id":id,"done":true}
 		var endings:Array = g._ending_panel().choices.map(func(c): return c.id)
 		check(endings == ["broadcast","archive","witness","silence"], lang + " four original choices, fifth not bypassed")
 	print("NARRATIVE_OBJECTIVE: %d passed, %d failed" % [passes, failures])

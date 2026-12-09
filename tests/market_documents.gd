@@ -57,7 +57,7 @@ func run()->void:
 		native_pad(JOY_BUTTON_X);await settle()
 		ok("ferry_notice" in book.deduction_snapshot().seen,"native X marks cancellation, not a voyage")
 		key(KEY_BRACKETRIGHT);await settle()
-		ok(book.document_id=="ice_receipt","keyboard turns to the stamped ice receipt")
+		ok(book.document_id=="ice_receipt","keyboard turns to the stamped rice receipt")
 		ok(await trigger("mark"),"mark the actual stamped receipt")
 		ok(await trigger("compare"),"comparison now available")
 		ok(book.document_nodes.ice_receipt.position.distance_to(book.COMPARE_CENTRES.ice_receipt)<.02 and not book.hinge.visible,"comparison sets three actual sheets side by side")

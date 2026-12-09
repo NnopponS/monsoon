@@ -21,7 +21,7 @@ const CLUES := {
 		"scene":"ferry_ledger","cue":"clue",
 		"prop":["Ferry ledger and token","บัญชีเรือกับเหรียญข้ามฟาก"],
 		"title":["Three lamps across the water","ตะเกียงสามดวงอีกฝั่ง"],
-		"body":["The last bus had gone when Mali put this brass token on the ledger. The receipt says the lower landing took in three baskets of ice after that bus. There’s a thumbprint where somebody signed for them.","รถเที่ยวสุดท้ายออกไปแล้วตอนป้ามะลิวางเหรียญนี้บนสมุด ใบรับของระบุว่าท่าล่างรับน้ำแข็งสามเข่งหลังรถออก ตรงช่องผู้รับมีรอยนิ้วมืออยู่"],
+		"body":["The last bus had gone when Mali put this brass token on the ledger. The receipt says the lower landing took in three sacks of rice after that bus. There’s a thumbprint where somebody signed for them.","รถเที่ยวสุดท้ายออกไปแล้วตอนป้ามะลิวางเหรียญนี้บนสมุด ใบรับของระบุว่าท่าล่างรับข้าวสารสามกระสอบหลังรถออก ตรงช่องผู้รับมีรอยนิ้วมืออยู่"],
 		"subtitle":["[A bell rings across the canal. No loudspeaker follows.]","[ระฆังดังจากอีกฝั่ง ตามด้วยความเงียบจากลำโพง]"],
 		"read":["The receipt tells you which landing to check. It doesn’t tell you who made it out.","ใบรับของบอกว่าต้องไปดูที่ท่าไหน แต่ไม่ได้บอกว่าใครออกมาได้บ้าง"],
 		"listen":["Match the token to the receipt","เทียบเหรียญกับใบรับของ"],

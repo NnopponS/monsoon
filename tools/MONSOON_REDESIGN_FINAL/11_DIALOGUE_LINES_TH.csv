@@ -1,0 +1,852 @@
+﻿line_id,scene_id,speaker,voice_context,text_th,source_file,source_line
+SCN-P00-001,SCN-P00,ต้น,,ใครวะ... ส่งมาตอนนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,22
+SCN-P00-002,SCN-P00,ฝน,เทปจริง,ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้ว โทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว... เขาจะรื้อประตูน้ำวันมะรืน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,24
+SCN-P00-003,SCN-P00,กล้า,เสียงจากเทปปลอม,พี่... ถ้าพี่ยังอยากเจอผม มาที่ท่าน้ำล่างก่อนฟ้าสางนะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,26
+SCN-P00-004,SCN-P00,ต้น,,กล้า?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,27
+SCN-P00-005,SCN-P00,กล้า,เสียงจากเทปปลอม,อย่าบอกใครว่าพี่จะมา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,28
+SCN-P00-006,SCN-P00,ต้น,,มึงจะให้กูเชื่อยังไงวะ...,03_MAIN_STORY_FULL_DIALOGUE_TH.md,30
+SCN-P00-007,SCN-P00,ต้น,เบา,ถ้ายังอยู่จริง... พี่จะไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,32
+SCN-P01-001,SCN-P01,คนขับ,,ไปได้แค่นี้นะน้อง น้ำมันขึ้นเร็ว เดี๋ยวรถลอย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,39
+SCN-P01-002,SCN-P01,ต้น,,แล้วบ้านคลองตาลอีกไกลไหมลุง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,40
+SCN-P01-003,SCN-P01,คนขับ,,เดินตรงไปถึงศาลา เลี้ยวตามคลอง ระวังข้างทางด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,41
+SCN-P01-004,SCN-P01,คนขับ,,...อย่าไปทักใครแถวท่าน้ำล่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,43
+SCN-P01-005,SCN-P01,ต้น,,ทำไม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,44
+SCN-P01-006,SCN-P01,คนขับ,,เอ็งมาไม่ทันคืนก่อน ก็อย่าไปถามเยอะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,45
+SCN-P01-007,SCN-P01,ต้น,,ใครอยู่ตรงนั้น!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,47
+SCN-P01-008,SCN-P01,ขิม,,ต้น! มึงอย่าเอาไฟฉายส่องลงน้ำตรง ๆ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,49
+SCN-P01-009,SCN-P01,ต้น,,ขิม?!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,50
+SCN-P01-010,SCN-P01,ขิม,,เออ กูเอง เดินตามกูมา จะยืนให้มันดึงลงไปเหรอ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,51
+SCN-P02-001,SCN-P02,ป้ามะลิ,,ไอ้ต้น... เอ็งกลับมาจริง ๆ ด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,57
+SCN-P02-002,SCN-P02,ต้น,,ป้าครับ ฝนอยู่ไหน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,58
+SCN-P02-003,SCN-P02,ป้ามะลิ,,หอเก่า ไปตามเสาสัญญาณ แต่ตอนนี้อย่าไปคนเดียว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,59
+SCN-P02-004,SCN-P02,อ้อม,,คนบ้านนี้ชอบบอกให้รอกันเนอะ ตอนน้ำมาคราวก่อนก็รอจนตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,60
+SCN-P02-005,SCN-P02,ขิม,,อ้อม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,61
+SCN-P02-006,SCN-P02,อ้อม,,กูพูดผิดตรงไหน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,62
+SCN-P02-007,SCN-P02,เอก,,เอ่อ... ไฟโรงสูบมันตกอีกแล้ว ถ้าเราจะออกไป พกวิทยุไปด้วยดีกว่า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,63
+SCN-P02-008,SCN-P02,ต้น,,มึงเป็นใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,64
+SCN-P02-009,SCN-P02,เอก,,เอก ช่างไฟ... เคยทำงานกับพ่อมึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,65
+SCN-P02-010,SCN-P02,ขิม,,อย่าเพิ่งต่อยกันเลย พวกเราต้องช่วยกันก่อน ข้างนอกแม่งไม่ปกติแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,67
+SCN-P02-011,SCN-P02,ป้ามะลิ,,เออ จะถามอะไรก็ถามตอนกินข้าว ที่นี่ไม่ใช่ศาลตัดสินคน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,68
+SCN-P03-001,SCN-P03,ต้น,,กูไม่ได้กลับบ้านตั้งปี... กลิ่นมันยังเหมือนเดิมเลย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,75
+SCN-P03-002,SCN-P03,ขิม,,ป้าข้างบ้านมาปัดบ้านให้เดือนละครั้ง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,76
+SCN-P03-003,SCN-P03,อ้อม,,แล้วทำไมไม่มีใครเปิดหน้าต่าง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,77
+SCN-P03-004,SCN-P03,ขิม,,เพราะตอนกลางคืน... มีคนได้ยินเสียงพ่อมันอยู่ในบ้าน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,78
+SCN-P03-005,SCN-P03,เอก,,เครื่องอัดเทปนั่นยังดีอยู่เหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,79
+SCN-P03-006,SCN-P03,ต้น,,ของพ่อกู อย่ายุ่ง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,80
+SCN-P03-007,SCN-P03,ต้น,,เดี๋ยว เสียงนี้ไม่ได้มาจากเมื่อกี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,82
+SCN-P03-008,SCN-P03,เอก,,หัวเทปมันค้างหรือเปล่า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,83
+SCN-P03-009,SCN-P03,อ้อม,,หรือมันกำลังให้เราฟังอะไรที่เราไม่ได้อยากฟัง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,84
+SCN-P04-001,SCN-P04,เอก,,เหี้ย... ฟิวส์เพิ่งเปลี่ยนเมื่อกี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,91
+SCN-P04-002,SCN-P04,ขิม,,มีคนอยู่ข้างในไหมคะ! ทีมอาสานะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,92
+SCN-P04-003,SCN-P04,เสียงหญิง,บ้านร้าง,ช่วยเปิดมุ้งให้หน่อยลูก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,93
+SCN-P04-004,SCN-P04,อ้อม,,เดี๋ยว... บ้านนี้ไม่มีคนอยู่ตั้งแต่แม่คำแก้วตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,94
+SCN-P04-005,SCN-P04,ต้น,,งั้นเสียงใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,95
+SCN-P04-006,SCN-P04,อ้อม,,ถ้ากูรู้ กูคงไม่ยืนขาสั่นอยู่ตรงนี้หรอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,96
+SCN-P04-007,SCN-P04,ขิม,,คุณยายสาย... หนูไม่มาเอาของค่ะ แค่อยากรู้ว่าท่านรอใครอยู่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,98
+SCN-P04-008,SCN-P04,ต้น,,...มันไม่ได้จะฆ่าเราแต่แรก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,100
+SCN-P04-009,SCN-P04,อ้อม,,อย่าเพิ่งสรุป ผีแต่ละตนไม่ได้เหมือนกัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,101
+SCN-P05-001,SCN-P05,เสก,วิทยุ,ใครถือวิทยุเครื่องสามอยู่ ตอบด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,107
+SCN-P05-002,SCN-P05,เอก,,เอกครับ ใครครับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,108
+SCN-P05-003,SCN-P05,เสก,,เสก ทีมสื่อสารเก่า มึงอยู่กับไอ้ต้นใช่ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,109
+SCN-P05-004,SCN-P05,ต้น,,รู้จักกูได้ไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,110
+SCN-P05-005,SCN-P05,เสก,,แม่งทั้งหมู่บ้านรู้แล้วว่ามึงกลับมา ฟังก่อน... อย่าไปสะพานไม้ เสามันผุ หันไปทางโรงสี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,111
+SCN-P05-006,SCN-P05,ขิม,,รู้ได้ไงว่าเราจะไปสะพาน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,112
+SCN-P05-007,SCN-P05,เสก,,กูเห็นไฟฉายพวกมึงจากหอเก่า รีบหลบ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,113
+SCN-P05-008,SCN-P05,ต้น,,...ขอบใจ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,115
+SCN-P05-009,SCN-P05,เสก,,เออ ยังไม่ต้องขอบใจ ไปดูสมุดรับของที่ร้านป้ามะลิก่อน ถ้าอยากรู้ว่าใครยังอยู่ฝั่งโน้น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,116
+SCN-P06-001,SCN-P06,ขิม,,เดี๋ยว ๆ ถ้าจะเข้าป่ากล้วย ไปด้วยกันให้ครบ อย่าเล่นเป็นพระเอกคนเดียว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,122
+SCN-P06-002,SCN-P06,เอก,,กูดูท้ายให้เอง ใครจะรอก็กดบอกในวิทยุ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,123
+SCN-P06-003,SCN-P06,อ้อม,,ถ้าใครหายไปอีกคน กูไม่เดินต่อ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,124
+SCN-P06-004,SCN-P06,ต้น,,เออ ตกลง แยกกันหาได้ แต่เรื่องสำคัญรอครบก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,125
+SCN-M01-001,SCN-M01,ป้ามะลิ,,ต้น ป้าไม่อยากให้เอ็งอ่านบัญชีเล่มนี้ต่อหน้าคนทั้งตลาด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,138
+SCN-M01-002,SCN-M01,ต้น,,ทำไมครับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,139
+SCN-M01-003,SCN-M01,ป้ามะลิ,,เพราะมีชื่อคนที่ยังหายใจอยู่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,140
+SCN-M01-004,SCN-M01,อ้อม,,ชื่อพวกเราเหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,141
+SCN-M01-005,SCN-M01,ป้ามะลิ,,ไม่ใช่ทุกชื่อ และไม่ใช่ทุกคนที่อยากให้คนอื่นรู้ว่าเขารอด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,142
+SCN-M01-006,SCN-M01,เอก,,เรือข้ามฟากไม่ได้หยุดหมดเหรอป้า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,143
+SCN-M01-007,SCN-M01,ป้ามะลิ,,เรือโดยสารหยุด แต่เรือขนน้ำแข็งของป้าไม่ได้หยุด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,144
+SCN-M01-008,SCN-M01,ขิม,,แล้วป้าขนไปทำไมตอนน้ำขนาดนั้น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,145
+SCN-M01-009,SCN-M01,ป้ามะลิ,,ป้าจะเอาคนกลับ ไม่ใช่เอาเข่งกลับ... แต่ตอนนั้นต้องมีข้ออ้างให้เรือออก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,146
+SCN-M02-001,SCN-M02,เอก,,ท่าบนงดเรือ ก็ไม่ได้แปลว่าท่าล่างไม่มีใครรับของนี่หว่า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,152
+SCN-M02-002,SCN-M02,ต้น,,แล้วตรารับนี่ใครกด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,153
+SCN-M02-003,SCN-M02,ป้ามะลิ,,ไม่รู้ชื่อ ป้าไม่ถาม ตอนนั้นเห็นแต่แขนเขายื่นมาจากฝน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,154
+SCN-M02-004,SCN-M02,อ้อม,,คนบ้านกูยังอยู่กันตอนนั้น... พวกมึงเขียนว่าอพยพหมดได้ไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,155
+SCN-M03-001,SCN-M03,เอก,,คอมเพรสเซอร์ไม่มีไฟ แล้วเสียงมันมาจากไหนวะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,165
+SCN-M03-002,SCN-M03,ขิม,,มีคนตะโกนอยู่หลังม่าน... ได้ยินไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,166
+SCN-M03-003,SCN-M03,เสียงผีชาย,,รับของ... เซ็นให้ก่อน... เดี๋ยวเขาว่าไม่มีใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,167
+SCN-M03-004,SCN-M03,อ้อม,,อย่าเพิ่งตี เขากำลังพูดเรื่องใบรับของ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,168
+SCN-M03-005,SCN-M03,ต้น,,ใครสั่งให้เซ็นครับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,169
+SCN-M03-006,SCN-M03,เสียงผีชาย,,เอาชื่อออก... เอาชื่อออก!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,170
+SCN-M03-007,SCN-M03,ขิม,,คุณปรีชา เรารู้แล้วว่าคุณอยู่ที่นี่ ไม่ต้องยืนหนาวคนเดียวแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,172
+SCN-M04-001,SCN-M04,ต้น,,ลายมือหน้ารายงานนี่คนละคนกับที่เซ็นรับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,178
+SCN-M04-002,SCN-M04,เอก,,ที่แย่คือเวลาแก้ แก้หลังน้ำขึ้นแล้วด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,179
+SCN-M04-003,SCN-M04,อ้อม,,งั้นคนที่เขียนว่า 'ไม่มีคน' ก็รู้ว่าเป็นเรื่องโกหก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,180
+SCN-M04-004,SCN-M04,ป้ามะลิ,,ป้าบอกได้แค่ว่าใครมาขอสมุดไปคืนแรก... คนของเสี่ยเดช,03_MAIN_STORY_FULL_DIALOGUE_TH.md,181
+SCN-M04-005,SCN-M04,ต้น,,เสี่ยเดชนี่ใช่คนรับเหมาของพ่อใช่ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,182
+SCN-M04-006,SCN-M04,ป้ามะลิ,,ของพ่อเอ็งไม่ได้รับเหมาหรอกลูก พ่อเอ็งเป็นคนตรวจงานของมันต่างหาก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,183
+SCN-M05-001,SCN-M05,ขิม,,มันไม่ได้มองเรา มันมองสมุด!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,190
+SCN-M05-002,SCN-M05,เอก,,ถอยจากรางเรือ! กูจะเกี่ยวประตูไว้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,191
+SCN-M05-003,SCN-M05,เสก,วิทยุ,ตีระฆังตรงเสา! เอาเชือกดำออกมาด้วย มันถึงจะหยุด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,192
+SCN-M05-004,SCN-M05,อ้อม,,เดี๋ยว เชือกเส้นนั้นผูกกับเสาชื่อคนตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,193
+SCN-M05-005,SCN-M05,ต้น,,แล้วทำไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,194
+SCN-M05-006,SCN-M05,อ้อม,,เราเบนมันออกจากสมุดก่อน แล้วค่อยดูว่าควรถอดหรือไม่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,195
+SCN-M05-007,SCN-M05,เสียงผีชาย,ก่อนหาย,...ลูก... รอเรืออยู่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,197
+SCN-M05-008,SCN-M05,ต้น,,กูคิดว่ามันจะฆ่าเรา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,198
+SCN-M05-009,SCN-M05,ขิม,,มันก็เกือบทำ แต่ไม่ได้แปลว่าไม่มีใครเคยรักมัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,199
+SCN-M06-001,SCN-M06,อ้อม,,ใบรับของแผ่นเดียว ทำให้รายงานทั้งเล่มโกหก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,204
+SCN-M06-002,SCN-M06,ป้ามะลิ,,แผ่นเดียวมันยังพิสูจน์ไม่ได้ว่าใครสั่ง เอ็งต้องไปหาอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,205
+SCN-M06-003,SCN-M06,ต้น,,ป้าทำไมเก็บไว้ตั้งปี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,206
+SCN-M06-004,SCN-M06,ป้ามะลิ,,เพราะถ้าป้าเผามัน คนที่ตายก็เหมือนตายรอบสอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,207
+SCN-M06-005,SCN-M06,เสก,,ดี ทีนี้ไปเอาของจากจุดอื่นมาให้ครบ แล้วค่อยว่ากัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,209
+SCN-M06-006,SCN-M06,ขิม,เบา,ทำไมเขาถึงอยากได้ของมากกว่าชื่อคนวะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,210
+SCN-S01-001,SCN-S01,ครูแย้ม,,อ้อม กลับมาหาครูหรือ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,219
+SCN-S01-002,SCN-S01,อ้อม,,มาหาชื่อคนที่ครูบอกว่าไม่อยู่แล้วค่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,220
+SCN-S01-003,SCN-S01,ครูแย้ม,,ครูทำตามรายชื่อที่เขาส่งมา ครูไม่ได้ไปนับทุกบ้าน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,221
+SCN-S01-004,SCN-S01,ต้น,,รูปนี้ตัดขอบทำไมครับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,222
+SCN-S01-005,SCN-S01,ครูแย้ม,,ไม่รู้ใครสั่งให้ตัด ครูยืมเครื่องอัดรูปจากร้านในอำเภอ... ฟิล์มต้นฉบับอยู่หลังตู้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,223
+SCN-S01-006,SCN-S01,ขิม,,ครู กล้าฝากอะไรไว้ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,224
+SCN-S01-007,SCN-S01,ครูแย้ม,,มันฝากสมุดเล่มหนึ่ง ครูเก็บไว้เพราะมีชื่อเด็กที่ตำรวจไม่เคยถามหา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,225
+SCN-S02-001,SCN-S02,เอก,,นี่ไม่ใช่ขอบรูปธรรมดา มันตัดบ้านออกพอดีเลย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,231
+SCN-S02-002,SCN-S02,อ้อม,,บ้านแม่กูอยู่หลังต้นมะม่วง... แล้วหายไปจากรูปที่ติดโรงเรียน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,232
+SCN-S02-003,SCN-S02,ครูแย้ม,,ครูไม่เคยคิดว่ารูปมันจะทำร้ายใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,233
+SCN-S02-004,SCN-S02,อ้อม,,แต่พอไม่มีบ้านในรูป เขาก็พูดกันว่าไม่มีคนอยู่ได้ง่ายขึ้นค่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,234
+SCN-S02-005,SCN-S02,ต้น,,กล้าถืออะไรตรงนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,235
+SCN-S02-006,SCN-S02,ขิม,,ธงผ้าขาว... สัญญาณขอให้เรือมารับ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,236
+SCN-S03-001,SCN-S03,แม่ชื่น,,อย่าไปแก้ผ้าผูกต้นนั้นเล่นนะลูก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,243
+SCN-S03-002,SCN-S03,เอก,,ยาย นี่ศาลใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,244
+SCN-S03-003,SCN-S03,แม่ชื่น,,ของคนอยู่ก่อนพวกเอ็งจะเกิด บ้านมันมีเจ้าของ คลองก็มีเจ้าของ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,245
+SCN-S03-004,SCN-S03,ต้น,,ยายหมายถึงผีเหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,246
+SCN-S03-005,SCN-S03,แม่ชื่น,,เอ็งจะเรียกอะไรก็เรียก แต่อย่าเรียกเขาว่าของชั่ว เพราะคนเอาของชั่วมาทำต่างหาก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,247
+SCN-S03-006,SCN-S03,อ้อม,,พ่อครูเพ็งเคยมาที่นี่ไหมยาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,248
+SCN-S03-007,SCN-S03,แม่ชื่น,,เคยมา... แล้วคนก็เลิกเห็นเขาอีก เขาเอาความแค้นมาวางไว้ที่นี่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,249
+SCN-S04-001,SCN-S04,เสียงเด็ก,,พี่ขิม... มาช่วยด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,256
+SCN-S04-002,SCN-S04,ขิม,,แป้ง? แป้งอยู่ไหน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,257
+SCN-S04-003,SCN-S04,ต้น,,เดี๋ยว มึงเคยได้ยินเด็กคนนี้พูดแบบนี้เหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,258
+SCN-S04-004,SCN-S04,ขิม,,ใช่... ในเรือคืนนั้น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,259
+SCN-S04-005,SCN-S04,อ้อม,,แต่เด็กแป้งยังมีชีวิต ไม่ใช่คนที่ตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,260
+SCN-S04-006,SCN-S04,เอก,,แปลว่ามันใช้เสียงคนเป็นก็ได้เหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,261
+SCN-S04-007,SCN-S04,ต้น,,มันไม่ได้ตอบกูเลย มันแค่เล่นซ้ำ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,263
+SCN-S04-008,SCN-S04,ขิม,,งั้นเราจะไม่หลงไปตามมันอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,264
+SCN-S05-001,SCN-S05,ครูแย้ม,,ครูเขียนชื่อคนที่มาขอหลบฝนไว้หลังสมุดการบ้าน ไม่กล้าเอาไปให้ตำรวจ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,270
+SCN-S05-002,SCN-S05,อ้อม,,แม่หนูอยู่ในนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,271
+SCN-S05-003,SCN-S05,ครูแย้ม,,ครูขอโทษ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,272
+SCN-S05-004,SCN-S05,อ้อม,,อย่าเพิ่งขอโทษค่ะครู หนูอยากให้ครูช่วยจำให้ถูกก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,273
+SCN-S05-005,SCN-S05,ต้น,,มีชื่อ 'ทวี' ตรงนี้ เขาเป็นใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,274
+SCN-S05-006,SCN-S05,ครูแย้ม,,คนตรวจงานคลอง เขามากับเด็กผู้หญิง... กล้าพาทั้งคู่ขึ้นเรือไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,275
+SCN-S05-007,SCN-S05,ขิม,,...ครูเห็นจริงใช่ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,276
+SCN-S05-008,SCN-S05,ครูแย้ม,,เห็น ตรงบันไดด้านหลัง แล้วมีรถกระบะมารออยู่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,277
+SCN-S06-001,SCN-S06,แม่ชื่น,,ถ้าจะเอาของคนตาย อย่าหยิบเหมือนหยิบของในร้าน ต้องรู้ก่อนว่าเอาไปทำอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,284
+SCN-S06-002,SCN-S06,เสก,วิทยุ,เอาของใต้ฐานศาลออกมาเถอะครับยาย มันผูกผีไว้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,285
+SCN-S06-003,SCN-S06,แม่ชื่น,,เสียงใครวะ พูดเหมือนรู้จักคนตาย แต่ไม่รู้ว่าศาลนี้ตั้งเพื่อใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,286
+SCN-S06-004,SCN-S06,ต้น,,พี่เสก... รู้เรื่องพิธีแค่ไหน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,287
+SCN-S06-005,SCN-S06,เสก,,รู้พอจะช่วยพวกมึงรอดนั่นแหละ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,288
+SCN-S06-006,SCN-S06,อ้อม,,ถ้าจะคืนชื่อให้แม่กู ต้องไม่ทำให้คนอื่นหายไปด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,290
+SCN-PM01-001,SCN-PM01,เอก,,ปั๊มมันทำงาน แต่วาล์วกลับไปอีกทาง ไม่ใช่ระบบธรรมดาแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,299
+SCN-PM01-002,SCN-PM01,ต้น,,พ่อกูทำงานที่นี่ทุกวัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,300
+SCN-PM01-003,SCN-PM01,ลุงฤทธิ์,,ใครมันเปิดประตูโรงสูบ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,301
+SCN-PM01-004,SCN-PM01,ต้น,,ผมเองลุง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,302
+SCN-PM01-005,SCN-PM01,ลุงฤทธิ์,,ต้น... เอ็งกลับทำไมตอนนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,303
+SCN-PM01-006,SCN-PM01,ต้น,,ผมมาถามเรื่องพ่อ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,304
+SCN-PM01-007,SCN-PM01,ลุงฤทธิ์,,เรื่องนั้น... ข้าไม่มีอะไรจะพูด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,305
+SCN-PM01-008,SCN-PM01,ขิม,,งั้นช่วยเรื่องน้ำก่อนก็ได้ลุง เดี๋ยวชาวบ้านตายอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,306
+SCN-PM02-001,SCN-PM02,เอก,,ใครมาต่อกล่องนี่เพิ่ม... นี่มันงานกู,03_MAIN_STORY_FULL_DIALOGUE_TH.md,312
+SCN-PM02-002,SCN-PM02,ต้น,,มึงเคยมาที่นี่?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,313
+SCN-PM02-003,SCN-PM02,เอก,,เออ กูเดินสายสำรองให้ผู้รับเหมา แต่เขาบอกไว้ทดสอบ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,314
+SCN-PM02-004,SCN-PM02,อ้อม,,ทำไมงานทดสอบถึงสั่งน้ำไปบ้านแม่กูได้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,315
+SCN-PM02-005,SCN-PM02,เอก,,กูยังตอบไม่ได้... แต่ตอนนี้กูรู้แล้วว่ามันสั่งได้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,316
+SCN-PM02-006,SCN-PM02,ต้น,,แล้วมึงปิดปากอยู่ตั้งปี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,317
+SCN-PM02-007,SCN-PM02,เอก,,...เออ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,318
+SCN-PM03-001,SCN-PM03,ต้น,,ลุงบอกตำรวจว่าเห็นพ่อผมอยู่หน้าแผง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,324
+SCN-PM03-002,SCN-PM03,ลุงฤทธิ์,,เห็นจริง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,325
+SCN-PM03-003,SCN-PM03,ต้น,,ลุงเห็นพ่อกดปิดไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,326
+SCN-PM03-004,SCN-PM03,ลุงฤทธิ์,,...ไม่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,327
+SCN-PM03-005,SCN-PM03,เอก,,แล้วลุงไม่บอกเขาว่าแผงสำรองมีอีกจุดเหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,328
+SCN-PM03-006,SCN-PM03,ลุงฤทธิ์,,มึงก็รู้ว่ามี เอก แล้วมึงบอกเขาไหมล่ะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,329
+SCN-PM03-007,SCN-PM03,ขิม,,ลุง ใครเป็นคนขู่ลุง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,331
+SCN-PM03-008,SCN-PM03,ลุงฤทธิ์,,มึงอย่าเอาลูกกูมาเกี่ยว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,332
+SCN-PM03-009,SCN-PM03,ต้น,,ผมยังไม่ได้พูดถึงลูกลุงเลย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,333
+SCN-PM03-010,SCN-PM03,ลุงฤทธิ์,,พ่อเอ็งขอให้ข้าเก็บชื่อคนที่รอดไว้ เพราะคนพวกนั้นถูกตาม... แต่เรื่องที่ข้าเซ็นน่ะ ข้าเซ็นเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,335
+SCN-PM04-001,SCN-PM04,สมพร,เทปจริง,ฤทธิ์! บานหลักมันปิด! เปิดทางออกแม่น้ำ! เร็วเข้า!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,342
+SCN-PM04-002,SCN-PM04,ลุงฤทธิ์,เทปจริง,แผงเราไม่รับคำสั่งแล้วพี่!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,343
+SCN-PM04-003,SCN-PM04,สมพร,เทปจริง,ใครมันสั่งจากข้างนอกวะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,344
+SCN-PM04-004,SCN-PM04,ต้น,,เขาตะโกนให้เปิด... พ่อกูพยายามช่วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,346
+SCN-PM04-005,SCN-PM04,ลุงฤทธิ์,,ข้าบอกแล้วว่าข้าไม่เห็นพ่อเอ็งกดปิด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,347
+SCN-PM04-006,SCN-PM04,เอก,,แล้วแม่งตัดเสียงพ่อมึงไปครึ่งประโยค,03_MAIN_STORY_FULL_DIALOGUE_TH.md,348
+SCN-PM05-001,SCN-PM05,เสียงผี,,ประตู... ไม่ได้อยู่ตรงนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,355
+SCN-PM05-002,SCN-PM05,เอก,,มันชี้ไปช่องบริการหลังห้อง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,356
+SCN-PM05-003,SCN-PM05,เสก,วิทยุ,อย่าฟังมัน! เอากล่องผูกตรงหลังแผงออกมาก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,357
+SCN-PM05-004,SCN-PM05,อ้อม,,เดี๋ยว มันเหมือนกำลังบอกว่าคนสั่งงานไม่อยู่ห้องนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,358
+SCN-PM05-005,SCN-PM05,ต้น,,เอก หยุดเสียงเครื่องสำรอง ขิมดูทางถอย!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,359
+SCN-PM05-006,SCN-PM05,เสียงผี,,เขียน... อีกชื่อหนึ่ง...,03_MAIN_STORY_FULL_DIALOGUE_TH.md,361
+SCN-PM05-007,SCN-PM05,ลุงฤทธิ์,,คนเข้าเวรสำรองไม่มีชื่อในสมุด... ข้าจำได้แล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,362
+SCN-PM06-001,SCN-PM06,เอก,,นี่กุญแจห้องบริการใต้ดิน... แผนที่บริษัทฉีกห้องนี้ออก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,367
+SCN-PM06-002,SCN-PM06,ต้น,,ทำไมพ่อไม่เคยบอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,368
+SCN-PM06-003,SCN-PM06,ลุงฤทธิ์,,พ่อเอ็งรู้ว่ามีคนตามเอ็งอยู่ตอนนั้น เขาเลยไม่อยากให้เอ็งกลับมา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,369
+SCN-PM06-004,SCN-PM06,ต้น,,กูไม่ได้ต้องการให้พ่อปกป้องจนต้องตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,370
+SCN-PM06-005,SCN-PM06,ลุงฤทธิ์,,...ข้ารู้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,371
+SCN-R01-001,SCN-R01,อ้อม,,บ้านกูอยู่ตรงนั้น... ห้องแม่อยู่ด้านบน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,380
+SCN-R01-002,SCN-R01,ต้น,,กูไม่รู้ว่ามันหนักขนาดนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,381
+SCN-R01-003,SCN-R01,อ้อม,,ก็เพราะตอนนั้นพวกมึงไม่มีใครมาดูนี่ไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,382
+SCN-R01-004,SCN-R01,ขิม,,อ้อม กูลงเรือมาแล้ว แต่เข้าไปไม่ถึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,383
+SCN-R01-005,SCN-R01,อ้อม,,กูรู้... กูไม่ได้บอกว่ามึงไม่พยายาม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,384
+SCN-R01-006,SCN-R01,อ้อม,,แม่?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,386
+SCN-R01-007,SCN-R01,ต้น,,อย่าเพิ่งวิ่งเข้าไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,387
+SCN-R01-008,SCN-R01,อ้อม,,กูรู้! ...แต่กูอยากได้ยินอีกที,03_MAIN_STORY_FULL_DIALOGUE_TH.md,388
+SCN-R02-001,SCN-R02,อ้อม,,แม่ไม่เคยยอมกินก่อนลูก... แล้วคืนนั้นยังไปช่วยลูกคนอื่นอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,394
+SCN-R02-002,SCN-R02,ขิม,,แม่มึงพาเด็กขึ้นบันไดจริง ๆ กูเห็นตอนเรือเทียบท่า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,395
+SCN-R02-003,SCN-R02,ต้น,,ทำไมไม่มีชื่อแม่ในรายชื่อช่วยเหลือ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,396
+SCN-R02-004,SCN-R02,อ้อม,,เพราะเขาบอกว่าบ้านนี้ว่างตั้งแต่รถเที่ยวสุดท้าย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,397
+SCN-R02-005,SCN-R02,อ้อม,,...พอแล้ว ไม่ต้องพูดซ้ำแล้วแม่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,399
+SCN-R02-006,SCN-R02,อ้อม,,ถ้าเป็นแม่จริง ๆ แม่ไม่ใช้เสียงตัวเองมาหลอกกู,03_MAIN_STORY_FULL_DIALOGUE_TH.md,401
+SCN-R03-001,SCN-R03,ลุงขวัญ,คนเรือ,คนขับเรือเที่ยวดึกไม่ได้รับจ้างขนคน มันออกไปช่วยกันเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,406
+SCN-R03-002,SCN-R03,ขิม,,กล้าอยู่กับกูตอนออก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,407
+SCN-R03-003,SCN-R03,ลุงขวัญ,,แล้วตอนกลับ มันไม่ได้มากับเอ็ง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,408
+SCN-R03-004,SCN-R03,ต้น,,มันไปทางไหน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,409
+SCN-R03-005,SCN-R03,ลุงขวัญ,,ขึ้นทางคันดินเก่า แล้วมีรถกระบะคันหนึ่งมารับ... แต่ข้าไม่เห็นหน้าใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,410
+SCN-R03-006,SCN-R03,อ้อม,,คนขับรถเป็นใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,411
+SCN-R03-007,SCN-R03,ลุงขวัญ,,ถ้าข้ารู้ชื่อ ป่านนี้คงไม่แก่ตายอยู่ตรงท่านี้หรอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,412
+SCN-R04-001,SCN-R04,ฝน,,มึงมาแล้วจริง ๆ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,419
+SCN-R04-002,SCN-R04,ต้น,,กูโทรหามึงตั้งสามวัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,420
+SCN-R04-003,SCN-R04,ฝน,,สายขาด เขาตัดไฟหอเก่า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,421
+SCN-R04-004,SCN-R04,ต้น,,มึงส่งเทปกล้ามาให้กูใช่ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,422
+SCN-R04-005,SCN-R04,ฝน,,กูส่งแค่ม้วนที่มีเสียงกู กับสำเนาเหตุการณ์ปีที่แล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,423
+SCN-R04-006,SCN-R04,ต้น,,มีอีกม้วนอยู่ในซอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,424
+SCN-R04-007,SCN-R04,ฝน,,ต้น... อันนี้กูไม่ได้ใส่ไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,426
+SCN-R04-008,SCN-R04,ขิม,,งั้นใครรู้ว่าจะมีซองนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,427
+SCN-R04-009,SCN-R04,ฝน,,คนที่เอาซองมาจากหอไปส่งให้มึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,428
+SCN-R05-001,SCN-R05,ฝน,,กูตัดเทปจริง... แต่กูไม่ได้ตัดเพื่อใส่ร้ายพ่อมึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,434
+SCN-R05-002,SCN-R05,ต้น,,มึงควรบอกกูตั้งแต่ปีที่แล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,435
+SCN-R05-003,SCN-R05,ฝน,,ในนั้นมีชื่อเด็กกับคนที่กำลังถูกตาม ถ้าออกอากาศตอนนั้น เขาไม่รอด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,436
+SCN-R05-004,SCN-R05,อ้อม,,แล้วทำไมไม่เก็บต้นฉบับไว้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,437
+SCN-R05-005,SCN-R05,ฝน,,กูเก็บ... ตรงนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,438
+SCN-R05-006,SCN-R05,เอก,,แล้วม้วนที่มันส่งมา... เสียงกล้าตัดจากประโยคเมื่อปีที่แล้วจริง แต่เสียงฝนพื้นหลังคนละที่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,440
+SCN-R05-007,SCN-R05,ต้น,,ใครอยากให้กูเชื่อว่าน้องติดอยู่ข้างใน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,441
+SCN-R05-008,SCN-R05,ฝน,,คนที่อยากให้มึงเปิดอะไรให้เขา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,442
+SCN-R06-001,SCN-R06,เสียงผีผู้หญิง,,บ้านคำแก้ว... มีคน... มีคน...,03_MAIN_STORY_FULL_DIALOGUE_TH.md,449
+SCN-R06-002,SCN-R06,อ้อม,,แม่กูอยู่ในนั้น พวกมึงได้ยินไหม!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,450
+SCN-R06-003,SCN-R06,เสก,วิทยุ,รีบย้ายม้วนเทปที่ผูกอยู่ข้างเครื่องเถอะ ถ้าไม่ย้ายเดี๋ยวมันตามทุกคนไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,451
+SCN-R06-004,SCN-R06,ต้น,,มึงรู้ได้ไงว่าม้วนไหนผูก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,452
+SCN-R06-005,SCN-R06,เสก,,ก็... มีคนเคยบอกกู,03_MAIN_STORY_FULL_DIALOGUE_TH.md,453
+SCN-R06-006,SCN-R06,ฝน,,ใครบอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,454
+SCN-R06-007,SCN-R06,ขิม,,กล้าจริงไม่พูดวนแบบนี้หรอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,456
+SCN-MID01-001,SCN-MID01,เอก,,แม่งแปลกว่ะ ทุกครั้งที่เราขยับของผูก มันยิ่งมีเสียงมา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,466
+SCN-MID01-002,SCN-MID01,อ้อม,,เพราะมันไม่ได้เป็นแค่เครื่องรางแก้ผี...,03_MAIN_STORY_FULL_DIALOGUE_TH.md,467
+SCN-MID01-003,SCN-MID01,เสก,วิทยุ,นั่นล่ะอาการก่อนมันสงบ ต้องทำต่อให้ครบ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,468
+SCN-MID01-004,SCN-MID01,ขิม,,พี่เสก พี่เห็นกับตาหรือเดาเอา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,469
+SCN-MID01-005,SCN-MID01,เสก,,กูไม่เดาเรื่องชีวิตคนหรอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,470
+SCN-MID01-006,SCN-MID01,ต้น,,แล้วทำไมคนที่นี่ดูเหมือนกลัวเรามากกว่ากลัวผี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,471
+SCN-MID02-001,SCN-MID02,แม่ชื่น,,ผีคนตาย กับผีที่อยู่กับคลองมานาน มันไม่ใช่พวกเดียวกัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,477
+SCN-MID02-002,SCN-MID02,อ้อม,,แล้วผ้าที่ผูกตามบ้านคืออะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,478
+SCN-MID02-003,SCN-MID02,แม่ชื่น,,ของบางอย่างเขาผูกไว้ให้คนตายอยู่กับที่ ...แต่ถ้าเอาของพวกนั้นไปรวมกันที่ประตูน้ำ มันอาจเรียกสิ่งที่ถูกกันไว้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,479
+SCN-MID02-004,SCN-MID02,ต้น,,คนทำคือพ่อครูเพ็ง?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,480
+SCN-MID02-005,SCN-MID02,แม่ชื่น,,ข้าเห็นเขาไปกับคนของเสี่ยเดช หลังทำพิธีเขาเกือบตาย ...พวกมันหักหลังกันเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,481
+SCN-MID02-006,SCN-MID02,เอก,,แล้วเราจะเชื่อใครดีวะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,482
+SCN-MID02-007,SCN-MID02,แม่ชื่น,,ถ้าคนพูดให้เอาของไปที่ไหน ให้ถามก่อนว่าเขาจะเอาไปทำอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,483
+SCN-MID03-001,SCN-MID03,เสก,,พวกมึงอยู่ตรงไหนแล้ว เห็นเสาตะเคียนไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,488
+SCN-MID03-002,SCN-MID03,ต้น,,ยังไม่เห็น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,489
+SCN-MID03-003,SCN-MID03,เสก,,เอางี้ ถ้ากลัวกูหลอก ถามอะไรมาสักข้อ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,490
+SCN-MID03-004,SCN-MID03,ขิม,,คืนน้ำท่วม ขิมใส่เสื้ออะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,491
+SCN-MID03-005,SCN-MID03,เสก,,อย่ามาทดสอบกูด้วยเรื่องไม่เป็นเรื่อง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,492
+SCN-MID03-006,SCN-MID03,ต้น,,ทำไมเสียงมันเหมือนเทปม้วนนั้นเป๊ะเลย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,494
+SCN-MID03-007,SCN-MID03,เอก,,กูว่ามีคนเปิดเล่นอยู่ในช่องเดียวกัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,495
+SCN-MID03-008,SCN-MID03,เสก,,วงจรมันรวน อย่าไปสนใจ ชีวิตน้องมึงสำคัญกว่าไม่ใช่เหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,496
+SCN-MID03-009,SCN-MID03,ต้น,,สำคัญ... แต่กูจะไม่เชื่อแค่เพราะมึงพูดชื่อน้องอีกแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,497
+SCN-A301-001,SCN-A301,ขิม,,คราวนี้คนยังอยู่จริง ๆ เราต้องพาออกให้ทัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,506
+SCN-A301-002,SCN-A301,เอก,,บาน A มันยังไม่เปิด! ถ้าปล่อยไว้บ้านท้ายคุ้งโดนอีกรอบ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,507
+SCN-A301-003,SCN-A301,อ้อม,,ไม่ได้อีกแล้ว... กูไม่ยอม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,508
+SCN-A301-004,SCN-A301,ต้น,,แยกงานกัน แต่ก่อนเข้าประตูน้ำต้องกลับมาครบ อย่าให้เกิดเหมือนปีที่แล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,509
+SCN-A301-005,SCN-A301,เสก,วิทยุ,ยังไม่ต้องไปช่วยคน เอาของที่ได้มาห้องใต้ดินก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,510
+SCN-A301-006,SCN-A301,ขิม,,พูดบ้าอะไรของพี่ คนกำลังจะตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,511
+SCN-A301-007,SCN-A301,เสก,,ถ้าไม่ทำตามผม คนจะตายมากกว่านั้น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,512
+SCN-A302-001,SCN-A302,เด็กชาย,,พี่! แม่ผมยังอยู่ข้างใน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,519
+SCN-A302-002,SCN-A302,ขิม,,ต้น หัวเรือไว้ เอกดูน้ำมัน อ้อมเรียกคนบนหลังคา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,520
+SCN-A302-003,SCN-A302,อ้อม,,ได้ยินไหม! ทีละคน! อย่าโดดลงน้ำ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,521
+SCN-A302-004,SCN-A302,เอก,,เรือรับคนไม่ไหวแล้ว ไปส่งฝั่งก่อน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,522
+SCN-A302-005,SCN-A302,ต้น,,เออ! พากลับก่อน เดี๋ยววนมา!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,523
+SCN-A303-001,SCN-A303,ลุงฤทธิ์,,ปีที่แล้วข้าได้ยินคนสั่งปิดจากวิทยุช่าง แต่เสียงไม่ใช่พ่อเอ็ง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,529
+SCN-A303-002,SCN-A303,ต้น,,ใคร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,530
+SCN-A303-003,SCN-A303,ลุงฤทธิ์,,ข้าไม่รู้ชื่อ มันใช้ชื่อเวรของพ่อเอ็งใน log. ข้าเห็นพ่อเอ็งรีบไปเปิดทางหลัก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,531
+SCN-A303-004,SCN-A303,เอก,,ทำไมลุงยอมเซ็น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,532
+SCN-A303-005,SCN-A303,ลุงฤทธิ์,,ลูกข้ากำลังท้อง... มีคนมาบอกว่าถ้าเอ่ยชื่อผู้รอด พวกมันจะหายไป,03_MAIN_STORY_FULL_DIALOGUE_TH.md,533
+SCN-A303-006,SCN-A303,ต้น,,แล้วพ่อขอให้ลุงเงียบอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,534
+SCN-A303-007,SCN-A303,ลุงฤทธิ์,,แค่ชื่อคนบนเรือ... ไม่ใช่ให้ข้าโกหกว่าพ่อเป็นฆาตกร อันนั้นข้าทำเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,535
+SCN-A303-008,SCN-A303,ต้น,,...ข้ายังไม่รู้ว่าจะให้อภัยลุงได้ไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,536
+SCN-A303-009,SCN-A303,ลุงฤทธิ์,,ข้าไม่ได้ขอให้เอ็งให้อภัย ข้าขอให้เอ็งเล่าให้ถูก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,537
+SCN-A304-001,SCN-A304,เอก,,แบบช่างแผ่นนี้มีบันไดลงไป แต่แบบที่ส่งให้ตรวจไม่มี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,542
+SCN-A304-002,SCN-A304,ขิม,,งั้นที่พี่เสกบอกว่าเป็นห้องเก็บอุปกรณ์ธรรมดา ก็ไม่จริง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,543
+SCN-A304-003,SCN-A304,ฝน,วิทยุ,ต้น ฟังนะ กูเจอชื่อคนรับส่งเทปมึงแล้ว... เสก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,544
+SCN-A304-004,SCN-A304,ต้น,,พี่เสก?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,545
+SCN-A304-005,SCN-A304,ฝน,,เขาเคยเป็นคนของเสี่ยเดช แล้วหายไปหลังพ่อครูถูกทำร้าย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,546
+SCN-A304-006,SCN-A304,อ้อม,,ต้น อย่าพึ่งเดินเข้าไป มันอาจกำลังรอพวกเรา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,547
+SCN-A304-007,SCN-A304,ต้น,,เราไม่เข้าไม่ได้แล้ว แต่เข้าแบบไม่เชื่อมัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,548
+SCN-A305-001,SCN-A305,เอก,,นี่มันห้องบริการจริง ๆ... แต่ใครเอาเทปกับเสื้อคนตายมาเก็บเต็มห้องวะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,555
+SCN-A305-002,SCN-A305,อ้อม,,นั่นผ้าของแม่กู,03_MAIN_STORY_FULL_DIALOGUE_TH.md,556
+SCN-A305-003,SCN-A305,ต้น,,อย่าเพิ่งแตะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,557
+SCN-A305-004,SCN-A305,เสียงหญิง,จากทุกมุม,คืนชื่อ...,03_MAIN_STORY_FULL_DIALOGUE_TH.md,558
+SCN-A305-005,SCN-A305,ขิม,,มีคนร้องอยู่หลังผนัง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,559
+SCN-A305-006,SCN-A305,เสก,วิทยุ,เอาของทุกจุดวางลงบนโต๊ะกลาง แล้วล็อกประตูจากข้างใน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,560
+SCN-A305-007,SCN-A305,ต้น,,...ถ้าไม่วางล่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,561
+SCN-A305-008,SCN-A305,เสก,,งั้นมึงจะไม่มีวันเจอน้องชาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,562
+SCN-A306-001,SCN-A306,เสก,วิทยุ,จำสะพานที่กูช่วยมึงได้ไหม กูช่วยจริง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,568
+SCN-A306-002,SCN-A306,ต้น,,แต่ของที่มึงให้เราไปเอา มันใช้ทำพิธีอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,569
+SCN-A306-003,SCN-A306,เสก,,ถ้ากูบอกก่อน พวกมึงก็ไม่เอามา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,570
+SCN-A306-004,SCN-A306,ขิม,,แล้วคนที่ผีตามตลอดทางล่ะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,571
+SCN-A306-005,SCN-A306,เสก,,มึงมีชีวิตอยู่ก็ต้องแลกอะไรบ้าง!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,572
+SCN-A306-006,SCN-A306,อ้อม,,คนที่ต้องแลกคือคนตาย ไม่ใช่มึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,573
+SCN-A306-007,SCN-A306,เสก,,พ่อครูเขาจะเอาคืนเสี่ยเดช กูจะไม่ยอมให้มันลอยนวลอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,574
+SCN-A306-008,SCN-A306,ต้น,,ถ้าอยากเอาคืนมัน ก็ไปเอากับมัน อย่าเอาชีวิตคนทั้งคลองไปเสี่ยง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,575
+SCN-A306-009,SCN-A306,เสก,,ใครมันช่วยพวกมึงรอดมาถึงนี่วะ ใคร!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,576
+SCN-A306-010,SCN-A306,เอก,,คนที่อยากให้เราถึงนี่ต่างหาก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,577
+SCN-A306-011,SCN-A306,เสก,,เออ กูโกหก แต่เรื่องที่กูบอกว่าเสี่ยเดชทำคนตาย... กูไม่ได้โกหก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,579
+SCN-A307-001,SCN-A307,ต้น,,...กูวิ่งตามเสียงนี้มาทั้งคืน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,585
+SCN-A307-002,SCN-A307,ฝน,วิทยุจริง,ม้วนของกล้าที่กูเคยเก็บ มีอยู่แค่สองประโยคนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,586
+SCN-A307-003,SCN-A307,ขิม,,มันเอามาต่อให้เหมือนคนพูดกับเรา,03_MAIN_STORY_FULL_DIALOGUE_TH.md,587
+SCN-A307-004,SCN-A307,อ้อม,,แล้วเสียงที่เรียกกูจากบ้านแม่ล่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,588
+SCN-A307-005,SCN-A307,แม่ชื่น,สายแยก,นั่นอาจไม่ใช่เทปมนุษย์ ของผูกมันจำเสียงเก่าได้... ไม่ได้แปลว่ามันรู้ใจคน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,589
+SCN-A307-006,SCN-A307,เอก,,งั้นต้องแยกให้ได้ว่าของจริงอยู่ไหน ก่อนเราจะไปเปิดอะไรอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,590
+SCN-A308-001,SCN-A308,สมพร,เทป,มึงจะเอาอะไรจากกูอีก กูส่งแบบให้คนข้างนอกแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,597
+SCN-A308-002,SCN-A308,สมพร,เทป,เรื่องน้ำพวกมึงทำ กูไม่รับแทน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,599
+SCN-A308-003,SCN-A308,ต้น,,...เขาไม่ได้ฆ่าตัวตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,601
+SCN-A308-004,SCN-A308,เอก,,ในบันทึกพนมเข้าไปหลังตำรวจบอกว่าห้องล็อกอยู่... เวลามันไม่ตรง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,602
+SCN-A308-005,SCN-A308,ขิม,,ต้น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,603
+SCN-A308-006,SCN-A308,ต้น,,อย่าเพิ่งจับกู... ขอกูนั่งก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,604
+SCN-A308-007,SCN-A308,ต้น,,พ่อ... กูขอโทษ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,606
+SCN-A309-001,SCN-A309,นพ,,อย่าเพิ่งเอาของทุกชิ้นมาวางรวมกัน! ผมเป็นคนแอบแก้เส้นผูกที่ศาล,03_MAIN_STORY_FULL_DIALOGUE_TH.md,612
+SCN-A309-002,SCN-A309,อ้อม,,มึงเป็นลูกศิษย์พ่อครู?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,613
+SCN-A309-003,SCN-A309,นพ,,ใช่ ผมคิดว่าถ้าปลดของทีละชิ้น คนตายจะได้ไป แต่ผมไปแก้ของเก่าที่ไม่ใช่ฝีมืออาจารย์ด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,614
+SCN-A309-004,SCN-A309,ขิม,,แล้วนี่พวกเราต้องทำยังไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,615
+SCN-A309-005,SCN-A309,นพ,,อย่าเชื่อผมทันที... ให้ผมพาไปดูของที่ยังไม่ขยับ แล้วเทียบกับสมุดอาจารย์,03_MAIN_STORY_FULL_DIALOGUE_TH.md,616
+SCN-A309-006,SCN-A309,เอก,,อย่างน้อยมึงยังบอกว่าไม่รู้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,617
+SCN-A309-007,SCN-A309,ต้น,,กูจะช่วย ถ้ามึงยอมให้เราตรวจทุกอย่างเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,618
+SCN-A310-001,SCN-A310,กล้า,,พี่ต้น... อย่าทำเสียงดัง ผมเจ็บขาอยู่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,625
+SCN-A310-002,SCN-A310,ต้น,,...กล้า,03_MAIN_STORY_FULL_DIALOGUE_TH.md,626
+SCN-A310-003,SCN-A310,ต้น,,มึงจริง ๆ เหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,627
+SCN-A310-004,SCN-A310,กล้า,,ถ้าผมเป็นตัวปลอม ผมคงไม่รู้ว่าพี่เอาเงินในกระปุกผมไปซื้อเทปวงนั้น แล้วบอกว่าแมวทำหาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,628
+SCN-A310-005,SCN-A310,ต้น,,...ไอ้เหี้ย มึงยังจำอีกเหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,629
+SCN-A310-006,SCN-A310,กล้า,,ไม่ต้องเปิดเทปแล้วพี่ ผมอยู่นี่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,631
+SCN-A310-007,SCN-A310,ขิม,,กล้า... กูขอโทษที่บอกใครไม่ได้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,632
+SCN-A310-008,SCN-A310,กล้า,,พี่ขิมช่วยแป้งกับลุงทวีไว้ ผมไม่โกรธ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,633
+SCN-A310-009,SCN-A310,อ้อม,,แล้วแม่กูล่ะ... แม่กูออกมาไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,634
+SCN-A310-010,SCN-A310,กล้า,,ผมไปไม่ทัน... ขอโทษนะอ้อม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,636
+SCN-A310-011,SCN-A310,อ้อม,,...กูรู้แล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,637
+SCN-A311-001,SCN-A311,พ่อครูเพ็ง,,ไอ้ต้น ลูกสมพร... พ่อเอ็งเกือบช่วยคนได้ แต่เสี่ยเดชมันเอาความจริงไปฝัง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,644
+SCN-A311-002,SCN-A311,ต้น,,แล้วพ่อครูช่วยมันผูกคนตายไว้ทำไม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,645
+SCN-A311-003,SCN-A311,พ่อครูเพ็ง,,ข้าเอาเงินมัน ข้ายอมทำเรื่องต่ำช้า... พอมันหักหลังข้า ข้าเลยเอาคืน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,646
+SCN-A311-004,SCN-A311,อ้อม,,เอาคืนด้วยเสียงแม่กูเนี่ยนะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,647
+SCN-A311-005,SCN-A311,พ่อครูเพ็ง,,ข้าคิดว่าข้าคุมได้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,648
+SCN-A311-006,SCN-A311,นพ,,อาจารย์ไม่ได้คุมอะไรแล้ว สิ่งใต้ประตูน้ำมันไม่ใช่คนที่ตายปีที่แล้ว!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,649
+SCN-A311-007,SCN-A311,พ่อครูเพ็ง,,...เอ็งไม่เข้าใจของที่เอ็งไปแก้!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,650
+SCN-A311-008,SCN-A311,ขิม,,งั้นหยุดทะเลาะแล้วช่วยกันหยุดมัน! มีคนเป็นอยู่ข้างบนอีกเป็นร้อย!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,651
+SCN-A401-001,SCN-A401,เอก,,จะหยุดน้ำต้องให้บานหลักเปิดรับทางออกก่อน แล้วค่อยกันทางเบี่ยง ไม่งั้นน้ำย้อนไปตลาด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,660
+SCN-A401-002,SCN-A401,ต้น,,สมุดพ่อบอกไว้เหมือนกัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,661
+SCN-A401-003,SCN-A401,ขิม,,กูคุมคนเจ็บที่ทางขึ้นให้ อ้อมดูของผูก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,662
+SCN-A401-004,SCN-A401,อ้อม,,เสียงข้างล่างมันร้องชื่อแม่กูอีกแล้ว... กูจะไม่หลงไปตามมัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,663
+SCN-A401-005,SCN-A401,เสก,"จากอีกฝั่ง, ไม่ใช่วิทยุ",ถ้าพวกมึงหยุดพิธี เสี่ยเดชก็หนีไปอีก!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,665
+SCN-A401-006,SCN-A401,ต้น,,เรามีหลักฐานแล้ว! กูไม่ปล่อยให้คนตายเพิ่มเพื่อจับมัน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,666
+SCN-A402-001,SCN-A402,เอก,,มันจะลากโซ่ข้ามห้อง! หลบหลังเสา!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,673
+SCN-A402-002,SCN-A402,อ้อม,,นั่นของแม่กู... ไม่ใช่ของมัน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,675
+SCN-A402-003,SCN-A402,ขิม,,ต้น คุมเสียงไว้ กูจะเข้าไปช่วยเอก!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,676
+SCN-A402-004,SCN-A402,ต้น,,ถ้าเราตีมันจนหาย แต่ไม่เอาของคนตายคืน มันก็กลับมาอีก!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,678
+SCN-A402-005,SCN-A402,นพ,,ถูกแล้ว! จุดยึดอยู่ที่กล่อง ไม่ใช่ตัวมัน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,679
+SCN-A403-001,SCN-A403,กล้า,ช่องจริง,พี่ อย่าลงไป ผมอยู่ข้างบน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,688
+SCN-A403-002,SCN-A403,ต้น,,กูรู้แล้วว่าใครอยู่ตรงไหน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,689
+SCN-A403-003,SCN-A403,ต้น,,กูไม่ได้ทิ้งน้อง... แต่กูก็ไม่ต้องเชื่อทุกเสียงที่เรียกชื่อน้องอีกแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,691
+SCN-A403-004,SCN-A403,อ้อม,,ถ้าเป็นคนตายที่ใช้เสียงเขา พวกเราจะฟังว่าเขาอยากบอกอะไรโดยไม่ต้องแกล้งเป็นคนอื่น,03_MAIN_STORY_FULL_DIALOGUE_TH.md,692
+SCN-A404-001,SCN-A404,เสี่ยเดช,,พวกเอ็งเอาหลักฐานมาจากไหนก็ไม่รู้! เครื่องเก่ามันรวน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,699
+SCN-A404-002,SCN-A404,เอก,,กล่องนี่ผมเป็นคนติดตั้งเอง มีใบสั่งงานคุณ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,700
+SCN-A404-003,SCN-A404,ผู้ใหญ่จวบ,,ข้าเป็นคนเซ็นเปลี่ยนทางน้ำ... แต่คนท้ายคุ้งยังอยู่ ข้าไม่รู้จริง ๆ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,701
+SCN-A404-004,SCN-A404,อ้อม,,ไม่รู้ แล้วหลังจากคนตายทำไมยังเขียนว่าอพยพหมด!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,702
+SCN-A404-005,SCN-A404,ผู้ใหญ่จวบ,,...ข้ากลัวว่าถ้าพูด จะไม่มีใครยอมรับว่าข้าพาเขาไปตาย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,703
+SCN-A404-006,SCN-A404,ต้น,,พ่อกูไม่ได้สั่งปิด แต่มึงทั้งคู่ทำให้ทุกคนเชื่อว่าเขาทำ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,704
+SCN-A404-007,SCN-A404,เสี่ยเดช,,หลักฐานอะไรวะ เทปผีเหรอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,705
+SCN-A404-008,SCN-A404,ฝน,วิทยุ,ไม่ใช่แค่เทป มีรายงานจริง ชื่อผู้สั่งงาน แล้วก็พยานที่ยังมีชีวิต,03_MAIN_STORY_FULL_DIALOGUE_TH.md,706
+SCN-A405-001,SCN-A405,แม่ชื่น,วิทยุจากศาลา,มันไม่ใช่ผีที่จมน้ำคืนนั้น อย่าเรียกชื่อคนอื่นไปยัดใส่มัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,713
+SCN-A405-002,SCN-A405,พ่อครูเพ็ง,,ข้าเอาคนตายไปผูกขวางทางมัน... ตอนนี้ไม่มีอะไรขวางแล้ว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,714
+SCN-A405-003,SCN-A405,นพ,,ถ้าจะให้มันหยุด ต้องเลิกใช้ชื่อคนตายเป็นของทำพิธี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,715
+SCN-A405-004,SCN-A405,อ้อม,,งั้นเราคืนของให้เจ้าของ แล้วให้คนที่รอดเป็นคนเล่าความจริง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,716
+SCN-A405-005,SCN-A405,ต้น,,พวกเราจะรับผิดของที่ทำ ไม่ได้ให้คนตายรับแทน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,717
+SCN-A406-001,SCN-A406,ฝน,วิทยุจริง,ต้น ทางหอพร้อมส่งประกาศ คนท้ายคุ้งยังรออยู่ว่าจะให้ทำอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,724
+SCN-A406-002,SCN-A406,กล้า,,พี่... อย่ากดอะไรก่อนคิด คราวก่อนมีคนกดทีเดียว คนตายไปตั้งเท่าไหร่,03_MAIN_STORY_FULL_DIALOGUE_TH.md,725
+SCN-A406-003,SCN-A406,ขิม,,จะพูดอะไร ไปบอกกันต่อหน้าคนที่ต้องรับผลด้วย,03_MAIN_STORY_FULL_DIALOGUE_TH.md,726
+SCN-A406-004,SCN-A406,อ้อม,,อย่าใช้ชื่อแม่กูไปเป็นข้ออ้างให้ตัวเองดูดี,03_MAIN_STORY_FULL_DIALOGUE_TH.md,727
+SCN-A406-005,SCN-A406,เอก,,แล้วหลักฐานในห้องข้างล่าง ต้องไม่หายไปอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,728
+SCN-A406-006,SCN-A406,ต้น,,เราเลือกได้ว่าจะทำยังไงต่อ... แต่คืนนี้เราไม่โกหกกันอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,729
+SCN-FB01-001,SCN-FB01,สมพร,,ไม่ต้องรีบกดอัด ฟังก่อนว่าในห้องมีเสียงอะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,738
+SCN-FB01-002,SCN-FB01,ต้น,เด็ก,ก็เสียงพัดลมไงพ่อ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,739
+SCN-FB01-003,SCN-FB01,สมพร,,แล้วอีกเสียงหนึ่งล่ะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,740
+SCN-FB01-004,SCN-FB01,ต้น,เด็ก,...เสียงแม่ล้างจาน?,03_MAIN_STORY_FULL_DIALOGUE_TH.md,741
+SCN-FB01-005,SCN-FB01,สมพร,,เออ เสียงที่ไม่ตั้งใจอัด บางทีก็สำคัญกว่าเสียงที่คนตั้งใจพูด,03_MAIN_STORY_FULL_DIALOGUE_TH.md,742
+SCN-FB01-006,SCN-FB01,ต้น,ปัจจุบัน,พ่อคงอยากให้กูฟังให้ดีกว่านี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,743
+SCN-FB02-001,SCN-FB02,ขิม,ปี 2546,กล้า! พาเด็กขึ้นมาก่อน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,750
+SCN-FB02-002,SCN-FB02,กล้า,ปี 2546,ยังมีลุงทวีอยู่ข้างหลัง! ผมกลับมารับ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,751
+SCN-FB02-003,SCN-FB02,อ้อม,ปี 2546,แม่กูยังอยู่ข้างใน!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,752
+SCN-FB02-004,SCN-FB02,ขิม,ปี 2546,อ้อม กูเข้าไปไม่ได้แล้ว น้ำมันแรง!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,753
+SCN-FB02-005,SCN-FB02,กล้า,ปี 2546,พี่ขิม ถ้ามีใครถาม อย่าให้ชื่อเด็กกับลุงเขาหลุดนะ!,03_MAIN_STORY_FULL_DIALOGUE_TH.md,755
+SCN-FB02-006,SCN-FB02,ขิม,,กูไม่เคยลืมเสียงมันเลย... แล้วกูก็ไม่กล้าบอกมึง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,757
+SCN-FB02-007,SCN-FB02,ต้น,,ตอนนั้นมึงช่วยคนที่อยู่ตรงหน้า มึงไม่ต้องแบกทุกคนคนเดียว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,758
+SCN-FB02-008,SCN-FB02,อ้อม,,กูยังโกรธอยู่... แต่กูรู้ว่ามึงไม่ได้ยืนดูเฉย ๆ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,759
+SCN-CAMP01-001,SCN-CAMP01,เอก,,พวกมึงกินก่อนก็ได้ กูซ่อมโคมอีกเดี๋ยว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,765
+SCN-CAMP01-002,SCN-CAMP01,ขิม,,มึงยังไม่กินตั้งแต่บ่าย จะเป็นลมก่อนผีจับนะ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,766
+SCN-CAMP01-003,SCN-CAMP01,อ้อม,,ถ้าผีจับเอกมันจะปล่อยไหม พูดมากขนาดนี้,03_MAIN_STORY_FULL_DIALOGUE_TH.md,767
+SCN-CAMP01-004,SCN-CAMP01,เอก,,ขอบคุณครับที่เป็นห่วง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,768
+SCN-CAMP01-005,SCN-CAMP01,ต้น,,ตอนเด็ก ๆ กล้าชอบแอบเอาไข่เค็มใส่หม้อข้าวต้ม... พ่อด่าอยู่สามวัน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,770
+SCN-CAMP01-006,SCN-CAMP01,ขิม,,แล้วมึงก็กินหมดคนเดียว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,771
+SCN-CAMP02-001,SCN-CAMP02,ขิม,,อย่าขยับ แผลมันลึก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,777
+SCN-CAMP02-002,SCN-CAMP02,เอก,,กูไม่ได้ขยับ มันเจ็บเอง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,778
+SCN-CAMP02-003,SCN-CAMP02,อ้อม,,มีอะไรรักษาผีเข้าสิงด้วยไหม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,779
+SCN-CAMP02-004,SCN-CAMP02,ขิม,,ถ้ามี กูคงเอามาทาใส่ปากเอกก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,780
+SCN-CAMP02-005,SCN-CAMP02,ต้น,,แล้วแผลใจนี่รักษาไง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,781
+SCN-CAMP02-006,SCN-CAMP02,ขิม,,...กูยังหาไม่เจอ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,782
+SCN-CAMP03-001,SCN-CAMP03,ต้น,,กูเชื่อฝนทุกคำตั้งแต่เด็ก... พอรู้ว่ามันตัดเทป กูก็ไม่รู้แล้วว่าจะเชื่ออะไร,03_MAIN_STORY_FULL_DIALOGUE_TH.md,788
+SCN-CAMP03-002,SCN-CAMP03,ขิม,,มันกลัวคนตายเพิ่ม,03_MAIN_STORY_FULL_DIALOGUE_TH.md,789
+SCN-CAMP03-003,SCN-CAMP03,อ้อม,,แต่คนที่โดนโกหกก็มีสิทธิ์โกรธ,03_MAIN_STORY_FULL_DIALOGUE_TH.md,790
+SCN-CAMP03-004,SCN-CAMP03,เอก,,กูรู้ เพราะกูเป็นคนหนึ่งที่เคยโกหก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,791
+SCN-CAMP03-005,SCN-CAMP03,ต้น,,คืนนี้กูอยากฟังของจริง ไม่อยากให้ใครตัดเหลือแต่ส่วนที่ตัวเองอยากให้ฟัง,03_MAIN_STORY_FULL_DIALOGUE_TH.md,792
+SCN-CAMP04-001,SCN-CAMP04,อ้อม,,ถ้าเจอของแม่กู ใครก็อย่าเพิ่งหยิบ บอกกูก่อน,03_MAIN_STORY_FULL_DIALOGUE_TH.md,797
+SCN-CAMP04-002,SCN-CAMP04,เอก,,ถ้าเจอแบบวงจร กูจะไม่ซ่อนอีก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,798
+SCN-CAMP04-003,SCN-CAMP04,ขิม,,ถ้ามีใครเจ็บ กูจะดูให้ แต่อย่าทำเป็นเก่งแล้วไม่บอก,03_MAIN_STORY_FULL_DIALOGUE_TH.md,799
+SCN-CAMP04-004,SCN-CAMP04,ต้น,,ถ้ากูได้ยินเสียงกล้า... กูจะไม่วิ่งไปคนเดียว,03_MAIN_STORY_FULL_DIALOGUE_TH.md,800
+SQ-icehouse-001,SQ-icehouse,ป้ามะลิ,,ของในห้องเย็นเสียหมด คนป่วยอีกฝั่งจะเอายาไปแช่ไหน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,16
+SQ-icehouse-002,SQ-icehouse,เอก,,ผมดูให้ได้ แต่ต้องหาฟิวส์ที่ยังใช้ได้ก่อน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,17
+SQ-icehouse-003,SQ-icehouse,ต้น,,เดี๋ยวก่อน... ทำไมคันโยกข้างประตูเหมือนโรงสูบ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,18
+SQ-icehouse-004,SQ-icehouse,เอก,,ของมือสองไง ใครมันจะซื้อใหม่กัน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,19
+SQ-icehouse-005,SQ-icehouse,ขิม,,แปลกว่ะ ลังนี้จ่าหน้าถึงบ้านท้ายคุ้ง แต่ของไม่เคยออกจากร้าน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,21
+SQ-icehouse-006,SQ-icehouse,ป้ามะลิ,,คืนนั้นคนขับเรือไม่กล้าไป ป้าเลยเก็บไว้... ให้คนที่ยังอยู่ได้กิน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,22
+SQ-icehouse-007,SQ-icehouse,เอก,,เย็นแล้ว ยาน่าจะเก็บได้อีกพัก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,25
+SQ-icehouse-008,SQ-icehouse,ป้ามะลิ,,เอ็งเก่งเรื่องซ่อมก็จริง อย่าลืมซ่อมเรื่องที่เคยทำผิดด้วยล่ะ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,26
+SQ-icehouse-009,SQ-icehouse,เอก,,...ครับป้า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,27
+SQ-looms-001,SQ-looms,ป้าสาย,,หยุดก่อนลูก อย่าไปแก้ด้ายผืนนั้น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,34
+SQ-looms-002,SQ-looms,อ้อม,,ทำไมคะป้า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,35
+SQ-looms-003,SQ-looms,ป้าสาย,,มันเป็นผ้าห่มเด็กที่เขาไม่ได้มารับ... ป้าทอค้างไว้ตั้งแต่ปีที่แล้ว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,36
+SQ-looms-004,SQ-looms,ต้น,,แล้วเส้นดำที่พันอยู่ตรงมุมล่ะ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,37
+SQ-looms-005,SQ-looms,ป้าสาย,,อันนั้นไม่ใช่ด้ายของป้า คนอื่นเอามาผูก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,38
+SQ-looms-006,SQ-looms,ขิม,,เราพบชื่อเด็กแล้ว ป้าไม่ได้รอแบบไม่มีใครรู้หรอก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,41
+SQ-looms-007,SQ-looms,ป้าสาย,,ป้าไม่ได้รอให้เขากลับ... ป้ารอให้มีคนบอกว่าเขาไปไหน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,42
+SQ-looms-008,SQ-looms,อ้อม,,หนูจะไปถามให้ค่ะ ไม่สัญญาว่าจะได้คำตอบดี ๆ แต่จะถามให้จริง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,43
+SQ-kiln-001,SQ-kiln,ช่างเฉลิม,,อย่าแตะโอ่งใบนั้น มันเสียงดังตอนฝนตกทุกที,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,50
+SQ-kiln-002,SQ-kiln,เอก,,มันร้าว หรือมีอะไรข้างใน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,51
+SQ-kiln-003,SQ-kiln,ช่างเฉลิม,,กูเปิดแล้วเจอแต่ดิน... แต่ยังได้ยินคนเคาะ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,52
+SQ-kiln-004,SQ-kiln,ต้น,,ลองอัดเสียงข้างในก่อนก็ได้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,53
+SQ-kiln-005,SQ-kiln,อ้อม,,เคาะที่เป็นจังหวะตอบกับที่มึงเคาะจริง มีอยู่แค่ครั้งเดียว นอกนั้นเป็นเสียงเก่า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,55
+SQ-kiln-006,SQ-kiln,ช่างเฉลิม,,นี่มันจดหมายขอเรือช่วย... ใครเอามาซ่อนไว้ในโอ่งกู,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,57
+SQ-kiln-007,SQ-kiln,ขิม,,คนที่ไม่อยากให้มีใครรู้ว่ามันถูกส่งเมื่อไร,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,58
+SQ-kiln-008,SQ-kiln,ต้น,,กูจะเก็บสำเนาให้ ไม่ทำลายของจริง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,59
+SQ-weighhouse-001,SQ-weighhouse,ลุงแป้น,,ข้าวหายไปห้ากระสอบ คนทั้งตลาดโทษลูกจ้างกู,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,65
+SQ-weighhouse-002,SQ-weighhouse,เอก,,ตาชั่งนี่สปริงฝืด มันชั่งขาดตั้งแต่เมื่อไร,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,66
+SQ-weighhouse-003,SQ-weighhouse,ลุงแป้น,,ตั้งแต่น้ำปีที่แล้ว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,67
+SQ-weighhouse-004,SQ-weighhouse,อ้อม,,แล้วทำไมไม่ซ่อม,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,68
+SQ-weighhouse-005,SQ-weighhouse,ลุงแป้น,,ข้าไม่มีเงิน แต่เด็กมันต้องมีข้าวกิน...,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,69
+SQ-weighhouse-006,SQ-weighhouse,ต้น,,ของไม่ได้หาย ลุงชั่งผิดแล้วจดทับตัวเลข,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,71
+SQ-weighhouse-007,SQ-weighhouse,ลุงแป้น,,...ข้าเกือบไล่เด็กมันออก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,72
+SQ-weighhouse-008,SQ-weighhouse,ขิม,,ไปขอโทษเขาก่อนค่ะลุง แล้วค่อยขอให้ช่วยแบ่งข้าวให้บ้านท้ายคุ้ง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,73
+SQ-weighhouse-009,SQ-weighhouse,ลุงแป้น,,เออ... ข้าจะทำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,74
+SQ-shadow-001,SQ-shadow,พี่เพชร,หัวหน้าคณะ,ปีที่แล้วคณะกูมารับงาน แต่ยกเลิกเพราะน้ำ วันนี้ดันมีคนจะให้เล่นให้ผีดู,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,81
+SQ-shadow-002,SQ-shadow,อ้อม,,ใครจ้าง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,82
+SQ-shadow-003,SQ-shadow,พี่เพชร,,ไม่มีชื่อ จ่ายเงินไว้ใต้ฉาก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,83
+SQ-shadow-004,SQ-shadow,ต้น,,เหรียญนี่ของบริษัทเสี่ยเดช,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,84
+SQ-shadow-005,SQ-shadow,ขิม,,แล้วใครเอารูปคนตายมาติดหลังม่าน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,85
+SQ-shadow-006,SQ-shadow,พี่เพชร,,เหี้ย... กูนึกว่ามีเด็กมาแกล้ง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,88
+SQ-shadow-007,SQ-shadow,อ้อม,,ชื่อคนตายไม่ใช่ของเอามาล้อเล่น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,89
+SQ-shadow-008,SQ-shadow,พี่เพชร,,เออ กูผิด กูจะเก็บรูปไว้ให้ญาติมารับ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,90
+SQ-rainlab-001,SQ-rainlab,ครูแย้ม,,ครูเก็บบันทึกฝนไว้ทุกวัน เด็ก ๆ ชอบมาดูว่าตกกี่มิล,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,99
+SQ-rainlab-002,SQ-rainlab,ต้น,,มันช่วยเรื่องประตูน้ำได้เหรอครับ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,100
+SQ-rainlab-003,SQ-rainlab,ครูแย้ม,,ถ้าฝนไม่ได้มากเกินที่เครื่องรับไหว ทำไมเขาถึงบอกว่าเป็นภัยธรรมชาติล้วน ๆ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,101
+SQ-rainlab-004,SQ-rainlab,เอก,,ฝนเยอะจริง แต่ทิศทางน้ำมันเลือกเองไม่ได้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,102
+SQ-rainlab-005,SQ-rainlab,อ้อม,,นี่ขีดระดับน้ำของแม่กู มันขึ้นหลังเขาเปลี่ยนทางน้ำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,104
+SQ-rainlab-006,SQ-rainlab,ครูแย้ม,,ครูเคยสอนให้เด็กจดสิ่งที่เห็น... แต่ตอนนั้นครูเองไม่กล้าเขียน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,105
+SQ-rainlab-007,SQ-rainlab,ต้น,,ตอนนี้ครูยังเขียนได้ครับ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,106
+SQ-observatory-001,SQ-observatory,เด็กนักเรียน,,พี่ครับ กล่องนี้มันเปิดเองทุกคืนเลย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,113
+SQ-observatory-002,SQ-observatory,เอก,,มึงเรียกพี่ก่อน เดี๋ยวพี่ซ่อมให้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,114
+SQ-observatory-003,SQ-observatory,ขิม,,อย่าเปิดคนเดียวนะ มีสายไฟหลุด,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,115
+SQ-observatory-004,SQ-observatory,ต้น,,โอเค กูอัดเสียงไว้แล้ว คืนนี้มีคนเปิดจริงหรือเสียงกล่อง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,116
+SQ-observatory-005,SQ-observatory,เด็กนักเรียน,,นั่นลายมือพี่กล้า! เขาเคยสอนผมทำไฟฉาย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,118
+SQ-observatory-006,SQ-observatory,ต้น,,...มันยังมาช่วยเด็ก ๆ แม้ตอนที่มันกำลังหนี,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,119
+SQ-observatory-007,SQ-observatory,อ้อม,,คนดีไม่จำเป็นต้องหายไปเป็นผีถึงจะช่วยใครได้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,120
+SQ-botany-001,SQ-botany,แม่ชื่น,,กอที่ข้าให้เด็กมันปลูก อยู่ดี ๆ มีคนเอาเส้นดำมาผูก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,127
+SQ-botany-002,SQ-botany,อ้อม,,เขาบอกว่าเป็นผีตานีใช่ไหมยาย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,128
+SQ-botany-003,SQ-botany,แม่ชื่น,,เขาจะเรียกอะไรก็เรียก ข้าแค่ไม่อยากให้ใครตัดต้นทิ้งเพราะกลัว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,129
+SQ-botany-004,SQ-botany,ต้น,,แล้วใครมาผูกเส้นดำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,130
+SQ-botany-005,SQ-botany,แม่ชื่น,,คนของพ่อครู... แต่คนผูกไม่ใช่อาจารย์เอง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,131
+SQ-botany-006,SQ-botany,ขิม,,เงียบแล้ว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,134
+SQ-botany-007,SQ-botany,แม่ชื่น,,เออ มันเงียบเพราะเอ็งหยุดทำร้ายมัน ไม่ใช่เพราะเอ็งเก่งกว่าผี,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,135
+SQ-typeset-001,SQ-typeset,ครูแย้ม,,ตอนน้ำท่วมเขาให้โรงเรียนพิมพ์ประกาศอพยพ ครูพิมพ์ตามที่มีคนเอามา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,142
+SQ-typeset-002,SQ-typeset,ต้น,,แต่ในใบนี้ไม่มีบ้านท้ายคุ้งเลย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,143
+SQ-typeset-003,SQ-typeset,ครูแย้ม,,แบบแรกมีนะ... แบบหลังถูกตัดชื่อออก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,144
+SQ-typeset-004,SQ-typeset,เอก,,ใครเอาต้นแบบหลังมา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,145
+SQ-typeset-005,SQ-typeset,ครูแย้ม,,คนขับรถของผู้รับเหมา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,146
+SQ-typeset-006,SQ-typeset,อ้อม,,ครูเก็บไว้ทำไมทั้งที่รู้ว่ามันผิด,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,149
+SQ-typeset-007,SQ-typeset,ครูแย้ม,,เพราะครูกลัว แต่ก็กลัวว่าจะไม่มีวันพิสูจน์ได้มากกว่า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,150
+SQ-masks-001,SQ-masks,เอก,,กูว่ามีคนแกล้งอีกแล้ว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,157
+SQ-masks-002,SQ-masks,อ้อม,,อย่าเปิดพร่ำเพรื่อ เราไม่รู้ว่าใครเอามาใส่,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,158
+SQ-masks-003,SQ-masks,ผู้ดูแลศาลา,,ของชุดนี้ยืมมาจากคณะละคร งานยกเลิกแล้ว แต่มีหัวหนึ่งเพิ่มมา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,159
+SQ-masks-004,SQ-masks,ต้น,,เพิ่มมาจากไหน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,160
+SQ-masks-005,SQ-masks,ผู้ดูแลศาลา,,ไม่รู้... มันไม่มีชื่อคณะสลักไว้เลย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,161
+SQ-masks-006,SQ-masks,ขิม,,ถ้าอยากเล่น เดี๋ยวพี่ช่วยหาคนเล่นจริง ๆ... ไม่ต้องหลอกกันแบบนี้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,164
+SQ-sluice-001,SQ-sluice,ลุงฤทธิ์,,ทางระบายรองมันติดมาตั้งแต่ปีที่แล้ว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,174
+SQ-sluice-002,SQ-sluice,เอก,,มีเครื่องมือไหมลุง กูจะดูตำแหน่งที่ปลอดภัยก่อน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,175
+SQ-sluice-003,SQ-sluice,ต้น,,พ่อเคยบอกว่าอย่ากดอะไรถ้ายังไม่รู้ว่าน้ำจะไปไหน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,176
+SQ-sluice-004,SQ-sluice,ลุงฤทธิ์,,พ่อเอ็งพูดถูก... ข้าไม่ยอมฟังเอง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,177
+SQ-sluice-005,SQ-sluice,ขิม,,บ้านท้ายคุ้งอยู่ต่ำกว่าเรา อย่าทำเขาโดนอีก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,179
+SQ-sluice-006,SQ-sluice,อ้อม,,ครั้งนี้ต้องไปดูให้เห็นกับตาว่ามีคนหรือเปล่า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,180
+SQ-sluice-007,SQ-sluice,เอก,,รับทราบ ค่อย ๆ ทำ ไม่รีบ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,181
+SQ-pots-001,SQ-pots,ลุงขวัญ,,ลอบกูขาดหมด ผีมันมาลากหรือคนลักก็ไม่รู้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,188
+SQ-pots-002,SQ-pots,ต้น,,มีรอยมีดนะลุง ไม่ใช่ผีอย่างเดียว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,189
+SQ-pots-003,SQ-pots,อ้อม,,แล้วทำไมลอบใบนี้มีเส้นด้ายดำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,190
+SQ-pots-004,SQ-pots,ลุงขวัญ,,คนนอกเอามาผูก บอกให้ปลาเข้าเยอะขึ้น... ได้แต่ของแปลกเข้ามา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,191
+SQ-pots-005,SQ-pots,ขิม,,เอาของที่ไม่ใช่ของเราคืนให้เจ้าของก่อนเถอะ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,193
+SQ-pots-006,SQ-pots,ลุงขวัญ,,เออ ข้าอยากได้ปลา ไม่อยากได้ผี,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,194
+SQ-paddy-001,SQ-paddy,ยายประนอม,,ปีหน้าถ้าพันธุ์ข้าวเสียหมด พวกข้าจะกินอะไรกัน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,201
+SQ-paddy-002,SQ-paddy,เอก,,ต้องย้ายกองที่แห้งก่อน ยุ้งนี้ขาดไม้ค้ำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,202
+SQ-paddy-003,SQ-paddy,อ้อม,,บ้านแม่กูเคยเอาพันธุ์ข้าวมาเก็บที่นี่,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,203
+SQ-paddy-004,SQ-paddy,ยายประนอม,,มีชื่อแม่เอ็งอยู่ข้างกระสอบนี่ไง... ข้าไม่เคยลบ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,204
+SQ-paddy-005,SQ-paddy,ต้น,,แม่คำแก้วฝากพันธุ์ข้าวไว้ให้ฤดูหน้า... เขายังคิดถึงคนที่อยู่ต่อ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,206
+SQ-paddy-006,SQ-paddy,อ้อม,,แม่กูไม่ได้มีชีวิตอยู่เพื่อเป็นศพในคดีใคร,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,207
+SQ-paddy-007,SQ-paddy,ขิม,,กูรู้,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,208
+SQ-mill-001,SQ-mill,เจ้าของโรงสี,,เครื่องกูเสียมาสองอาทิตย์ พวกมึงซ่อมให้ได้ไหม,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,215
+SQ-mill-002,SQ-mill,เอก,,ซ่อมได้ แต่ผมต้องรู้ก่อนว่าเสียงไหนมาจากเครื่องจริง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,216
+SQ-mill-003,SQ-mill,ต้น,,เครื่องอัดเทปจับเสียงอีกชุดหนึ่ง... มันเป็นเสียงคนไออยู่ในที่แคบ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,217
+SQ-mill-004,SQ-mill,ขิม,,มีใครติดอยู่ใต้โรงสีไหม,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,218
+SQ-mill-005,SQ-mill,คนงาน,,ผมไม่ใช่ผี ผมหนีคนของเสี่ยเดชอยู่! ข้างใต้มีใบจ่ายเงิน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,220
+SQ-mill-006,SQ-mill,อ้อม,,หยุดพูดก่อน เอาน้ำให้เขากิน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,221
+SQ-mill-007,SQ-mill,เอก,,กูเคยเซ็นงานกับบริษัทมัน... กูจะเป็นพยานเอง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,222
+SQ-boatyard-001,SQ-boatyard,ลุงขวัญ,,เรือกูรั่วไม่ใช่เพราะผี ใครเอาเรือไปชนไม้คันดินเมื่อคืน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,228
+SQ-boatyard-002,SQ-boatyard,ขิม,,ขอโทษลุง เดี๋ยวหนูช่วยอุด,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,229
+SQ-boatyard-003,SQ-boatyard,เอก,,เอ็งรับผิดแล้วอันนี้... เอ้า กูช่วยด้วย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,230
+SQ-boatyard-004,SQ-boatyard,ต้น,,ถ้าเรือลำนี้ใช้ได้ เราจะรับคนฝั่งโน้นได้อีก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,231
+SQ-boatyard-005,SQ-boatyard,อ้อม,,คนตรงนั้นมองเรามาตลอด... แต่เหมือนเขาอยากให้เราไปท่าน้ำเก่า,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,233
+SQ-boatyard-006,SQ-boatyard,ลุงขวัญ,,เอาไปใช้ได้ แต่ดูคนให้ครบก่อนออกนะ อย่าทิ้งใครไว้ฝั่งโน้นอีก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,235
+SQ-boatyard-007,SQ-boatyard,ขิม,,ค่ะลุง หนูสัญญา,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,236
+SQ-kites-001,SQ-kites,เด็กชายโอ๊ต,,พี่ มันว่าวผม แต่คืนนี้มันหมุนหาลำโพงเอง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,246
+SQ-kites-002,SQ-kites,ต้น,,ไม่มีลมทางนั้นนี่,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,247
+SQ-kites-003,SQ-kites,เอก,,ถ้ามีสายอะไรดึงอยู่ มันต้องมีคนมาผูกเพิ่ม,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,248
+SQ-kites-004,SQ-kites,อ้อม,,หรือมีบางอย่างอยากให้เรามองไปที่หอ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,249
+SQ-kites-005,SQ-kites,ต้น,,นี่สายทวนวิทยุ... ไม่ใช่ผีที่ทำให้เสียงดังผิดที่อย่างเดียว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,251
+SQ-kites-006,SQ-kites,เอก,,คนเป็นก็ช่วยให้ผีดูเก่งขึ้นได้เหมือนกัน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,252
+SQ-kites-007,SQ-kites,เด็กชายโอ๊ต,,แล้วว่าวผมล่ะพี่,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,253
+SQ-kites-008,SQ-kites,ขิม,,เดี๋ยวพี่เอาลงให้ ไม่ให้มันติดอยู่บนนั้นตลอดไป,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,254
+SQ-battery-001,SQ-battery,ฝน,,แบตหอมันหมดไวผิดปกติ เหมือนมีใครเอาไฟไปเลี้ยงเครื่องอื่น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,260
+SQ-battery-002,SQ-battery,เอก,,ผมดูวงจรให้ แต่ต้องแยกไฟปลอดภัยก่อน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,261
+SQ-battery-003,SQ-battery,ต้น,,ทำไมสายมันทอดไปทางประตูน้ำ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,262
+SQ-battery-004,SQ-battery,ฝน,,ฉันไม่เคยอนุญาตให้ใครต่อออกไป,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,263
+SQ-battery-005,SQ-battery,เอก,,ต้น... คนที่ส่งเสียงมาได้ไม่จำเป็นต้องอยู่ในหอ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,265
+SQ-battery-006,SQ-battery,ต้น,,ถ้าเราตัดเครื่องนี้ เสียงผีมันจะหยุดไหม,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,266
+SQ-battery-007,SQ-battery,อ้อม,,ไม่รู้ แต่เสียงคนโกหกอย่างน้อยคงเบาลง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,267
+SQ-gong-001,SQ-gong,แม่ชื่น,,อย่าไปเคาะตอบทุกเสียง บางเสียงไม่ได้มาหาคนเป็น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,274
+SQ-gong-002,SQ-gong,ต้น,,แล้วจะรู้ได้ยังไงว่าเสียงไหนควรตอบ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,275
+SQ-gong-003,SQ-gong,แม่ชื่น,,ถ้ามีคนจริงอยู่ตรงนั้น เขาจะบอกได้ว่าเขาต้องการอะไร ไม่ใช่สั่งให้เอาของไปให้เขาอย่างเดียว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,276
+SQ-gong-004,SQ-gong,ขิม,,ถ้าเป็นคนเจ็บ เราต้องรีบช่วยนะยาย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,277
+SQ-gong-005,SQ-gong,แม่ชื่น,,ก็ไปดูให้เห็นก่อน จะได้ช่วยถูกคน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,278
+SQ-gong-006,SQ-gong,ชาวบ้าน,,ผมนึกว่าจะไม่มีใครมาแล้ว!,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,280
+SQ-gong-007,SQ-gong,อ้อม,,มาแล้ว หายใจช้า ๆ เดี๋ยวพาลง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,281
+SQ-relay-001,SQ-relay,ฝน,,กูจำสายเส้นนี้ได้ เมื่อปีที่แล้วมันต่อไปที่โรงสูบ แต่ตอนนี้มันไปอ้อมทางอื่น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,288
+SQ-relay-002,SQ-relay,เอก,,มีคนเพิ่มจุดทวนสัญญาณหลังร้านมะลิด้วย,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,289
+SQ-relay-003,SQ-relay,ต้น,,งั้นไอ้เสกก็ไม่ต้องอยู่หอถึงจะรู้ว่าเราจะเดินไปไหน,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,290
+SQ-relay-004,SQ-relay,ขิม,,แล้วมันเห็นเราได้ยังไง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,291
+SQ-relay-005,SQ-relay,เอก,,มันมีคนคอยดูตามทางต่างหาก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,292
+SQ-relay-006,SQ-relay,คนเฝ้าสาย,,ผมแค่เฝ้าให้ไฟติด ผมไม่รู้ว่าเขาเอาเสียงใครมาส่ง!,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,294
+SQ-relay-007,SQ-relay,อ้อม,,งั้นบอกสิว่าใครจ่ายเงินมึง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,295
+SQ-antenna-001,SQ-antenna,ต้น,,ในวิทยุมันบอกว่ากล้าติดอยู่ใต้หอ แต่เสียงมาจากเสานี่,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,302
+SQ-antenna-002,SQ-antenna,ฝน,,กูไม่ได้เปิดเครื่องส่งจากหอมาเป็นชั่วโมง,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,303
+SQ-antenna-003,SQ-antenna,อ้อม,,ถ้ามันเป็นคนส่ง เราต้องตามสาย แต่ถ้าเป็นผี... ดูว่ามีของใครผูกอยู่ตรงนั้น,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,304
+SQ-antenna-004,SQ-antenna,ขิม,,ถ้าเป็นกล้าจริง มันจะไม่พูดเหมือนตอนเทปม้วนแรกเป๊ะ ๆ,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,307
+SQ-antenna-005,SQ-antenna,เอก,,เจอต้นทางแล้ว ม้วนเทปเล็กในกล่องส่งสัญญาณ... คนทำต่างหาก,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,308
+SQ-antenna-006,SQ-antenna,ต้น,,ครั้งนี้กูจะไม่วิ่งตามเสียงอย่างเดียว,04_SIDE_QUESTS_20_FULL_DIALOGUE_TH.md,309
+NPC-MALI-0-001,NPC-MALI-0,ป้ามะลิ,,หิวไหมลูก ป้ามีข้าวต้มเหลืออยู่ กินก่อนค่อยถาม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,20
+NPC-MALI-0-002,NPC-MALI-0,ต้น,,ผมอยากรู้ว่าคืนนั้นใครเป็นคนเอาชื่อบ้านท้ายคุ้งออก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,21
+NPC-MALI-0-003,NPC-MALI-0,ป้ามะลิ,,เอ็งถามแรงตั้งแต่ก้าวเข้าร้านเลยนะ... ป้าตอบได้แค่ว่าคนที่อยู่ยังไม่ตายหมด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,22
+NPC-MALI-0-004,NPC-MALI-0,ต้น,,ป้ารู้จริงหรือเปล่า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,23
+NPC-MALI-0-005,NPC-MALI-0,ป้ามะลิ,,ป้าเห็นมือคนมารับของ ป้าไม่เห็นทั้งชีวิตเขา อย่าให้ป้ารับรองสิ่งที่ป้าไม่รู้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,24
+NPC-MALI-1-001,NPC-MALI-1,ป้ามะลิ,,สมุดนั่นเอาไปดูได้ แต่คืนป้าด้วยนะ เดี๋ยวพวกมันว่าป้าปลอม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,27
+NPC-MALI-1-002,NPC-MALI-1,อ้อม,,ป้าเก็บไว้ตั้งปี ทำไมไม่ส่งให้คนข้างนอก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,28
+NPC-MALI-1-003,NPC-MALI-1,ป้ามะลิ,,เคยลองแล้ว รถมาถึงหน้าร้านมีคนมาบอกว่าหลานป้ากลับบ้านดึกจะไม่ปลอดภัย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,29
+NPC-MALI-1-004,NPC-MALI-1,ขิม,,ใครขู่ป้า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,30
+NPC-MALI-1-005,NPC-MALI-1,ป้ามะลิ,,คนที่อยากให้เราเลิกนับคนตาย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,31
+NPC-MALI-2-001,NPC-MALI-2,ป้ามะลิ,,น้ำขึ้นอีกแล้ว อย่าอยู่แต่จ้องเทปกัน พวกเอ็งช่วยยกของขึ้นก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,34
+NPC-MALI-2-002,NPC-MALI-2,เอก,,ผมยกเครื่องหนักให้ป้าเอง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,35
+NPC-MALI-2-003,NPC-MALI-2,ป้ามะลิ,,ขอบใจ ช่วยคนที่ยังอยู่ให้ทันก่อนค่อยไปสู้เรื่องคนที่ตาย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,36
+NPC-MALI-3-001,NPC-MALI-3,ป้ามะลิ,,ต้น ถ้าเจอชื่อคนในสมุด อย่าเอาไปตะโกนในหอหมดนะลูก คนบางคนยังถูกตาม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,39
+NPC-MALI-3-002,NPC-MALI-3,ต้น,,ผมจะเอาหลักฐานออกมา แต่จะถามเจ้าของเรื่องก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,40
+NPC-MALI-3-003,NPC-MALI-3,ป้ามะลิ,,เออ นั่นแหละที่ป้าขอ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,41
+NPC-MALI-4-001,NPC-MALI-4,ป้ามะลิ,,คนที่รอดมีข้าวกินคืนนี้แล้ว พรุ่งนี้จะตอบเขายังไงก็เรื่องพวกเอ็ง แต่คืนนี้ช่วยตั้งหม้อน้ำร้อนก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,44
+NPC-YAEM-0-001,NPC-YAEM-0,ครูแย้ม,,ถ้าจะเข้าโรงเรียน เช็ดเท้าก่อนนะพื้นมันลื่น แล้วอย่าจับฟิล์มด้วยมือเปียก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,47
+NPC-YAEM-0-002,NPC-YAEM-0,อ้อม,,ครูยังห่วงฟิล์มมากกว่าชื่อคนในรูปอีกเหรอคะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,48
+NPC-YAEM-0-003,NPC-YAEM-0,ครูแย้ม,,ห่วงทั้งคู่จ้ะ... แต่อย่างแรกครูรักษาไว้ได้ง่ายกว่า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,49
+NPC-YAEM-1-001,NPC-YAEM-1,ครูแย้ม,,ครูเก็บสมุดไว้ ไม่ใช่เพราะกล้าหาญ ครูกลัวว่าตัวเองจะจำชื่อผิด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,52
+NPC-YAEM-1-002,NPC-YAEM-1,ต้น,,ตอนนี้ผมอ่านได้แล้วครับ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,53
+NPC-YAEM-1-003,NPC-YAEM-1,ครูแย้ม,,อย่าลืมอ่านชื่อคนที่ไม่มีรูปด้วย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,54
+NPC-YAEM-2-001,NPC-YAEM-2,ครูแย้ม,,ใครมีเด็กอยู่บ้านท้ายคุ้งให้มาแจ้งครู อย่าใช้รายชื่อเก่าที่เขาขีดว่าหายไปแล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,57
+NPC-YAEM-2-002,NPC-YAEM-2,ขิม,,คราวนี้พวกเราจะไปนับกับตา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,58
+NPC-RIT-0-001,NPC-RIT-0,ลุงฤทธิ์,,ถ้าอยากเห็นแผงเก่า ดูได้ แต่ห้ามกดอะไร,05_NPC_BARKS_PARTY_VARIANTS_TH.md,61
+NPC-RIT-0-002,NPC-RIT-0,เอก,,ลุงกลัวมันพังอีกเหรอ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,62
+NPC-RIT-0-003,NPC-RIT-0,ลุงฤทธิ์,,ข้ากลัวคนตายอีก ไม่ได้กลัวเหล็กพัง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,63
+NPC-RIT-1-001,NPC-RIT-1,ลุงฤทธิ์,,มึงเคยติดตั้งตรงนี้เหรอเอก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,66
+NPC-RIT-1-002,NPC-RIT-1,เอก,,ครับลุง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,67
+NPC-RIT-1-003,NPC-RIT-1,ลุงฤทธิ์,,แล้วมึงรู้ไหมว่ามันทำให้พ่อไอ้ต้นซวยขนาดไหน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,68
+NPC-RIT-1-004,NPC-RIT-1,เอก,,รู้แล้วครับ... รู้ช้าไปด้วย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,69
+NPC-RIT-2-001,NPC-RIT-2,ลุงฤทธิ์,,เอ็งมีสิทธิ์โกรธข้าไอ้ต้น แต่เปิดบานหลักให้ได้ก่อน ฝั่งโน้นจะโดนอีกไม่ได้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,72
+NPC-RIT-2-002,NPC-RIT-2,ต้น,,ผมจะช่วยคนก่อน เรื่องลุงไว้ทีหลัง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,73
+NPC-FON-0-001,NPC-FON-0,ฝน,วิทยุ,เครื่องสาม ได้ยินไหม ตอบข้าหน่อย จะได้รู้ว่าสายไม่ขาด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,76
+NPC-FON-0-002,NPC-FON-0,ต้น,,ได้ยิน มึงอยู่ไหน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,77
+NPC-FON-0-003,NPC-FON-0,ฝน,,หอเก่า อย่ามาเอง น้ำขึ้นท่าน้ำล่างแล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,78
+NPC-FON-1-001,NPC-FON-1,ฝน,,อย่าให้ใครจับเทปนั้นอีก กูอยากดูรอยปิดซองก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,81
+NPC-FON-1-002,NPC-FON-1,ขิม,,คิดว่าเสกสอดมาเหรอ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,82
+NPC-FON-1-003,NPC-FON-1,ฝน,,ยังไม่รู้ กูจะไม่เดาแล้วทำให้ใครตายเพราะเดาผิด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,83
+NPC-FON-2-001,NPC-FON-2,ต้น,,ทำไมมึงไม่ไว้ใจกู,05_NPC_BARKS_PARTY_VARIANTS_TH.md,86
+NPC-FON-2-002,NPC-FON-2,ฝน,,กูไว้ใจมึง แต่คนที่ตามเด็กอยู่มันฟังวิทยุด้วย มึงจะให้กูบอกชื่อออกไปให้มันได้ยินเหรอ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,87
+NPC-FON-2-003,NPC-FON-2,ต้น,,อย่างน้อยก็บอกกูว่ามึงมีเรื่องไม่พูด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,88
+NPC-FON-2-004,NPC-FON-2,ฝน,,...อันนี้กูผิด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,89
+NPC-FON-3-001,NPC-FON-3,ฝน,,เสกพูดอยู่ทางช่องเก่าของทีมอาสา แต่แบตของมันต่อมาจากอีกฝั่ง หอเราไม่ได้ส่ง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,92
+NPC-FON-3-002,NPC-FON-3,เอก,,งั้นผมจะช่วยหาจุดทวน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,93
+NPC-FON-3-003,NPC-FON-3,ฝน,,ทำเร็ว แต่ระวัง อย่าคิดว่าตัดไฟแล้วผีจะหยุดด้วย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,94
+NPC-CHUEN-0-001,NPC-CHUEN-0,แม่ชื่น,,คนกลัวผีจนทำเรื่องเลวใส่คนด้วยกัน เยอะกว่าผีทำอีก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,97
+NPC-CHUEN-0-002,NPC-CHUEN-0,อ้อม,,แล้วบางผีมันก็ช่วยคนได้จริงใช่ไหมยาย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,98
+NPC-CHUEN-0-003,NPC-CHUEN-0,แม่ชื่น,,ได้ แต่เอ็งต้องยอมฟังเขา ไม่ใช่ถามแต่จะทำยังไงให้มันหาย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,99
+NPC-CHUEN-1-001,NPC-CHUEN-1,เอก,,ยาย ไอ้อักขระนี่เขาเรียกของเขมรใช่ไหม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,102
+NPC-CHUEN-1-002,NPC-CHUEN-1,แม่ชื่น,,เขาเรียกกันอย่างนั้นเพราะไม่รู้ที่มา ไม่ใช่ว่าของมาจากใครแล้วคนนั้นชั่ว ...คนเอามาใช้ทำร้ายต่างหาก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,103
+NPC-CHUEN-1-003,NPC-CHUEN-1,ต้น,,แล้วเราต้องทำยังไง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,104
+NPC-CHUEN-1-004,NPC-CHUEN-1,แม่ชื่น,,รู้ก่อนว่าใครเอามา แล้วมันผูกไว้กับชื่อใคร,05_NPC_BARKS_PARTY_VARIANTS_TH.md,105
+NPC-KWAN-0-001,NPC-KWAN-0,ลุงขวัญ,,ขึ้นให้ครบก่อนออก เช็กท้ายเรือด้วย น้ำมันน้อยก็อย่าฝืน แค่นี้อย่าให้ข้าต้องพูดสองรอบ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,108
+NPC-KWAN-0-002,NPC-KWAN-0,ขิม,,ค่ะลุง เดี๋ยวหนูดูคนท้ายเอง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,109
+NPC-KWAN-1-001,NPC-KWAN-1,ลุงขวัญ,วิทยุ,ถ้าเรือติดคันดิน อย่าเร่งเครื่องมั่ว เอ็งกลับท่าปลอดภัยก่อน เดี๋ยวข้าเอาเรือสำรองให้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,112
+NPC-CHUAP-001,NPC-CHUAP,ผู้ใหญ่จวบ,,ข้ายังมีคนให้ต้องดูแลทั้งหมู่บ้าน อย่าเอาเรื่องเก่ามาทำให้คนแตกกันตอนน้ำกำลังมา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,115
+NPC-CHUAP-002,NPC-CHUAP,อ้อม,,เรื่องเก่าที่บ้านกูยังมีโลงตั้งไม่หายไปไหนเลยนะผู้ใหญ่,05_NPC_BARKS_PARTY_VARIANTS_TH.md,116
+NPC-CHUAP-003,NPC-CHUAP,ผู้ใหญ่จวบ,,...ข้ารู้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,117
+NPC-DET-001,NPC-DET,เสี่ยเดช,,ลูกสมพรกลับมาทำอะไรล่ะ ชาวบ้านเขาอุตส่าห์เริ่มลืมกันแล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,120
+NPC-DET-002,NPC-DET,ต้น,,เขาลืมหรือมีคนสั่งให้ลืม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,121
+NPC-DET-003,NPC-DET,เสี่ยเดช,,ระวังคำพูดหน่อยไอ้หนุ่ม คนมีชีวิตมันยังเดือดร้อนกันได้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,122
+NPC-DET-004,NPC-DET,เอก,เงียบหลังเจอ,กูเคยได้ยินมันพูดประโยคนี้ตอนมันขู่คนงาน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,123
+NPC-PHENG-001,NPC-PHENG,พ่อครูเพ็ง,,ความแค้นไม่ทำให้ข้าลืมของที่ข้าทำ ...แต่มันทำให้ข้าอยากให้คนที่จ้างรู้สึกบ้าง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,126
+NPC-PHENG-002,NPC-PHENG,อ้อม,,แล้วคนที่ไม่ได้จ้างล่ะ ต้องรู้สึกแทนด้วยไหม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,127
+NPC-PHENG-003,NPC-PHENG,พ่อครูเพ็ง,,...ข้าไม่มีคำตอบดี ๆ ให้เอ็ง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,128
+NPC-NOP-001,NPC-NOP,นพ,,ผมดูการผูกของจากตำราอาจารย์ได้ แต่ผมไม่รู้ว่าผีเก่าต้องการอะไรทั้งหมด อย่าให้ผมเป็นคนตัดสินแทนทุกคน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,131
+NPC-NOP-002,NPC-NOP,ต้น,,ดี อย่างน้อยมึงไม่โกหกว่าแน่ใจ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,132
+PARTY-01-001,PARTY-01,เอก,,ถ้าฝนหนักอีกนิด ทางนี้มอเตอร์ไซค์ผ่านไม่ได้แน่,05_NPC_BARKS_PARTY_VARIANTS_TH.md,138
+PARTY-01-002,PARTY-01,ขิม,,งั้นมึงอย่าเพิ่งซิ่ง ขับพวกกูลงคลองหมด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,139
+PARTY-01-003,PARTY-01,ต้น,,มึงพูดเหมือนเอกมันขับเป็น,05_NPC_BARKS_PARTY_VARIANTS_TH.md,140
+PARTY-01-004,PARTY-01,เอก,,เฮ้ย กูมีใบขับขี่นะ!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,141
+PARTY-02-001,PARTY-02,อ้อม,,บ้านนี้ยังมีรองเท้าเด็กอยู่หน้าบันได,05_NPC_BARKS_PARTY_VARIANTS_TH.md,144
+PARTY-02-002,PARTY-02,ขิม,,อย่าเพิ่งเปิดตู้เขา เรียกเจ้าของบ้านก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,145
+PARTY-02-003,PARTY-02,เอก,,กูดูหลังบ้านให้ เผื่อมีคนติด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,146
+PARTY-03-001,PARTY-03,ต้น,,บางทีสิ่งที่น่ากลัวที่สุดไม่ใช่ผี,05_NPC_BARKS_PARTY_VARIANTS_TH.md,149
+PARTY-03-002,PARTY-03,เอก,,ถ้าจะด่ากู ก็เอาตรง ๆ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,150
+PARTY-03-003,PARTY-03,ต้น,,กูยังไม่ได้ด่า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,151
+PARTY-03-004,PARTY-03,อ้อม,,แต่กูกำลังคิดจะด่า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,152
+PARTY-04-001,PARTY-04,อ้อม,,เงียบก่อน มันไม่ได้มองหาเราด้วยตา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,155
+PARTY-04-002,PARTY-04,ขิม,,แล้วใช้เหรอ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,156
+PARTY-04-003,PARTY-04,อ้อม,,เสียงรองเท้าเปียกบนไม้... ยืนนิ่งก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,157
+PARTY-04-004,PARTY-04,ต้น,,กูจะปิดเครื่องอัด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,158
+PARTY-05-001,PARTY-05,เอก,,ไฟนั่นลอยผิดทางลม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,161
+PARTY-05-002,PARTY-05,ต้น,,กูว่าจะตามไปดู,05_NPC_BARKS_PARTY_VARIANTS_TH.md,162
+PARTY-05-003,PARTY-05,อ้อม,,อย่า มันพามึงไปที่ขอบคันดิน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,163
+PARTY-05-004,PARTY-05,ขิม,,กูผูกเชือกไว้ให้ เดินย้อนตามเชือกกลับมา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,164
+PARTY-06-001,PARTY-06,อ้อม,,เสียงแม่กูอีกแล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,167
+PARTY-06-002,PARTY-06,ขิม,,กูอยู่ข้าง ๆ มึง จะไปดูก็ไปด้วยกัน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,168
+PARTY-06-003,PARTY-06,ต้น,,คราวนี้ถามอะไรที่เทปเก่ามันตอบไม่ได้ก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,169
+PARTY-07-001,PARTY-07,เอก,,กูนึกว่าถ้าไม่พูด มันจะผ่านไปเอง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,172
+PARTY-07-002,PARTY-07,อ้อม,,คนตายไม่ได้ผ่านไปกับมึงด้วย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,173
+PARTY-07-003,PARTY-07,เอก,,กูรู้แล้ว... กูจะเอาใบสั่งงานให้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,174
+PARTY-08-001,PARTY-08,ขิม,,จำได้ไหม ตอนกล้าเอากบใส่รองเท้าพี่ต้น,05_NPC_BARKS_PARTY_VARIANTS_TH.md,177
+PARTY-08-002,PARTY-08,ต้น,,มึงก็ช่วยมัน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,178
+PARTY-08-003,PARTY-08,ขิม,,กูช่วยเอารองเท้าหนีต่างหาก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,179
+PARTY-08-004,PARTY-08,อ้อม,,บ้านพวกมึงนี่วุ่นวายดีนะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,180
+PARTY-09-001,PARTY-09,ต้น,,กูไม่อยากนอนเลย คืนนี้พอหลับก็ฝันถึงพ่อ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,183
+PARTY-09-002,PARTY-09,ขิม,,งั้นนั่งกินน้ำร้อนกับกูก่อน ไม่ต้องเล่าถ้ายังไม่อยากเล่า,05_NPC_BARKS_PARTY_VARIANTS_TH.md,184
+PARTY-10-001,PARTY-10,เอก,,กูว่ากูพูดอะไรผิดอีกแล้วใช่ไหม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,187
+PARTY-10-002,PARTY-10,อ้อม,,ไม่ มึงแค่เงียบสักพักก็ได้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,188
+PARTY-10-003,PARTY-10,เอก,,...เออ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,189
+PARTY-11-001,PARTY-11,ต้น,,พ่อครูบอกว่าเจ้าที่เข้าข้างคนทำพิธี,05_NPC_BARKS_PARTY_VARIANTS_TH.md,192
+PARTY-11-002,PARTY-11,อ้อม,,เจ้าที่ไม่ได้เซ็นสัญญากับใครสักหน่อย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,193
+PARTY-11-003,PARTY-11,ขิม,,งั้นเราอย่าไปยุ่งของที่ไม่ใช่ของเรา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,194
+PARTY-12-001,PARTY-12,ขิม,,ก้มต่ำไว้! ลมมาแล้ว!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,197
+PARTY-12-002,PARTY-12,เอก,,กูมองไม่เห็นทาง!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,198
+PARTY-12-003,PARTY-12,ต้น,,ตามไฟตะเกียงอ้อมไป!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,199
+PARTY-12-004,PARTY-12,อ้อม,,จับเชือกไว้ด้วย อย่ามาหายทีละคน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,200
+PARTY-13-001,PARTY-13,ต้น,,กูเชื่อมัน เพราะมันเคยช่วยกู,05_NPC_BARKS_PARTY_VARIANTS_TH.md,203
+PARTY-13-002,PARTY-13,อ้อม,,มันรู้ว่าช่วยครั้งเดียว คนจะเชื่ออีกสิบครั้ง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,204
+PARTY-13-003,PARTY-13,ขิม,,แต่ตอนนี้เรารู้แล้ว ต่อไปเราต้องตรวจเอง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,205
+PARTY-14-001,PARTY-14,อ้อม,,เขาชื่อปรีชา ไม่ใช่ 'ไอ้เงา',05_NPC_BARKS_PARTY_VARIANTS_TH.md,208
+PARTY-14-002,PARTY-14,เอก,,กูไม่เคยคิดจะเรียกเขาแบบนั้น... แต่อืม กูเข้าใจ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,209
+PARTY-14-003,PARTY-14,ต้น,,งั้นจดชื่อเขาไว้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,210
+PARTY-15-001,PARTY-15,ต้น,,กูเคยโกรธพ่อที่ไม่ยอมบอกอะไร,05_NPC_BARKS_PARTY_VARIANTS_TH.md,213
+PARTY-15-002,PARTY-15,ขิม,,ตอนนั้นพ่อมึงคงไม่รู้จะปกป้องใครยังไง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,214
+PARTY-15-003,PARTY-15,อ้อม,,ไม่ได้แปลว่าทุกอย่างที่เขาทำถูก ...แต่เรื่องที่เขาไม่ได้ทำ ก็ต้องไม่ให้เขารับผิด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,215
+PARTY-16-001,PARTY-16,เอก,,ใครเมาเรือยกมือ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,218
+PARTY-16-002,PARTY-16,ขิม,,มึงเป็นคนขับจะมาถามตอนนี้ทำไม!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,219
+PARTY-16-003,PARTY-16,เอก,,จะได้เตรียมถังไง!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,220
+REL-TON-KHIM-STRAINED-001,REL-TON-KHIM-STRAINED,ต้น,,คืนนั้นมึงเห็นกล้าเดินไป แล้วไม่บอกกู,05_NPC_BARKS_PARTY_VARIANTS_TH.md,226
+REL-TON-KHIM-STRAINED-002,REL-TON-KHIM-STRAINED,ขิม,,กูปกป้องเด็กกับคนที่มันช่วยอยู่ ถ้ามึงโกรธ กูก็รับ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,227
+REL-TON-KHIM-STRAINED-003,REL-TON-KHIM-STRAINED,ต้น,,กูยังโกรธ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,228
+REL-TON-KHIM-STRAINED-004,REL-TON-KHIM-STRAINED,ขิม,,อือ... กูไม่ได้ให้มึงเลิกโกรธวันนี้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,229
+REL-TON-KHIM-RECONCILED-001,REL-TON-KHIM-RECONCILED,ต้น,,มึงช่วยน้องกูไว้เท่าที่ช่วยได้แล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,232
+REL-TON-KHIM-RECONCILED-002,REL-TON-KHIM-RECONCILED,ขิม,,แค่กูไม่ยอมพูด มันก็ทำให้มึงเสียอีกปีหนึ่ง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,233
+REL-TON-KHIM-RECONCILED-003,REL-TON-KHIM-RECONCILED,ต้น,,งั้นจากนี้อย่าหายไปเงียบ ๆ อีก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,234
+REL-TON-KHIM-RECONCILED-004,REL-TON-KHIM-RECONCILED,ขิม,,มึงก็เหมือนกัน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,235
+REL-AOM-EK-STRAINED-001,REL-AOM-EK-STRAINED,อ้อม,,มึงช่วยซ่อมบ้านกูไม่ได้ทำให้แม่กูกลับมา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,238
+REL-AOM-EK-STRAINED-002,REL-AOM-EK-STRAINED,เอก,,กูรู้ กูจะไม่เอางานซ่อมไปแลกคำให้อภัย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,239
+REL-AOM-EK-RECONCILED-001,REL-AOM-EK-RECONCILED,อ้อม,,กูยังโกรธเรื่องที่มึงไม่พูด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,242
+REL-AOM-EK-RECONCILED-002,REL-AOM-EK-RECONCILED,เอก,,กูเข้าใจ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,243
+REL-AOM-EK-RECONCILED-003,REL-AOM-EK-RECONCILED,อ้อม,,แต่ขอบใจที่ครั้งนี้มึงยอมเป็นพยาน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,244
+REL-AOM-EK-RECONCILED-004,REL-AOM-EK-RECONCILED,เอก,,...แค่นี้กูก็พอแล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,245
+REL-FON-TON-STRAINED-001,REL-FON-TON-STRAINED,ฝน,,กูไม่ได้ขอให้มึงเชื่อกูเหมือนเดิม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,248
+REL-FON-TON-STRAINED-002,REL-FON-TON-STRAINED,ต้น,,ดี เพราะกูยังทำไม่ได้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,249
+REL-FON-TON-STRAINED-003,REL-FON-TON-STRAINED,ฝน,,งั้นเอาเทปต้นฉบับไปฟังด้วยหูมึงเอง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,250
+REL-FON-TON-RECONCILED-001,REL-FON-TON-RECONCILED,ต้น,,มึงเก็บเรื่องคนอื่นดี แต่ลืมว่ากูเป็นคนที่ต้องอยู่กับมันด้วย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,253
+REL-FON-TON-RECONCILED-002,REL-FON-TON-RECONCILED,ฝน,,กูรู้แล้ว... คราวหน้ากูจะถามมึงก่อนว่าจะรับไหวไหม,05_NPC_BARKS_PARTY_VARIANTS_TH.md,254
+RADIO-LIVE-01-001,RADIO-LIVE-01,เสก,,สะพานล่างมันจะพังแล้ว! เลี้ยวหลังโรงสีเดี๋ยวนี้!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,260
+RADIO-LIVE-02-001,RADIO-LIVE-02,ต้น,,พี่อยู่ไหนแน่,05_NPC_BARKS_PARTY_VARIANTS_TH.md,264
+RADIO-LIVE-02-002,RADIO-LIVE-02,เสก,,กูอยู่ที่ที่ยังส่งข่าวให้มึงได้ เอ็งเอาของมาก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,265
+RADIO-EDIT-01-001,RADIO-EDIT-01,กล้า,recording,พี่... มาที่ท่าน้ำล่างก่อนฟ้าสางนะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,269
+RADIO-EDIT-02-001,RADIO-EDIT-02,กล้า,recording,พี่ต้น เปิดให้ผม... เปิดให้ผม...,05_NPC_BARKS_PARTY_VARIANTS_TH.md,273
+RADIO-EDIT-02-002,RADIO-EDIT-02,ขิม,,เสียงหายใจมันไม่เปลี่ยนเลย ม้วนเก่าแน่ ๆ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,274
+RADIO-BOUND-01-001,RADIO-BOUND-01,แม่คำแก้ว,bound echo,อ้อม... กินข้าวหรือยังลูก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,277
+RADIO-BOUND-01-002,RADIO-BOUND-01,แม่คำแก้ว,authentic spirit fragment,อย่าทิ้งคนที่ยังอยู่...,05_NPC_BARKS_PARTY_VARIANTS_TH.md,279
+RADIO-BOUND-02-001,RADIO-BOUND-02,กล้า,bound mimic,พี่ต้น... ทางนี้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,282
+RADIO-BOUND-02-002,RADIO-BOUND-02,ต้น,,กล้า ปีนี้มึงไปกับใครมาบ้าง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,283
+RADIO-BOUND-02-003,RADIO-BOUND-02,กล้า,bound mimic,พี่ต้น... ทางนี้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,284
+RADIO-BOUND-03-001,RADIO-BOUND-03,อ้อม,,มันเห็นเสื้อพ่อมึงแล้วคิดว่ามึงเป็นคนสั่ง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,289
+RADIO-LIVE-03-001,RADIO-LIVE-03,ฝน,,ต้น กูจะอ่านเลขบนหน้าปัดที่เพิ่งแก้ให้ฟังตอนนี้ ...,05_NPC_BARKS_PARTY_VARIANTS_TH.md,292
+RADIO-LIVE-03-002,RADIO-LIVE-03,ต้น,,เออ ตรงกับที่กูเห็น มึงอยู่ที่หอจริง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,293
+RADIO-NOP-01-001,RADIO-NOP-01,นพ,,ผมรู้วิธีแก้ของที่อาจารย์ทำ แต่ของที่อยู่ใต้ประตูมันเก่ากว่านั้น ผมไม่รู้ชื่อมันจริง ๆ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,297
+GHOST-MIMIC-01-001,GHOST-MIMIC-01,เสียงหญิง,,ลูก เปิดประตูหน่อย,05_NPC_BARKS_PARTY_VARIANTS_TH.md,306
+GHOST-GUARDIAN-01-001,GHOST-GUARDIAN-01,แม่ชื่น,,อย่าเพิ่งชักมีดใส่ต้นไม้ ...มึงเห็นใครถูกมันทำร้ายแล้วหรือยัง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,310
+SYS-HP-LOW-001,SYS-HP-LOW,ขิม,,เลือดออกเยอะ หยุดวิ่งก่อน เดี๋ยวกูทำแผล!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,316
+SYS-HP-LOW-002,SYS-HP-LOW,ต้น,,ยังไหว... เดี๋ยว ๆ ไม่ไหวละ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,317
+SYS-HEAL-START-001,SYS-HEAL-START,ขิม,,อยู่นิ่ง ๆ สักแป๊บ ใช้ผ้าพันแผลจริง ๆ ไม่ได้เสกเอา,05_NPC_BARKS_PARTY_VARIANTS_TH.md,320
+SYS-HEAL-SUCCESS-001,SYS-HEAL-SUCCESS,ขิม,,เรียบร้อย เดินได้ แต่ไม่ใช่ให้ไปบวกมันอีกรอบทันทีนะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,323
+SYS-HEAL-NO-MEDS-001,SYS-HEAL-NO-MEDS,ขิม,,ยาเหลือน้อยแล้ว กลับไปที่พักก่อน หรือไปช่วยคนที่ร้านป้ามะลิแลกเวชภัณฑ์,05_NPC_BARKS_PARTY_VARIANTS_TH.md,326
+SYS-REVIVE-START-001,SYS-REVIVE-START,ขิม,,เฮ้ย! อย่าหลับ! มองหน้ากูไว้!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,329
+SYS-REVIVE-SUCCESS-001,SYS-REVIVE-SUCCESS,ขิม,,กลับมาแล้วใช่ไหม ดี ...อย่าทำกูใจหายอีก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,332
+SYS-ALLY-DOWN-001,SYS-ALLY-DOWN,ต้น,,มีคนล้ม! ช่วยกันกันมันออกก่อน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,335
+SYS-ALLY-DOWN-002,SYS-ALLY-DOWN,เอก,,กูกางแนวให้! ขิมเข้าได้แล้ว!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,336
+SYS-TEAM-WIPE-001,SYS-TEAM-WIPE,ฝน,ความทรงจำสั้น ๆ,อย่าให้มันกลายเป็นคืนเดิม... กลับไปเริ่มตรงที่ยังแก้ได้,05_NPC_BARKS_PARTY_VARIANTS_TH.md,340
+SYS-AMMO-LOW-001,SYS-AMMO-LOW,ต้น,,ถ่านจะหมดแล้ว อย่าเปิดเสียงล่อมั่ว!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,344
+SYS-AMMO-LOW-002,SYS-AMMO-LOW,อ้อม,,ตะเกียงเหลือน้ำมันอีกนิดเดียว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,345
+SYS-GHOST-IMMUNE-001,SYS-GHOST-IMMUNE,อ้อม,,อาวุธนี่มันไม่สะเทือนเลย ลองดูของที่ผูกมันไว้ก่อน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,348
+SYS-BOSS-TELEGRAPH-001,SYS-BOSS-TELEGRAPH,เอก,,เหล็กครางแล้ว! มันจะกวาดทั้งทางเดิน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,351
+SYS-BOSS-TELEGRAPH-002,SYS-BOSS-TELEGRAPH,ขิม,,หลบหลังเสา!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,352
+SYS-BOSS-WINDOW-001,SYS-BOSS-WINDOW,ต้น,,เสียงมันหยุด! เดี๋ยวนี้!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,355
+SYS-WARD-PLACED-001,SYS-WARD-PLACED,เอก,,กูวางแนวแล้ว มันอยู่ได้ไม่นานนะ!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,358
+SYS-ORDER-FOLLOW-001,SYS-ORDER-FOLLOW,Bot,,ได้ ไปด้วยกัน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,361
+SYS-ORDER-HOLD-001,SYS-ORDER-HOLD,Bot,,โอเค กูรอตรงนี้ แต่ถ้าน้ำขึ้นกูจะถอยนะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,364
+SYS-ORDER-HEAL-001,SYS-ORDER-HEAL,ขิม,,ได้ แต่ขอกันผีให้ออกห่างก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,367
+SYS-ORDER-DEFEND-001,SYS-ORDER-DEFEND,เอก,,กูเฝ้าจุดนี้ให้ อย่าออกห่างจนเรียกกันไม่ติด,05_NPC_BARKS_PARTY_VARIANTS_TH.md,370
+SYS-ORDER-ATTACK-001,SYS-ORDER-ATTACK,Bot,,เห็นเป้าแล้ว กูจะเข้าเมื่อมีช่อง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,373
+SYS-ORDER-RETREAT-001,SYS-ORDER-RETREAT,ขิม,,ทุกคนถอยตามกันมา อย่าวิ่งตัดคนอื่น!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,376
+SYS-ORDER-INVESTIGATE-001,SYS-ORDER-INVESTIGATE,อ้อม,,กูจะดูรอยที่นี่ แต่ไม่รื้อของก่อนรู้ว่าเป็นของใคร,05_NPC_BARKS_PARTY_VARIANTS_TH.md,379
+SYS-ORDER-RESOURCE-SAVE-001,SYS-ORDER-RESOURCE-SAVE,Bot,,โอเค เก็บของแรงไว้ตอนจำเป็น,05_NPC_BARKS_PARTY_VARIANTS_TH.md,382
+SYS-ORDER-FAILED-001,SYS-ORDER-FAILED,Bot,,ตอนนี้เข้าไปไม่ได้ น้ำแรงเกิน กูจะหาทางปลอดภัยแทน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,385
+SYS-BOAT-BOARD-001,SYS-BOAT-BOARD,ลุงขวัญ,,เอ้า ขึ้นทีละคน เรือไม่ใช่รถสองแถว!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,391
+SYS-BOAT-READY-4-001,SYS-BOAT-READY-4,ขิม,,ครบสี่แล้ว ออกได้!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,394
+SYS-BOAT-MISSING-001,SYS-BOAT-MISSING,ขิม,,เดี๋ยว ยังขึ้นไม่ครบ! ถ้าจะไปไกลนัดคนอื่นก่อน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,397
+SYS-BOAT-FUEL-001,SYS-BOAT-FUEL,เอก,,น้ำมันจะหมด กลับท่าหรือจอดเอาของไปเติมก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,400
+SYS-BOAT-STRANDED-001,SYS-BOAT-STRANDED,ลุงขวัญ,วิทยุ,กูส่งเรือสำรองไปท่าที่ใกล้สุดแล้ว อย่าพยายามว่ายตัดกระแสน้ำแรง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,403
+SYS-MOTORBIKE-1-001,SYS-MOTORBIKE-1,เอก,,มอเตอร์ไซค์คันนี้นั่งได้ไม่เกินสองนะเว้ย อย่าขึ้นกันสี่คน!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,406
+SYS-MOTORBIKE-FLOOD-001,SYS-MOTORBIKE-FLOOD,ขิม,,น้ำถึงเครื่องแล้ว กลับก่อน เดี๋ยวดับคากลางคลอง!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,409
+SYS-PARTY-RALLY-001,SYS-PARTY-RALLY,ต้น,,เรื่องนี้ไปด้วยกันให้ครบ รอก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,412
+SYS-PARTY-BOT-ARRIVING-001,SYS-PARTY-BOT-ARRIVING,เอก,,กูกำลังมา อีกแป๊บ!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,415
+SYS-PARTY-HUMAN-NOT-READY-001,SYS-PARTY-HUMAN-NOT-READY,ขิม,,ยังมีคนมาไม่ถึงนะ อย่าเพิ่งเปิดประตู!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,418
+SYS-PARTY-DISCONNECT-001,SYS-PARTY-DISCONNECT,ต้น,,สัญญาณขาดไปคนหนึ่ง เดี๋ยวให้เพื่อนช่วยรับช่วงก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,421
+SYS-PARTY-REJOIN-001,SYS-PARTY-REJOIN,ขิม,,กลับมาแล้วเหรอ ดี กำลังจะไปต่อพอดี,05_NPC_BARKS_PARTY_VARIANTS_TH.md,425
+SYS-PARTY-ALL-READY-001,SYS-PARTY-ALL-READY,ต้น,,โอเค ครบแล้ว ใครมีอะไรก็บอกก่อนลง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,428
+SYS-SWIM-SHALLOW-001,SYS-SWIM-SHALLOW,ขิม,,ตรงนี้ยังเดินได้ ยกกระเป๋าสูงหน่อย!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,431
+SYS-SWIM-DEEP-001,SYS-SWIM-DEEP,ขิม,,น้ำลึกแล้ว! เก็บอุปกรณ์ก่อน ว่ายตามขอบ อย่าฝืนกลางคลอง!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,434
+SYS-WATER-CURRENT-001,SYS-WATER-CURRENT,เอก,,กระแสมันแรง! ไปทางท่าน้ำที่มีราว!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,437
+SYS-FARM-WORK-001,SYS-FARM-WORK,ป้ามะลิ,,ถ้าไม่พอใช้ กลับมาช่วยป้าขนของ เดี๋ยวป้าแบ่งถ่านกับผ้าให้ แต่ยาหายากไม่ได้งอกเองนะลูก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,443
+SYS-LOOT-PERMISSION-001,SYS-LOOT-PERMISSION,เจ้าของบ้าน,,จะเอาเชือกเอาผ้าไปช่วยคนก็เอา แต่บอกข้าก่อนนะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,446
+SYS-LOOT-THEFT-001,SYS-LOOT-THEFT,เจ้าของบ้าน,,เอาของบ้านข้าไปทำไมวะ! ของมันก็เหลืออยู่เท่านี้!,05_NPC_BARKS_PARTY_VARIANTS_TH.md,449
+SYS-GHOST-AT-SAFEHOUSE-001,SYS-GHOST-AT-SAFEHOUSE,ต้น,,เดี๋ยว... เสียงบนบ้านทำไมเหมือนคนเดินทั้งที่พวกเราอยู่ครบกันข้างล่าง,05_NPC_BARKS_PARTY_VARIANTS_TH.md,452
+SYS-GHOST-AT-SAFEHOUSE-002,SYS-GHOST-AT-SAFEHOUSE,ขิม,,ฟังเฉย ๆ ก่อน อย่าเพิ่งขึ้นไป,05_NPC_BARKS_PARTY_VARIANTS_TH.md,453
+POST-TRUTH-01-001,POST-TRUTH-01,กล้า,,พี่ไม่ได้ทำให้ผมหาย พี่แค่ไม่ได้อยู่ตรงนั้น,05_NPC_BARKS_PARTY_VARIANTS_TH.md,459
+POST-TRUTH-01-002,POST-TRUTH-01,ต้น,,กูยังอยากย้อนกลับไปอยู่ดี,05_NPC_BARKS_PARTY_VARIANTS_TH.md,460
+POST-TRUTH-01-003,POST-TRUTH-01,กล้า,,ถ้าย้อนแล้วช่วยทุกคนได้จริง ผมก็อยากเหมือนกัน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,461
+POST-TRUTH-02-001,POST-TRUTH-02,ป้ามะลิ,,เอาชื่อคนสั่งไปบอกได้ แต่เด็กคนที่รอด มันยังอยากเป็นเด็กธรรมดาอยู่,05_NPC_BARKS_PARTY_VARIANTS_TH.md,464
+POST-TRUTH-03-001,POST-TRUTH-03,อ้อม,,กูรู้แล้วว่าใครผิด ...แต่รู้แล้วก็ไม่ได้แปลว่าพรุ่งนี้แม่จะกลับบ้าน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,467
+POST-TRUTH-03-002,POST-TRUTH-03,ขิม,,มึงไม่ต้องทำเป็นหายเศร้าเพื่อให้ใครสบายใจหรอก,05_NPC_BARKS_PARTY_VARIANTS_TH.md,468
+POST-TRUTH-04-001,POST-TRUTH-04,เอก,,ผมจะให้การเรื่องวงจรตามที่ทำจริง ถึงเขาจะเอาผิดผมด้วยก็เถอะ,05_NPC_BARKS_PARTY_VARIANTS_TH.md,471
+POST-TRUTH-04-002,POST-TRUTH-04,ต้น,,กูอยากได้แบบนั้นตั้งแต่ปีที่แล้ว,05_NPC_BARKS_PARTY_VARIANTS_TH.md,472
+POST-TRUTH-05-001,POST-TRUTH-05,ฝน,,ครั้งนี้กูจะไม่ตัดชื่อใครให้เหลือแต่เรื่องที่ฉันอยากเล่า ...เราจะถามเขาก่อน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,475
+POST-TRUTH-05-002,POST-TRUTH-05,ต้น,,เออ ถามคนที่ต้องอยู่กับมัน,05_NPC_BARKS_PARTY_VARIANTS_TH.md,476
+END-SHARED-001,END-SHARED,ฝน,วิทยุ,หอยังเปิดได้อีกพักนะ ใครจะพูดก็ขึ้นมาพูดได้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,12
+END-SHARED-002,END-SHARED,ลุงฤทธิ์,,ถ้าจะเอาผิด ข้ายอมให้การใหม่ ไม่ต้องเอาพ่อเอ็งมารับแทนอีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,13
+END-SHARED-003,END-SHARED,เอก,,กูก็จะเซ็นชื่อในใบสั่งงานของกูเอง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,14
+END-SHARED-004,END-SHARED,อ้อม,,คนตายไม่ใช่ของพิสูจน์ว่าใครเป็นพระเอก อยากพูดถึงเขาก็พูดให้ถูก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,15
+END-SHARED-005,END-SHARED,กล้า,,พี่... เราช่วยคนบนฝั่งก่อน แล้วค่อยเลือกว่าจะเอาความจริงไปที่ไหน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,16
+END-SHARED-006,END-SHARED,ต้น,,คราวนี้เราไม่ต้องให้ใครปลายสายตัดสินแทน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,17
+END-E1-C1-001,END-E1-C1,ฝน,,ได้ยินไหมคะ... บ้านท้ายคุ้ง บ้านตลาด บ้านริมนา ได้ยินกันหรือเปล่า,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,26
+END-E1-C1-002,END-E1-C1,เสียงชาวบ้าน,วิทยุจากท่าน้ำ,ได้ยิน พูดเลย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,27
+END-E1-C1-003,END-E1-C1,ฝน,,เมื่อคืนเราเจอหลักฐานเรื่องน้ำท่วมปีก่อน เรื่องที่เขาบอกว่าอพยพกันครบ ไม่จริงค่ะ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,28
+END-E1-C1-004,END-E1-C1,ฝน,,มีคนสั่งเปลี่ยนทางน้ำทั้งที่ยังมีบ้านอยู่ฝั่งนั้น และมีการแก้บันทึกให้ดูเหมือนเป็นความผิดของช่างสมพร,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,30
+END-E1-C1-005,END-E1-C1,ต้น,,พ่อผมอยู่ที่เครื่องจริง แต่พ่อกำลังพยายามเปิดทางระบาย ไม่ได้สั่งให้น้ำไปท่วมคน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,31
+END-E1-C1-006,END-E1-C1,อ้อม,,แม่หนูตายคืนนั้น แม่ไม่ได้เป็นแค่ตัวเลขในรายงาน คนอีกหลายคนก็เหมือนกัน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,32
+END-E1-C1-007,END-E1-C1,ขิม,,ถ้ามีใครยังไม่ได้ย้ายออกจากพื้นที่เสี่ยง ให้มาที่วัดก่อนนะคะ เราจะพาไป,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,34
+END-E1-C1-008,END-E1-C1,เอก,,เรื่องงานระบบ ผมจะให้การตามที่ผมทำจริง รวมทั้งของที่ผมไม่ยอมพูดเมื่อปีที่แล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,35
+END-E1-C2-001,END-E1-C2,ผู้ใหญ่จวบ,,ข้าเป็นคนเซ็นคำสั่ง... ข้าจะไม่ให้ใครรับแทนอีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,39
+END-E1-C2-002,END-E1-C2,ชาวบ้านหญิง,,แล้วใครจะชดใช้ให้ลูกกู!,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,40
+END-E1-C2-003,END-E1-C2,อ้อม,,เราไม่มีคำตอบเรื่องชดใช้ภายในวันเดียว แต่วันนี้อย่างน้อยจะไม่มีใครพูดว่าบ้านคุณว่างอีกแล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,41
+END-E1-C2-004,END-E1-C2,ต้น,,พ่ออาจไม่ได้ยินคำขอโทษ ...แต่คนที่ยังอยู่ต้องได้ยินความจริง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,42
+END-E1-C2-005,END-E1-C2,ฝน,,ถ้ามีใครอยากเล่าเรื่องของบ้านตัวเอง หอเปิดอยู่ค่ะ ถ้าไม่อยากให้ใช้ชื่อ เราจะไม่ใช้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,44
+END-E2-C1-001,END-E2-C1,เอก,,ถ้าส่งไปที่เดิม เอกสารก็หายอีก เดี๋ยวกูทำสำเนาเก็บคนละที่,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,54
+END-E2-C1-002,END-E2-C1,ฝน,,กูจะลงวันเวลาและคนรับแต่ละม้วน จะได้ไม่เหลือแค่คำพูด,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,55
+END-E2-C1-003,END-E2-C1,ขิม,,คนพยานต้องไปอย่างปลอดภัยด้วย ไม่ใช่ส่งชื่อไว้แล้วปล่อยเขาอยู่คนเดียว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,56
+END-E2-C1-004,END-E2-C1,อ้อม,,แล้วคนบ้านท้ายคุ้งจะรอได้อีกเท่าไหร่,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,57
+END-E2-C1-005,END-E2-C1,ต้น,,กูจะไม่ขอให้มึงรอเฉย ๆ เราแจ้งเรื่องอพยพกับคนในพื้นที่ก่อน ส่วนคดีส่งให้คนนอกที่ตรวจได้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,58
+END-E2-C1-006,END-E2-C1,อ้อม,,ชื่อแม่กูอยู่กับกูก่อน พวกมึงเอาเอกสารงานก่อสร้างไป,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,60
+END-E2-C1-007,END-E2-C1,ต้น,,ได้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,61
+END-E2-C2-001,END-E2-C2,เจ้าหน้าที่ไปรษณีย์,,ซองหนักนะน้อง ไปไหน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,65
+END-E2-C2-002,END-E2-C2,เอก,,ไปหาคนที่อ่านมันเป็นครับ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,66
+END-E2-C2-003,END-E2-C2,ขิม,,แล้วถ้ามันหายระหว่างทางล่ะ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,67
+END-E2-C2-004,END-E2-C2,ฝน,,อีกชุดอยู่กับครู อีกชุดอยู่ร้านป้ามะลิ ไม่ได้อยู่ในมือคนเดียวแล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,68
+END-E2-C2-005,END-E2-C2,ต้น,,พ่อสอนกูว่าอย่าฝากความจริงไว้กับเสียงเดียว ...คราวนี้กูทำตาม,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,69
+END-E3-C1-001,END-E3-C1,อ้อม,,แม่... หนูไม่ได้พาแม่กลับบ้าน แต่หนูจำได้แล้วว่าแม่ช่วยใครไว้บ้าง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,80
+END-E3-C1-002,END-E3-C1,ขิม,,ถ้าใครยังมีของคนในครอบครัวอยู่ เราจะช่วยเอากลับไปไว้ในที่ที่ญาติต้องการ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,82
+END-E3-C1-003,END-E3-C1,แม่ชื่น,,อย่าคืนของให้คนที่มาบังคับเรียกคนตาย ให้คืนกับเจ้าของเรื่อง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,83
+END-E3-C1-004,END-E3-C1,นพ,,ผมจะเลิกใช้ชื่อคนเหล่านี้เป็นจุดผูกพิธี ต่อให้ต้องยอมรับผิดที่ผมไปแก้ของผิด,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,84
+END-E3-C1-005,END-E3-C1,เอก,,ถ้าของบางชิ้นยังเป็นหลักฐาน ผมถ่ายรูปแล้วเก็บบันทึกสถานที่ก่อนค่อยคืน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,85
+END-E3-C1-006,END-E3-C1,ต้น,,ขอบใจ... จะได้ไม่ทำลายความจริงเพื่อแก้ผีอีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,86
+END-E3-C2-001,END-E3-C2,พ่อครูเพ็ง,,พวกเอ็งปล่อยเขาไปหมดแล้วหรือ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,90
+END-E3-C2-002,END-E3-C2,อ้อม,,เราไม่ได้ปล่อยให้ใครไปแทนมึง แต่เราไม่เอาคนตายมาลงโทษคนเป็นแทนมึงอีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,91
+END-E3-C2-003,END-E3-C2,พ่อครูเพ็ง,,ข้าเคยเรียกตัวเองว่าคนรักษา ...แต่ข้าไปทำให้คนอื่นเจ็บหนักกว่าเดิม,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,92
+END-E3-C2-004,END-E3-C2,ขิม,,งั้นอยู่ให้รับผิด อย่าหายไปให้คนอื่นตามแก้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,93
+END-E3-C2-005,END-E3-C2,ต้น,,คืนนี้เงียบลงแล้ว ...ไม่ใช่เพราะเราเก่ง แต่เพราะเราเริ่มฟัง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,95
+END-E4-C1-001,END-E4-C1,เอก,,ถ้าเราปิดผนึกตอนนี้ มันหยุดไหลเข้าห้องได้ แต่เราอาจเอาของที่เหลือออกมาไม่ได้อีกนาน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,105
+END-E4-C1-002,END-E4-C1,อ้อม,,ของแม่กูยังอยู่ข้างในชิ้นหนึ่ง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,106
+END-E4-C1-003,END-E4-C1,ขิม,,ข้างบนมีคนเจ็บรออยู่ ถ้าปล่อยมันลาม เราจะเสียคนเป็นอีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,107
+END-E4-C1-004,END-E4-C1,ต้น,,กูไม่อยากทิ้งใครไว้... แต่ก็ไม่อยากให้มีใครต้องมาตายเพราะกูอยากได้ทุกคำตอบคืนนี้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,108
+END-E4-C1-005,END-E4-C1,อ้อม,,...งั้นปิดก่อน แต่จดไว้ให้ครบว่าข้างในมีใครบ้าง อย่าเขียนว่า 'ว่าง' อีก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,109
+END-E4-C1-006,END-E4-C1,เอก,,กูเป็นพยานเองว่าปิดเมื่อไร เหลืออะไรไว้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,110
+END-E4-C2-001,END-E4-C2,ลุงฤทธิ์,,ครั้งนี้มีคนจดจำนวนคนที่รอดครบทุกบ้านแล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,114
+END-E4-C2-002,END-E4-C2,ขิม,,ยังมีคนต้องตรวจซ้ำอีก ลุงอย่าเพิ่งติ๊กว่าเรียบร้อย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,115
+END-E4-C2-003,END-E4-C2,ลุงฤทธิ์,,เออ ข้าจะรอคำตอบจริง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,116
+END-E4-C2-004,END-E4-C2,อ้อม,,สักวันกูจะกลับมาเอาของแม่ออก,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,117
+END-E4-C2-005,END-E4-C2,ต้น,,กูจะมาด้วย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,118
+END-E4-C2-006,END-E4-C2,กล้า,,ผมด้วย ...คราวหน้าอย่าให้ใครลงไปคนเดียว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,119
+END-E5-C1-001,END-E5-C1,อ้อม,,นี่ของแม่กู... อันนี้ของปรีชา... แล้วอันนั้นก็ของบ้านสาย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,144
+END-E5-C1-002,END-E5-C1,นพ,,ผมจำแต่จุดผูก ไม่เคยจำชื่อเจ้าของ ...ผมผิดเอง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,145
+END-E5-C1-003,END-E5-C1,ต้น,,คืนนี้จะไม่เรียกใครว่า 'เครื่องผูกหนึ่ง' หรือ 'ของต้องห้ามสอง' อีกแล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,146
+END-E5-C1-004,END-E5-C1,เอก,,หลักฐานทุกชิ้นกูถ่ายไว้แล้ว ของเขาคืนเขาได้ โดยไม่ต้องลบสิ่งที่คนทำไว้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,147
+END-E5-C1-005,END-E5-C1,ขิม,,คนเป็นขึ้นฝั่งครบแล้ว ไปต่อได้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,148
+END-E5-C2-001,END-E5-C2,แม่ชื่น,,เออ... คืนเขาไป ไม่ต้องให้เขาคอยแบกชื่อคนตายแทนคนเป็น,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,153
+END-E5-C2-002,END-E5-C2,พ่อครูเพ็ง,,ข้าเอาของเขาไปแลกกับความแค้น ...ข้าไม่ได้คุมมันได้จริง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,154
+END-E5-C2-003,END-E5-C2,อ้อม,,งั้นยอมรับให้ครบ พ่อครู,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,155
+END-E5-C2-004,END-E5-C2,พ่อครูเพ็ง,,ข้าจะพูดว่าข้าทำอะไรไว้ ต่อหน้าคนที่ยังอยู่,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,156
+END-E5-C2-005,END-E5-C2,นพ,,ผมก็ด้วย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,157
+END-E5-C3-001,END-E5-C3,สมพร,เทป,ถ้าใครได้ฟัง ถึงกูจะไม่อยู่แล้ว อย่าให้เขาเอาเรื่องนี้ไปเงียบกันอีก ...ดูแลกล้าด้วยนะต้น,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,162
+END-E5-C3-002,END-E5-C3,ต้น,,พ่อ... กล้ากลับมาแล้ว,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,163
+END-E5-C3-003,END-E5-C3,กล้า,,พี่ เดี๋ยวพ่อก็ด่าว่าเราทำน้ำเข้าบ้าน,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,164
+END-E5-C3-004,END-E5-C3,ต้น,หัวเราะทั้งน้ำตา,เออ แล้วมึงก็ต้องช่วยกูถูพื้น,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,165
+END-E5-C3-005,END-E5-C3,ขิม,,พอได้แล้ว เดี๋ยวแผลมึงอักเสบ ไปนั่งดี ๆ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,166
+END-E5-C3-006,END-E5-C3,กล้า,,ครับพี่ขิม,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,167
+END-E5-C4-001,END-E5-C4,ฝน,,จะพูดชื่อใคร ถามเขาก่อนนะ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,172
+END-E5-C4-002,END-E5-C4,ป้ามะลิ,,ป้าถามคนที่ยังอยู่แล้ว เขาบอกว่าจะเล่าเอง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,173
+END-E5-C4-003,END-E5-C4,นายทวี,พยานที่รอด,ผมอยู่ที่นี่... คืนนั้นผมยังไม่อพยพ และผมเห็นรายงานถูกแก้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,174
+END-E5-C4-004,END-E5-C4,แป้ง,เด็ก,พี่กล้าช่วยหนูค่ะ หนูไม่ได้ขึ้นรถเที่ยวสุดท้าย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,175
+END-E5-C4-005,END-E5-C4,ต้น,,เราไม่ได้ต้องการให้คนเชื่อเทปม้วนเดียว ...นี่คือคนที่รอด กับของที่เขาเก็บมาได้,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,176
+END-E5-C4-006,END-E5-C4,ผู้ใหญ่จวบ,จากฝูงชน,ข้ารู้ว่าข้าเสี่ยง... ข้ายอมรับเรื่องคำสั่ง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,177
+END-E5-C4-007,END-E5-C4,เอก,,ผมยอมรับเรื่องวงจรที่ผมติดตั้งด้วย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,178
+END-E5-C4-008,END-E5-C4,อ้อม,,แม่กูตายแล้ว แต่บ้านแม่กูไม่เคยว่าง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,179
+END-E5-C5-001,END-E5-C5,ต้น,,กูเคยคิดว่าถ้าได้ยินเสียงกล้าอีกครั้ง ทุกอย่างจะดีเอง,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,184
+END-E5-C5-002,END-E5-C5,กล้า,,แล้วตอนนี้ล่ะ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,185
+END-E5-C5-003,END-E5-C5,ต้น,,ตอนนี้รู้แล้วว่าเสียงอย่างเดียวไม่พอ ต้องมีคนอยู่ฟังด้วย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,186
+END-E5-C5-004,END-E5-C5,อ้อม,,แล้วต้องมีคนรับผิดด้วย,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,187
+END-E5-C5-005,END-E5-C5,เอก,,กูจะเป็นคนแรกที่ไปให้การ,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,188
+END-E5-C5-006,END-E5-C5,ขิม,,ไปสิ... แต่กินข้าวก่อน เดี๋ยวเป็นลม,06_FIVE_ENDINGS_AND_EPILOGUES_TH.md,189

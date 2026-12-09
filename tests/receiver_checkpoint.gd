@@ -50,6 +50,7 @@ func run()->void:
 					break
 			check(offered,"instrument offered "+region+":"+verb)
 		check(g.screen=="play","third instrument action returns to control: "+region)
+		check(g.QR.complete(g.progress.get("recon_"+region,{}),region),"completion query recognizes finished reconstruction: "+region)
 		if region=="school":
 			check(not g.progress.school.solved and g.progress.school.challenge==1,"school reserves manual pulse")
 			# Auto-stow drains closing input before the player may fire again.
@@ -75,6 +76,9 @@ func run()->void:
 		g._write()
 		await save_reload()
 		check(g.final_wave==wave-1 and g.final_alive==0,"unbeaten wave is NOT checkpointed "+str(wave))
+		if wave==1:
+			for region:String in pulses:
+				check(g.QR.complete(g.progress.get("recon_"+region,{}),region),"completion query survives actual save/continue: "+region)
 		g._interact()
 		check(g.final_alive==2+wave,"full wave re-arms on use "+str(wave))
 		clear_wave()

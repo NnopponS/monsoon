@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dphq1mej4d6nl"
+
+[deps]
+
+files=["res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.scene.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.speaker.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.voice.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.text.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.source.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.source.translation"]
+
+source_file="res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.csv"
+dest_files=["res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.scene.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.speaker.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.voice.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.text.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.source.translation", "res://tools/MONSOON_REDESIGN_FINAL/11_DIALOGUE_LINES_TH.source.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

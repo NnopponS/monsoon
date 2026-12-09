@@ -143,7 +143,7 @@ func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 	panel.offset_top=-target_height*.5;panel.offset_bottom=target_height*.5
 	var content:=VBoxContainer.new();content.add_theme_constant_override("separation",5 if compact else 10);panel.add_child(content)
 	var cap:=HBoxContainer.new();content.add_child(cap)
-	var title:=_label(tx("Mali’s ice ledger","บัญชีน้ำแข็งของป้ามะลิ"),23 if compact else 30,INK)
+	var title:=_label(tx("Mali’s rice ledger","บัญชีข้าวของป้ามะลิ"),23 if compact else 30,INK)
 	title.add_theme_font_override("font",HEADING)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;cap.add_child(title)
 	doc_count=_label("",14,Color("#685c49"));doc_count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -311,7 +311,7 @@ func _book()->void:
 	_paper(receipt,Vector3.ZERO,Vector3(receipt_size.x,.015,receipt_size.y),Color("#e5dcc5"),.68)
 	var ice:='<path d="M24 26h349v8H24z" fill="#45615b"/><path d="M26 113h345m-345 6h345M26 344h345m-345 7h345" stroke="#8e9785" fill="none" stroke-width="2"/><g fill="#a1b5a9" stroke="#4a625d" stroke-width="3"><path d="M132 181l13-25 28 7 10 24m-9 0l17-39 28 6 12 34m-3 0l13-23 19 12 3 12"/><path d="M120 185q78-13 150 1l-15 50q-56 12-119-1z" fill="#cab58b"/><path d="M126 199q62 10 140 0m-136 13q54 10 131 0m-104-22l6 45m20-46 2 47m25-47-3 48m27-47-6 46" fill="none"/></g><path d="M32 401h192m-191 49h140m-140 31h105M32 493h137" stroke="#aaa58f" stroke-width="2"/>'
 	_page_plate(receipt,"ice_receipt",Vector2i(400,548),"#e9e2ce","#7d725d",ice)
-	_typeset(receipt,Vector3(0,.024,-.66),"ICE RECEIPT","ใบรับน้ำแข็ง",.00335,Color("#36574f"))
+	_typeset(receipt,Vector3(0,.024,-.66),"RICE RECEIPT","ใบรับข้าว",.00335,Color("#36574f"))
 	_typeset(receipt,Vector3(0,.024,-.49),"AFTER THE BUS","หลังรถออก",.00218)
 	_typeset(receipt,Vector3(0,.024,.086),"3 BASKETS","๓ เข่ง",.00335)
 	_typeset(receipt,Vector3(0,.024,.377),"LOWER PIER","ท่าล่าง",.00326)
@@ -345,7 +345,7 @@ func _tiny_name(id:String)->String:
 	match id:
 		"bus_strip":return tx("Bus strip","ตั๋วรถ")
 		"ferry_notice":return tx("Ferry notice","ใบแจ้งงดเรือ")
-	return tx("Ice receipt","ใบรับน้ำแข็ง")
+	return tx("Rice receipt","ใบรับข้าว")
 
 func _footer(label:String,id:String)->Button:
 	var button:=_button(label,id)

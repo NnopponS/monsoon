@@ -8,6 +8,14 @@ signal strike(damage: float)
 signal boss_phase_changed(phase:int, safe_window:float)
 signal boss_attack_telegraphed(cue:String)
 signal sentinel_cue(cue:String)
+# Ordinary-form combat vocalization. These are authority-side notifications;
+# cosmetic co-op replicas replay warning geometry through apply_warning() and
+# never enter _begin_warn(), so connecting these signals does not double-fire
+# in a guest room. `echo_hit` is emitted for non-lethal and lethal pulse hits,
+# while `strike_landed` mirrors `strike` with enough position data for audio.
+signal attack_telegraphed(cue:String, world_at:Vector3)
+signal echo_hit(world_at:Vector3, lethal:bool)
+signal strike_landed(world_at:Vector3, damage:float)
 
 # Move is synchronized with co-op; its four existing numeric values are stable.
 enum Move { SEEK, WARN, DIVE, REST }
@@ -27,6 +35,9 @@ const PALETTE := [Color("#ffd783"), Color("#74dfdd"), Color("#ff9e9a"), Color("#
 const WAKE_DISTANCE := 52.0
 const HOME_DRIFT := 16.0
 const RETURN_GRACE := 1.65
+# Atmosphere discovers actors through this lightweight group; gameplay code
+# does not need to know whether an audio service exists in a fixture.
+const AUDIO_GROUP := &"monsoon_echo"
 var kind := 0
 var strength := 1
 var health := 38.0
@@ -78,6 +89,7 @@ var _wake := false
 var _rules: Dictionary = {}
 
 func _ready() -> void:
+	add_to_group(AUDIO_GROUP)
 	collision_layer = 2
 	collision_mask = 1
 	floor_snap_length = 0.5
@@ -200,6 +212,7 @@ func hit(damage: float) -> bool:
 	health = maxf(0.0, health - damage)
 	_impact = 0.18
 	_wake = true
+	echo_hit.emit(global_position+Vector3.UP*.85,health<=0.0)
 	if health > 0.0:
 		# A single existing aimed tool pulse shorts the dial only while its hand
 		# is latched at twelve. A lethal shot is a defeat, never a second reward.
@@ -460,6 +473,15 @@ func _floor_point(p:Vector3) -> Vector3:
 	var ground:Vector3=hit_info.get("position",p)
 	return ground+Vector3.UP*.072
 
+func telegraph_cue_for_attack(which:int) -> String:
+	match which:
+		Pattern.REEL_MARK,Pattern.SHELL_WAVE,Pattern.CHANNEL_RING:
+			return "telegraph_circle"
+		Pattern.FLOOD_FAN:
+			return "telegraph_fan"
+		_:
+			return "telegraph_lane"
+
 func _begin_warn(which: int, direction: Vector3) -> void:
 	_attack = which
 	_sentinel_broken=false
@@ -501,7 +523,10 @@ func _begin_warn(which: int, direction: Vector3) -> void:
 			_clock = _telegraph_time(1.34 if _charged_phase else 1.24)
 	apply_warning(marked_shape,_floor_point(_attack_origin),_warning_yaw,_attack_extent)
 	_set_charge(true)
-	if kind==3: boss_attack_telegraphed.emit("boss_ring" if which==Pattern.CHANNEL_RING else "boss_rush")
+	if kind==3:
+		boss_attack_telegraphed.emit("boss_ring" if which==Pattern.CHANNEL_RING else "boss_rush")
+	else:
+		attack_telegraphed.emit(telegraph_cue_for_attack(which),global_position+Vector3.UP*.9)
 
 # Presentation API used by authority locally and replayed by a co-op guest.
 # Geometry is normalized. Extent X/Z are radius or lane half-width/length.
@@ -539,7 +564,9 @@ func _dash_can_hit(subject:Vector3) -> bool:
 func _strike_once() -> void:
 	if not _spent and _alive:
 		_spent = true
-		strike.emit(_strike_damage())
+		var damage:=_strike_damage()
+		strike_landed.emit(global_position+Vector3.UP*.82,damage)
+		strike.emit(damage)
 
 func _finish_attack() -> void:
 	_marker.visible = false

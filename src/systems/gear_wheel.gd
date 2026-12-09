@@ -94,7 +94,8 @@ class Face extends Control:
 		var rr:=centre_controls()
 		draw_rect(rr,INK,true);draw_rect(rr,GOLD.darkened(.35),false,1.)
 		var prefix:=("△  " if ps else "Y  ") if mode=="pad" else ("R  " if mode=="keyboard" else "")
-		label_mid(rr.position+Vector2(rr.size.x*.5,25),prefix+tx("Refit cell","ชาร์จถ่าน"),15,SAND)
+		var spares:=int(slots[0].get("reserve",0)) if not slots.is_empty() else 0
+		label_mid(rr.position+Vector2(rr.size.x*.5,25),prefix+tx("Use spare","ใช้ถ่านสำรอง")+" "+str(spares),15,SAND if spares>0 else OFF)
 		var ready:=holster_control()
 		draw_rect(ready,INK,true);draw_rect(ready,GOLD.darkened(.35),false,1.)
 		var short:=("□  " if ps else "X  ") if mode=="pad" else ("H  " if mode=="keyboard" else "")

@@ -1,6 +1,12 @@
 extends Node3D
 ## Dawn/blue hour environment shared by exploration and the story camera.
 ## Two surface draws for the active canals, one shared draw for puddle patches.
+## The same phase/location state also publishes non-gameplay audio intensity;
+## atmosphere may listen, but weather remains fully usable without audio.
+signal rain_audio_changed(intensity:float)
+signal canal_audio_changed(presence:float)
+signal thunder_struck(cue:String, world_at:Vector3)
+
 const SKIN=preload("res://assets/weather/monsoon-sky.gdshader")
 const WATER=preload("res://assets/weather/canal-surface.gdshader")
 const PUDDLE=preload("res://assets/weather/puddle.gdshader")
@@ -20,6 +26,12 @@ const PLACEABLE_LIGHTS: Array[Vector3]=[
 ]
 const SKY_LIGHT := Vector3(.52,.32,-.79)
 const FOREGROUND_PRACTICAL := Vector3(-2.64,2.32,6.12)
+const AUDIO_GROUP := &"monsoon_weather"
+# Canal water is full close to the crest and survives as a faint layer a few
+# metres beyond the legacy binary audio zone. This is audio-only; collision and
+# locomotion continue to use waterways.gd unchanged.
+const CANAL_AUDIO_NEAR := 1.15
+const CANAL_AUDIO_FAR := 7.0
 # Drawn as a single small mesh: no subviewport, compute particles, or screen reads.
 const RAIN_PASS := """
 shader_type spatial;
@@ -67,6 +79,21 @@ var phase := 0.0
 var goal := 0.0
 var tick := 0.0
 var built := false
+# Public for tooling/tests as well as atmosphere. They are derived state, not
+# independent gameplay variables: phase remains the single weather authority.
+var rain_audio_intensity := 1.0
+var canal_audio_presence := 0.0
+var thunder_enabled := true
+var _canal_audio_specs: Array[Dictionary] = []
+var _thunder_rng := RandomNumberGenerator.new()
+var _thunder_clock := 8.0
+var _last_published_rain := -1.0
+var _last_published_canal := -1.0
+
+func _ready() -> void:
+	add_to_group(AUDIO_GROUP)
+	_thunder_rng.randomize()
+	_thunder_clock=_next_thunder_delay()*.38
 
 func install(source:Node3D, target:Node3D) -> void:
 	if built: return
@@ -96,11 +123,16 @@ func install(source:Node3D, target:Node3D) -> void:
 	water_shader=ShaderMaterial.new()
 	water_shader.shader=WATER
 	water_shader.set_shader_parameter("moon_dir",SKY_LIGHT)
+	_canal_audio_specs.clear()
 	if "waterways" in source:
 		for spec: Dictionary in source.waterways.specs:
+			_canal_audio_specs.append({"x":float(spec.x),"width":float(spec.width),"z_min":float(spec.z_min),"z_max":float(spec.z_max)})
 			_water(float(spec.x),float(spec.width),float(spec.water_y),float(spec.z_min),float(spec.z_max))
 	else:
-		for row: Array in WATERWAYS.LEGACY_CANALS: _water(float(row[0]),float(row[1]))
+		for row: Array in WATERWAYS.LEGACY_CANALS:
+			_canal_audio_specs.append({"x":float(row[0]),"width":float(row[1]),"z_min":WATERWAYS.Z_MIN,"z_max":WATERWAYS.Z_MAX})
+			_water(float(row[0]),float(row[1]))
+	_publish_audio_state(true)
 	_puddles(source)
 	# Integrated bulb positions: six story stops, the landing festoons and the
 	# low entrance lamp of each survey yard. A four-light budget holds even
@@ -127,18 +159,7 @@ func install(source:Node3D, target:Node3D) -> void:
 		var pos:=base+Vector3(-6.15 if i%2==0 else 6.15,1.88,4.6+float(i%3)*.19)
 		light_points.append(pos)
 		_practical_tint[pos]=[Color("#ffcb95"),Color("#f3ba83"),Color("#d4d7aa"),Color("#ffd5ab")][i%4]
-	var market_runoff:=source.get_node_or_null("MarketRunoff")
-	if is_instance_valid(market_runoff) and market_runoff.has_method("sorting_lamp_world_position"):
-		var lamp:Vector3=market_runoff.sorting_lamp_world_position()
-		light_points.append(lamp)
-		warm_map[lamp]=Vector4(1.28,5.3,1.35,.52)
-		_practical_tint[lamp]=Color("#ffd29a")
-	var records:=source.get_node_or_null("MaliWetRecords/RecordsLamp") as Marker3D
-	if is_instance_valid(records):
-		var lamp:=records.global_position
-		light_points.append(lamp)
-		warm_map[lamp]=Vector4(.72,3.75,1.30,.52)
-		_practical_tint[lamp]=Color("#ffd393")
+	register_dynamic_practicals(source)
 	for i in 4:
 		var lantern:=OmniLight3D.new()
 		lantern.omni_range=13.0
@@ -157,6 +178,21 @@ func install(source:Node3D, target:Node3D) -> void:
 	_update_palette()
 	_choose_practicals(get_viewport().get_camera_3d())
 	set_process(true)
+
+func register_dynamic_practicals(source:Node3D) -> void:
+	if not is_instance_valid(source): return
+	var market_runoff:=source.get_node_or_null("MarketRunoff")
+	if is_instance_valid(market_runoff) and market_runoff.has_method("sorting_lamp_world_position"):
+		var lamp:Vector3=market_runoff.sorting_lamp_world_position()
+		if not light_points.has(lamp): light_points.append(lamp)
+		warm_map[lamp]=Vector4(1.28,5.3,1.35,.52)
+		_practical_tint[lamp]=Color("#ffd29a")
+	var records:=source.get_node_or_null("MaliWetRecords/RecordsLamp") as Marker3D
+	if is_instance_valid(records):
+		var lamp:=records.global_position
+		if not light_points.has(lamp): light_points.append(lamp)
+		warm_map[lamp]=Vector4(.72,3.75,1.30,.52)
+		_practical_tint[lamp]=Color("#ffd393")
 
 func set_quality(enhanced: bool) -> void:
 	# User may select before or after the map is installed. A lower setting
@@ -198,8 +234,62 @@ func _update_palette() -> void:
 func mood(at_dawn:bool) -> void:
 	goal=1.0 if at_dawn else 0.0
 
+# Normalized audio intensity follows the same storm-to-dawn authority as the
+# rain shader. The floor matches the shader's residual .19 rain amount closely
+# enough that dawn is thinner, not abruptly silent.
+func rain_audio_level() -> float:
+	return lerpf(1.0,.18,clampf(phase,0.0,1.0))
+
+func canal_audio_level(at:Vector3) -> float:
+	if not at.is_finite():return 0.0
+	var best:=0.0
+	for spec:Dictionary in _canal_audio_specs:
+		var edge:=absf(at.x-float(spec.x))-float(spec.width)*.5
+		if at.z<float(spec.z_min):edge=maxf(edge,float(spec.z_min)-at.z)
+		elif at.z>float(spec.z_max):edge=maxf(edge,at.z-float(spec.z_max))
+		var u:=clampf((edge-CANAL_AUDIO_NEAR)/(CANAL_AUDIO_FAR-CANAL_AUDIO_NEAR),0.0,1.0)
+		# Inverse smoothstep: full water at the bank/crest, continuous silence
+		# several metres inland rather than the old hard zone replacement.
+		best=maxf(best,1.0-u*u*(3.0-2.0*u))
+	return best
+
+func _publish_audio_state(force:bool=false)->void:
+	var next_rain:=rain_audio_level()
+	if force or absf(next_rain-_last_published_rain)>.003:
+		rain_audio_intensity=next_rain
+		_last_published_rain=next_rain
+		rain_audio_changed.emit(next_rain)
+	var next_canal:=canal_audio_level(follower.global_position) if is_instance_valid(follower) else 0.0
+	if force or absf(next_canal-_last_published_canal)>.008:
+		canal_audio_presence=next_canal
+		_last_published_canal=next_canal
+		canal_audio_changed.emit(next_canal)
+
+func _next_thunder_delay() -> float:
+	# Heavy weather punctuates often enough to be noticed; dawn thinning pushes
+	# thunder far apart instead of merely lowering its volume forever.
+	var calm:=1.0-clampf(rain_audio_intensity,0.0,1.0)
+	return _thunder_rng.randf_range(lerpf(18.0,42.0,calm),lerpf(34.0,70.0,calm))
+
+func _emit_thunder() -> void:
+	var anchor:=follower.global_position if is_instance_valid(follower) else global_position
+	var near:=rain_audio_intensity>.62 and _thunder_rng.randf()<.38
+	var angle:=_thunder_rng.randf_range(0.0,TAU)
+	var horizontal:=_thunder_rng.randf_range(9.0,16.0) if near else _thunder_rng.randf_range(15.0,24.0)
+	var at:=anchor+Vector3(cos(angle)*horizontal,_thunder_rng.randf_range(4.5,8.5),sin(angle)*horizontal)
+	thunder_struck.emit("thunder_near" if near else "thunder_far",at)
+
+func _update_audio_state(dt:float)->void:
+	_publish_audio_state()
+	if not thunder_enabled or not is_instance_valid(follower) or phase>=.96:return
+	_thunder_clock-=dt
+	if _thunder_clock<=0.0:
+		_emit_thunder()
+		_thunder_clock=_next_thunder_delay()
+
 func _process(dt:float) -> void:
 	if env==null: return
+	_update_audio_state(dt)
 	var active_camera:=get_viewport().get_camera_3d()
 	if is_instance_valid(rain_shell) and is_instance_valid(active_camera): rain_shell.global_position=active_camera.global_position
 	tick+=dt

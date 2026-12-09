@@ -12,7 +12,7 @@ const CLASSES := [
 		"ability_en":"Filter tuning","ability_th":"จูนตัวกรอง",
 		"lore_en":"A reply that comes too quickly might never have crossed the canal. Listen to the return before you trust the log.",
 		"lore_th":"เสียงตอบที่กลับมาเร็วเกินไปอาจยังไม่เคยข้ามคลอง ฟังช่องรับกลับก่อนเชื่อสิ่งที่เขียนในสมุด",
-		"passive_en":"Fastest recorder recharge","passive_th":"ฟื้นพลังเครื่องอัดเทปเร็วที่สุด",
+		"passive_en":"Fastest emergency hand-crank","passive_th":"หมุนกำลังคลื่นฉุกเฉินเร็วที่สุด",
 		"tradeoff_en":"One echo per pulse","tradeoff_th":"คลื่นหนึ่งครั้งโดนเงาได้ทีละตัว",
 		"gear":"recorder","color":"#92e0cd","hp":0.0,"speed":1.0,"impact":1.20,"armor":0.0,"regen":0.2,"dash":1.0,"energy":27.0,
 		"specialty":{"range":1.16,"cost":.82}

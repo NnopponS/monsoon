@@ -8,8 +8,9 @@ const root=path.resolve(process.argv[2]||'build/web'),label=process.argv[3]||'ba
 const walkSeconds=Number((process.argv.find(a=>a.startsWith('--walk='))||'--walk=10').split('=')[1])
 const evidence=path.resolve('build/evidence/benchmark')
 const mime={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.png':'image/png','.pck':'application/octet-stream'}
+const subpath=(()=>{const raw=process.env.GAME_SUBPATH||'/monsoon/';return (raw.startsWith('/')?raw:'/'+raw)+(raw.endsWith('/')?'':'/')})()
 function staticSite(req,res){
- const url=new URL(req.url,'http://localhost');const prefix='/the-last-night/'
+ const url=new URL(req.url,'http://localhost');const prefix=subpath
  if(!url.pathname.startsWith(prefix)){res.writeHead(404).end();return}
  const name=url.pathname.slice(prefix.length)||'index.html'
  if(!/^(?:[A-Za-z0-9._-]+|net\/[A-Za-z0-9._-]+)$/.test(name)||name.includes('..')||!fs.existsSync(path.join(root,name))){res.writeHead(404).end();return}
@@ -37,7 +38,7 @@ async function measure(browser,label,disableCache){
   }
  })
  const t0=Date.now()
- await p.goto(`http://127.0.0.1:${globalThis.__port}/the-last-night/?playtest=1`,{waitUntil:'domcontentloaded'})
+ await p.goto(`http://127.0.0.1:${globalThis.__port}${subpath}?playtest=1`,{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>JSON.parse(window.__LAST_NIGHT_TEST_STATE__||'null')?.screen==='title',null,{polling:100,timeout:120000})
  const tTitle=Date.now()-t0
  const startButton=(await snap(p))?.start_button_center||[340,334]

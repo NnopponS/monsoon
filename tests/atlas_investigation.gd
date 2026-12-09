@@ -111,8 +111,8 @@ func check()->void:
 	var matches:bool=false
 	for node:Dictionary in game.nodes:
 		if node.id=="market-note-0":matches=filed.get("position",Vector3.INF)==node.position
-	test(filed.get("clue",false) and filed.get("title")=="ใบรับน้ำแข็ง · ท่าล่าง" and matches,"filed evidence maps to physical far-market copy without leaking the entry")
-	test(str(filed.get("detail","")).contains("เรือโดยสารเที่ยวสุดท้ายงด") and str(filed.get("detail","")).contains("น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก") and not str(filed.get("detail","")).contains("รอยนิ้วมือ"),"localized atlas caption separates canceled service from verified delivery without a private fingerprint")
+	test(filed.get("clue",false) and filed.get("title")=="ใบรับข้าว · ท่าล่าง" and matches,"filed evidence maps to physical far-market copy without leaking the entry")
+	test(str(filed.get("detail","")).contains("เรือโดยสารเที่ยวสุดท้ายงด") and str(filed.get("detail","")).contains("ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก") and not str(filed.get("detail","")).contains("รอยนิ้วมือ"),"localized atlas caption separates canceled service from verified delivery without a private fingerprint")
 	test(pin("interior-ticket").get("clue",false)==false,"independent ferry book remains unread")
 	game._action("guide_pin","market")
 	# Explicit completion state to test the routing transition, not a full chapter playthrough.

@@ -32,7 +32,7 @@
 | **ขิม (Khim)** | ผู้เล่น — ลูกชายคนเฝ้าเครื่องส่งสัญญาณ กลับบ้านหลังห่างไปหลายปี |
 | **ฝน (Fon)** | เพื่อนสมัยเด็ก อยู่ที่หอกระจายข่าว เจ้าของเทปคำเตือนและเทปของแม่ |
 | **กล้า (Kla)** | น้องชายของขิม สูญหายในคืนน้ำท่วม เหลือเพียงเสียงในเทปส่วนตัว |
-| **ป้ามะลิ (Aunt Mali)** | เจ้าของร้าน/บัญชีเรือน้ำแข็ง พยานคนสำคัญของ "การส่งของเที่ยวสุดท้าย" |
+| **ป้ามะลิ (Aunt Mali)** | เจ้าของร้าน/บัญชีเรือขนข้าว พยานคนสำคัญของ "การส่งของเที่ยวสุดท้าย" |
 | **ครูแย้ม (Teacher Yaem)** | ครูโรงเรียนเก่า เก็บฟิล์มภาพหมู่ฉบับเต็ม |
 | **ลุงฤทธิ์ (Uncle Rit)** | คนเฝ้าสถานีสูบน้ำ ผู้ติ๊กช่องรับสัญญาณในคืนนั้น |
 | **พ่อของขิม** | คนเฝ้าเครื่องรุ่นก่อน ไม่ปรากฏตัว แต่มีจดหมาย/ลายมือเป็นเบาะแส |
@@ -83,7 +83,7 @@
 
 1. **รถเที่ยวสุดท้ายข้ามเนินไปแล้ว ทุกคนคิดว่าฝั่งโน้นไม่มีใครเหลืออยู่**
    *EN: The last bus crossed the rise. Everyone thought the far bank had emptied.*
-2. **ป้าก็ยังเขียนใบส่งของอยู่ดี น้ำแข็งสามเข่ง ที่เหลือหมึกโดนฝนชะไปหมด**
+2. **ป้าก็ยังเขียนใบส่งของอยู่ดี ข้าวสารสามกระสอบ ที่เหลือหมึกโดนฝนชะไปหมด**
    *EN: I wrote out the delivery anyway. Three baskets. The rain had taken the rest of the ink.*
 3. **พอถึงบันไดท่าน้ำฝั่งโน้น มีมือยื่นฝ่าสายฝนมารับเข่งจากป้า**
    *EN: At the far steps, somebody reached through the rain and took the basket from me.*
@@ -176,13 +176,13 @@
 
 ## 4. ภารกิจหลัก 5 ช่วง (quest_data — เล่น 4 จุดแรกในลำดับใดก็ได้)
 
-### 4.1 ตลาด — "เรือน้ำแข็งเที่ยวสุดท้าย" *(The last ice boat)*
+### 4.1 ตลาด — "เรือขนข้าวเที่ยวสุดท้าย" *(The last rrice boat)*
 
-- เป้าหมาย: **อ่านบัญชีน้ำแข็งของป้ามะลิและเก็บเหรียญเรือข้ามฟาก**
-  *EN: Read Mali's ice ledger and recover the ferry token.*
-- บทพูด: **ป้ามะลิ: กระสอบข้าวขึ้นฝั่ง แต่เรือน้ำแข็งล่องสวนไป ป้ายังเก็บใบรับของไว้**
-  *EN: Mali: Rice sacks went uphill. The ice boat went the other way. I still have the receipt.*
-- ความจริงที่เปิดเผย: **น้ำแข็งสามเข่งไปถึงอีกฝั่งหลังรถเที่ยวสุดท้ายออก ที่นั่นยังมีคนอยู่**
+- เป้าหมาย: **อ่านบัญชีข้าวของป้ามะลิและเก็บเหรียญเรือข้ามฟาก**
+  *EN: Read Mali's rice ledger and recover the ferry token.*
+- บทพูด: **ป้ามะลิ: กระสอบข้าวขึ้นฝั่ง แต่เรือขนข้าวล่องสวนไป ป้ายังเก็บใบรับของไว้**
+  *EN: Mali: Rice sacks went uphill. The rice boat went the other way. I still have the receipt.*
+- ความจริงที่เปิดเผย: **ข้าวสารสามกระสอบไปถึงอีกฝั่งหลังรถเที่ยวสุดท้ายออก ที่นั่นยังมีคนอยู่**
   *EN: Three baskets reached the far bank after the last bus. Someone was still home.*
 - ไอเทม: **เหรียญเรือทองเหลือง** *(Brass ferry token)*
 - รายละเอียด: **ขอบใบรับของเปียก แต่ตรงรอยนิ้วมือแห้งสนิท มีคนพับกระดาษเป็นหลังคาเล็ก ๆ กันฝนให้มัน**
@@ -254,16 +254,16 @@
 - [ทางถูก] **ยกเหรียญแล้วคลี่ใบรับของ** *(Lift the token and unfold the receipt)*
 
 **จุดใบรับของ:**
-> น้ำแข็งสามเข่ง ออกหลังรถเที่ยวสุดท้าย รอยนิ้วมือใต้รอยพับยังแห้งอยู่ ส่วนตัวอักษรในตราท่าเรือกลับด้าน
-> *EN: Three ice baskets. Dispatch: AFTER THE BUS. Receipt: a dry thumbprint under a fold. The pier stamp shows its letters backwards.*
+> ข้าวสารสามกระสอบ ออกหลังรถเที่ยวสุดท้าย รอยนิ้วมือใต้รอยพับยังแห้งอยู่ ส่วนตัวอักษรในตราท่าเรือกลับด้าน
+> *EN: Three rice sacks. Dispatch: AFTER THE BUS. Receipt: a dry thumbprint under a fold. The pier stamp shows its letters backwards.*
 - [ย้อนกลับ] **พลิกกลับไปดูตั๋วรถ** *(Turn back to the till strip)*
 - [ทางเลือกผิด] **เขียนว่า 'ไม่มีคนอยู่' ที่ริมกระดาษ** → ถูกปฏิเสธ: *"แล้วใครรับเข่งไป? ลองอ่านตราท่าเรือบนใบรับของ"*
   *EN: "Then who took receipt of the baskets? Read the second pier stamp."*
 - [ทางถูก] **ยกตราทาบไฟแล้วอ่านจากด้านหลัง** *(Hold the stamp to the lamp from behind)*
 
 **จุดตราท่าเรือ (ทางแยกสุดท้าย):**
-> ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ หลังรถเที่ยวสุดท้ายออก ที่นี่รับน้ำแข็งสามเข่ง จะเก็บหลักฐานแบบไหนดี
-> *EN: LOWER LANDING. Mali matches the brass token to the receipt. Three baskets of ice were received here after the last bus. What should the village keep?*
+> ท่าล่าง ป้ามะลิเทียบเหรียญเรือกับใบรับของ หลังรถเที่ยวสุดท้ายออก ที่นี่รับข้าวสารสามกระสอบ จะเก็บหลักฐานแบบไหนดี
+> *EN: LOWER LANDING. Mali matches the brass token to the receipt. Three sacks of rice were received here after the last bus. What should the village keep?*
 - **ติดเฉพาะรายการรับของ ไม่ลงรอยนิ้วมือ** *(Post the delivery details, not the thumbprint)* → เผยแพร่
 - **ห่อใบรับของฉบับจริงไว้ให้ป้ามะลิ** *(Wrap the stamped original for Mali)* → เก็บรักษา
 
@@ -365,8 +365,8 @@
 ### 6.2 บัญชีเรือฝั่งโน้น / บัญชีเรือกับเหรียญข้ามฟาก (far_shore · Far-bank ledger)
 
 ชื่อเรื่อง: **ตะเกียงสามดวงอีกฝั่ง** *(Three lamps across the water)*
-> รถเที่ยวสุดท้ายออกไปแล้วตอนป้ามะลิวางเหรียญนี้บนสมุด ใบรับของระบุว่าท่าล่างรับน้ำแข็งสามเข่งหลังรถออก ตรงช่องผู้รับมีรอยนิ้วมืออยู่
-> *EN: The last bus had gone when Mali put this brass token on the ledger. The receipt says the lower landing took in three baskets of ice after that bus. There's a thumbprint where somebody signed for them.*
+> รถเที่ยวสุดท้ายออกไปแล้วตอนป้ามะลิวางเหรียญนี้บนสมุด ใบรับของระบุว่าท่าล่างรับข้าวสารสามกระสอบหลังรถออก ตรงช่องผู้รับมีรอยนิ้วมืออยู่
+> *EN: The last bus had gone when Mali put this brass token on the ledger. The receipt says the lower landing took in three sacks of rice after that bus. There's a thumbprint where somebody signed for them.*
 >
 > แคปชัน: **[ระฆังดังจากอีกฝั่ง ตามด้วยความเงียบจากลำโพง]**
 > *EN: [A bell rings across the canal. No loudspeaker follows.]*
@@ -511,12 +511,12 @@
 แต่ละตอนจบมีลำดับย่านของตัวเอง (broadcast: หอ→ตลาด→สูบน้ำ→โรงเรียน / archive: โรงเรียน→สูบน้ำ→ตลาด→หอ / witness: สูบน้ำ→ตลาด→โรงเรียน→หอ / silence: ตลาด→หอ→โรงเรียน→สูบน้ำ) แล้วเล่าฉากของย่านแรกที่ผู้เล่นเคยปะติดปะต่อหลักฐานเสร็จสมบูรณ์
 
 **ตลาด — ถ้าเลือกเผยแพร่ (signal):**
-> ที่ท่าน้ำ ชาวบ้านส่งกระดาษที่พับจนยับต่อกัน ในนั้นเขียนว่า หลังรถเที่ยวสุดท้ายออก ท่าล่างรับน้ำแข็งสามเข่ง
-> *EN: At the landing a creased note passes from hand to hand: three baskets of ice received at the lower landing after the last bus.*
+> ที่ท่าน้ำ ชาวบ้านส่งกระดาษที่พับจนยับต่อกัน ในนั้นเขียนว่า หลังรถเที่ยวสุดท้ายออก ท่าล่างรับข้าวสารสามกระสอบ
+> *EN: At the landing a creased note passes from hand to hand: three sacks of rice received at the lower landing after the last bus.*
 
 **ตลาด — ถ้าเลือกเก็บรักษา (seal):**
 > ป้ามะลิเก็บใบรับของฉบับจริงลงกล่องเหล็ก ตรงรอยพับเป็นหลังคายังแห้งอยู่
-> *EN: Mali slips the original ice receipt into her tin. Its folded paper roof is still dry.*
+> *EN: Mali slips the original rice receipt into her tin. Its folded paper roof is still dry.*
 
 **โรงเรียน — signal:**
 > บนแผนที่สาธารณะมีรูปหลังคาสามหลังกับลูกศรหนึ่งอัน ไม่มีหน้าคน ไม่มีชื่อใคร
@@ -549,8 +549,8 @@
 ### 9.1 ป้ามะลิ (ร้านค้า) — บทพูดหมุนเวียนตามความคืบหน้า (เลือก "ถามเรื่องเทป"/เข้าร้าน)
 
 ตอนยังไม่คืนสัญญาณเลย:
-> **ขิม ลองนับเข่งน้ำแข็งดูสิ หลังรถเที่ยวสุดท้ายออก ยังมีคนขนข้ามฟากอีกสามเข่ง ป้าจดไว้เอง**
-> *EN: Count the ice baskets, Khim. Three went over the river after the last bus. I wrote it down.*
+> **ขิม ลองนับกระสอบข้าวดูสิ หลังรถเที่ยวสุดท้ายออก ยังมีคนขนข้ามฟากอีกสามเข่ง ป้าจดไว้เอง**
+> *EN: Count the rice sacks, Khim. Three went over the river after the last bus. I wrote it down.*
 
 คืนสัญญาณ 1 จุด:
 > **เห็นคราบน้ำตรงเคาน์เตอร์ไหม ห้องเรียนอยู่สูงกว่านี้ ลองถามครูแย้มดูว่าตอนนั้นเก็บอะไรไว้บ้าง**
@@ -573,7 +573,7 @@
 > *EN: There. A voice from the other bank. Put the kettle on, Khim. They have a long walk back.*
 
 บททักทายพิเศษ (welcome):
-- หลังพิสูจน์ใบรับน้ำแข็ง: **ตรานี้มาจากท่าฝั่งโน้น ขิม… ยังมีคนอยู่หลังรถเที่ยวสุดท้าย**
+- หลังพิสูจน์ใบรับข้าว: **ตรานี้มาจากท่าฝั่งโน้น ขิม… ยังมีคนอยู่หลังรถเที่ยวสุดท้าย**
   *EN: That stamp came from the far landing. Khim… someone was still there after the last bus.*
 - ถ้าเคยเลือกท่าที "ฟัง": **ได้ยินอะไรที่ปลายคลอง กลับมาเล่าให้ป้าฟังบ้างนะ**
   *EN: When you get back from the far bank, tell me what you heard.*
@@ -609,9 +609,9 @@
 
 ---
 
-## 10. สมุดเรือน้ำแข็ง (มินิเกมเทียบเอกสารของป้ามะลิ)
+## 10. สมุดเรือขนข้าว (มินิเกมเทียบเอกสารของป้ามะลิ)
 
-เมื่อขอดูใบรับน้ำแข็งจากป้ามะลิ จะเปิดโต๊ะตรวจเอกสาร 3 ใบ:
+เมื่อขอดูใบรับข้าวจากป้ามะลิ จะเปิดโต๊ะตรวจเอกสาร 3 ใบ:
 
 **ใบที่ 1 — แถบกระดาษหน้าร้าน (Till strip):**
 - รถเที่ยวสุดท้าย — ออกแล้ว *(LAST BUS — departed)*
@@ -623,30 +623,30 @@
 - เรือโดยสารเที่ยวสุดท้ายตามตาราง — งดเที่ยว *(Final scheduled passenger ferry — canceled)*
 - เฉพาะเรือโดยสารตามตาราง *(Applies to scheduled passenger service)*
 
-**ใบที่ 3 — ใบรับน้ำแข็งที่มีตราท่า (Stamped ice receipt):**
+**ใบที่ 3 — ใบรับข้าวที่มีตราท่า (Stamped rice receipt):**
 - ท่าล่าง — หลังรถออก *(LOWER LANDING — after the bus)*
-- รับน้ำแข็งสามเข่ง *(Three baskets of ice received)*
+- รับข้าวสารสามกระสอบ *(Three sacks of rice received)*
 - รอยนิ้วมือผู้รับแห้งอยู่ใต้รอยพับ ไม่มีรายชื่อผู้โดยสาร *(Dry receiving thumbprint; no passenger list)*
 
 ข้อสรุปให้เลือก (ต้องทำเครื่องหมายครบ 3 ใบก่อน):
-- [ถูก] **น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก** *(Three baskets of ice reached the lower landing after the last bus.)*
-- [ผิด] **หลังรถเที่ยวสุดท้ายออก ไม่มีน้ำแข็งไปถึงท่าล่าง** *(No ice reached the lower landing after the last bus.)*
+- [ถูก] **ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก** *(Three sacks of rice reached the lower landing after the last bus.)*
+- [ผิด] **หลังรถเที่ยวสุดท้ายออก ไม่มีข้าวไปถึงท่าล่าง** *(No rice reached the lower landing after the last bus.)*
 - [ผิด] **ใบรับของยืนยันได้ว่าผู้โดยสารคนไหนกลับถึงบ้าน** *(The receipt proves which passengers came home.)*
 
-ถ้ายังไม่ครบ: **ทำเครื่องหมายแถบหน้าร้าน ใบแจ้งงดเดินเรือ และใบรับน้ำแข็งที่มีตรา ก่อนนำมาเทียบกัน**
+ถ้ายังไม่ครบ: **ทำเครื่องหมายแถบหน้าร้าน ใบแจ้งงดเดินเรือ และใบรับข้าวที่มีตรา ก่อนนำมาเทียบกัน**
 *EN: Mark the till strip, the cancellation notice, and the stamped receipt before you compare them.*
 
 เมื่อตอบถูก ป้ามะลิพูด:
-> **เรือโดยสารเที่ยวสุดท้ายงด แต่หลังรถเที่ยวสุดท้ายออก ที่ท่าล่างยังมีคนรับน้ำแข็งสามเข่ง ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้**
-> *EN: That last ferry was canceled. But after the last bus left, someone at the lower landing took in three baskets of ice. Who made it home? I can't tell you.*
+> **เรือโดยสารเที่ยวสุดท้ายงด แต่หลังรถเที่ยวสุดท้ายออก ที่ท่าล่างยังมีคนรับข้าวสารสามกระสอบ ส่วนใครกลับถึงบ้าน ป้าตอบไม่ได้**
+> *EN: That last ferry was canceled. But after the last bus left, someone at the lower landing took in three sacks of rice. Who made it home? I can't tell you.*
 
 เมื่อตอบผิดแบบแรก:
-> **ท่าบนงดเรือโดยสารเที่ยวสุดท้าย แต่ใบรับของที่ท่าล่างระบุว่ารับน้ำแข็งสามเข่งหลังรถเที่ยวสุดท้ายออก**
-> *EN: The upper landing canceled its last passenger ferry. The receipt at the lower landing records three baskets of ice after the last bus.*
+> **ท่าบนงดเรือโดยสารเที่ยวสุดท้าย แต่ใบรับของที่ท่าล่างระบุว่ารับข้าวสารสามกระสอบหลังรถเที่ยวสุดท้ายออก**
+> *EN: The upper landing canceled its last passenger ferry. The receipt at the lower landing records three sacks of rice after the last bus.*
 
 เมื่อตอบผิดแบบสอง:
-> **รอยนิ้วมือยืนยันว่ามีคนรับน้ำแข็ง แต่ในใบรับของไม่มีชื่อผู้โดยสารเลย**
-> *EN: The thumbprint confirms someone took the ice. There are no passenger names on the receipt.*
+> **รอยนิ้วมือยืนยันว่ามีคนรับข้าว แต่ในใบรับของไม่มีชื่อผู้โดยสารเลย**
+> *EN: The thumbprint confirms someone took the rice. There are no passenger names on the receipt.*
 
 ทางเลือกเก็บเอกสาร (policy):
 - **คัดเฉพาะชื่อท่ากับรายการรับของ** *(Copy the landing and the delivery.)* → ป้ามะลิ: **"งั้นวงท่าล่างไว้ก็พอ รอยนิ้วมือฝากไว้กับป้านะ แค่นี้เขาก็รู้แล้วว่าควรไปดูที่ไหน"**
@@ -654,8 +654,8 @@
 - **ฝากฉบับจริงไว้กับป้ามะลิ** *(Leave the original with Mali.)* → ป้ามะลิ: **"ป้าจะเก็บฉบับจริงไว้ในตู้ ลองวงท่าล่างในสมุดของขิมเองก็ได้ ไม่ต้องลงชื่อใคร"**
   *EN: "I'll keep the original locked away. You can mark the lower landing in your own notebook. No names."*
 
-บันทึกลงแผนที่: **ใบรับน้ำแข็ง · ท่าล่าง** — *"เรือโดยสารเที่ยวสุดท้ายงด น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"*
-*EN: Ice receipt · Lower landing — "Last passenger ferry canceled. Three baskets of ice reached the lower landing after the last bus."*
+บันทึกลงแผนที่: **ใบรับข้าว · ท่าล่าง** — *"เรือโดยสารเที่ยวสุดท้ายงด ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"*
+*EN: Rice receipt · Lower landing — "Last passenger ferry canceled. Three sacks of rice reached the lower landing after the last bus."*
 
 ---
 
@@ -700,7 +700,7 @@
 **ฝั่งตลาด:**
 | จุด | ชื่อไทย | เป้าหมาย |
 |---|---|---|
-| icehouse | โรงน้ำแข็ง | เปิดคอยล์ หมุนวาล์ว แล้วปล่อยน้ำแข็ง (คอยล์เย็น/วาล์วน้ำ/รางน้ำแข็ง) |
+| icehouse | โรงเก็บข้าว | เปิดพัดลมระบาย หมุนวาล์ว แล้วปล่อยข้าว (พัดลมระบาย/วาล์วน้ำ/รางข้าว) |
 | looms | ลานกี่ทอผ้า | เก็บกระสวยสามสีจากราวผ้า (กระสวยคราม/ครั่ง/เหลือง) |
 | kiln | เตาเผาโอ่ง | ยืนคุมลานเผาจนโอ่งเย็นลง |
 | weighhouse | โรงชั่งข้าว | ตั้งศูนย์ชั่ง วางตุ้ม แล้วพิมพ์ใบชั่ง |

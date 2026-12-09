@@ -399,7 +399,7 @@ func _build_field() -> void:
 			var btn:=_field_tool(item[1]);field_touch_actions.add_child(btn);_field_hint(btn,item[0],"")
 			if item[1]=="interact":field_use=btn;field_use.hide()
 		field_refit=_field_tool("refit_cell");field.add_child(field_refit)
-		_field_hint(field_refit,_t("Recharge the active cell","ชาร์จถ่านที่ใช้อยู่"),"")
+		_field_hint(field_refit,_t("Fit a spare dry cell (uses one)","เปลี่ยนถ่านสำรอง (ใช้ 1 ก้อน)"),"")
 	_layout_field()
 	_field_visibility()
 
@@ -488,11 +488,12 @@ func set_status(data: Dictionary) -> void:
 	if current_hp<mh-1. and (last_hp<0. or current_hp<last_hp-.35):inflict_t=4.5
 	if energy<me-1. and (last_energy<0. or energy<last_energy-.35):spend_t=4.0
 	# Remember only the sampled resource change, never inferred timing from
-	# an integer percent that may fluctuate during passive regeneration.
+	# an integer percent; finite cell charge now changes only on discrete use.
 	last_hp=current_hp;last_energy=energy
 	health.value=100.*current_hp/mh;focus.value=100.*energy/me
-	cell_meter_text.text=_t("Tool cell","ถ่านอุปกรณ์")+"  %d/%d"%[int(status.get("cell_shots",0)),int(status.get("cell_capacity",0))]
-	if bool(status.get("cell_refitting",false)):cell_meter_text.text+="  ·  "+_t("Charging","กำลังชาร์จ")
+	cell_meter_text.text=_t("Tool cell","ถ่านอุปกรณ์")+"  %d/%d"%[int(status.get("cell_shots",0)),int(status.get("cell_capacity",0))]+"  ·  "+_t("Spares","อะไหล่")+" "+str(int(status.get("reserve_cells",0)))
+	if bool(status.get("cell_refitting",false)):cell_meter_text.text+="  ·  "+_t("Refitting","กำลังเปลี่ยนถ่าน")
+	elif int(status.get("cell_shots",0))==0:cell_meter_text.text+="  ·  "+_t("Emergency static","คลื่นฉุกเฉิน")
 	vital_text.text=_t("Health","พลังชีวิต")+"  %d" % hp
 	signal_text.text=_t("Signal","พลังคลื่น")+"  %d" % signal_charge
 	var stamina_value:=clampf(float(status.get("stamina",100.0)),0.0,100.0)

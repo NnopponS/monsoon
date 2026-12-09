@@ -6,7 +6,7 @@ The twenty sites below are encounter yards on one continuous first-person map. T
 
 | District | Yard and set piece | While playing |
 |---|---|---|
-| Market | Ice House: ribbed chiller, block stack, discharge pipe | Use the coil, wheel and chute, in order. |
+| Market | Rice Storehouse: ribbed chiller, block stack, discharge pipe | Use the coil, wheel and chute, in order. |
 | Market | Silk Weavers' Court: three hanging warps with individual strands and fringe | Recover three colored shuttles, in any order. |
 | Market | Dragon Kiln: clay firing dome, glowing firebox and jar racks | Hold the fire yard for 12 cumulative seconds. |
 | Market | Rice Weigh House: suspended pans, center pivot, grain sacks | Set tare, place a counterweight, then stamp the docket. |

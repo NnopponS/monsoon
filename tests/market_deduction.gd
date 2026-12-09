@@ -47,7 +47,7 @@ func run()->void:
 		for id:String in Model.DOC_IDS:
 			var doc:=Model.document(id,lng)
 			check(doc.get("id")==id and str(doc.get("title","")).length()>3 and doc.get("lines",[]).size()==3,"readable physical print in "+lng+" for "+id)
-	var expected_ice:=["Three baskets of ice reached the lower landing after the last bus.","น้ำแข็งสามเข่งถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
+	var expected_ice:=["Three sacks of rice reached the lower landing after the last bus.","ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
 	for lang:String in ["en","th"]:
 		var options:Dictionary={}
 		for row:Dictionary in Model.view(state,lang).conclusions:options[row.id]=row.title
