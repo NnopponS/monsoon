@@ -21,13 +21,72 @@ func truth_table()->void:
 					var actual:=Model.submit(state,answer,cited,lng)
 					check(actual.status==expected and (actual.state!=state)==(expected=="verified"),
 						"truth table: %s %d %d %s"%[lng,seen_bits,cite_bits,answer])
+
+func pin_all_facts(state:Dictionary)->Dictionary:
+	state=Model.pin(state,"bus_strip",Vector2(.5,.5))
+	state=Model.pin(state,"ferry_notice",Vector2(.5,.62))
+	state=Model.pin(state,"ice_receipt",Vector2(.5,.22))
+	state=Model.pin(state,"ice_receipt",Vector2(.5,.58))
+	return state
+
+func player_facing_corpus()->String:
+	var parts:PackedStringArray=[]
+	for raw:Variant in Model.DOCUMENTS.values():
+		for lang in 2:
+			parts.append(str(raw.title[lang]))
+			for line:Array in raw.lines:parts.append(str(line[lang]))
+	for group:Variant in [Model.CONCLUSIONS,Model.POLICIES,Model.RESPONSES]:
+		for pair:Array in group.values():
+			for text:Variant in pair:parts.append(str(text))
+	for text:Variant in Model.MALIS_WORDS:parts.append(str(text))
+	return " ".join(parts)
+
+func strict_player_flow()->void:
+	var driven:=Model.fresh()
+	check(not Model.begin_compare(driven).compared,"comparison is impossible before the player pins anything")
+	driven=Model.select(driven,"lower_supply")
+	check(driven.selection.is_empty() and driven.choices.is_empty(),"a conclusion cannot be chosen before comparison")
+	check(Model.confirm(driven,"en").status=="missing" and driven.verdict.is_empty(),"confirmation without the flow cannot verify")
+	driven=Model.pin(driven,"bus_strip",Vector2(.5,.5))
+	check(driven.pins.size()==1 and driven.seen==["bus_strip"] and driven.inspected==["bus_strip"],"pinning records the exact player-selected evidence region")
+	driven=Model.begin_compare(driven)
+	check(driven.compared and Model.view(driven,"en").can_compare,"one pinned document is enough to open comparison without implying a complete set")
+	var no_choice:=Model.confirm(driven,"en")
+	check(no_choice.status=="missing" and no_choice.state.attempts.is_empty(),"confirm is explicitly disabled by the model until a choice exists")
+	driven=Model.select(driven,"lower_supply")
+	check(driven.selection=="lower_supply" and driven.choices==["lower_supply"],"selection is recorded without evaluating it")
+	var incomplete:=Model.confirm(driven,"en")
+	check(incomplete.status=="missing" and incomplete.quality=="incomplete" and incomplete.state.verdict.is_empty(),"underpinned correct guess fails without revealing success")
+	check(incomplete.state.attempts.size()==1 and incomplete.state.attempts[0].conclusion=="lower_supply","failed confirmation is serialized as a player attempt")
+	driven=pin_all_facts(incomplete.state)
+	check(driven.pins.size()==4 and driven.compared,"additional pins can be added after an incomplete confirmation")
+	driven=Model.select(driven,"none_crossed")
+	var wrong:=Model.confirm(driven,"en")
+	check(wrong.status=="unsupported" and wrong.quality=="strong" and wrong.state.verdict.is_empty(),"wrong confirmation gives explicit failure without completing")
+	driven=Model.select(wrong.state,"lower_supply")
+	var yes:=Model.confirm(driven,"en")
+	check(yes.status=="verified" and yes.state.verdict==Model.PROOF and yes.quality=="strong","correct confirmation succeeds only after compare/select/confirm")
+	check(yes.state.choices==["lower_supply","none_crossed","lower_supply"] and yes.state.attempts.size()==3,"snapshot records selections and every confirmation attempt")
+	check(yes.state.pins.size()==4 and yes.state.compared and yes.state.selection=="lower_supply","snapshot serializes pins, comparison state, and final choice")
+	var roundtrip:Variant=JSON.parse_string(JSON.stringify(yes.state))
+	check(Model.restore(roundtrip)==yes.state,"player-driven snapshot survives an exact JSON round-trip")
+	var corrupted:Dictionary=yes.state.duplicate(true)
+	corrupted["pins"]=[]
+	corrupted["seen"]=[]
+	check(Model.restore(corrupted).verdict.is_empty(),"deleting serialized evidence also removes trust in a persisted verdict")
+
+func rice_canon()->void:
+	var word:=RegEx.new()
+	word.compile("\\bice\\b")
+	check(word.search(player_facing_corpus().to_lower())==null,"player-facing deduction text uses rice canon and never exposes ice")
+
 func _initialize()->void:run.call_deferred()
 func run()->void:
 	var state:=Model.fresh()
-	check(state.seen.is_empty() and state.verdict=="" and state.policy=="","clean run has no secret facts or trust")
+	check(state.seen.is_empty() and state.pins.is_empty() and state.verdict=="" and state.policy=="","clean run has no secret facts or trust")
 	var early:=Model.submit(state,"lower_supply",Model.DOC_IDS,"th")
 	check(early.status=="missing" and early.state==state,"guessing all exact IDs without inspection doesn't work")
-	check(Model.view(state,"en").documents.is_empty() and Model.map_record(state,"th").is_empty(),"unread documents and map evidence are not shown")
+	check(Model.view(state,"en").documents.is_empty() and not Model.view(state,"en").can_compare and Model.map_record(state,"th").is_empty(),"unread documents, comparison and map evidence are not shown")
 	state=Model.observe(state,"ice_receipt")
 	state=Model.observe(state,"bogus")
 	check(state.seen==["ice_receipt"],"only known inspected evidence is tracked")
@@ -47,13 +106,13 @@ func run()->void:
 		for id:String in Model.DOC_IDS:
 			var doc:=Model.document(id,lng)
 			check(doc.get("id")==id and str(doc.get("title","")).length()>3 and doc.get("lines",[]).size()==3,"readable physical print in "+lng+" for "+id)
-	var expected_ice:=["Three sacks of rice reached the lower landing after the last bus.","ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
+	var expected_rice:=["Three sacks of rice reached the lower landing after the last bus.","ข้าวสารสามกระสอบถึงท่าล่างหลังรถเที่ยวสุดท้ายออก"]
 	for lang:String in ["en","th"]:
 		var options:Dictionary={}
 		for row:Dictionary in Model.view(state,lang).conclusions:options[row.id]=row.title
-		check(options["lower_supply"]==expected_ice[int(lang=="th")],"correct claim records time, cargo and destination, not a vessel: "+lang)
+		check(options["lower_supply"]==expected_rice[int(lang=="th")],"correct claim records time, cargo and destination, not a vessel: "+lang)
 	var no_delivery:=Model.submit(state,"none_crossed",Model.DOC_IDS,"en")
-	check(no_delivery.status=="unsupported" and no_delivery.state==state and no_delivery.feedback.contains("receipt"),"the lower-landing receipt contradicts 'no ice arrived'")
+	check(no_delivery.status=="unsupported" and no_delivery.state==state and no_delivery.feedback.contains("receipt"),"the lower-landing receipt contradicts the no-delivery claim")
 	var who:=Model.submit(state,"passengers_confirmed",Model.DOC_IDS,"th")
 	check(who.status=="unsupported" and who.state==state and who.feedback.contains("ชื่อ"),"the receiving thumbprint cannot identify a passenger")
 	check(Model.submit(state,"lower_supply",["bus_strip","ice_receipt"],"en").status=="missing","receipt and bus strip don't establish a passenger service cancellation")
@@ -71,12 +130,14 @@ func run()->void:
 	var public:=Model.file(yes.state,"route_only","en")
 	check(public.status=="filed" and Model.view(public.state,"th").trust=="route","sharing a route without a roster is accepted as a different disposition")
 	check(Model.file(safe.state,"route_only","en").state==safe.state,"repeated filing can't overwrite player choice or farm reactions")
-	check(Model.restore({"version":1.0,"seen":safe.state.seen,"verdict":safe.state.verdict,"policy":safe.state.policy})==safe.state,"JSON round-trip restores exact trust and evidence")
+	check(Model.restore({"version":1.0,"seen":safe.state.seen,"pins":safe.state.pins,"verdict":safe.state.verdict,"policy":safe.state.policy})==safe.state,"JSON round-trip restores exact trust and evidence")
 	check(Model.map_record(safe.state,"th").get("kind","")=="filed_evidence","filed evidence supplies a spoiler-safe localized map annotation")
 	var en_pin:=Model.map_record(public.state,"en")
-	check(en_pin.detail.contains(expected_ice[0]) and not en_pin.detail.contains("thumbprint") and en_pin==Model.map_record(safe.state,"en"),"a private annotation never exposes the thumbprint or sharing choice")
+	check(en_pin.detail.contains(expected_rice[0]) and not en_pin.detail.contains("thumbprint") and en_pin==Model.map_record(safe.state,"en"),"a private annotation never exposes the thumbprint or sharing choice")
 	check(Model.restore({"version":99,"seen":Model.DOC_IDS,"verdict":"lower_supply","policy":"seal_original"}).verdict=="","unknown version doesn't grant evidence or trust")
 	check(Model.view(Model.fresh(),"en").trust.is_empty(),"a fresh run discards verified deduction and trust")
+	strict_player_flow()
+	rice_canon()
 	truth_table()
 	print("MARKET DEDUCTION CHECKS ",tests," FAILURES ",failed)
 	quit(1 if failed else 0)
