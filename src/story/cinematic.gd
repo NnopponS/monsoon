@@ -263,6 +263,12 @@ func _actor_scene(kind: String, duration: float, route: String = "") -> Dictiona
 			var row:Dictionary=dialogue[i]
 			var start_time:=1.05+float(i)*span
 			var end_time:=minf(duration-.35,start_time+span*.86)
+			# Do not carry a conversational orientation target across a hard
+			# blocking cut. The next line re-establishes the group in the new beat.
+			for beat:Dictionary in beats:
+				var cut:=float(beat.end)
+				if cut<duration-.2 and start_time<cut-.45 and end_time>cut:
+					end_time=minf(end_time,cut-.12)
 			var speaker:=str(row.get("actor",""))
 			var listener:=_listener_for_dialogue(row,speaker,presence_ids)
 			lines.append({"actor":speaker,"listener":listener,"start":start_time,"end":end_time,"text":str(row.get("text","")),"scene":str(row.get("scene","")),"channel":str(row.get("channel","")),"source_scene":str(row.get("source_scene","")),"line_index":int(row.get("line_index",-1))})
@@ -360,8 +366,8 @@ func _layout_positions(beat: Dictionary, entries: Array) -> Dictionary:
 				npc_index+=1
 			"echo":
 				var echo_side:=1.0 if echo_index%2==0 else -1.0
-				x=echo_side*spread*(0.94+0.12*float(echo_index))
-				z=0.86+0.28*float(echo_index)
+				x=echo_side*spread*(1.32+0.12*float(echo_index))
+				z=1.18+0.28*float(echo_index)
 				echo_index+=1
 			_:
 				var side:=-1.0 if npc_index%2==0 else 1.0

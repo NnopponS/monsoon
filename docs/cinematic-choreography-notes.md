@@ -46,7 +46,7 @@ Each generated line has a present `listener` when the cast contains another part
 4. For a non-party speaker, Ton when present.
 5. Any other cast member.
 
-The speaker receives a `talk` track facing the listener. Other participants receive `listen` tracks facing the speaker. The intended listener uses a stronger listen amount than the surrounding group. These are additive skeletal poses layered above idle breathing and below film-specific echo actions.
+The speaker receives a `talk` track facing the listener. Other participants receive `listen` tracks facing the speaker. The intended listener uses a stronger listen amount than the surrounding group. These are additive skeletal poses layered above idle breathing and below film-specific echo actions. Line windows are clipped before hard blocking cuts so a frozen facing target is not carried into a new location.
 
 ## Evidence-selected actions
 
@@ -100,4 +100,4 @@ build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fp
 build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://tests/redesign_story_integration.gd
 ```
 
-The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates every generated film scene and checks that canonical speakers and listeners are physically represented.
+The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates and runtime-begins every generated film scene, including the reply and routed ending variants, and checks that canonical speakers and listeners are physically represented.

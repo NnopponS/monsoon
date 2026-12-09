@@ -180,6 +180,22 @@ func run() -> void:
 	for error: String in unsafe_errors:
 		if error.contains("camera safe distance"): has_unsafe_camera_error = true
 	check(has_unsafe_camera_error, "validation catches an actor inside the camera safe distance")
+	var close_dialogue_scene := {
+		"schema_version": 1,
+		"scene_id": "close_dialogue_fixture",
+		"duration": 1.0,
+		"actor_presence": [
+			{"actor": "khim", "kind": "party", "source": "spawn", "required": true, "at": [0.0, 0.0, 0.0], "yaw": 0.0},
+			{"actor": "ton", "kind": "party", "source": "spawn", "required": true, "at": [0.2, 0.0, 0.0], "yaw": 0.0}
+		],
+		"lines": [{"actor": "khim", "listener": "ton", "start": 0.0, "end": 1.0, "text": "Too close."}],
+		"tracks": []
+	}
+	var close_errors := CA.validate_scene(close_dialogue_scene)
+	var has_close_dialogue_error := false
+	for error: String in close_errors:
+		if error.contains("too close to face each other"): has_close_dialogue_error = true
+	check(has_close_dialogue_error, "validation catches overlapping speaker/listener blocking")
 	var face_runtime_scene := {
 		"schema_version": 1,
 		"scene_id": "presence_face_runtime_fixture",

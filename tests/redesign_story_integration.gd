@@ -43,13 +43,34 @@ func run()->void:
 	var actor_schema:=preload("res://src/story/cinematic_actors.gd")
 	var film=load("res://src/story/cinematic.gd").new()
 	g.add_child(film)
-	for kind in ["intro","market","school","pump","tower","last_tape","ending"]:
+	var runtime_cast=actor_schema.new()
+	film.add_child(runtime_cast)
+	for kind in ["intro","market","school","pump","tower","last_tape","ending","ending_reply"]:
 		var scene:Dictionary=film._actor_scene(kind,float(film.RUN_LENGTH[kind]))
 		var errors:Array=actor_schema.validate_scene(scene)
 		ok(errors.is_empty(),"redesigned film schema validates: "+kind+(" "+str(errors) if not errors.is_empty() else ""))
 		ok(not scene.get("lines",[]).is_empty(),"redesigned film has canonical dialogue: "+kind)
 		ok(scene.get("shots",[]).size()>1,"redesigned film declares shot coverage: "+kind)
-		if kind=="intro": ok(str(scene.lines[0].get("text",""))=="ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้วโทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว","intro preserves Fon's canonical Thai tape line")
+		if kind=="intro" and not scene.lines.is_empty(): ok(str(scene.lines[0].get("text",""))=="ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้วโทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว","intro preserves Fon's canonical Thai tape line")
+		var runtime_begins:bool=runtime_cast.begin(scene,{"reduced_motion":false})
+		ok(runtime_begins,"runtime cast begins redesigned film: "+kind+(" "+str(runtime_cast.validation_errors) if not runtime_begins else ""))
+		if runtime_begins and not scene.lines.is_empty():
+			var first_line:Dictionary=scene.lines[0]
+			var first_midpoint:=(float(first_line.start)+float(first_line.end))*0.5
+			var first_speaker:=str(first_line.get("actor",""))
+			var first_listener:=str(first_line.get("listener",""))
+			ok(runtime_cast.evaluate("film_"+kind,first_midpoint) and is_instance_valid(runtime_cast.actor_node(first_speaker)),"runtime cast evaluates first speaker in "+kind)
+			var speaker_node:Node3D=runtime_cast.actor_node(first_speaker)
+			var listener_node:Node3D=runtime_cast.actor_node(first_listener)
+			var mutual_face:=false
+			if is_instance_valid(speaker_node) and is_instance_valid(listener_node):
+				var toward_listener:Vector3=listener_node.position-speaker_node.position
+				toward_listener.y=0.0
+				var toward_speaker:Vector3=speaker_node.position-listener_node.position
+				toward_speaker.y=0.0
+				mutual_face=toward_listener.length_squared()>0.01 and toward_speaker.length_squared()>0.01 and actor_schema.actor_forward(speaker_node).dot(toward_listener.normalized())>0.75 and actor_schema.actor_forward(listener_node).dot(toward_speaker.normalized())>0.75
+			ok(mutual_face,"first speaker and listener visibly face each other in "+kind)
+		runtime_cast.finish()
 		var action_animations:Array=[]
 		for line:Dictionary in scene.get("lines",[]):
 			var speaker:=str(line.get("actor",""))
@@ -75,6 +96,11 @@ func run()->void:
 		if kind=="market" or kind=="school": ok(action_animations.has("inspect_carry"),kind+" document/photo evidence selects inspect blocking")
 		if kind=="pump": ok(action_animations.has("repair_tie"),"pump machinery evidence selects repair blocking")
 		if kind=="pump" or kind=="tower": ok(action_animations.has("ghost_emerge_submerge") or action_animations.has("ghost_stalk_attack"),kind+" bound-voice evidence selects echo blocking")
+	for ending_route in ["archive","broadcast"]:
+		var routed_scene:Dictionary=film._actor_scene("ending",float(film.RUN_LENGTH.ending),ending_route)
+		var routed_errors:Array=actor_schema.validate_scene(routed_scene)
+		ok(routed_errors.is_empty(),"routed ending film schema validates: "+ending_route+(" "+str(routed_errors) if not routed_errors.is_empty() else ""))
+	runtime_cast.queue_free()
 	film.queue_free()
 	g.queue_free();await settle(6)
 	print("REDESIGN STORY INTEGRATION ",n," checks | ",bad," failures")
