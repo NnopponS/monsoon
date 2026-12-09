@@ -4,7 +4,7 @@ extends RefCounted
 const ORDER := ["market", "school", "pump", "tower", "finale"]
 const LOCATIONS := {
 	"market": {
-		"title": "The last rrice boat", "title_th": "เรือขนข้าวเที่ยวสุดท้าย",
+		"title": "The last rice boat", "title_th": "เรือขนข้าวเที่ยวสุดท้าย",
 		"objective": "Read Mali’s rice ledger and recover the ferry token.", "objective_th": "อ่านบัญชีข้าวของป้ามะลิและเก็บเหรียญเรือข้ามฟาก",
 		"line": "Mali: Rice sacks went uphill. The rice boat went the other way. I still have the receipt.",
 		"line_th": "ป้ามะลิ: กระสอบข้าวขึ้นฝั่ง แต่เรือขนข้าวล่องสวนไป ป้ายังเก็บใบรับของไว้",
