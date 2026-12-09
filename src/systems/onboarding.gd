@@ -213,11 +213,11 @@ func _layout_card() -> void:
 	if not is_instance_valid(root_control) or not is_instance_valid(card):
 		return
 	var narrow := root_control.size.x < 640.0 or root_control.size.x / maxf(1.0, root_control.size.y) < 1.18
-	var width := minf(560.0, maxf(300.0, root_control.size.x - 32.0))
-	var height := 132.0 if narrow else 108.0
+	var width := minf(480.0, maxf(292.0, root_control.size.x - 32.0))
+	var height := 124.0 if narrow else 96.0
 	card.anchor_left = 0.5
 	card.anchor_right = 0.5
-	card.anchor_top = 0.66 if narrow else 0.68
+	card.anchor_top = 0.70 if narrow else 0.78
 	card.anchor_bottom = card.anchor_top
 	card.offset_left = -width * 0.5
 	card.offset_right = width * 0.5

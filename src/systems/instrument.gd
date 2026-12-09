@@ -24,6 +24,7 @@ var lower_progress:=0.
 var cell_tray:Node3D
 var overload_style:Node3D
 var regular_parts:Array[Node3D]=[]
+var base_parts:Array[Node]=[]
 
 func _material(tone: Color, glow: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -60,6 +61,50 @@ func _disc(parent: Node3D, at: Vector3, radius: float, height: float, tone: Colo
 	parent.add_child(node)
 	node.position=at
 	node.rotation.x=PI/2.0
+	return node
+
+func _cyl(parent: Node3D, at: Vector3, top_radius: float, bottom_radius: float, height: float, tone: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.radial_segments=20
+	m.height=height
+	m.top_radius=top_radius
+	m.bottom_radius=bottom_radius
+	node.mesh=m
+	node.material_override=_material(tone)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.position=at
+	node.rotation=rot
+	return node
+
+func _sphere(parent: Node3D, at: Vector3, radius: float, tone: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius=radius
+	m.height=radius*2.0
+	m.radial_segments=16
+	m.rings=8
+	node.mesh=m
+	node.material_override=_material(tone)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.position=at
+	return node
+
+func _hoop(parent: Node3D, at: Vector3, inner: float, outer: float, tone: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var m := TorusMesh.new()
+	m.inner_radius=inner
+	m.outer_radius=outer
+	m.rings=20
+	m.ring_segments=8
+	node.mesh=m
+	node.material_override=_material(tone)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.position=at
+	node.rotation=rot
 	return node
 
 func _case(parent:Node3D, at:Vector3, size:Vector3, radius:float, cut:float, color:Color) -> MeshInstance3D:
@@ -222,6 +267,9 @@ func _ready() -> void:
 			get_parent().add_child.call_deferred(ring)
 			pulse_rings.append(ring);ring_mats.append(tone)
 
+	for item:Node in get_children():
+		if item!=hands:base_parts.append(item)
+
 func set_overload_style(enabled:bool) -> void:
 	if not is_instance_valid(overload_style):
 		if not enabled:return
@@ -294,32 +342,58 @@ func change_tool(id: String, tint: Color) -> void:
 	fire_tint=tint
 	if is_instance_valid(overload_style):overload_style.set_tint(tint)
 	meter.material_override=_material(tint,0.6)
-	if is_instance_valid(attachment): attachment.queue_free()
+	if is_instance_valid(attachment):
+		attachment.queue_free()
+		attachment=null
+	for item:Node in base_parts:
+		if item is Node3D:item.visible=id=="recorder"
 	if id=="recorder": return
 	attachment=Node3D.new()
-	attachment.position=Vector3(-.082,.116,0.027)
+	attachment.position=Vector3(0,-.002,.018)
 	add_child(attachment)
 	attachment.visible=not is_instance_valid(overload_style) or not overload_style.visible
 	match id:
 		"bell":
-			_disc(attachment,Vector3.ZERO,.043,.038,Color("#aa8050"))
-			_disc(attachment,Vector3(0,0,.022),.033,.008,tint)
-			_disc(attachment,Vector3(0,0,.027),.026,.0012,Color("#4b392b"))
-			for k in range(10):
-				var a:=TAU*float(k)/10.
-				_disc(attachment,Vector3(cos(a)*.032,sin(a)*.032,.028),.0022,.0012,Color("#d6b184"))
-			_disc(attachment,Vector3(0,0,.031),.011,.004,tint)
+			# A hand-held storm bell is a different silhouette, not a recorder skin.
+			_cyl(attachment,Vector3(0,-.012,.008),.050,.067,.105,Color("#8f6534"))
+			_cyl(attachment,Vector3(0,-.067,.008),.071,.075,.018,Color("#c09052"))
+			_cyl(attachment,Vector3(0,.049,.008),.017,.021,.026,Color("#5d3d25"))
+			_sphere(attachment,Vector3(0,-.083,.008),.017,tint)
+			_cyl(attachment,Vector3(0,-.052,.008),.006,.006,.055,Color("#33251f"))
+			_hoop(attachment,Vector3(0,.094,.002),.025,.031,Color("#7a5330"),Vector3(PI/2.0,0,0))
+			_rect(attachment,Vector3(0,.067,.008),Vector3(.022,.035,.018),Color("#503524"))
+			for k in range(12):
+				var a:=TAU*float(k)/12.
+				_cyl(attachment,Vector3(cos(a)*.058,-.071,.008+sin(a)*.058),.0022,.0022,.008,Color("#d3a96f"),Vector3(PI/2.0,0,-a))
+			_print(attachment,Vector3(-.026,.005,.070),"STORM",15,.00018,Color("#2b1f18"))
 		"lantern":
-			_rect(attachment,Vector3.ZERO,Vector3(.097,.057,.048),Color("#322a39"))
-			_case(attachment,Vector3(.0,.0,.027),Vector3(.068,.034,.009),.006,.002,tint)
-			for k in range(7):
-				_rect(attachment,Vector3(-.024+float(k)*.008,.000,.033),Vector3(.0017,.027,.0025),Color("#2c2537"))
-			_print(attachment,Vector3(.028,.018,.034),"L2",15,.00020)
+			# Mirror lantern: a caged reflector and handle, with the lens facing the player.
+			_rect(attachment,Vector3(0,-.008,.002),Vector3(.112,.128,.074),Color("#272733"))
+			_case(attachment,Vector3(0,-.006,.043),Vector3(.086,.094,.012),.009,.002,Color("#715b45"))
+			_disc(attachment,Vector3(0,-.006,.052),.038,.007,tint)
+			_disc(attachment,Vector3(0,-.006,.057),.026,.003,Color("#f3d9ff"))
+			for x in [-.047,.047]: _rect(attachment,Vector3(x,-.006,.050),Vector3(.006,.104,.008),Color("#1a1d24"))
+			for y in [-.052,.040]: _rect(attachment,Vector3(0,y,.050),Vector3(.102,.006,.008),Color("#1a1d24"))
+			_hoop(attachment,Vector3(0,.091,.000),.029,.035,Color("#4a3c35"),Vector3(PI/2.0,0,0))
+			_rect(attachment,Vector3(0,.059,.000),Vector3(.026,.031,.022),Color("#342b2d"))
+			for k in range(6):
+				var x:=-.032+float(k)*.0128
+				_rect(attachment,Vector3(x,-.006,.061),Vector3(.002,.075,.002),Color("#3c3145"))
+			_print(attachment,Vector3(.032,-.067,.047),"MIRROR",14,.00017,Color("#d6c1de"))
 		"thread":
-			_disc(attachment,Vector3.ZERO,.035,.025,Color("#27453d"))
-			_disc(attachment,Vector3(0,0,.012),.021,.012,tint)
-			for k in range(5): _disc(attachment,Vector3(0,0,.019+float(k)*.0013),.027-float(k)*.0032,.0015,Color("#9cbf8c") if k%2==0 else Color("#426f60"))
-			_fastener(attachment,Vector3(0,0,.028))
+			# Jade spool and copper binding kit: broad spool, wound thread, wire spurs.
+			_cyl(attachment,Vector3(0,-.006,.008),.035,.035,.092,Color("#24443d"),Vector3(PI/2.0,0,0))
+			_cyl(attachment,Vector3(0,-.006,.061),.052,.052,.012,Color("#6f5a3d"),Vector3(PI/2.0,0,0))
+			_cyl(attachment,Vector3(0,-.006,-.045),.052,.052,.012,Color("#6f5a3d"),Vector3(PI/2.0,0,0))
+			for k in range(8):
+				var z:=-.027+float(k)*.010
+				_hoop(attachment,Vector3(0,-.006,z),.034+float(k%3)*.0015,.037+float(k%3)*.0015,tint if k%2==0 else Color("#8aa883"),Vector3(PI/2.0,0,0))
+			_cyl(attachment,Vector3(.064,.020,.010),.008,.008,.092,Color("#9b6c42"),Vector3(0,0,.72))
+			_cyl(attachment,Vector3(-.064,.020,.010),.008,.008,.092,Color("#9b6c42"),Vector3(0,0,-.72))
+			for side in [-1.,1.]:
+				_rect(attachment,Vector3(side*.061,-.020,.044),Vector3(.006,.071,.006),Color("#b9854d"))
+				_sphere(attachment,Vector3(side*.061,-.060,.044),.009,tint)
+			_print(attachment,Vector3(-.031,.047,.055),"JADE",15,.00018,Color("#d8e8c8"))
 
 func flash() -> void:
 	pulse_t=0.0
