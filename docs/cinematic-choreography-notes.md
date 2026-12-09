@@ -14,7 +14,7 @@ Godot 3D forward is local `-Z`. Do not use `atan2(d.x, d.z)` for actor yaw. The 
 - `yaw_to_face(from_position, target_position)` returns `atan2(-offset.x, -offset.z)` after flattening the offset.
 - `actor_forward(node)` reads `-node.global_transform.basis.z` and flattens it.
 
-Presence rows may use `yaw`, `rotation`, `face`, or `face_actor`. Explicit `yaw` and `rotation` win. When only `face` or `face_actor` is supplied, the cast layer resolves the initial yaw before spawning or borrowing the actor. Track rows may use `yaw`, `from_yaw`/`to_yaw`, or `face`. Movement tracks can set `orient_to_motion` to face along their translation.
+Presence rows may use `yaw`, `rotation`, `face`, or `face_actor`. Explicit `yaw` and `rotation` win. When only `face` or `face_actor` is supplied, the cast layer resolves the initial yaw before spawning or borrowing the actor. Track rows may use `yaw`, `from_yaw`/`to_yaw`, or `face`. Track-level `face` eases over a short turn instead of snapping at the first frame. Movement tracks can set `orient_to_motion` to face along their translation.
 
 At runtime, dialogue orientation is a group constraint. The cast sampler first resolves every actor root for the current elapsed time. The active speaker then turns toward the explicit or inferred listener, and the other visible participants turn toward the speaker. The turn blends in over a short interval. A movement track with `orient_to_motion` owns facing while that movement is active.
 

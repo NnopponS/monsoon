@@ -214,9 +214,9 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=nu
 func tactical_snapshot() -> Dictionary:
 	return {} if kind==3 else TACTICAL.serialize_state(_tactical,kind)
 
-func apply_tactical_snapshot(snapshot:Dictionary) -> void:
-	if kind!=3:
-		var typed_snapshot:=snapshot.duplicate(true)
+func apply_tactical_snapshot(snapshot:Variant) -> void:
+	if kind!=3 and snapshot is Dictionary:
+		var typed_snapshot:Dictionary=snapshot.duplicate(true)
 		typed_snapshot["kind"]=kind
 		_tactical=TACTICAL.sanitize_state(typed_snapshot,kind)
 
@@ -256,7 +256,7 @@ func hit(damage: float, family: String="generic", context: Dictionary={}) -> boo
 		tags = resolved["tags"]
 	_hit_report={"outcome":outcome,"family":used_family,"damage":dealt,"tags":tags.duplicate()}
 	health = maxf(0.0, health - dealt)
-	_impact = .26 if outcome in ["stagger","interrupt"] else .18
+	_impact = .26 if outcome in ["stagger","interrupt"] or tags.has("sheath_broken") or tags.has("bound") else .18
 	_wake = true
 	echo_hit.emit(global_position+Vector3.UP*.85,health<=0.0)
 	if health > 0.0:
@@ -266,7 +266,7 @@ func hit(damage: float, family: String="generic", context: Dictionary={}) -> boo
 			_finish_attack()
 			_clock=maxf(_clock,_recovery_time(.72))
 			_delay=maxf(_delay,_attack_gate_time(.95))
-		elif outcome=="stagger":
+		elif outcome=="stagger" or tags.has("sheath_broken") or tags.has("bound"):
 			_delay=maxf(_delay,_attack_gate_time(.42))
 		# A single existing aimed tool pulse shorts the dial only while its hand
 		# is latched at twelve. A lethal shot is a defeat, never a second reward.
