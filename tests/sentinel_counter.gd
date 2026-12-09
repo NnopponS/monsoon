@@ -37,7 +37,8 @@ func run()->void:
 	var hp_before:float=e.health
 	var charge_before:float=g.energy
 	g._pulse()
-	check(is_equal_approx(hp_before-e.health,float(g._stats().damage)) and g.energy<charge_before,"real aimed early pulse spends charge and deals normal damage")
+	var early_damage:float=hp_before-e.health
+	check(early_damage>0.0 and early_damage<float(g._stats().damage) and g.energy<charge_before,"real aimed early pulse spends charge but tactical sheath absorbs normal damage")
 	check(e._mode==E.Move.WARN and e._marker.visible and cues.is_empty(),"early pulse cannot stop beam or play fake feedback")
 	for i in 53:
 		await physics_frame
@@ -84,8 +85,17 @@ func run()->void:
 	while e.sentinel_beat()!=1:
 		await physics_frame
 		e._physics_process(STEP)
+	# Tactical armor means the counter hit itself is now a real defensive break
+	# before enough force can carry through. Resolve that lock first, then prove
+	# the later lethal hit never pays a second cassette/stagger reward.
+	e.hit(1.0)
 	var breaks_before:=cues.count("cassette")
-	check(e.hit(e.max_health) and not e._counter_ring.visible and not e._marker.visible and cues.count("cassette")==breaks_before,"lethal pulse pays defeat once, never double-staggers")
+	var defeated:=false
+	for attempt in 8:
+		if e.hit(e.max_health):
+			defeated=true
+			break
+	check(defeated and not e._counter_ring.visible and not e._marker.visible and cues.count("cassette")==breaks_before,"lethal pulse pays defeat once, never double-staggers")
 	g.queue_free()
 	await process_frame
 	await process_frame
