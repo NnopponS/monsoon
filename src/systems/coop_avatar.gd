@@ -22,9 +22,9 @@ func build(id:String,col:Color,descriptor:String,role_id:String="")->void:
 	var u:=FontVariation.new()
 	u.base_font=ThemeDB.fallback_font
 	u.fallbacks=[preload("res://assets/NotoSansThai-Regular.ttf")]
-	title.font=u;title.font_size=32;title.pixel_size=.005;title.outline_size=7
+	title.font=u;title.font_size=22;title.pixel_size=.0036;title.outline_size=6
 	title.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	title.position=Vector3(0,2.15,0)
+	title.position=Vector3(0,1.96,0)
 	add_child(title)
 	set_role(role_id,col,descriptor)
 
@@ -32,7 +32,7 @@ func set_role(role_id:String,col:Color,descriptor:String)->void:
 	var picked:=role_id if not role_id.is_empty() else str(CLASS_BY_COLOR.get("#"+col.to_html(false),"listener"))
 	if is_instance_valid(title):
 		title.text=_seat.to_upper()+" · "+descriptor
-		title.modulate=col.lightened(.28)
+		title.modulate=col.lightened(.28);title.modulate.a=.78
 	if is_instance_valid(body) and _role==picked and _col==col:return
 	if is_instance_valid(body):
 		remove_child(body);body.queue_free()

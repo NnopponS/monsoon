@@ -51,6 +51,7 @@ var _attack := 0
 var _cycle := 0
 var _charged_phase := false
 var _sentinel_broken := false
+var _static_guard := true
 var _sentinel_lock_cued := false
 var _remote_sentinel_beat := -1
 var _counter_ring:MeshInstance3D
@@ -192,6 +193,7 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=nu
 	_cycle = 0
 	_charged_phase = false
 	_sentinel_broken = false
+	_static_guard = true
 	_sentinel_lock_cued = false
 	_remote_sentinel_beat = -1
 	_boss_phase_number = 1
@@ -209,6 +211,12 @@ func setup(who:Node3D, power:int, form:int, party_size:int=1, profile:Variant=nu
 func hit(damage: float) -> bool:
 	if not _alive or damage <= 0.0 or not is_finite(damage):
 		return false
+	if _static_guard and kind!=3:
+		# First contact tears the interference sheath instead of deleting the
+		# encounter. This makes even small echoes a two-beat fight while keeping
+		# the same tool economy and confirms the hit through the normal effect.
+		damage*=0.42
+		_static_guard=false
 	health = maxf(0.0, health - damage)
 	_impact = 0.18
 	_wake = true

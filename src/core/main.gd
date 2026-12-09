@@ -323,7 +323,7 @@ func _party_spawn_avatar(character:String,at:Vector3) -> Node3D:
 	add_child(avatar)
 	avatar.position=at
 	avatar.set_meta("party_character",character)
-	avatar.build(character,_party_color(character),character.capitalize(),_party_visual_role(character))
+	avatar.build(character,_party_color(character),{"ton":"ต้น","khim":"ขิม","aom":"อ้อม","ek":"เอก"}.get(character,character.capitalize()),_party_visual_role(character))
 	party_avatars[character]=avatar
 	return avatar
 
@@ -785,8 +785,17 @@ func _party_tick(dt:float) -> void:
 		if not party_avatars.has(character) or not is_instance_valid(party_avatars[character]): continue
 		var avatar:Node3D=party_avatars[character]
 		var at:Vector3=row.get("position",avatar.position)
-		var face:=player.position-at
-		var heading:=atan2(face.x,face.z) if face.length_squared()>.04 else avatar.rotation.y
+		var movement:Vector3=at-PARTY_BOTS.vec3(avatar.get("target_pos"),avatar.position)
+		var heading:=avatar.rotation.y
+		if movement.length_squared()>.0025:
+			# Godot forward is -Z. Face where the bot is actually going instead of
+			# freezing in a perfect formation or turning its back to the player.
+			heading=atan2(-movement.x,-movement.z)
+		else:
+			var face:=player.position-at
+			heading=atan2(-face.x,-face.z) if face.length_squared()>.04 else heading
+			# Idle bots scan the street and rain line rather than staring as a static squad.
+			heading+=sin(float(Time.get_ticks_msec())*.00055+float(character.unicode_at(0))*.37)*.34
 		avatar.move_to(at,heading)
 		avatar.visible=true
 	_party_check_team_failure()
