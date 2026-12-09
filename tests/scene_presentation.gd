@@ -48,7 +48,12 @@ func run()->void:
 	if not is_instance_valid(g.film):
 		g.film=load("res://src/story/cinematic.gd").new();g.add_child(g.film);g.film.finished.connect(g._film_ended)
 	for id in ["market","pump"]:
-		pose=g.player.transform;g._film(id,"play");check(g.film.running and g.film._shot.current,id+" real Camera3D")
+		pose=g.player.transform
+		var visible_glyphs:=0
+		for node:Dictionary in g.nodes:
+			if is_instance_valid(node.get("glyph",null)) and node.glyph.visible:visible_glyphs+=1
+		g._film(id,"play");check(g.film.running and g.film._shot.current,id+" real Camera3D")
+		check(visible_glyphs==0 or g.cinematic_hidden_glyphs.size()>0,id+" objective glyphs leave the film frame")
 		g.film.toggle_pause();var held:float=g.film.elapsed;g.film._process(1.);check(is_equal_approx(g.film.elapsed,held),id+" pause freezes elapsed time")
 		g.film.toggle_pause();g.film.set_process(false) # Hold the actual frame for capture, keep the playback controls in their normal state.
 		g.film.elapsed=2.;g.film._stage();await snap(id+"-wide")

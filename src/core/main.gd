@@ -101,6 +101,7 @@ var film: CanvasLayer
 var film_camera: Camera3D
 var film_after := "play"
 var film_data: Dictionary = {}
+var cinematic_hidden_glyphs: Array = []
 var equipped := "recorder"
 var selected_class := "listener"
 var story_choice_open := false
@@ -2836,6 +2837,12 @@ func _film(kind: String, afterwards: String, data: Dictionary = {}) -> void:
 	_screen("cinematic")
 	ui.hide()
 	film.allow_local_pause=not is_instance_valid(coop) or not (coop.host() or coop.guest())
+	cinematic_hidden_glyphs.clear()
+	for node:Dictionary in nodes:
+		var glyph:Variant=node.get("glyph",null)
+		if is_instance_valid(glyph) and glyph.visible:
+			cinematic_hidden_glyphs.append(glyph)
+			glyph.visible=false
 	film.play(player.camera,lang,kind,String(data.get("route","archive")))
 	if is_instance_valid(coop) and coop.host() and not remote_film_active:
 		coop.begin_cinematic(kind,film.total_duration)
@@ -2854,6 +2861,9 @@ func _remote_film_stop(kind:String) -> void:
 		film._finish(true)
 
 func _film_ended(_kind: String, _skipped: bool) -> void:
+	for glyph:Variant in cinematic_hidden_glyphs:
+		if is_instance_valid(glyph):glyph.visible=true
+	cinematic_hidden_glyphs.clear()
 	if screen!="cinematic": return
 	if is_instance_valid(coop) and coop.host(): coop.end_cinematic(_kind)
 	remote_film_active=false
@@ -3095,7 +3105,7 @@ func _sync_market_water() -> void:
 
 func _status() -> void:
 	_sync_market_water()
-	if not is_instance_valid(ui): return
+	if not is_instance_valid(ui) or not boot_complete: return
 	_playtest_snapshot()
 	var stat: Dictionary = _stats()
 	var map_items: Array = []

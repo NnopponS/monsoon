@@ -175,6 +175,18 @@ func _speaker_name(id:String) -> String:
 	if _thai: return str(thai_names.get(id,id))
 	return str(thai_names.get(id,id.capitalize())) if id in ["mali","yaem","rit","fon"] else id.capitalize()
 
+func _channel_name(channel:String) -> String:
+	var thai_labels:={
+		"tape":"ในเทป","edited_tape":"เทปตัดต่อ","radio_live":"วิทยุสด","edited_radio":"วิทยุตัดต่อ",
+		"bound_voice":"เสียงที่ถูกผูก","memory":"ความทรงจำ"
+	}
+	var english_labels:={
+		"tape":"on tape","edited_tape":"edited tape","radio_live":"live radio","edited_radio":"edited radio",
+		"bound_voice":"bound voice","memory":"memory"
+	}
+	var labels:Dictionary=thai_labels if _thai else english_labels
+	return str(labels.get(channel,channel.replace("_"," ")))
+
 func _story_dialogue_rows(kind:String) -> Array:
 	var district:String=str({"market":"market","school":"school_temple","pump":"pump","tower":"river_tower"}.get(kind,""))
 	if district.is_empty() and not kind in ["intro","last_tape","ending","ending_reply"]: return []
@@ -346,7 +358,8 @@ func _layout_positions(beat: Dictionary, entries: Array) -> Dictionary:
 	else: right=right.normalized()
 	var ground_y:=float(beat.get("ground_y",0.0))
 	var camera_distance:=maxf(camera.distance_to(anchor),0.8)
-	var spread:=clampf(camera_distance*0.28,0.78,1.62)
+	var cast_scale:=1.0+maxf(0.0,float(entries.size()-5))*0.09
+	var spread:=clampf(camera_distance*0.32,1.05,2.10)*minf(cast_scale,1.45)
 	var out:={}
 	var npc_index:=0
 	var echo_index:=0
@@ -358,22 +371,22 @@ func _layout_positions(beat: Dictionary, entries: Array) -> Dictionary:
 		match category:
 			"party":
 				var lane:=float(entry.get("party_index",0))-1.5
-				x=lane*spread*0.64
-				z=1.34+absf(lane)*0.13
+				x=lane*spread*0.72
+				z=1.48+absf(lane)*0.24
 			"primary_npc":
-				x=-spread*0.82
-				z=0.42
+				x=-spread*0.92
+				z=0.52
 				npc_index+=1
 			"echo":
 				var echo_side:=1.0 if echo_index%2==0 else -1.0
-				x=echo_side*spread*(1.32+0.12*float(echo_index))
-				z=1.18+0.28*float(echo_index)
+				x=echo_side*spread*(1.46+0.16*float(echo_index))
+				z=1.30+0.38*float(echo_index)
 				echo_index+=1
 			_:
 				var side:=-1.0 if npc_index%2==0 else 1.0
 				var row:=int(npc_index/2)
-				x=side*spread*(0.86+0.14*float(row))
-				z=0.50+0.34*float(row)
+				x=side*spread*(0.98+0.22*float(row))
+				z=0.56+0.48*float(row)
 				npc_index+=1
 		var position:=anchor+right*x+forward*z
 		position.y=ground_y
@@ -467,7 +480,7 @@ func _film_shots(kind: String, duration: float, route: String = "") -> Array:
 			shots.append(_camera_shot("witness",4.6,duration,witness+Vector3(2.5,1.7,-.72),witness+Vector3(2.05,1.62,-.58),witness+Vector3(0,1.42,0),witness+Vector3(0,1.49,0),42,37))
 		"tower":
 			shots.append(_camera_shot("tower_reveal",0.0,4.0,Vector3(105,3.8,109),Vector3(103.2,7.5,109),Vector3(111,14,98),Vector3(111,24.5,98),57,49))
-			shots.append(_camera_shot("signal_descent",4.0,duration,Vector3(5,9,-125),Vector3(3.8,8.3,-132),Vector3(-.7,4,-174),Vector3(0,3.2,-177),46,42))
+			shots.append(_camera_shot("signal_descent",4.0,duration,Vector3(4.8,2.25,-156.5),Vector3(3.55,2.05,-162.0),RADIO_DESK+Vector3(0.0,1.02,0.0),RADIO_DESK+Vector3(-.15,1.12,-.4),47,43))
 		"last_tape":
 			shots.append(_camera_shot("radio_wide",0.0,3.35,Vector3(3.9,4.25,-153.6),Vector3(3.25,4.2,-155.2),Vector3(-.2,3.1,-174.5),Vector3(-.5,3.1,-174.8),52,50))
 			shots.append(_camera_shot("radio_close",3.35,duration,RADIO_DESK+Vector3(.52,.43,.58),RADIO_DESK+Vector3(.40,.36,.50),RADIO_DESK+Vector3(-.04,.07,0),RADIO_DESK+Vector3(-.045,.075,0),45,44))
@@ -495,7 +508,6 @@ func _process(dt: float) -> void:
 		_finish(false)
 		return
 	_stage()
-	if is_instance_valid(_actors): _actors.evaluate("film_"+_kind,elapsed)
 
 func _input(e: InputEvent) -> void:
 	if not running: return
@@ -556,6 +568,7 @@ func _beat(n: int, db: float = -21.0, cue: String = "") -> void:
 
 func _stage() -> void:
 	var t := elapsed
+	if is_instance_valid(_actors): _actors.evaluate("film_"+_kind,t)
 	var line := ""
 	var title := ""
 	var label := ""
@@ -659,7 +672,7 @@ func _stage() -> void:
 			if t>.5: line=_words("Not a new message. The end of the old one.","ไม่ใช่ข้อความใหม่ แต่เป็นท้ายประโยคที่ขาดไป")
 		else:
 			_beat(1)
-			_rail(Vector3(5,9,-125),Vector3(3.8,8.3,-132),Vector3(-.7,4,-174),Vector3(0,3.2,-177),46,42,(t-4.0)/4.3)
+			_rail(Vector3(4.8,2.25,-156.5),Vector3(3.55,2.05,-162.0),RADIO_DESK+Vector3(0.0,1.02,0.0),RADIO_DESK+Vector3(-.15,1.12,-.4),47,43,(t-4.0)/4.3)
 			line=_words("FON, ON TAPE: “…by the lower pier.” Take the high road to the bell.","ฝน (ในเทป): “…ทางท่าล่าง” ให้ใช้ทางเส้นบนไปถึงหอระฆัง")
 	elif _kind=="last_tape":
 		# No voice track: the tape motor/key and a still, readable caption
@@ -734,7 +747,7 @@ func _stage() -> void:
 		var speaker_id:=str(active_line.get("actor",""))
 		var prefix:=_speaker_name(speaker_id)
 		var channel:=str(active_line.get("channel",""))
-		if not channel.is_empty(): prefix+=" · "+channel
+		if not channel.is_empty(): prefix+=" · "+_channel_name(channel)
 		line=prefix+": "+str(active_line.get("text",""))
 		var scene_title:=str(active_line.get("scene",""))
 		if not scene_title.is_empty(): label=scene_title
