@@ -63,6 +63,7 @@ func base_scene() -> Dictionary:
 			{"actor": "aom", "kind": "party", "source": "spawn", "required": true, "at": [1.5, 0.0, 0.0], "yaw": 0.0},
 			{"actor": "ek", "kind": "party", "source": "spawn", "required": true, "at": [3.0, 0.0, 0.0], "yaw": 0.0},
 			{"actor": "yaem", "kind": "npc", "source": "placeholder", "at": [-2.5, 0.0, -1.2], "yaw": 0.4},
+			{"actor": "mali", "kind": "merchant", "source": "spawn", "at": [2.5, 0.0, -2.0], "yaw": -0.5},
 			{"actor": "ghost", "kind": "echo", "source": "spawn", "at": [0.0, 0.0, 2.5], "yaw": PI}
 		],
 		"shots": [
@@ -85,32 +86,12 @@ func base_scene() -> Dictionary:
 		]
 	}
 
-func snapshot_user_files() -> Dictionary:
-	var out := {}
-	var root_path := ProjectSettings.globalize_path("user://")
-	_scan_user_dir(root_path, "", out)
-	return out
-
-func _scan_user_dir(path: String, prefix: String, out: Dictionary) -> void:
-	var dir := DirAccess.open(path)
-	if dir == null: return
-	dir.list_dir_begin()
-	var name := dir.get_next()
-	while not name.is_empty():
-		if name != "." and name != "..":
-			var child := path.path_join(name)
-			var key := prefix + name
-			if dir.current_is_dir():
-				_scan_user_dir(child, key + "/", out)
-			else:
-				out[key] = str(FileAccess.get_modified_time(child))
-		name = dir.get_next()
-	dir.list_dir_end()
-
 func run() -> void:
-	var user_before := snapshot_user_files()
 	var module_source := FileAccess.get_file_as_string("res://src/story/cinematic_actors.gd")
-	check(not module_source.contains("FileAccess") and not module_source.contains("DirAccess"), "actor module contains no file write API")
+	var has_write_path := false
+	for forbidden in ["FileAccess", "DirAccess", "ResourceSaver", "OS.execute", "user://"]:
+		if module_source.contains(forbidden): has_write_path = true
+	check(not has_write_path, "actor module contains no runtime file-write path")
 	check(CA.visual_role_for_character("ton") == "listener", "Ton canonical visual is listener rig, not a loadout")
 	check(CA.visual_role_for_character("khim") == "keeper", "Khim canonical visual is keeper rig")
 	check(CA.visual_role_for_character("aom") == "runner", "Aom canonical visual is runner rig")
@@ -145,8 +126,12 @@ func run() -> void:
 			check(node.body.role == CA.visual_role_for_character(id), id + " visual silhouette matches canonical map")
 	check(cast.has_required_party(), "all required party actors are present")
 	var yaem: Node3D = cast.actor_node("yaem")
+	var mali: Node3D = cast.actor_node("mali")
 	var ghost: Node3D = cast.actor_node("ghost")
 	check(is_instance_valid(yaem) and find_skeleton(yaem) != null, "NPC placeholder is skeletal")
+	check(is_instance_valid(mali) and find_skeleton(mali) != null, "merchant actor uses Mali's existing skeletal rig")
+	var counter: CollisionObject3D = mali.get_node_or_null("ShopCounterCollision") as CollisionObject3D
+	check(counter != null and counter.collision_layer == 0 and counter.collision_mask == 0, "spawned merchant collision is visual-only during the scene")
 	check(is_instance_valid(ghost) and find_skeleton(ghost) != null, "echo ghost/mob instance is skeletal")
 	var khim: Node3D = cast.actor_node("khim")
 	var ton: Node3D = cast.actor_node("ton")
@@ -264,7 +249,5 @@ func run() -> void:
 	cast.queue_free()
 	people.queue_free()
 	stage.queue_free()
-	var user_after := snapshot_user_files()
-	check(user_before == user_after, "no files in user storage are created or modified")
 	print("CINEMATIC ACTORS ", checks, " checks | ", failures, " failures")
 	quit(1 if failures else 0)

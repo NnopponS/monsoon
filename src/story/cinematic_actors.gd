@@ -479,6 +479,9 @@ func _prepare_actor(id: String, spec: Dictionary, providers: Dictionary) -> Dict
 		if node.get_parent() != self:
 			if node.get_parent() != null: node.get_parent().remove_child(node)
 			add_child(node)
+		# Owned prefabs can still carry gameplay collision (notably Mali's shop
+		# counter). Treat them as visual-only performers while they are in the cast.
+		_control_node(node)
 	_apply_initial_placement(node, spec)
 	var skeleton := _find_skeleton(node)
 	actor.skeleton = skeleton
@@ -614,6 +617,18 @@ func _apply_initial_placement(node: Node3D, spec: Dictionary) -> void:
 
 func _control_node(node: Node) -> void:
 	if not is_instance_valid(node): return
+	_control_single_node(node)
+	# Merchant's counter and some borrowed mob prefabs keep collision below the
+	# visual root. Disable those shapes while cast ownership is active, then put
+	# every layer/mask back during the same handback as the transform restore.
+	var queue: Array = [node]
+	while not queue.is_empty():
+		var current: Node = queue.pop_front()
+		for child: Node in current.get_children():
+			if child is CollisionObject3D: _control_single_node(child)
+			if child is Node3D: queue.append(child)
+
+func _control_single_node(node: Node) -> void:
 	var key := node.get_instance_id()
 	if _controlled_nodes.has(key): return
 	var state := {
@@ -666,12 +681,16 @@ func _restore_actor(actor: Dictionary) -> void:
 		node.queue_free()
 
 func _cleanup_spawned_only() -> void:
-	for id: String in _actors.keys():
-		var actor: Dictionary = _actors[id]
-		if bool(actor.owned) and is_instance_valid(actor.node):
-			if actor.node.get_parent() != null: actor.node.get_parent().remove_child(actor.node)
-			actor.node.queue_free()
+	# A late missing-provider error can happen after earlier rows were already
+	# prepared. Borrowed rows therefore go through the same exact restore path
+	# as a normal skip, while owned rows are removed before they become visible.
+	var ids := _actors.keys()
+	ids.sort()
+	for id: String in ids:
+		_restore_actor(_actors[id])
 	_restore_controlled_nodes()
+	for helper: Node in _owned_helpers:
+		if is_instance_valid(helper) and not helper.is_queued_for_deletion(): helper.queue_free()
 	_actors = {}
 	_owned_helpers = []
 

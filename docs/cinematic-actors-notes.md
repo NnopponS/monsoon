@@ -1,6 +1,6 @@
 # Cinematic actors module
 
-`src/story/cinematic_actors.gd` is an additive cast/performance layer for the existing camera-led cutscenes. It is now wired into `cinematic.gd` as a first integration pass: every film spawns the four canonical party actors, scene-appropriate NPCs, and ghost/mob performers where relevant, evaluates them at the film clock, and restores them through the same skip/completion handback. Full canonical scene-by-scene choreography remains future work.
+`src/story/cinematic_actors.gd` is an additive cast/performance layer for the existing camera-led cutscenes. A host integration adds the node under its film rig, spawns or borrows the canonical party plus scene-appropriate NPC/merchant/echo performers, evaluates them at the shared film clock, and restores them through the same skip/completion handback. Full canonical scene-by-scene choreography remains future work.
 
 ## Lifecycle
 
@@ -73,10 +73,10 @@ The canonical story IDs are separate from gameplay loadout IDs. The module write
 
 | Character | Existing visual rig role used for silhouette/handheld |
 | --- | --- |
-| `ton` | `warden` |
-| `khim` | `listener` |
-| `aom` | `keeper` |
-| `ek` | `runner` |
+| `ton` | `listener` |
+| `khim` | `keeper` |
+| `aom` | `runner` |
+| `ek` | `warden` |
 
 This is costume/casting only. It does not select a player class, gear, save identity, network seat, stats, or loadout. Existing party instances may be supplied through `providers.party`; otherwise `coop_avatar.gd` is instantiated and its title label hidden. Both paths reuse the existing 19-bone `player_avatar_rig.gd`.
 
