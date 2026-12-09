@@ -29,6 +29,7 @@ const WHEEL_STATE = preload("res://src/systems/gear_wheel_state.gd")
 const FOCUS = preload("res://src/systems/interaction_focus.gd")
 const ROUTE_CARD = preload("res://src/systems/field_route.gd")
 const FAR_SHORE_LOOP = preload("res://src/systems/field_ambush.gd")
+const GRAPHICS = preload("res://src/systems/graphics_settings.gd")
 const INTERIORS = preload("res://src/world/district_interiors.gd")
 const ONBOARDING = preload("res://src/systems/onboarding.gd")
 const PEOPLE = preload("res://src/world/village_npcs.gd")
@@ -68,6 +69,7 @@ var wheel_hold_fire:=false
 var wheel_restore_pointer:=Input.MOUSE_MODE_VISIBLE
 var wheel_restore_process:=Vector2i.ONE
 var atlas_survey:=preload("res://src/systems/atlas_survey.gd").new()
+var graphics: RefCounted
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var onboarding: CanvasLayer
@@ -115,6 +117,9 @@ var cooldown := 0.0
 var dry_notice := 0.0
 var time_played := 0.0
 var update_clock := 0.0
+var graphics_sample_clock := 0.0
+var graphics_frame_ms := 0.0
+var graphics_frame_count := 0
 var save_clock := 0.0
 var closest: Dictionary = {}
 var nearest_region := "hub"
@@ -135,6 +140,9 @@ var boot_pending := ""
 func _ready() -> void:
 	DisplayServer.window_set_title("MONSOON: Voices Across the Water")
 	rpg.load_game()
+	graphics=GRAPHICS.new(null,"web" if OS.has_feature("web") else "")
+	graphics.load_from_file(DISPLAY_PREFS)
+	_apply_graphics()
 	# Fast essentials only: the title screen must be interactive within the
 	# first second. Heavy construction runs in time-sliced units behind the
 	# title (see _boot_collect/_boot_drive); headless tooling builds at once.
@@ -266,13 +274,37 @@ func _boot_drive() -> void:
 	if boot_cursor >= boot_units.size():
 		_boot_finalize()
 
+func _graphics_preset_label() -> String:
+	if graphics==null: return t("สมดุล","Balanced")
+	match str(graphics.get_setting("preset")):
+		"low": return t("ประหยัด","Performance")
+		"high": return t("ละเอียด","High")
+		"adaptive": return t("ปรับอัตโนมัติ","Adaptive")
+		_: return t("สมดุล","Balanced")
+
+func _apply_graphics() -> void:
+	if graphics==null: return
+	var context:Dictionary={"viewport":get_window()}
+	if is_instance_valid(player) and is_instance_valid(player.camera): context["camera"]=player.camera
+	if is_instance_valid(valley_light): context["weather"]=valley_light
+	if is_instance_valid(world): context["detail_targets"]=[world]
+	graphics.apply(context)
+
+func _cycle_graphics() -> void:
+	if graphics==null: return
+	var order:Array[String]=["low","balanced","high","adaptive"]
+	var current:=str(graphics.get_setting("preset"))
+	var next:=order[(maxi(0,order.find(current))+1)%order.size()]
+	graphics.select_preset(next)
+	graphics.reset_adaptive_state()
+	_apply_graphics()
+	graphics.save_to_file(DISPLAY_PREFS)
+
 func _boot_finalize() -> void:
 	if boot_complete: return
 	boot_complete = true
 	if not valley_light.built: valley_light.install(world,player)
-	var prefs:=ConfigFile.new()
-	if prefs.load(DISPLAY_PREFS)==OK:
-		valley_light.set_quality(bool(prefs.get_value("display","enhanced",valley_light.high_detail)))
+	_apply_graphics()
 	recorder = I.new()
 	player.camera.add_child(recorder)
 	recorder.hide()
@@ -379,6 +411,9 @@ func _screen(name: String, data: Dictionary = {}) -> void:
 	if is_instance_valid(sound) and sound.has_method("set_listening_focus"):sound.set_listening_focus(name in ["shop","dialogue","choice","ledger","skills","legacy","cinematic","ending"])
 	if name=="help": help_from=screen
 	if name=="pause" and is_instance_valid(valley_light):data["enhanced"]=bool(valley_light.high_detail)
+	if graphics!=null and name in ["title","pause"]:
+		data["graphics_label"]=_graphics_preset_label()
+		data["graphics_scale"]=str(int(round(float(graphics.get_setting("render_scale"))*100.0)))+"%"
 	var resume_context:=screen in CONTEXT_STOW_SCREENS and name=="play"
 	screen = name
 	ui.visible=name not in ["cinematic","ledger"]
@@ -469,11 +504,9 @@ func _action(id: String, arg: String) -> void:
 			elif controls_from=="help": _screen("help",{"back":"pause"})
 			else: _screen("pause")
 		"quality":
-			valley_light.set_quality(not bool(valley_light.high_detail))
-			var prefs:=ConfigFile.new()
-			prefs.set_value("display","enhanced",bool(valley_light.high_detail))
-			prefs.save(DISPLAY_PREFS)
-			_screen("pause",{"captions":subtitles.enabled})
+			_cycle_graphics()
+			if screen=="title": _title()
+			else: _screen("pause",{"captions":subtitles.enabled})
 		"captions":
 			subtitles.enabled=not subtitles.enabled
 			_screen("pause",{"captions":subtitles.enabled})
@@ -2340,6 +2373,17 @@ func _process(dt: float) -> void:
 			update_clock=0.0
 			_playtest_snapshot()
 		return
+	if graphics!=null:
+		graphics_sample_clock+=dt
+		graphics_frame_ms+=dt*1000.0
+		graphics_frame_count+=1
+		if graphics_sample_clock>=1.0:
+			var measured_ms:=graphics_frame_ms/float(maxi(1,graphics_frame_count))
+			var feedback:Dictionary=graphics.adaptive_feedback(measured_ms,graphics_sample_clock)
+			graphics_sample_clock=0.0
+			graphics_frame_ms=0.0
+			graphics_frame_count=0
+			if bool(feedback.get("changed",false)): _apply_graphics()
 	var _drown: float = player.take_drowning_damage(dt)
 	if _drown > 0.0:
 		_damage(_drown)

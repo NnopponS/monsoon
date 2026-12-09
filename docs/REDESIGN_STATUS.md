@@ -38,8 +38,8 @@ Live implementation status for the redesign. This file is intentionally shorter 
 | Skeletal cinematic actors | NOT IMPLEMENTED | existing rigs exist, but cinematic remains camera-led |
 | NPC/mob animation in cutscenes | NOT IMPLEMENTED | reusable procedural clip layer needed |
 | Jumpscare director | NOT IMPLEMENTED | no deterministic scare system yet |
-| Graphics presets/adaptive resolution | IN PROGRESS | module/test exist; parent integration partially edited |
-| Web/mobile performance settings | IN PROGRESS | conservative defaults exist in module, not fully wired |
+| Graphics presets/adaptive resolution | IMPLEMENTED, PENDING FINAL QA | module wired into game; 140/0 module checks, 11/0 integration checks, 59/0 integration smoke |
+| Web/mobile performance settings | IMPLEMENTED, PENDING BROWSER QA | web/mobile conservative defaults, bilinear scale, weather/light/detail hooks |
 | Browser/co-op QA | NOT READY | path fallback and workflow parity issues remain |
 | Final Web export/push | NOT DONE | do after feature integration and QA |
 
@@ -56,12 +56,7 @@ Live implementation status for the redesign. This file is intentionally shorter 
 
 ## Current dirty integration work
 
-Graphics integration is mid-edit and must be completed or deliberately reverted before another central-file feature is integrated:
-
-- `src/core/main.gd`: graphics preload/instance/load/apply/cycle helper partly added; adaptive tick and HUD/action wiring still incomplete.
-- `src/systems/weather.gd`: continuous detail/weather/practical-light budget support added.
-- `src/core/world.gd` and `src/world/district_detail.gd`: surface detail hooks added.
-- `src/core/hud.gd`: not yet updated for preset labels.
+Graphics integration has been completed locally and is ready for commit-level review: `main.gd` loads/applies/persists/cycles presets and samples adaptive frame time; `hud.gd` exposes title/pause controls; `weather.gd` maps detail to rain, shader detail, and practical-light budget; `world.gd`/`district_detail.gd` receive surface detail. Browser benchmark evidence is still pending.
 
 ## User-specific design reminders
 

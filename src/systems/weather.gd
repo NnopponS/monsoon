@@ -84,6 +84,9 @@ var built := false
 var rain_audio_intensity := 1.0
 var canal_audio_presence := 0.0
 var thunder_enabled := true
+var detail_density := 1.0
+var weather_detail := 1.0
+var practical_light_budget := 4
 var _canal_audio_specs: Array[Dictionary] = []
 var _thunder_rng := RandomNumberGenerator.new()
 var _thunder_clock := 8.0
@@ -199,16 +202,36 @@ func set_quality(enhanced: bool) -> void:
 	# preserves light positions and the night palette, skips the haze billboards.
 	_quality_selected=true
 	high_detail=enhanced
+	weather_detail=1.0 if enhanced else .45
+	detail_density=weather_detail
+	practical_light_budget=4 if enhanced else 3
+	_push_quality()
+
+func apply_graphics_settings(spec:Dictionary) -> void:
+	detail_density=clampf(float(spec.get("detail_density",detail_density)),0.0,1.0)
+	weather_detail=clampf(float(spec.get("weather_detail",weather_detail)),0.0,1.0)
+	high_detail=weather_detail>=.55
+	practical_light_budget=2 if detail_density<.45 else (3 if detail_density<.82 else 4)
+	_quality_selected=true
+	_push_quality()
+
+func set_detail_density(value:float) -> void:
+	detail_density=clampf(value,0.0,1.0)
+	practical_light_budget=2 if detail_density<.45 else (3 if detail_density<.82 else 4)
+
+func set_weather_detail(value:float) -> void:
+	weather_detail=clampf(value,0.0,1.0)
+	high_detail=weather_detail>=.55
 	_push_quality()
 
 func _push_quality() -> void:
 	for material: ShaderMaterial in [sky_shader,water_shader,puddle_shader]:
-		if is_instance_valid(material): material.set_shader_parameter("detail",1.0 if high_detail else 0.0)
+		if is_instance_valid(material): material.set_shader_parameter("detail",weather_detail)
 	for material: ShaderMaterial in [water_shader,puddle_shader]:
 		if is_instance_valid(material): material.set_shader_parameter("motion",0.0 if reduced_motion else 1.0)
 	if is_instance_valid(halo_node): halo_node.visible=high_detail and phase<.96
 	if is_instance_valid(rain_shell): rain_shell.visible=not reduced_motion
-	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*(1. if high_detail else .64))
+	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*lerpf(.58,1.0,weather_detail))
 
 func _update_palette() -> void:
 	var light_dir:=SKY_LIGHT.normalized().lerp(DAWN_LIGHT.normalized(),phase).normalized()
@@ -223,7 +246,7 @@ func _update_palette() -> void:
 	env.fog_density=lerpf(.00230,.00310,phase)
 	sun.light_color=Color("#bbd2ed").lerp(Color("#ffe1b5"),phase)
 	sun.light_energy=lerpf(.76,1.10,phase)
-	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*(1. if high_detail else .64))
+	if is_instance_valid(rain_material): rain_material.set_shader_parameter("amount",lerpf(.76,.19,phase)*lerpf(.58,1.0,weather_detail))
 	if is_instance_valid(ground_spill):
 		ground_spill.visible=phase<.92
 		ground_spill.material_override.albedo_color=Color(1.,1.,1.,1.-phase*.90)
@@ -316,9 +339,10 @@ func _choose_practicals(camera: Camera3D) -> void:
 	_practical_slots.clear()
 	var specular_positions:=PackedVector4Array()
 	var specular_colors:=PackedVector4Array()
+	var light_budget:=mini(light_pools.size(),clampi(practical_light_budget,1,light_pools.size()))
 	for i in light_pools.size():
 		var pool:=light_pools[i]
-		pool.visible=i<shortlist.size()
+		pool.visible=i<light_budget and i<shortlist.size()
 		if not pool.visible:
 			specular_positions.append(Vector4.ZERO)
 			specular_colors.append(Vector4.ZERO)

@@ -47,6 +47,7 @@ func build() -> void:
 	if ResourceLoader.exists(relief):
 		material.set_shader_parameter("surface_channels", load(relief))
 		material.set_shader_parameter("use_surface_channels", true)
+	set_meta("surface_detail",true)
 	for i in DISTRICTS.size():
 		var spec: Array = DISTRICTS[i]
 		part = Node3D.new()
@@ -69,6 +70,10 @@ func build() -> void:
 		backdrop.mesh = surface.commit()
 		backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.add_child(backdrop)
+
+func set_detail_density(value:float) -> void:
+	set_meta("surface_detail",value>=.55)
+	if is_instance_valid(material): material.set_shader_parameter("use_surface_channels",value>=.55)
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color, skin: int) -> void:
 	var n := (b-a).cross(c-a).normalized()

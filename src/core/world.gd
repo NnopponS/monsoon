@@ -53,6 +53,7 @@ var _st_dirty := false
 var _glow_dirty := false
 var _mesh_part := 0
 var _paint_material: ShaderMaterial
+var surface_detail := true
 var _glow_material: StandardMaterial3D
 
 func painted_mesh_faces() -> PackedVector3Array:
@@ -138,6 +139,12 @@ func _flush_meshes(final: bool=false) -> void:
 func set_market_restored(done:bool,reduced_motion:bool=false)->void:
 	if is_instance_valid(market_runoff): market_runoff.set_restored(done,reduced_motion)
 
+func set_detail_density(value:float) -> void:
+	surface_detail=value>=.55
+	if is_instance_valid(_paint_material): _paint_material.set_shader_parameter("use_surface_channels",surface_detail)
+	var tableaux:=get_node_or_null("DistrictTableaux")
+	if is_instance_valid(tableaux) and tableaux.has_method("set_detail_density"): tableaux.set_detail_density(value)
+
 func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 	if emissive:
 		if _glow_material == null:
@@ -155,7 +162,7 @@ func _finish_mesh(tool: SurfaceTool, emissive: bool, title: String) -> void:
 			painted.shader = PAINT_SHADER
 			painted.set_shader_parameter("painted_atlas", PAINT_ATLAS)
 			painted.set_shader_parameter("surface_channels", SURFACE_CHANNELS)
-			painted.set_shader_parameter("use_surface_channels", true)
+			painted.set_shader_parameter("use_surface_channels", surface_detail)
 			painted.set_shader_parameter("river_plates", load("res://assets/world/river-plates.jpg"))
 			_paint_material = painted
 		tool.set_material(_paint_material)

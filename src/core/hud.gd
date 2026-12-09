@@ -698,7 +698,9 @@ func show_screen(name: String, data: Dictionary={}) -> void:
 			_add_button(opts,_t("Sound: off","เสียง: ปิด") if AudioServer.is_bus_mute(0) else _t("Sound: on","เสียง: เปิด"),"mute")
 			_add_button(opts,_t("Sound captions","คำบรรยายเสียง"),"captions")
 			_add_button(opts,_t("Motion: reduced","ภาพเคลื่อนไหว: ลดลง") if _motion_soft() else _t("Motion: normal","ภาพเคลื่อนไหว: ปกติ"),"motion_ui")
-			_add_button(opts,_t("Graphics: Enhanced","กราฟิก: ละเอียด") if bool(data.get("enhanced",false)) else _t("Graphics: Balanced","กราฟิก: สมดุล"),"quality")
+			var graphics_text:=str(data.get("graphics_label",_t("Balanced","สมดุล")))
+			if str(data.get("graphics_scale",""))!="": graphics_text+=" · "+str(data.get("graphics_scale"))
+			_add_button(opts,_t("Graphics","กราฟิก")+": "+graphics_text,"quality")
 			_add_button(opts,"EN / TH","language","en" if lang=="th" else "th")
 			for option in opts.get_children(): option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_coop_controls(v)
@@ -770,7 +772,7 @@ func _build_title(data: Dictionary) -> void:
 	if boot_fraction<1.0 or boot_waiting: _boot_progress_strip(actions)
 	if review: return
 	var quick:=GridContainer.new();v.add_child(quick)
-	quick.columns=3 if stage.size.x<625. else 5
+	quick.columns=3 if stage.size.x<625. else 6
 	quick.add_theme_constant_override("h_separation",6 if compact else 9);quick.add_theme_constant_override("v_separation",4)
 	var role:=str(data.get("role",""))
 	var role_btn:=_add_button(quick,_t("Role","บทบาท"),"classes")
@@ -778,6 +780,10 @@ func _build_title(data: Dictionary) -> void:
 	_add_button(quick,_t("Co-op","เล่นกับเพื่อน"),"coop_menu")
 	_add_button(quick,_t("Legacy","สืบทอด"),"legacy")
 	_add_button(quick,_t("Controls","วิธีเล่น"),"help")
+	var graphics_text:=str(data.get("graphics_label",_t("Balanced","สมดุล")))
+	if str(data.get("graphics_scale",""))!="": graphics_text+=" · "+str(data.get("graphics_scale"))
+	var graphics_btn:=_add_button(quick,_t("Graphics","กราฟิก")+(" · "+str(data.get("graphics_scale")) if str(data.get("graphics_scale",""))!="" else ""),"quality")
+	graphics_btn.tooltip_text=graphics_text
 	_add_button(quick,"EN / TH","language","en" if lang=="th" else "th")
 	for b:Button in quick.get_children():
 		b.add_theme_font_size_override("font_size",14 if compact else 16)
