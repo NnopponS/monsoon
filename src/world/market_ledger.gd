@@ -14,6 +14,12 @@ const TOKEN_TRAY:=Vector3(1.76,.095,.70)
 const PAPER_GRAIN:=preload("res://src/world/market_ledger_paper.gdshader")
 const DEDUCTION:=preload("res://src/world/market_deduction.gd")
 const BOARD_EYE:=Vector3(0,5.,3.36)
+const PHASE_INSPECT:="inspect"
+const PHASE_PIN:="pin"
+const PHASE_COMPARE:="compare"
+const PHASE_CONFIRM:="confirm"
+const PHASE_FEEDBACK:="feedback"
+const PHASE_FILE:="file"
 const PAGE_CENTRES:={"bus_strip":Vector3(-.91,.11,.52),"ferry_notice":Vector3(-.91,.11,-.58),"ice_receipt":Vector3(.54,.135,.04)}
 const COMPARE_CENTRES:={"bus_strip":Vector3(-1.44,.15,.13),"ferry_notice":Vector3(-.10,.15,.08),"ice_receipt":Vector3(1.29,.16,.13)}
 const PAPER_SIZES:={"bus_strip":Vector2(.91,.69),"ferry_notice":Vector2(1.32,1.39),"ice_receipt":Vector2(1.36,1.86)}
@@ -26,6 +32,7 @@ var veil:ColorRect
 var notes:VBoxContainer
 var spread:BoxContainer
 var stage:=0
+var phase:=PHASE_INSPECT
 var reduced:=false
 var active:=false
 var locale:="en"
@@ -46,10 +53,14 @@ var document_id:=""
 var document_nodes:Dictionary={}
 var document_points:Dictionary=PAGE_CENTRES.duplicate()
 var document_marks:Dictionary={}
+var pin_visuals:Array=[]
 var sheet_motion:Tween
 var deduction_state:Dictionary={}
 var paper_feedback:=""
+var feedback_status:=""
+var feedback_quality:=""
 var zoom:=1.
+var pan:=Vector2.ZERO
 var lens_motion:Tween
 var fingers:Dictionary={}
 var pinching:=false
@@ -121,8 +132,8 @@ func dismiss()->void:
 func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 	if is_instance_valid(panel):
 		remove_child(panel);panel.queue_free()
-	stage=0;locale=new_locale;reduced=reduce;active=true;touch_owner=-1
-	document_id="";zoom=1.;paper_feedback="";document_nodes.clear();document_marks.clear()
+	stage=0;phase=PHASE_INSPECT;locale=new_locale;reduced=reduce;active=true;touch_owner=-1
+	document_id="";zoom=1.;pan=Vector2.ZERO;paper_feedback="";feedback_status="";feedback_quality="";document_nodes.clear();document_marks.clear()
 	deduction_state=DEDUCTION.restore(prior)
 	document_points=PAGE_CENTRES.duplicate()
 	fingers.clear();pinching=false;press_kind="";press_start=Vector2.INF
@@ -164,7 +175,7 @@ func open_book(new_locale:String,reduce:bool,prior:Dictionary={})->void:
 	body.add_child(viewport)
 	scene=Node3D.new();viewport.add_child(scene)
 	_book()
-	for seen:String in deduction_state.seen:_build_mark(seen)
+	_rebuild_pin_visuals()
 	_reframe_book.call_deferred()
 	notes=VBoxContainer.new();notes.add_theme_constant_override("separation",5)
 	notes.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -183,6 +194,7 @@ func _reframe_book()->void:
 	var overview:=maxf(3.05,2.08*aspect) if stage>=3 and compact else (maxf(4.25,1.84*aspect) if stage>=3 else maxf(3.92,2.06*aspect))
 	if stage>=3 and compact:p=Vector3(.04,.18,.03)
 	elif stage>=3:p=Vector3(-.07,.18,.11)
+	elif not document_id.is_empty():p+=Vector3(pan.x,0.,pan.y)
 	var framed:=maxf(PAPER_SIZES[document_id].x*1.30,PAPER_SIZES[document_id].y*.97*aspect) if not document_id.is_empty() else overview
 	var final_position:=p+BOARD_EYE
 	var final_size:=framed/zoom
@@ -358,14 +370,19 @@ func _footer(label:String,id:String)->Button:
 		buttons.add_child(button)
 	return button
 
+func _quality_label(quality:String)->String:
+	match quality:
+		"strong":return tx("Evidence quality: strong — each pinned detail supports the conclusion.","คุณภาพหลักฐาน: แข็งแกร่ง — รายละเอียดที่ปักหมุดแต่ละจุดรองรับข้อสรุป")
+		"adequate":return tx("Evidence quality: adequate — supported, but some evidence is broad or unfocused.","คุณภาพหลักฐาน: พอใช้ — รองรับข้อสรุป แต่บางส่วนยังกว้างหรือไม่ตรงจุด")
+	return tx("Evidence quality: incomplete — the pins do not yet support a conclusion.","คุณภาพหลักฐาน: ยังไม่ครบ — จุดที่ปักหมุดยังไม่รองรับข้อสรุป")
+
 func _step()->void:
 	for item:Node in buttons.get_children():buttons.remove_child(item);item.queue_free()
 	readable.hide()
-	doc_count.visible=stage==2
-	var seen:int=deduction_state.seen.size()
-	var total:int=DEDUCTION.DOC_IDS.size()
-	doc_count.text="%d / %d"%[seen,total]
-	doc_count.accessibility_name=tx("%d of %d documents marked","ทำเครื่องหมายเอกสารแล้ว %d จาก %d ใบ")%[seen,total]
+	var pin_count:int=deduction_state.pins.size()
+	doc_count.visible=stage in [2,3]
+	doc_count.text=tx("%d pinned","ปักหมุด %d จุด")%[pin_count]
+	doc_count.accessibility_name=doc_count.text
 	match stage:
 		0:
 			row_label.text=tx("A brass token weighs down the receipt.","เหรียญทองเหลืองทับใบรับของอยู่")
@@ -374,31 +391,47 @@ func _step()->void:
 			row_label.text=tx("Lift the fold without tearing the paper.","ยกรอยพับโดยไม่ให้กระดาษขาด")
 			_footer(tx("Lift the fold","ยกรอยพับ"),"fold")
 		2:
-			row_label.text=tx("Open a paper. Mark the detail it can prove.","เปิดเอกสาร แล้วทำเครื่องหมายสิ่งที่ใบนั้นยืนยันได้")
+			row_label.text=tx("Open a paper. Pin details you consider suspicious.","เปิดเอกสาร แล้วปักหมุดรายละเอียดที่สงสัย")
 			if document_id.is_empty():
 				for id:String in DEDUCTION.DOC_IDS:
 					_footer(_tiny_name(id)+("  ✓" if id in deduction_state.seen else ""),"inspect:"+id)
 			else:
 				var page:=DEDUCTION.document(document_id,locale)
 				row_label.text=page.title
-				readable.text="  ·  ".join(page.lines);readable.show()
+				readable.text="  ·  ".join(page.lines)+"\n"+tx("Zoom, drag to pan, then pin a detail. Tapping the paper pins that spot.","ขยาย ลากเพื่อเลื่อนดู แล้วปักหมุดรายละเอียด หรือแตะที่กระดาษเพื่อปักหมุดจุดนั้น")
+				readable.show()
 				_footer(tx("Desk","โต๊ะ"),"overview")
 				_footer(tx("Turn ↻","พลิก ↻"),"turn")
 				_footer("−","zoom_out").accessibility_name=tx("Zoom out","ย่อ")
 				_footer("+","zoom_in").accessibility_name=tx("Zoom in","ขยาย")
-				var mark:=_footer(tx("Marked","ทำเครื่องหมายแล้ว") if document_id in deduction_state.seen else tx("Mark","ทำเครื่องหมาย"),"mark")
-				mark.disabled=document_id in deduction_state.seen
+				_footer(tx("Pin detail","ปักหมุดรายละเอียด"),"mark")
 			if DEDUCTION.view(deduction_state,locale).can_compare:
-				_footer(tx("Compare","เทียบหลักฐาน"),"compare")
+				_footer(tx("Compare pinned evidence","เทียบหลักฐานที่ปักหมุด"),"compare")
 		3:
-			row_label.text=paper_feedback if not paper_feedback.is_empty() else tx("What can you prove?","หลักฐานยืนยันข้อไหน?")
-			for option:Dictionary in DEDUCTION.view(deduction_state,locale).conclusions:
+			var view:=DEDUCTION.view(deduction_state,locale)
+			if paper_feedback.is_empty():
+				row_label.text=tx("Select a conclusion, then confirm it.","เลือกข้อสรุป แล้วกดยืนยัน")
+			else:
+				match feedback_status:
+					"verified":row_label.text=tx("Conclusion supported","ข้อสรุปได้รับการรองรับ")
+					"unsupported":row_label.text=tx("Conclusion not supported","หลักฐานไม่รองรับข้อสรุปนี้")
+					_:row_label.text=tx("Evidence incomplete","หลักฐานยังไม่ครบ")
+				readable.text=paper_feedback+"\n"+_quality_label(feedback_quality)
+				readable.show()
+			var selected:=str(view.selection)
+			for option:Dictionary in view.conclusions:
 				var claim:String=option.title
 				var choice_no:int=DEDUCTION.CONCLUSIONS.keys().find(option.id)
-				var decision:=_footer((["ก","ข","ค"] if locale=="th" else ["A","B","C"])[choice_no]+"    "+claim,"choose:"+option.id)
+				var marker:="●" if selected==option.id else "○"
+				var decision:=_footer(marker+"  "+(["ก","ข","ค"] if locale=="th" else ["A","B","C"])[choice_no]+"    "+claim,"choose:"+option.id)
 				decision.accessibility_name=option.title
 				decision.tooltip_text=option.title
-			var review:=_footer(tx("↶  Read again","↶  อ่านเอกสารอีกครั้ง"),"review")
+				decision.disabled=view.proof
+			var confirm:=_footer(tx("Confirm conclusion","ยืนยันข้อสรุป"),"confirm")
+			confirm.disabled=selected.is_empty() or view.proof
+			if view.proof:
+				_footer(tx("Continue","ไปต่อ"),"continue")
+			var review:=_footer(tx("↶  Inspect or pin again","↶  กลับไปตรวจหรือปักหมุดเพิ่ม"),"review")
 			review.add_theme_font_size_override("font_size",15);review.add_theme_stylebox_override("normal",_ink_style(Color.TRANSPARENT,RULE))
 		4:
 			row_label.text=tx("What will you keep in your field notes?","ขิมจะเก็บอะไรไว้ในบันทึกภาคสนาม")
@@ -407,7 +440,8 @@ func _step()->void:
 				_footer(policy.title,"file:"+policy.id)
 	var preferred:=""
 	if stage==2 and not document_id.is_empty():
-		preferred="compare" if deduction_state.seen.size()==DEDUCTION.DOC_IDS.size() else ("turn" if document_id in deduction_state.seen else "mark")
+		preferred="compare" if DEDUCTION.view(deduction_state,locale).can_compare else ("turn" if document_id in deduction_state.seen else "mark")
+	elif stage==3 and not str(deduction_state.selection).is_empty() and deduction_state.verdict.is_empty():preferred="confirm"
 	for control:Button in buttons.find_children("*","Button",true,false):
 		if not control.disabled and (preferred.is_empty() or control.get_meta("playtest_arg","")==preferred):
 			control.grab_focus()
@@ -422,7 +456,9 @@ func _arrange(compare:bool)->void:
 	if not reduced:sheet_motion=scene.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	for id:String in DEDUCTION.DOC_IDS:
 		var page:Node3D=document_nodes[id]
-		var goal:Vector3=document_points[id]
+		var pinned:bool=deduction_state.seen.has(id)
+		var goal:Vector3=document_points[id] if not compare or pinned else PAGE_CENTRES[id]
+		page.visible=not compare or pinned
 		if reduced:
 			page.position=goal
 			page.rotation=Vector3(0,_paper_angle(id) if compare else 0.,0)
@@ -444,8 +480,11 @@ func _isolate_reading_sheet(id:String="")->void:
 func _focus_page(id:String,turn_sheet:=false)->void:
 	if not DEDUCTION.DOC_IDS.has(id):return
 	document_id=id
+	deduction_state=DEDUCTION.inspect_document(deduction_state,id)
 	_isolate_reading_sheet(id)
 	zoom=1.
+	pan=Vector2.ZERO
+	phase=PHASE_PIN
 	if turn_sheet and not reduced:
 		var paper:Node3D=document_nodes[id]
 		if is_instance_valid(sheet_motion):sheet_motion.kill()
@@ -462,25 +501,124 @@ func _focus_page(id:String,turn_sheet:=false)->void:
 	handling.emit()
 	_step()
 
-func _build_mark(id:String)->void:
-	if document_marks.has(id):return
-	var doc:Node3D=document_nodes[id]
-	# Actual brass clip; the paper remains unaltered since it belongs to Mali.
-	var p:Vector2=PAPER_SIZES[id]
-	var clip:=_box(doc,Vector3(-p.x*.5+.07,.025,-p.y*.5+.055),Vector3(.092,.018,.057),BRASS)
-	clip.rotation.y=-.21;document_marks[id]=clip
+func _clear_pin_visuals()->void:
+	for pin:Node in pin_visuals:
+		if is_instance_valid(pin):pin.queue_free()
+	pin_visuals.clear()
+	document_marks.clear()
 
-func _mark_page()->void:
-	if document_id.is_empty() or document_id in deduction_state.seen:return
-	deduction_state=DEDUCTION.observe(deduction_state,document_id)
-	_build_mark(document_id)
+func _build_mark(id:String,uv:=Vector2.INF)->void:
+	if not document_nodes.has(id):return
+	var doc:Node3D=document_nodes[id]
+	var size:Vector2=PAPER_SIZES[id]
+	var mark:Node3D
+	if uv.is_finite():
+		# Player-placed pin: position is evidence markup only, never a correctness cue.
+		var pin:=Node3D.new()
+		doc.add_child(pin)
+		pin.position=Vector3((uv.x-.5)*size.x,.034,(uv.y-.5)*size.y)
+		_disc(pin,Vector3.ZERO,.032,.012,RUST,.72)
+		_disc(pin,Vector3.UP*.014,.012,.018,BRASS.lightened(.16),.64)
+		mark=pin
+	else:
+		# Legacy saves only recorded a whole-document brass clip in the corner.
+		var clip:=_box(doc,Vector3(-size.x*.5+.07,.025,-size.y*.5+.055),Vector3(.092,.018,.057),BRASS)
+		clip.rotation.y=-.21
+		mark=clip
+	pin_visuals.append(mark)
+	if not document_marks.has(id):document_marks[id]=mark
+
+func _rebuild_pin_visuals()->void:
+	_clear_pin_visuals()
+	if not is_instance_valid(scene):return
+	var precise:={}
+	for row:Dictionary in deduction_state.get("pins",[]):
+		var id:=str(row.get("document",""))
+		var atv:Variant=row.get("at",[])
+		if not document_nodes.has(id) or not atv is Array or atv.size()<2:continue
+		precise[id]=true
+		_build_mark(id,Vector2(float(atv[0]),float(atv[1])))
+	for id:String in deduction_state.get("seen",[]):
+		if not precise.get(id,false):_build_mark(id)
+
+func _pin_document(id:String,uv:Vector2)->bool:
+	var before:int=deduction_state.pins.size()
+	deduction_state=DEDUCTION.pin(deduction_state,id,uv)
+	if deduction_state.pins.size()==before:return false
+	_rebuild_pin_visuals()
 	handling.emit()
 	_step()
+	return true
+
+func _pin_at_screen(at:Vector2)->bool:
+	if document_id.is_empty() or not document_nodes.has(document_id) or not is_instance_valid(lens):return false
+	var origin:=lens.project_ray_origin(at)
+	var normal:=lens.project_ray_normal(at)
+	if absf(normal.y)<.0001:return false
+	var doc:Node3D=document_nodes[document_id]
+	var plane_y:=doc.global_position.y+.045
+	var travel:=(plane_y-origin.y)/normal.y
+	if travel<0.:return false
+	var local:=doc.to_local(origin+normal*travel)
+	var size:Vector2=PAPER_SIZES[document_id]
+	var normalized:=Vector2(local.x/size.x+.5,local.z/size.y+.5)
+	if normalized.x<0. or normalized.x>1. or normalized.y<0. or normalized.y>1.:return false
+	return _pin_document(document_id,normalized)
+
+func _clamp_pan()->void:
+	if document_id.is_empty() or not PAPER_SIZES.has(document_id):return
+	var size:Vector2=PAPER_SIZES[document_id]
+	var reach:=.025+.31*maxf(0.,zoom-1.)/1.05
+	pan.x=clampf(pan.x,-size.x*reach,size.x*reach)
+	pan.y=clampf(pan.y,-size.y*reach,size.y*reach)
+
+func pan_page(delta:Vector2)->void:
+	if not active or stage!=2 or document_id.is_empty():return
+	pan+=delta
+	_clamp_pan()
+	_reframe_book()
+
+func _pan_sheet(delta:Vector2)->void:
+	if document_id.is_empty() or not is_instance_valid(body) or not is_instance_valid(lens):return
+	var scale:=lens.size/maxf(1.,body.size.y)
+	pan_page(Vector2(-delta.x,delta.y)*scale)
+
+func _mark_page()->void:
+	if document_id.is_empty():return
+	var size:Vector2=PAPER_SIZES[document_id]
+	var at:=Vector2(clampf(.5+pan.x/maxf(.1,size.x),0.,1.),clampf(.5+pan.y/maxf(.1,size.y),0.,1.))
+	_pin_document(document_id,at)
+
+func flow_state()->String:return phase
 
 func adjust_zoom(multiplier:float)->void:
 	if not active or stage!=2 or document_id.is_empty():return
 	zoom=clampf(zoom*multiplier,.83,2.05)
+	_clamp_pan()
 	_reframe_book()
+
+func _input(event:InputEvent)->void:
+	if not active or stage!=2 or document_id.is_empty():return
+	var move:=Vector2.ZERO
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_LEFT:move=Vector2(-.065,0.)
+			KEY_RIGHT:move=Vector2(.065,0.)
+			KEY_UP:move=Vector2(0.,-.065)
+			KEY_DOWN:move=Vector2(0.,.065)
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT:move=Vector2(-.065,0.)
+			JOY_BUTTON_DPAD_RIGHT:move=Vector2(.065,0.)
+			JOY_BUTTON_DPAD_UP:move=Vector2(0.,-.065)
+			JOY_BUTTON_DPAD_DOWN:move=Vector2(0.,.065)
+	elif event is InputEventJoypadMotion and absf(event.axis_value)>.42:
+		var direction:=1. if event.axis_value>0. else -1.
+		if event.axis==JOY_AXIS_LEFT_X:move=Vector2(direction*.045,0.)
+		elif event.axis==JOY_AXIS_LEFT_Y:move=Vector2(0.,direction*.045)
+	if not move.is_zero_approx():
+		pan_page(move)
+		get_viewport().set_input_as_handled()
 
 func deduction_snapshot()->Dictionary:
 	return DEDUCTION.restore(deduction_state)
@@ -493,7 +631,7 @@ func turn(command:String)->void:
 		if command.begins_with("inspect:"):
 			_focus_page(command.trim_prefix("inspect:"))
 		elif command=="overview":
-			document_id="";zoom=1.;_isolate_reading_sheet();_reframe_book();_step()
+			document_id="";zoom=1.;pan=Vector2.ZERO;phase=PHASE_INSPECT;_isolate_reading_sheet();_reframe_book();_step()
 		elif command in ["turn","back_page"]:
 			var index:=DEDUCTION.DOC_IDS.find(document_id)
 			if index<0:_focus_page(DEDUCTION.DOC_IDS[0]);return
@@ -501,20 +639,31 @@ func turn(command:String)->void:
 		elif command=="mark":
 			_mark_page()
 		elif command=="compare" and DEDUCTION.view(deduction_state,locale).can_compare:
-			stage=3;document_id="";zoom=1.;paper_feedback="";_arrange(true);_reframe_book();_step()
+			deduction_state=DEDUCTION.begin_compare(deduction_state)
+			stage=3;phase=PHASE_COMPARE;document_id="";zoom=1.;pan=Vector2.ZERO;paper_feedback="";feedback_status="";feedback_quality=""
+			_arrange(true);_reframe_book();_step()
 		elif command=="zoom_in":adjust_zoom(1.25)
 		elif command=="zoom_out":adjust_zoom(.8)
 		return
 	if stage==3:
 		if command=="review":
-			stage=2;paper_feedback="";_arrange(false);_step()
+			stage=2;phase=PHASE_INSPECT;paper_feedback="";feedback_status="";feedback_quality="";_arrange(false);_step()
 		elif command.begins_with("choose:"):
-			var verdict:=DEDUCTION.submit(deduction_state,command.trim_prefix("choose:"),deduction_state.seen,locale)
+			deduction_state=DEDUCTION.select(deduction_state,command.trim_prefix("choose:"))
+			if not deduction_state.selection.is_empty():phase=PHASE_CONFIRM
+			paper_feedback="";feedback_status="";feedback_quality=""
+			_step()
+		elif command=="confirm":
+			var verdict:=DEDUCTION.confirm(deduction_state,locale)
 			deduction_state=verdict.state
 			paper_feedback=verdict.feedback
-			if verdict.status=="verified":
-				stage=4;handling.emit()
+			feedback_status=verdict.status
+			feedback_quality=verdict.quality
+			if not paper_feedback.is_empty():phase=PHASE_FEEDBACK
+			if verdict.status=="verified":handling.emit()
 			_step()
+		elif command=="continue" and deduction_state.verdict==DEDUCTION.PROOF:
+			stage=4;phase=PHASE_FILE;handling.emit();_step()
 		return
 	if stage==4:
 		if command.begins_with("file:"):
@@ -561,7 +710,13 @@ func _desk_input(event:InputEvent)->void:
 		if pinching and fingers.size()==2:
 			var active_two:=fingers.values()
 			zoom=clampf(pinch_zoom*Vector2(active_two[0]).distance_to(active_two[1])/pinch_span,.83,2.05)
+			_clamp_pan()
 			_reframe_book()
+		elif event.index==touch_owner and press_kind=="page" and zoom>1.08:
+			_pan_sheet(event.relative)
+		body.accept_event()
+	elif event is InputEventMouseMotion and press_kind=="page" and zoom>1.08:
+		_pan_sheet(event.relative)
 		body.accept_event()
 	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index==MOUSE_BUTTON_LEFT:
@@ -584,6 +739,7 @@ func _desk_down(at:Vector2)->void:
 			if gap<radius:
 				radius=gap
 				press_kind="inspect:"+id
+	elif stage==2:press_kind="page"
 
 func _desk_up(at:Vector2)->void:
 	var start:=press_start;var command:=press_kind
@@ -592,5 +748,8 @@ func _desk_up(at:Vector2)->void:
 	if command=="shift" and (at-start).length()>20.:turn(command)
 	elif command=="fold" and at.y<start.y-16.:turn(command)
 	elif command.begins_with("inspect:") and start.distance_to(at)<32.:turn(command)
-	elif stage==2 and not document_id.is_empty() and absf(at.x-start.x)>58. and absf(at.y-start.y)<34.:
-		turn("back_page" if at.x>start.x else "turn")
+	elif stage==2 and not document_id.is_empty():
+		if start.distance_to(at)<14.:_pin_at_screen(at)
+		elif zoom<=1.08 and absf(at.x-start.x)>58. and absf(at.y-start.y)<34.:
+			turn("back_page" if at.x>start.x else "turn")
+		elif zoom<=1.08:_pan_sheet(at-start)

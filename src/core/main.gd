@@ -32,6 +32,8 @@ const FAR_SHORE_LOOP = preload("res://src/systems/field_ambush.gd")
 const GRAPHICS = preload("res://src/systems/graphics_settings.gd")
 const PARTY_BOTS = preload("res://src/systems/party_bots.gd")
 const PARTY_AVATAR = preload("res://src/systems/coop_avatar.gd")
+const REDESIGN_STORY = preload("res://src/story/redesign_story.gd")
+const JUMPSCARE = preload("res://src/systems/jumpscare.gd")
 const INTERIORS = preload("res://src/world/district_interiors.gd")
 const ONBOARDING = preload("res://src/systems/onboarding.gd")
 const PEOPLE = preload("res://src/world/village_npcs.gd")
@@ -78,6 +80,9 @@ var party_claim_key := ""
 var party_failure_done := false
 var party_replica_mode := false
 var local_downed := false
+var redesign_story_state: Dictionary = {}
+var jumpscare_director: Node
+var scare_actors: Dictionary = {}
 var route_card:=ROUTE_CARD.new()
 var route_trail:Node3D
 var onboarding: CanvasLayer
@@ -391,7 +396,7 @@ func _party_transfer_runtime_state(previous:Dictionary) -> void:
 			row["downed"]=true
 	party_bots.restore_snapshot(snap)
 
-func _party_reconfigure(claims:Dictionary,origin:Vector3=Vector3.ZERO) -> void:
+func _party_reconfigure(claims:Dictionary,origin:Vector3=Vector3.ZERO,mirror_host:bool=true) -> void:
 	var previous:Dictionary={}
 	if party_bots!=null:
 		for row in party_bots.roster(): previous[str(row.character)]=row
@@ -402,7 +407,7 @@ func _party_reconfigure(claims:Dictionary,origin:Vector3=Vector3.ZERO) -> void:
 	party_bots.configure(roster,at)
 	_party_transfer_runtime_state(previous)
 	party_claim_key=_party_key_for_claims(claims)
-	_party_update_host_mirror()
+	if mirror_host: _party_update_host_mirror()
 
 func _party_refresh_claims() -> void:
 	if party_bots==null or (is_instance_valid(coop) and coop.guest()): return
@@ -443,12 +448,27 @@ func _party_local_seat() -> String:
 		if not seat.is_empty(): return seat
 	return PARTY_BOTS.SEAT_HOST
 
+func _party_set_member_max_hp(character:String,max_hp:float) -> void:
+	if party_bots==null or character.is_empty(): return
+	var current:Dictionary=party_bots.member(character)
+	if current.is_empty() or absf(float(current.get("max_hp",100.0))-max_hp)<.01: return
+	var snap:Dictionary=party_bots.snapshot()
+	for member in snap.get("members",[]):
+		if not member is Dictionary: continue
+		var row:Dictionary=member
+		if str(row.get("character",""))!=character: continue
+		row["max_hp"]=PARTY_BOTS.qfloat(max_hp)
+		row["hp"]=minf(float(row.get("hp",max_hp)),max_hp)
+	party_bots.restore_snapshot(snap)
+
 func _party_update_host_mirror() -> void:
 	if party_bots==null: return
 	var character:=_party_character_for_seat(PARTY_BOTS.SEAT_HOST)
 	if character.is_empty(): return
+	var max_hp:=float(_stats().get("max_hp",100.0))
+	_party_set_member_max_hp(character,max_hp)
 	var downed:=local_downed or hp<=0.0
-	party_bots.update_human(character,{"position":player.position,"hp":hp,"downed":downed,"alive":not downed and hp>0.0})
+	party_bots.update_human(character,{"position":player.position,"hp":hp,"max_hp":max_hp,"downed":downed,"alive":not downed and hp>0.0})
 
 func _party_member_active(character:String) -> bool:
 	if party_bots==null: return false
@@ -468,6 +488,8 @@ func _party_target_for(e:Node3D) -> Node3D:
 	return best
 
 func _party_peer_max_hp(pose:Dictionary) -> float:
+	var reported:=float(pose.get("mh",0.0))
+	if reported>=1.0 and reported<=260.0: return reported
 	return maxf(1.0,100.0+float(CL.get_role(str(pose.get("role","listener"))).hp))
 
 func _party_host_regen(dt:float) -> void:
@@ -481,6 +503,7 @@ func _party_host_regen(dt:float) -> void:
 		var role:Dictionary=CL.get_role(str(pose.get("role","listener")))
 		pose["hp"]=minf(_party_peer_max_hp(pose),current+float(role.regen)*mult*dt)
 		pose["alive"]=true
+		pose["dn"]=false
 
 func _party_human_context() -> Array:
 	var rows:Array=[]
@@ -523,10 +546,10 @@ func _party_revive_local(value:float) -> void:
 	if was_downed and is_instance_valid(ui): ui.toast(t("ได้รับการช่วยขึ้นมาแล้ว","Revived by the party"))
 	_status()
 
-func _party_sync_local_vitals(value:float) -> void:
+func _party_sync_local_vitals(value:float,downed:bool=false) -> void:
 	if party_failure_done or screen=="death": return
 	hp=clampf(value,0.0,float(_stats().get("max_hp",100.0)))
-	if hp<=0.0:
+	if hp<=0.0 or downed:
 		_party_enter_downed()
 	elif local_downed:
 		_party_revive_local(hp)
@@ -549,6 +572,7 @@ func _party_apply_vital_event(event:Dictionary) -> void:
 		if kind=="support" or completed:
 			pose["hp"]=next_peer_hp
 			pose["alive"]=next_peer_hp>0.0
+			pose["dn"]=next_peer_hp<=0.0
 
 func _party_authoritative_rows() -> Array[Dictionary]:
 	var rows:Array[Dictionary]=[]
@@ -561,6 +585,7 @@ func _party_authoritative_rows() -> Array[Dictionary]:
 			if seat==PARTY_BOTS.SEAT_HOST:
 				var downed:=local_downed or hp<=0.0
 				row["hp"]=hp
+				row["max_hp"]=float(_stats().get("max_hp",100.0))
 				row["downed"]=downed
 				row["alive"]=not downed and hp>0.0
 			elif is_instance_valid(coop) and coop.host() and coop.poses.has(seat):
@@ -568,6 +593,7 @@ func _party_authoritative_rows() -> Array[Dictionary]:
 				var peer_hp:=clampf(float(pose.get("hp",100.0)),0.0,1000.0)
 				var peer_down:=peer_hp<=0.0 or not bool(pose.get("alive",true))
 				row["hp"]=peer_hp
+				row["max_hp"]=_party_peer_max_hp(pose)
 				row["downed"]=peer_down
 				row["alive"]=not peer_down
 		row["active"]=bool(row.get("alive",false)) and not bool(row.get("downed",false)) and float(row.get("hp",0.0))>0.0
@@ -594,6 +620,14 @@ func _party_check_team_failure() -> bool:
 	if not _party_team_failed(): return false
 	_party_fail_run(true)
 	return true
+
+func _party_network_position(value:Variant,fallback:Vector3) -> Vector3:
+	var at:=PARTY_BOTS.vec3(value,Vector3.INF)
+	if not at.is_finite(): return fallback
+	at.x=clampf(at.x,-202.0,202.0)
+	at.y=clampf(at.y,-1.0,18.0)
+	at.z=clampf(at.z,-202.0,202.0)
+	return at
 
 func _party_network_rows() -> Array:
 	var rows:Array=[]
@@ -645,14 +679,14 @@ func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=f
 			if seat.is_empty() or character.is_empty() or used_characters.has(character): continue
 			used_characters[character]=true
 			claims[seat]={"character":character}
-			var at:=PARTY_BOTS.vec3(row.get("p",row.get("position",[])),player.position)
+			var at:=_party_network_position(row.get("p",row.get("position",[])),player.position)
 			var hpv:=clampf(float(row.get("hp",100.0)),0.0,1000.0)
 			var maxv:=clampf(float(row.get("mh",100.0)),1.0,1000.0)
 			var down:=bool(row.get("dn",hpv<=0.0)) or hpv<=0.0
 			human_vitals[character]={"position":at,"hp":hpv,"max_hp":maxv,"downed":down,"alive":not down and hpv>0.0}
 	if not claims.has(PARTY_BOTS.SEAT_HOST): claims[PARTY_BOTS.SEAT_HOST]={"character":_canonical_character_for_class()}
 	var key:=_party_key_for_claims(claims)
-	if key!=party_claim_key: _party_reconfigure(claims,player.position)
+	if key!=party_claim_key: _party_reconfigure(claims,player.position,false)
 	party_replica_mode=true
 	for character in human_vitals.keys():
 		party_bots.update_human(character,human_vitals[character])
@@ -663,7 +697,7 @@ func _party_apply_network_rows(player_rows:Variant,bot_rows:Variant,force:bool=f
 			var row:Dictionary=raw
 			var character:=PARTY_BOTS.normalize_character(row.get("c",row.get("character","")))
 			var seat:=PARTY_BOTS.normalize_seat(row.get("s",row.get("seat","")))
-			var at:=PARTY_BOTS.vec3(row.get("p",row.get("position",[])),Vector3.INF)
+			var at:=_party_network_position(row.get("p",row.get("position",[])),Vector3.INF)
 			if character.is_empty() or seat.is_empty() or not at.is_finite() or wanted.has(character): continue
 			var hpv:=clampf(float(row.get("hp",100.0)),0.0,1000.0)
 			var maxv:=clampf(float(row.get("mh",100.0)),1.0,1000.0)
@@ -757,6 +791,167 @@ func _party_tick(dt:float) -> void:
 
 
 
+func _redesign_state() -> Dictionary:
+	if redesign_story_state.is_empty():
+		redesign_story_state=REDESIGN_STORY.restore_campaign_state(progress.get("redesign_story",{}))
+		progress["redesign_story"]=redesign_story_state
+	return redesign_story_state
+
+func _redesign_complete_scene(scene_id:String, grant_care:bool=true) -> bool:
+	var result:Dictionary=REDESIGN_STORY.apply_scene_completion(_redesign_state(),scene_id)
+	if not bool(result.get("accepted",false)): return false
+	redesign_story_state=result.get("state",redesign_story_state)
+	if grant_care:
+		for mark in result.get("scene",{}).get("care_opportunities",[]):
+			redesign_story_state=REDESIGN_STORY.grant_care_mark(redesign_story_state,str(mark))
+	progress["redesign_story"]=redesign_story_state
+	return true
+
+func _redesign_complete_scenes(ids:Array, grant_care:bool=true) -> int:
+	var count:=0
+	for id in ids:
+		if _redesign_complete_scene(str(id),grant_care): count+=1
+	return count
+
+func _redesign_prepare_new_run() -> void:
+	redesign_story_state=REDESIGN_STORY.new_campaign_state()
+	redesign_story_state["hero"]=_canonical_character_for_class()
+	progress["redesign_story"]=redesign_story_state
+	_redesign_complete_scenes(["SCN-P00","SCN-P01","SCN-P02","SCN-P03","SCN-P04","SCN-P05","SCN-P06"])
+
+func _redesign_restore() -> void:
+	if progress.get("redesign_story",{}) is Dictionary and not Dictionary(progress.get("redesign_story",{})).is_empty():
+		redesign_story_state=REDESIGN_STORY.restore_campaign_state(progress.get("redesign_story",{}))
+	else:
+		redesign_story_state=REDESIGN_STORY.migrate_legacy_progress(progress)
+		redesign_story_state["hero"]=_canonical_character_for_class()
+		progress["redesign_story"]=redesign_story_state
+		_redesign_complete_scenes(["SCN-P00","SCN-P01","SCN-P02","SCN-P03","SCN-P04","SCN-P05","SCN-P06"])
+
+func _redesign_district_id(rp:String) -> String:
+	return {"market":"market","school":"school_temple","pump":"pump","tower":"river_tower"}.get(rp,"")
+
+func _redesign_complete_district(rp:String) -> void:
+	var district:=_redesign_district_id(rp)
+	if district.is_empty(): return
+	var meta:Dictionary=REDESIGN_STORY.district_metadata().get(district,{})
+	_redesign_complete_scenes(meta.get("ordered_scene_ids",[]))
+	var completed:int=_redesign_state().get("districts_completed",[]).size()
+	if completed>=2:
+		_redesign_complete_scenes(["SCN-MID01","SCN-MID02","SCN-MID03"])
+	if completed>=4:
+		_redesign_complete_scenes(["SCN-FB01","SCN-FB02","SCN-A301","SCN-A302","SCN-A303","SCN-A304","SCN-CAMP04","SCN-A305","SCN-A306","SCN-A307","SCN-A308","SCN-A309","SCN-A310","SCN-A311"])
+		ui.toast(t("ห้องลับเปิดแล้ว ความจริงของคืนน้ำท่วมเริ่มประกบกัน","The hidden room is open; the flood truth is coming together"))
+
+func _redesign_final_wave_started() -> void:
+	if _redesign_state().get("districts_completed",[]).size()>=4:
+		_redesign_complete_scenes(["SCN-A401","SCN-A402"])
+
+func _redesign_final_truth_ready() -> void:
+	var before:int=_redesign_state().get("facts",[]).size()
+	_redesign_complete_scenes(["SCN-A403","SCN-A404","SCN-A405","SCN-A406"])
+	var after:int=_redesign_state().get("facts",[]).size()
+	if after>before:
+		ui.toast(t("หลักฐานครบแล้ว ทุกคนสามารถตัดสินใจตอนจบได้ในคืนเดียว","The proof is complete; every ending can be decided in this run"))
+
+func _redesign_ending_rows() -> Array:
+	var rows:Array=[]
+	for id in REDESIGN_STORY.available_endings(_redesign_state()):
+		var row:Dictionary=REDESIGN_STORY.ending_definition(str(id))
+		rows.append({"id":id,"title":str(row.get("title_th","")),"description":str(row.get("choice_text_th",""))})
+	return rows
+
+func _scare_key(key:String) -> String:
+	if key.contains("water") or key.contains("ripple"): return "canal"
+	if key.contains("radio") or key.contains("mimic"): return "cassette"
+	if key.contains("recognition") or key.contains("reveal"): return "shadow"
+	if key.contains("rope") or key.contains("creak"): return "telegraph_circle"
+	return "switch"
+
+func _scare_line_of_sight(definition:Dictionary,_context:Dictionary) -> bool:
+	if not is_instance_valid(player) or not is_instance_valid(player.camera): return false
+	var from:Vector3=player.camera.global_position
+	var to:Vector3=definition.get("focus",definition.get("location",from))+Vector3.UP*.55
+	var query:=PhysicsRayQueryParameters3D.create(from,to,1,[player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _boot_jumpscare() -> void:
+	if is_instance_valid(jumpscare_director): return
+	jumpscare_director=JUMPSCARE.new()
+	add_child(jumpscare_director)
+	jumpscare_director.line_of_sight_solver=func(definition:Dictionary,context:Dictionary): return _scare_line_of_sight(definition,context)
+	jumpscare_director.cue_requested.connect(func(_id:String,key:String,at:Vector3,intensity:int):
+		var resolved:=_scare_key(key)
+		sound.directional(resolved,at,-14.0+float(intensity-1)*2.0)
+	)
+	jumpscare_director.camera_impulse_requested.connect(func(strength:float,duration:float,_id:String):
+		player.rumble(duration,strength*1.5,strength)
+		if is_instance_valid(player.camera):
+			player.camera.h_offset+=randf_range(-strength,strength)*0.05
+			player.camera.v_offset+=randf_range(-strength,strength)*0.035
+	)
+	jumpscare_director.actor_visibility_requested.connect(func(actor_key:String,visible:bool,_id:String,pose:String):
+		if not scare_actors.has(actor_key): return
+		var actor:Node3D=scare_actors[actor_key]
+		if is_instance_valid(actor):
+			actor.visible=visible
+			actor.scale=Vector3.ONE*(1.12 if pose.contains("attack") or pose.contains("burst") else 1.0)
+	)
+	jumpscare_director.scare_event.connect(func(event:Dictionary):
+		match str(event.get("type","")):
+			"caption": ui.toast(t("เสียงใต้ฝนเงียบลงแล้ว แต่มันไม่ได้หายไป","The sound under the rain has gone quiet, but it is not gone"))
+			"light": _scare_light(event.get("position",player.global_position),float(event.get("intensity",0.3)))
+	)
+	for scare_id in jumpscare_director.ids():
+		var definition:Dictionary=jumpscare_director.definition(scare_id)
+		var actor_key:=str(definition.get("actor_key",""))
+		if actor_key.is_empty() or scare_actors.has(actor_key): continue
+		var actor:Node3D=E.new()
+		encounter_root.add_child(actor)
+		actor.setup(player,1,0)
+		actor.set_physics_process(false)
+		actor.collision_layer=0
+		actor.collision_mask=0
+		actor.position=definition.get("focus",definition.get("location",Vector3.ZERO))
+		actor.visible=false
+		scare_actors[actor_key]=actor
+
+func _scare_light(at:Vector3,intensity:float) -> void:
+	var lamp:=OmniLight3D.new()
+	lamp.light_color=Color("#91f0d1")
+	lamp.light_energy=maxf(0.15,intensity)*2.4
+	lamp.omni_range=4.0
+	add_child(lamp)
+	lamp.global_position=at+Vector3.UP*.8
+	var tween:=create_tween()
+	tween.tween_property(lamp,"light_energy",0.0,0.75)
+	tween.tween_callback(lamp.queue_free)
+
+func _jumpscare_context() -> Dictionary:
+	var role:="solo"
+	if is_instance_valid(coop) and coop.guest(): role="guest"
+	elif is_instance_valid(coop) and coop.host(): role="host"
+	var region:=nearest_region
+	if nearest_region=="tower": region="tower"
+	elif nearest_region=="finale": region="finale"
+	var forward:Vector3=-player.camera.global_transform.basis.z if is_instance_valid(player.camera) else Vector3.FORWARD
+	return {
+		"player_position":player.global_position,
+		"player_forward":forward,
+		"region":region,
+		"role":role,
+		"participant":"host" if role!="guest" else str(coop.net.self_id()) if is_instance_valid(coop) and coop.guest() else "solo",
+		"dead":local_downed or hp<=0.0 or screen=="death",
+		"reduced_motion":false,
+		"story_flags":{
+			"rice_storehouse_open":bool(progress.get("market",{}).get("done",false)) or not progress.get("market_deduction",{}).is_empty(),
+			"hidden_room_opened":_restored()>=4,
+			"tower_receiver_armed":bool(progress.get("tower",{}).get("solved",false)) or bool(progress.get("tower",{}).get("done",false)),
+			"finale_ready":_restored()>=4,
+			"ending_started":final_tape_played or screen in ["choice","ending"]
+		}
+	}
+
 func _graphics_preset_label() -> String:
 	if graphics==null: return t("สมดุล","Balanced")
 	match str(graphics.get_setting("preset")):
@@ -794,6 +989,7 @@ func _boot_finalize() -> void:
 	coop=CG.new()
 	add_child(coop)
 	coop.install(self)
+	_boot_jumpscare()
 	field_loop=FAR_SHORE_LOOP.new()
 	add_child(field_loop)
 	field_loop.install(self)
@@ -1484,6 +1680,7 @@ func _new(skip_opening:bool=false) -> void:
 	site_live.clear()
 	equipped=starting
 	recorder.change_tool(equipped,G.ITEMS[equipped].tint)
+	_redesign_prepare_new_run()
 	_build_markers()
 	player.position = Vector3(0,1.1,12)
 	player.yaw = 0.0
@@ -1510,6 +1707,7 @@ func _continue() -> void:
 	if not progress.has("market") or not progress.has("records"): _new(); return
 	_reset_narrative_view()
 	progress["narrative"]=NS.restore(progress.get("narrative",{}),progress)
+	_redesign_restore()
 	for rp in PROVINCES: progress[rp]["spawned"] = false
 	active_area=""
 	site_live.clear()
@@ -2108,6 +2306,7 @@ func _altar(rp: String, tuned: bool = false) -> void:
 		_write()
 		return
 	data.done = true
+	_redesign_complete_district(rp)
 	rpg.award_encounter("site-"+rp,3)
 	_apply_stats()
 	hp = minf(hp+42.0,float(_stats().get("max_hp",100.0)))
@@ -2255,7 +2454,8 @@ func _narrative_answer(arg:String) -> void:
 		ui.toast(String(record.get("subtitle",record.get("title",""))))
 
 func _ending_panel() -> Dictionary:
-	var choices:Array = ST.choices(lang,_side_count(),String(progress.get("stance","")))
+	var choices:Array=_redesign_ending_rows()
+	if choices.is_empty(): choices=ST.choices(lang,_side_count(),String(progress.get("stance","")))
 	if NS.can_last_reply(_narrative_state()):
 		var reply:Dictionary=NT.ending(lang)
 		choices.append({"id":"last_reply","title":reply.get("title","The Last Reply"),"description":reply.get("description","")})
@@ -2279,6 +2479,7 @@ func _finale() -> void:
 		return
 	if final_wave<3:
 		final_wave+=1
+		_redesign_final_wave_started()
 		_spawn_pack("finale",2+final_wave)
 		final_alive = _alive_at("finale")
 		sound.cue("open")
@@ -2334,12 +2535,14 @@ func _defeated(at: Vector3, strength: int, e: Node3D) -> void:
 		final_alive-=1
 		if final_alive==0:
 			progress["final_waves_cleared"]=final_wave
+			if final_wave>=3: _redesign_final_truth_ready()
 			_write()
 	sound.cue("clue",-14)
 	_status()
 
 func _enemy_hit(d:float,e:Node3D) -> void:
 	if is_instance_valid(coop) and coop.remote_hurt(e,d):return
+	if is_instance_valid(e.target) and not str(e.target.get_meta("coop_pid","")).is_empty(): return
 	if is_instance_valid(e.target):
 		var bot_character:=str(e.target.get_meta("party_character",""))
 		if not bot_character.is_empty() and party_bots!=null:
@@ -2443,7 +2646,9 @@ func _ring(at: Vector3, direction: Vector3, tone: Color) -> void:
 
 func _end(arg: String) -> void:
 	if screen!="choice" or final_wave<3 or final_alive>0: return
-	if arg=="last_reply":
+	if arg in ["E1","E2","E3","E4","E5"]:
+		if not REDESIGN_STORY.available_endings(_redesign_state()).has(arg): return
+	elif arg=="last_reply":
 		if not NS.can_last_reply(_narrative_state()): return
 	elif not ST.allowed(arg,_side_count(),String(progress.get("stance",""))): return
 	var route := arg
@@ -2451,6 +2656,23 @@ func _end(arg: String) -> void:
 	_net_ending(route)
 
 func _net_ending(route:String) -> void:
+	if route in ["E1","E2","E3","E4","E5"]:
+		if not rpg.active: return
+		redesign_story_state=REDESIGN_STORY.choose_ending(_redesign_state(),route)
+		progress["redesign_story"]=redesign_story_state
+		progress.ending=route
+		var paid_redesign: int = rpg.end_run(true)
+		rpg.save_game()
+		sound.cue("end",-8)
+		var definition:Dictionary=REDESIGN_STORY.ending_definition(route)
+		var epilogue:Dictionary=definition.get("epilogue",{})
+		var body:=str(definition.get("choice_text_th",""))+"
+
+"+str(epilogue.get("summary_th",""))+"
+
+"+str(epilogue.get("card_th",""))
+		_film("ending","ending",{"title":str(definition.get("title_th",route)),"body":body,"seconds":int(time_played),"reward":paid_redesign,"shards":rpg.bank,"route":route})
+		return
 	if (not ST.VERDICT.has(route) and route!="last_reply") or not rpg.active: return
 	progress.ending=route
 	var paid: int = rpg.end_run(true)
@@ -2884,6 +3106,10 @@ func _process(dt: float) -> void:
 	time_played+=dt
 	field_loop.step(dt)
 	_party_tick(dt)
+	if is_instance_valid(jumpscare_director):
+		var scare_context:=_jumpscare_context()
+		jumpscare_director.attempt(scare_context)
+		jumpscare_director.step(dt,scare_context)
 	if not active_area.is_empty() and is_instance_valid(areas) and (not is_instance_valid(coop) or not coop.guest()):
 		var site := _site(active_area)
 		if not site.is_empty() and String(site.kind)=="defend" and player.position.distance_to(Vector3(site.position)+Vector3.UP) <= 7.0:

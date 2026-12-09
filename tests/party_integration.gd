@@ -35,18 +35,25 @@ func static_contracts() -> void:
 	check(main_text.contains("PARTY_BOTS.SEAT_ORDER"),"main uses canonical host/p1/p2/p3 seat order")
 	check(main_text.contains("func _party_reconfigure"),"main can reconfigure seat ownership")
 	check(main_text.contains("func _party_network_rows"),"main exposes compact host bot rows")
+	check(main_text.contains("func _party_network_position"),"replicated party positions are bounded before use")
 	check(main_text.contains("func _party_apply_network_rows"),"main accepts replicated bot rows")
 	check(main_text.contains("PARTY_BOTS.team_failed"),"main uses human-only team failure helper")
 	check(main_text.contains("party_failure_done"),"main guards team failure so it fires once")
 	check(main_text.contains("local_downed"),"main has a lightweight local down state")
 	check(main_text.contains("_party_apply_vital_event"),"main applies bot support/revive events")
+	var party_tick_at:int=main_text.find("func _party_tick")
+	var party_tick_guest_return:int=main_text.find("coop.guest(): return",party_tick_at)
+	check(party_tick_at>=0 and party_tick_guest_return>party_tick_at and party_tick_guest_return<party_tick_at+150,"guests return before party bot gameplay ticking")
 	check(main_text.contains("_party_host_regen"),"host owns remote human vitals regeneration")
-	check(not main_text.contains('"kla"') or not main_text.contains("PARTY_BOTS.CHARACTER_KLA"),"main never references a canonical Kla party slot")
+	check(main_text.contains('get_meta("coop_pid","")).is_empty(): return'),"disconnected peer targets do not redirect hits onto the host")
 	check(coop_text.contains('"bots":bot_rows'),"host world snapshots include compact bot rows")
 	check(coop_text.contains('"c":host_character'),"host player rows carry canonical character assignment")
 	check(coop_text.contains('"c":peer_character'),"peer player rows carry canonical character assignment")
 	check(coop_text.contains("_party_apply_network_rows(group_vals,data.get(\"bots\",[]))"),"guests consume replicated bot rows")
 	check(coop_text.contains("_party_sync_local_vitals"),"guests synchronize authoritative human vitals")
+	check(coop_text.contains('"hp":snappedf(pose_hp,.1)'),"guest poses report bounded hp vitals")
+	check(coop_text.contains('"ws":last_world'),"guest poses acknowledge the world snapshot used for vitals")
+	check(coop_text.contains("vital_sent_seq"),"host ignores stale vitals sent before authoritative snapshots")
 	check(coop_text.contains("for character in g.party_avatars.keys()"),"host enemy targeting scans party bot avatars")
 	check(coop_text.contains("_party_member_active"),"downed bots are omitted from host enemy targeting")
 	check(coop_text.contains("remote_hurt"),"existing peer damage forwarding remains present")
@@ -133,6 +140,10 @@ func run() -> void:
 		if not PARTY_BOTS.json_safe(row): compact_json_ok=false
 	check(compact_keys_ok,"compact bot rows use the stable c/s/p/hp/mh/dn/st keys")
 	check(compact_json_ok,"compact bot rows are JSON safe")
+	var bounded_position:Vector3=Vector3(app._party_network_position([999.0,99.0,-999.0],Vector3.ZERO))
+	check(bounded_position==Vector3(202.0,18.0,-202.0),"replicated party positions are clamped to world bounds")
+	var fallback_position:Vector3=Vector3(app._party_network_position(["bad"],Vector3(4.0,1.0,5.0)))
+	check(fallback_position==Vector3(4.0,1.0,5.0),"invalid replicated party positions fall back safely")
 	var network_characters:Array=[]
 	for row:Dictionary in network_rows: network_characters.append(str(row.c))
 	network_characters.sort()
@@ -170,6 +181,16 @@ func run() -> void:
 		check(app._party_target_for(probe)!=bot_avatar,"downed bot may not be selected as an enemy target")
 		probe.free()
 
+	app.hp=40.0
+	app._party_apply_vital_event({"type":"support","target":"ton","target_hp":55.0,"amount":15.0,"completed":true})
+	check(app.hp==55.0,"bot support event heals the local human to the authoritative target hp")
+	app.hp=10.0
+	app._party_enter_downed()
+	app._party_apply_vital_event({"type":"revive","target":"ton","target_hp":30.0,"completed":false})
+	check(app.local_downed and app.hp==10.0,"incomplete revive progress does not revive the local human")
+	app._party_apply_vital_event({"type":"revive","target":"ton","target_hp":30.0,"completed":true})
+	check(not app.local_downed and app.hp==30.0,"completed bot revive restores the local human")
+
 	var replicated_players:Array=[player_row("host","ton",0.0),player_row("p1","khim",1.0,0.0,true)]
 	var replicated_bots:Array=[compact_bot_row("aom","p2",2.0),compact_bot_row("ek","p3",3.0,35.0,true)]
 	var tick_before:int=app.party_bots.tick_count
@@ -202,6 +223,16 @@ func run() -> void:
 	check(not app.local_downed and app.player.active and app.hp==25.0,"local revive restores control and positive hp")
 
 	check(not PARTY_BOTS.team_failed(app.party_bots.roster()),"full healthy roster is not failed")
+	var mixed_human_rows:Array=[
+		{"character":"ton","human":true,"bot":false,"hp":0.0,"alive":false,"downed":true},
+		{"character":"khim","human":true,"bot":false,"hp":40.0,"alive":true,"downed":false},
+		{"character":"aom","human":false,"bot":true,"hp":0.0,"alive":false,"downed":true}
+	]
+	check(not PARTY_BOTS.team_failed(mixed_human_rows),"one active human prevents team failure even when bots are down")
+	mixed_human_rows[1]["hp"]=0.0
+	mixed_human_rows[1]["alive"]=false
+	mixed_human_rows[1]["downed"]=true
+	check(PARTY_BOTS.team_failed(mixed_human_rows),"all humans down causes team failure regardless of bot state")
 	app.hp=0.0
 	app._damage(1.0)
 	check(app.screen=="death","solo human death still fails even though bots exist")

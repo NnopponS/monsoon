@@ -54,7 +54,10 @@ const AUTHORED: Array[Dictionary] = [
 		"duration":2.35,
 		"timeline":[
 			{"t":0.0,"type":"cue","key":"scare_water_hand_waterlap","at":"focus","db":-19.0},
+			{"t":0.16,"type":"cue","key":"scare_water_hand_waterlap","at":"focus","db":-19.0},
 			{"t":0.18,"type":"light","key":"ripple_lantern","intensity":0.35,"at":"focus"},
+			{"t":0.32,"type":"cue","key":"scare_water_hand_waterlap","at":"focus","db":-19.0},
+			{"t":0.46,"type":"cue","key":"scare_water_hand_cloth_drip","at":"focus","db":-20.0},
 			{"t":0.55,"type":"actor","actor":"water_hand_bridge_actor","visible":true,"pose":"submerged_shadow","at":"focus"},
 			{"t":0.95,"type":"cue","key":"scare_water_hand_reveal","at":"focus","db":-11.0},
 			{"t":0.95,"type":"camera","strength":0.28,"duration":0.16},
@@ -64,7 +67,10 @@ const AUTHORED: Array[Dictionary] = [
 		],
 		"reduced_timeline":[
 			{"t":0.0,"type":"cue","key":"scare_water_hand_waterlap_soft","at":"focus","db":-22.0},
+			{"t":0.16,"type":"cue","key":"scare_water_hand_waterlap_soft","at":"focus","db":-22.0},
 			{"t":0.18,"type":"light","key":"ripple_lantern_soft","intensity":0.20,"at":"focus"},
+			{"t":0.32,"type":"cue","key":"scare_water_hand_waterlap_soft","at":"focus","db":-22.0},
+			{"t":0.46,"type":"cue","key":"scare_water_hand_cloth_drip_soft","at":"focus","db":-23.0},
 			{"t":0.55,"type":"actor","actor":"water_hand_bridge_actor","visible":true,"pose":"submerged_shadow_static","at":"focus"},
 			{"t":0.95,"type":"cue","key":"scare_water_hand_reveal_soft","at":"focus","db":-16.0},
 			{"t":1.25,"type":"actor","actor":"water_hand_bridge_actor","visible":true,"pose":"hand_on_bridge_static","at":"focus"},
@@ -142,7 +148,7 @@ const AUTHORED: Array[Dictionary] = [
 			{"t":0.0,"type":"cue","key":"scare_hidden_room_rope_creak","at":"focus","db":-19.0},
 			{"t":0.35,"type":"light","key":"hidden_room_lantern_lift","intensity":0.34,"at":"focus"},
 			{"t":0.70,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":true,"pose":"seated_bound_shadow","at":"focus"},
-			{"t":1.20,"type":"cue","key":"scare_hidden_room_recognition","at":"focus","db":-12.0},
+			{"t":1.20,"type":"cue","key":"scare_hidden_room_bound_mimic_voice","at":"focus","db":-12.0},
 			{"t":1.20,"type":"camera","strength":0.22,"duration":0.15},
 			{"t":1.34,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":true,"pose":"survivor_looks_up","at":"focus"},
 			{"t":2.28,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":false,"pose":"scene_resolves","at":"focus"},
@@ -152,7 +158,7 @@ const AUTHORED: Array[Dictionary] = [
 			{"t":0.0,"type":"cue","key":"scare_hidden_room_rope_creak_soft","at":"focus","db":-23.0},
 			{"t":0.35,"type":"light","key":"hidden_room_lantern_soft","intensity":0.20,"at":"focus"},
 			{"t":0.70,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":true,"pose":"seated_bound_shadow_static","at":"focus"},
-			{"t":1.20,"type":"cue","key":"scare_hidden_room_recognition_soft","at":"focus","db":-17.0},
+			{"t":1.20,"type":"cue","key":"scare_hidden_room_bound_mimic_voice_soft","at":"focus","db":-17.0},
 			{"t":1.34,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":true,"pose":"survivor_looks_up_static","at":"focus"},
 			{"t":2.28,"type":"actor","actor":"hidden_room_bound_victim_actor","visible":false,"pose":"scene_resolves_static","at":"focus"},
 			{"t":2.48,"type":"caption","key":"scare_hidden_room_recovery","at":"location"}
@@ -160,7 +166,7 @@ const AUTHORED: Array[Dictionary] = [
 	},
 	{
 		"id":"radio_mimic_tower",
-		"title":"The Radio Answers in Khim's Voice",
+		"title":"The Radio Answers in Kla's Voice",
 		"location":Vector3(95.0,0.0,95.0),
 		"focus":Vector3(96.2,1.4,96.4),
 		"regions":["tower"],
@@ -185,7 +191,7 @@ const AUTHORED: Array[Dictionary] = [
 			{"t":0.0,"type":"cue","key":"scare_radio_mimic_static","at":"focus","db":-18.0},
 			{"t":0.22,"type":"light","key":"radio_dial_glow","intensity":0.36,"at":"focus"},
 			{"t":0.44,"type":"actor","actor":"radio_mimic_actor","visible":true,"pose":"reflection_wrong_mouth","at":"focus"},
-			{"t":0.80,"type":"cue","key":"scare_radio_mimic_voice","at":"focus","db":-11.0},
+			{"t":0.80,"type":"cue","key":"scare_radio_mimic_kla_voice","at":"focus","db":-11.0},
 			{"t":0.80,"type":"camera","strength":0.26,"duration":0.16},
 			{"t":1.18,"type":"actor","actor":"radio_mimic_actor","visible":false,"pose":"reflection_corrects","at":"focus"},
 			{"t":1.55,"type":"caption","key":"scare_radio_mimic_recovery","at":"location"}
@@ -194,7 +200,7 @@ const AUTHORED: Array[Dictionary] = [
 			{"t":0.0,"type":"cue","key":"scare_radio_mimic_static_soft","at":"focus","db":-22.0},
 			{"t":0.22,"type":"light","key":"radio_dial_glow_soft","intensity":0.20,"at":"focus"},
 			{"t":0.44,"type":"actor","actor":"radio_mimic_actor","visible":true,"pose":"reflection_wrong_mouth_static","at":"focus"},
-			{"t":0.80,"type":"cue","key":"scare_radio_mimic_voice_soft","at":"focus","db":-16.0},
+			{"t":0.80,"type":"cue","key":"scare_radio_mimic_kla_voice_soft","at":"focus","db":-16.0},
 			{"t":1.18,"type":"actor","actor":"radio_mimic_actor","visible":false,"pose":"reflection_corrects_static","at":"focus"},
 			{"t":1.55,"type":"caption","key":"scare_radio_mimic_recovery","at":"location"}
 		]
@@ -676,6 +682,12 @@ func step(dt: float, context: Dictionary={}) -> Dictionary:
 	var result := {"started":"","finished":""}
 	if is_finite(dt) and dt>0.0: clock+=dt
 	if not active.is_empty():
+		# Player-relative event anchors follow the latest supplied authoritative
+		# context; definition/focus anchors remain fixed. Accessibility and
+		# intensity stay frozen for the active beat so presentation cannot mutate
+		# halfway through a replicated scare.
+		if _valid_vector(context.get("player_position",null)):
+			active["player_position"]=context.get("player_position")
 		var finished := _advance_active(dt)
 		if not finished.is_empty(): result["finished"]=finished
 	elif not context.is_empty():

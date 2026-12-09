@@ -130,6 +130,17 @@ func check_authored_schema() -> void:
 		ck(saw_soft,scare_id+" reduced variant uses softened cue keys")
 		ck(saw_caption,scare_id+" gives a recovery/readability caption hook")
 	ck(intensities.has(1) and intensities.has(2) and intensities.has(3),"authored beats cover low, medium and high intensity levels")
+	var water_row := beat("water_hand_bridge")
+	var water_laps := 0
+	var cloth_before_hand := false
+	for event: Dictionary in water_row.get("timeline",[]):
+		if str(event.get("key",""))=="scare_water_hand_waterlap" and float(event.get("t",99.0))<0.55: water_laps+=1
+		if str(event.get("key",""))=="scare_water_hand_cloth_drip" and float(event.get("t",99.0))<0.55: cloth_before_hand=true
+	ck(water_laps==3 and cloth_before_hand,"water bridge beat follows the canon three-slap cloth-drip telegraph")
+	var radio_keys := ""
+	for event: Dictionary in beat("radio_mimic_tower").get("timeline",[]):
+		radio_keys+=str(event.get("key",""))+" "
+	ck(radio_keys.contains("kla"),"radio mimic beat uses the canon Kla-voice cue")
 
 	var short := beat("water_hand_bridge").duplicate(true)
 	short["reveal_time"]=float(short.get("telegraph_time",0.0))+0.10
@@ -213,10 +224,16 @@ func check_trigger_gates() -> void:
 	custom["recover_time"]=1.65
 	custom["duration"]=2.35
 	var custom_timeline: Array = custom.get("timeline",[])
-	custom_timeline.insert(3,{"t":0.55,"type":"cue","key":"test_setup_telegraph","at":"focus","db":-18.0})
+	custom_timeline.insert(5,{"t":0.55,"type":"cue","key":"test_setup_telegraph","at":"focus","db":-18.0})
+	custom_timeline.append({"t":1.30,"type":"cue","key":"test_player_anchor","at":"player","db":-18.0})
+	custom_timeline.sort_custom(func(a: Dictionary,b: Dictionary): return float(a.get("t",0.0))<float(b.get("t",0.0)))
 	var custom_reduced: Array = custom.get("reduced_timeline",[])
-	custom_reduced.insert(3,{"t":0.55,"type":"cue","key":"test_setup_telegraph_soft","at":"focus","db":-22.0})
+	custom_reduced.insert(5,{"t":0.55,"type":"cue","key":"test_setup_telegraph_soft","at":"focus","db":-22.0})
+	custom_reduced.append({"t":1.30,"type":"cue","key":"test_player_anchor_soft","at":"player","db":-22.0})
+	custom_reduced.sort_custom(func(a: Dictionary,b: Dictionary): return float(a.get("t",0.0))<float(b.get("t",0.0)))
 	var custom_director: Node = JUMPSCARE.new()
+	var custom_events: Array = []
+	custom_director.scare_event.connect(func(event: Dictionary): custom_events.append(event.duplicate(true)))
 	var custom_errors: Array[String] = custom_director.add_definition(custom)
 	ck(custom_errors.is_empty(),"validator accepts a custom setup/telegraph definition")
 	var custom_context := context_for(water,{"player_position":Vector3.ZERO,"player_forward":forward_to(Vector3.ZERO,Vector3(0.0,1.0,-2.0)),"region":"test_region"})
@@ -228,6 +245,13 @@ func check_trigger_gates() -> void:
 	ck(str(custom_director.active.get("phase",""))=="telegraph","telegraph holds before the reveal threshold")
 	custom_director.step(0.01,{})
 	ck(str(custom_director.active.get("phase",""))=="reveal","telegraph transitions into reveal deterministically")
+	custom_director.step(0.35,{"player_position":Vector3(2.0,0.0,0.0)})
+	var player_anchor_ok := false
+	for event: Dictionary in custom_events:
+		if str(event.get("key",""))=="test_player_anchor":
+			var event_position: Vector3 = event.get("position",Vector3.ZERO)
+			player_anchor_ok=event_position.distance_to(Vector3(2.0,0.0,0.0))<0.001
+	ck(player_anchor_ok,"player-anchored events follow the latest authoritative step context")
 	custom_director.cancel_active("custom-test")
 	custom_director.free()
 
@@ -237,11 +261,13 @@ func check_once_only_save_roundtrip() -> void:
 	var verdict: Dictionary = first.try_trigger(scare_id,context_for(scare_id))
 	ck(bool(verdict.get("started",false)),"once-only scare starts when valid")
 	ck(first.fired_ids().has(scare_id),"fired ID is recorded at trigger time")
+	ck(first.disarm("market_rice_storehouse"),"armed lifecycle state can be changed before saving")
 	var encoded := JSON.stringify(first.serialize_state())
 	var decoded: Variant = JSON.parse_string(encoded)
 	var restored: Node = JUMPSCARE.new()
 	ck(restored.restore_state(decoded),"fired ID state survives a JSON save roundtrip")
 	ck(restored.fired_ids().has(scare_id),"restored state exposes the fired ID")
+	ck(not restored.is_armed("market_rice_storehouse"),"restored state preserves explicit disarm lifecycle")
 	ck(verdict_has(restored.validate_trigger(scare_id,context_for(scare_id)),"already-fired"),"restored once-only scare cannot trigger again")
 	ck(restored.active.is_empty(),"save/restore never resurrects an in-progress presentation")
 	first.free()
@@ -384,11 +410,23 @@ func check_network_authority() -> void:
 	ck(not bool(wrong_focus.get("ok",true)) and list_has(wrong_focus.get("errors",[]),"focus-mismatch"),"guest rejects positional packet data that does not match the authored scare")
 	var wrong_role: Dictionary = host.guest_receive_scare_event(packet,{})
 	ck(not bool(wrong_role.get("ok",true)) and list_has(wrong_role.get("errors",[]),"not-guest-authority"),"host cannot use the guest receive path")
+	var wrong_host_role: Dictionary = guest.host_validate_scare_request(scare_id,"p1",{"id":scare_id,"nonce":99},host_context)
+	ck(not bool(wrong_host_role.get("ok",true)) and list_has(wrong_host_role.get("errors",[]),"not-host-authority"),"guest cannot use the host validation path")
 	host.free()
 	guest.free()
 
 func check_death_checkpoint_rearm() -> void:
 	var scare_id := "water_hand_bridge"
+	var cleanup_director: Node = JUMPSCARE.new()
+	var cleanup_actor_events: Array = []
+	cleanup_director.actor_visibility_requested.connect(func(actor: String, visible: bool, _id: String, pose: String): cleanup_actor_events.append([actor,visible,pose]))
+	ck(bool(cleanup_director.try_trigger(scare_id,context_for(scare_id)).get("started",false)),"cleanup fixture starts its once-only scare")
+	cleanup_director.step(0.60,{})
+	ck(cleanup_actor_events.has(["water_hand_bridge_actor",true,"submerged_shadow"]),"actor show hook fires during the telegraph")
+	ck(cleanup_director.reset_ephemeral("death"),"death cleanup cancels a mid-telegraph presentation")
+	ck(cleanup_actor_events.has(["water_hand_bridge_actor",false,"cleanup"]),"death/checkpoint cleanup emits actor hide hooks so meshes cannot remain stuck")
+	cleanup_director.free()
+
 	var director: Node = JUMPSCARE.new()
 	ck(bool(director.try_trigger(scare_id,context_for(scare_id)).get("started",false)),"checkpoint fixture fires once-only scare")
 	ck(director.reset_ephemeral("death"),"death/checkpoint cleanup cancels only the ephemeral presentation")

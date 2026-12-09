@@ -301,7 +301,19 @@ func _host_pose(pid:String,data:Dictionary) -> void:
 	row["pos"]=at
 	row["yaw"]=float(angle)
 	row["stamp"]=now
-	row["alive"]=float(row.get("hp",100.))>0.
+	var vitals_fresh:=true
+	if data.has("ws") and _finite(data.get("ws"),0.,20000000.):
+		row["seen_world"]=int(data.ws)
+		vitals_fresh=int(row.seen_world)>=int(row.get("vital_sent_seq",0))
+	if data.has("mh") and _finite(data.get("mh"),1.,260.):
+		row["mh"]=clampf(float(data.mh),1.,260.)
+	if vitals_fresh and data.has("hp") and _finite(data.get("hp"),0.,260.):
+		var reported_max:=clampf(float(row.get("mh",100.+float(_role(str(row.role)).hp))),1.,260.)
+		row["hp"]=clampf(float(data.hp),0.,reported_max)
+		row["dn"]=bool(data.get("dn",float(row.hp)<=0.)) or float(row.hp)<=0.
+		row["alive"]=not bool(row.dn) and float(row.hp)>0.
+	elif not data.has("hp"):
+		row["alive"]=float(row.get("hp",100.))>0.
 	row["started"]=true
 	_seat(pid,String(row.role),at,float(angle))
 
@@ -524,10 +536,12 @@ func _broadcast_world() -> void:
 		var r:Dictionary=poses[pid]
 		var gear_id:=str(remote_charge.get(pid,{}).get("id",_role(str(r.get("role","listener"))).gear))
 		var mirror:=_remote_cell(pid,gear_id,Time.get_ticks_msec())
-		var peer_max_hp:=maxf(1.,100.+float(_role(str(r.get("role","listener"))).hp))
+		var peer_max_hp:float=maxf(1.,100.+float(_role(str(r.get("role","listener"))).hp))
+		if g.has_method("_party_peer_max_hp"): peer_max_hp=float(g._party_peer_max_hp(r))
 		var peer_hp:=clampf(float(r.get("hp",100.)),0.,peer_max_hp)
 		var peer_character:String=g._party_character_for_seat(pid) if g.has_method("_party_character_for_seat") else ""
 		var peer_down:=peer_hp<=0. or not bool(r.get("alive",true))
+		r["vital_sent_seq"]=stamp
 		squad.append({"id":pid,"role":r.role,"c":peer_character,"p":_pack_pos(r.pos),"a":snappedf(float(r.yaw),.01),"hp":peer_hp,"mh":peer_max_hp,"dn":peer_down,"awards":r.get("awards",[]),"sg":int(r.get("signal_serial",0)),"rc":int(mirror.cells.reserve)})
 	var mobs:Array=[]
 	for e in g.live:
@@ -570,7 +584,7 @@ func _guest_world(data:Dictionary) -> void:
 		if pid==net.self_id():
 			_apply_guest_awards(row.get("awards",[]))
 			if _finite(row.get("rc"),0,CELL_ECONOMY.MAX_RESERVE):g.cells.reserve=int(row.rc)
-			if _finite(row.get("hp"),0.,200.) and g.has_method("_party_sync_local_vitals"):g._party_sync_local_vitals(float(row.hp))
+			if _finite(row.get("hp"),0.,260.) and g.has_method("_party_sync_local_vitals"):g._party_sync_local_vitals(float(row.hp),bool(row.get("dn",false)))
 		if pid==net.self_id() and awaiting_checkpoint:
 			awaiting_checkpoint=false;reconciled=true
 			var profile:=_role(str(row.get("role","listener")))
@@ -586,8 +600,9 @@ func _guest_world(data:Dictionary) -> void:
 			g.player.velocity=Vector3.ZERO
 			g.player.fast=0.0
 			g.player.rotation.y=g.player.yaw
-			if _finite(row.get("hp"),0.,200.):
+			if _finite(row.get("hp"),0.,260.):
 				g.hp=clampf(float(row.hp),0.,float(g._stats().get("max_hp",100.)))
+				if g.has_method("_party_sync_local_vitals"):g._party_sync_local_vitals(g.hp,bool(row.get("dn",false)))
 		_seat(pid,String(row.get("role","listener")),p,float(row.a))
 		if peers.has(pid) and _finite(row.get("sg",0),0.,20000000.):
 			var avatar:Node3D=peers[pid]
@@ -705,6 +720,7 @@ func remote_hurt(e:Node3D, amount:float) -> bool:
 	var cut:=clampf(amount,0.0,50.0)
 	row["hp"]=maxf(0.,float(row.get("hp",100.))-cut*(1.-float(_role(str(row.role)).armor)))
 	row["alive"]=row.hp>0.
+	row["dn"]=row.hp<=0.
 	if row.hp<=0.:
 		row["alive"]=false
 		_close_case(id)
@@ -731,7 +747,10 @@ func _process(dt:float)->void:
 	if guest():
 		send_timer+=dt
 		if send_timer>.121 and reconciled:
-			net.send("pose",{"p":_pack_pos(g.player.position),"a":g.player.yaw,"alive":g.screen!="death"})
+			var pose_max_hp:float=float(g._stats().get("max_hp",100.0))
+			var pose_hp:float=clampf(float(g.hp),0.0,pose_max_hp)
+			var pose_down:bool=bool(g.local_downed) or pose_hp<=0.0
+			net.send("pose",{"p":_pack_pos(g.player.position),"a":g.player.yaw,"hp":snappedf(pose_hp,.1),"mh":snappedf(pose_max_hp,.1),"dn":pose_down,"ws":last_world,"alive":not pose_down and g.screen!="death"})
 			send_timer=0.0
 		for e in replicas.values():
 			if not is_instance_valid(e):continue

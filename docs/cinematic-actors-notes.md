@@ -26,6 +26,8 @@ cast.finish(false) # or cast.skip()
 
 The module has no independent clock and no random input. For a fixed scene dictionary, fixed actor providers, fixed `reduced_motion` value, and the same `scene_id + elapsed`, evaluation writes the same root transforms and skeletal poses on every peer. Elapsed time is clamped to the scene duration. `active_shot` and `active_lines` are refreshed as deterministic metadata during evaluation.
 
+The ID passed to `evaluate()` must be the exact `scene_id` stored in the scene dictionary. For example, a row with `"scene_id":"film_market"` must be evaluated as `cast.evaluate("film_market", elapsed)`, not merely `"market"`; otherwise the call is intentionally rejected as a stale or mismatched co-op packet.
+
 ## Schema, version 1
 
 `CinematicActors.schema_template()` returns a small runnable template. The scene dictionary contains:
@@ -150,4 +152,4 @@ The module performs no file, save, network, or persistent-state writes. It owns 
 
 ## Integration verification
 
-`tests/cinematic_actors.gd` passes 64/0. `tests/cinematic_focus.gd` passes 16/0 after the `cinematic.gd` wiring. The first integration proves actors appear in films, but exact line-level choreography still needs scene data from the redesign story module.
+`tests/cinematic_actors.gd` passes 65/0 with Godot 4.7.2 (`CINEMATIC ACTORS 65 checks | 0 failures`). The separate pre-existing `tests/cinematic_focus.gd` camera rig test also passes 16/0. Exact line-level choreography still needs scene data from the redesign story module.

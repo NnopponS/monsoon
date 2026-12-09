@@ -87,11 +87,21 @@ func base_scene() -> Dictionary:
 	}
 
 func run() -> void:
-	var module_source := FileAccess.get_file_as_string("res://src/story/cinematic_actors.gd")
+	var write_free_sources := [
+		"res://src/story/cinematic_actors.gd",
+		"res://src/systems/player_avatar_rig.gd",
+		"res://src/systems/coop_avatar.gd",
+		"res://src/systems/classes.gd",
+		"res://src/world/village_npcs.gd",
+		"res://src/world/merchant.gd",
+		"res://src/core/echo.gd"
+	]
 	var has_write_path := false
-	for forbidden in ["FileAccess", "DirAccess", "ResourceSaver", "OS.execute", "user://"]:
-		if module_source.contains(forbidden): has_write_path = true
-	check(not has_write_path, "actor module contains no runtime file-write path")
+	for source_path: String in write_free_sources:
+		var source_text := FileAccess.get_file_as_string(source_path)
+		for forbidden in ["FileAccess", "DirAccess", "ResourceSaver", "OS.execute", "user://"]:
+			if source_text.contains(forbidden): has_write_path = true
+	check(not has_write_path, "actor module and its rig dependencies contain no runtime file-write path")
 	check(CA.visual_role_for_character("ton") == "listener", "Ton canonical visual is listener rig, not a loadout")
 	check(CA.visual_role_for_character("khim") == "keeper", "Khim canonical visual is keeper rig")
 	check(CA.visual_role_for_character("aom") == "runner", "Aom canonical visual is runner rig")
@@ -110,6 +120,14 @@ func run() -> void:
 	var stage := Node3D.new()
 	stage.name = "CinematicActorsFixture"
 	root.add_child(stage)
+	var clip_cast: Node3D = CA.new()
+	stage.add_child(clip_cast)
+	check(clip_cast.begin(all_clips_scene, {"reduced_motion": false}), "all semantic clips begin in one runtime fixture")
+	for i in range(keys.size()):
+		check(clip_cast.evaluate("all_clip_keys", float(i) * 0.5 + 0.2), "semantic clip evaluates at runtime: " + keys[i])
+	clip_cast.finish()
+	check(clip_cast.actor_ids().is_empty(), "all-clips fixture cleans up its owned actor")
+	clip_cast.queue_free()
 	var scene := base_scene()
 	check(CA.validate_scene(scene).is_empty(), "fixture scene validates")
 	var cast: Node3D = CA.new()
@@ -188,6 +206,11 @@ func run() -> void:
 	borrowed.position = Vector3(3.0, 0.2, 4.0)
 	borrowed.rotation.y = 0.42
 	borrowed.build("fixture_aom", Color("#c9dda4"), "fixture", "runner")
+	var borrowed_collider := StaticBody3D.new()
+	borrowed_collider.name = "BorrowedCollisionProbe"
+	borrowed_collider.collision_layer = 2
+	borrowed_collider.collision_mask = 2
+	borrowed.add_child(borrowed_collider)
 	var borrowed_rig: Skeleton3D = borrowed.body
 	var borrowed_transform_before: Transform3D = borrowed.transform
 	var borrowed_pose_before := skeleton_pose(borrowed_rig)
@@ -217,7 +240,9 @@ func run() -> void:
 	check(borrow_cast.begin(borrow_scene, {"party": {"aom": borrowed}, "npc_manager": people, "reduced_motion": false}), "borrowed actor scene begins")
 	borrow_cast.evaluate("borrow_restore_scene", 0.55)
 	check(not transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "borrowed party actor is placed/posed during scene")
+	check(borrowed_collider.collision_layer == 0 and borrowed_collider.collision_mask == 0, "borrowed descendant collision is disabled during scene")
 	borrow_cast.skip()
+	check(borrowed_collider.collision_layer == 2 and borrowed_collider.collision_mask == 2, "borrowed descendant collision is restored after skip")
 	check(borrowed.get_parent() == holder, "borrowed party actor returns to original parent")
 	check(transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "borrowed party actor transform is restored")
 	check(pose_close(skeleton_pose(borrowed_rig), borrowed_pose_before, 0.00001), "borrowed party skeletal pose is restored")
@@ -226,6 +251,23 @@ func run() -> void:
 	check(transform_close(rit.transform, rit_transform_before, 0.00001), "existing NPC transform is restored")
 	check(pose_close(skeleton_pose(find_skeleton(rit)), rit_pose_before, 0.00001), "existing NPC skeletal pose is restored")
 	check(people.is_processing() == people_process_before, "village NPC manager process state is restored")
+	var cleanup_scene := {
+		"schema_version": 1,
+		"scene_id": "missing_provider_cleanup",
+		"duration": 0.8,
+		"actor_presence": [
+			{"actor": "aom", "kind": "party", "source": "borrow", "required": true},
+			{"actor": "ek", "kind": "party", "source": "borrow", "required": true}
+		],
+		"tracks": []
+	}
+	var cleanup_cast: Node3D = CA.new()
+	stage.add_child(cleanup_cast)
+	check(not cleanup_cast.begin(cleanup_scene, {"party": {"aom": borrowed}}), "missing required borrowed actor refuses begin")
+	check(cleanup_cast.actor_ids().is_empty(), "missing-provider failure leaves no registered actors")
+	check(borrowed.get_parent() == holder, "missing-provider failure returns an earlier borrowed actor")
+	check(transform_close(borrowed.transform, borrowed_transform_before, 0.00001), "missing-provider failure restores the earlier borrowed transform")
+	cleanup_cast.queue_free()
 	var bad_actor_scene := base_scene()
 	bad_actor_scene.tracks.append({"actor": "nobody", "animation": "idle_breathe", "start": 0.0, "end": 0.5})
 	var actor_errors := CA.validate_scene(bad_actor_scene)
