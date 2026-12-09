@@ -12,6 +12,15 @@ func check(ok: bool, description: String) -> void:
 		failures += 1
 		printerr("FAIL: "+description)
 
+func clear_hostiles(g,region:String,amount:float) -> void:
+	for e in g.live.duplicate():
+		if not is_instance_valid(e) or e.get_meta("region","")!=region or e.get_meta("dead",false): continue
+		# The fixture accelerates combat. Tactical sheaths legitimately survive the
+		# first direct hit now, so repeat the accelerated hit until the encounter ends.
+		for attempt in 8:
+			if not is_instance_valid(e) or e.get_meta("dead",false): break
+			if e.hit(amount): break
+
 func run() -> void:
 	var g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -63,15 +72,13 @@ func run() -> void:
 			check(g.context_fire_guard<=0. and not g.wheel_hold_fire and not g.recorder.lowered,"school returns to an input-ready, drawn recorder")
 			# Real frames can spawn the arrival patrol. Clear it as this fixture
 			# does for other enemies, then verify the distinct receiver encounter.
-			for arrival in g.live:
-				if is_instance_valid(arrival) and arrival.get_meta("region","")==rp and not arrival.get_meta("dead",false):arrival.hit(200)
+			clear_hostiles(g,rp,200.0)
 			check(g._alive_at(rp)==0,"school arrival patrol cleared before testing Side B")
 			for down in [true,false]:
 				var pulse:=InputEventKey.new();pulse.keycode=KEY_F;pulse.physical_keycode=KEY_F;pulse.pressed=down
 				root.push_input(pulse,true)
 		check(d.solved and g._alive_at(rp)>0,id+" encounter required")
-		for e in g.live:
-			if is_instance_valid(e) and e.get_meta("region","")==rp and not e.get_meta("dead",false): e.hit(200)
+		clear_hostiles(g,rp,200.0)
 		g._interact()
 		check(d.done,id+" restores and pays after encounter")
 	check(g._restored()==4,"four sites open finale")
@@ -79,8 +86,7 @@ func run() -> void:
 	for wave in range(1,4):
 		g._interact()
 		check(g.final_wave==wave and g.final_alive>0,"active finale wave "+str(wave))
-		for e in g.live:
-			if is_instance_valid(e) and e.get_meta("region","")=="finale" and not e.get_meta("dead",false): e.hit(300)
+		clear_hostiles(g,"finale",300.0)
 		check(g.final_alive==0,"finale wave clears")
 	g._interact()
 	check(g.screen=="choice","final decision accessible")
