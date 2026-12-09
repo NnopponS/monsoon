@@ -46,6 +46,8 @@ func model_checks() -> void:
 	check(unknown==generic,"unknown tool families degrade to the generic compatibility path")
 	var blocked:=T.resolve_hit(state,"recorder",-2.0,context)
 	check(float(blocked.damage)==0.0 and blocked.state==state and str(blocked.outcome)=="resist","non-positive hits cannot change tactical state")
+	var boss_hit:=T.resolve_hit(T.state_for_kind(3),"lantern",40.0,context)
+	check(float(boss_hit.damage)==40.0 and str(boss_hit.outcome)=="damage" and boss_hit.state==T.state_for_kind(3),"boss data bypasses ordinary defenses when the resolver is used directly")
 
 func tool_role_checks() -> void:
 	var shell:=T.state_for_kind(2)

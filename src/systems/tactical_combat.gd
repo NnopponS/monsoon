@@ -99,6 +99,8 @@ static func resolve_hit(raw_state:Variant, raw_family:Variant, amount:float, con
 	var tags:Array = []
 	if amount <= 0.0 or not is_finite(amount):
 		return _result(state,0.0,"resist",tags,family)
+	if int(state.get("kind",0)) == 3:
+		return _result(state,amount,"damage",tags,family)
 
 	var next := state.duplicate(true)
 	var sheath_rule:Dictionary = SHEATH_RULES[family]
