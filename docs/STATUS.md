@@ -76,7 +76,7 @@ STAGED PLAN (small verified units):
 - [ ] dynamic rain/canal layering + thunder one-shots — blocked on weather.gd (water agent)
 
 ## Phase 4 — combat redesign
-- [x] AUDIT COMMITTED: docs/audit-combat.md — full archetype/telegraph/AI/boss evidence with P0-P5 implementation order
+- [x] AUDIT COMMITTED: docs/AUDIT_ARCHIVE.md — full archetype/telegraph/AI/boss evidence with P0-P5 implementation order
 - [x] P0 COMMITTED: player.rumble helper — combat input path was aborting live; integration 59/0 equipment 15/0
 - [x] combat P1-P3 COMMITTED: difficulty module + kill-heal removal + echo scaling extraction with 216-assertion parity proof — 949/0 characterization, 152/0 difficulty, production spawn wiring landed in integration commit. REMAINING GAPS: co-op difficulty broadcast not wired, no settings UI yet, boss redesign P4+ not started
 - [ ] Remove auto 10-HP heal on kill (Standard) — part of P2 in flight
@@ -108,7 +108,7 @@ STAGED PLAN (small verified units):
 - [x] Production audio pass: 44.1 kHz stereo weather beds, three surface footstep sets, mechanical cassette/selector/UI foley, cinematic encounter layers, mono positional WAVs, dark modal/village-to-boss score progression. score_rules 14/14, field_audio 35/35, listening_mix 20/20, encounter_audio 14/14. Physical-speaker listening remains a separate human check
 
 ## Phase 10 — level design pass (user priority)
-- [ ] Map layout variety/landmarks audit against docs/AREAS.md
+- [ ] Map layout variety/landmarks audit against docs/PRODUCTION_GUIDE.md
 
 ## OhMyGame integration
 - NOTE 2026-12-08: project auto-registered as godot-game type (ohmygame.json); open_project works. game_use needs Godot executable — GODOT_PATH wired into .devin/mcp_config.json env (active after session restart). asset_search NOT available for godot-game projects. Generation tools unusable (no providers, user declined). Realistic value: visible playtesting via game_use once Godot path resolves; otherwise marginal — the repo Playwright harness is richer. Do not sink more time here.
@@ -131,7 +131,7 @@ The previous Canvas release is superseded but preserved. This is a new Godot pro
 | Village | 400 × 400 m, six landmarks, ten roads, two canals. Terrain geometry batched for browser use. All 1,252 deterministic physics samples passed including evidence, sampled road points and possible stashes. |
 | RPG | Three paths and nine skills, four relic types, Legacy ranks. Engine simulation tested 6,300 seeded encounter rolls. |
 | Campaign logic | 37 headless integration checks: movement state, buying a skill, road map overlay, four site restores, three finale waves, choice and ending, death, Legacy, fresh seed, resume. Separate release harness exercises the real game system graph. |
-| Sound | Recorded/layered production cues, optional Thai/English sound captions, and a licensed dark acoustic/world score progression. See [field audio provenance](FIELD_AUDIO.md), [encounter sources](ENCOUNTER_AUDIO.md), [music](MUSIC.md), and [score tracks](SCORE_TRACKS.md). |
+| Sound | Recorded/layered production cues, optional Thai/English sound captions, and a licensed dark acoustic/world score progression. See [field audio provenance](PRODUCTION_GUIDE.md), [encounter sources](PRODUCTION_GUIDE.md), [music](PRODUCTION_GUIDE.md), and [score tracks](PRODUCTION_GUIDE.md). |
 | Cinematics | Three real Godot camera sequences: arrival, radio-tower reveal, and ending. All can be skipped. |
 | Gear & merchant | Four different tools and in-world purchases. The original shop and upgrades use the real game inventory. |
 | Project tools | Studio and document guidance drawn from OhMyGame, and a read-only browser playtest bridge are included. No external MCP connection or commercial asset generation was performed. |
@@ -148,7 +148,7 @@ Proceed only with the new Godot branch. No existing repositories were changed. T
 
 
 ## Detail pass
-Five focused GPT-6.2 Astra art roles worked on the shop/NPC, six echo models including the boss, 20 yard assemblies, world materials and architecture, and interface/story presentation. Additional handmade work at the integration layer includes a chamfered first-person recorder with recessed fittings, calibrated labels, a batched perforated grille, and three distinct attachments. Field markers use purpose-specific physical props. Screenshots from the survey camera and model showroom show actual meshes, not concept-only replacements. Design rationale is in [ART_DIRECTION.md](ART_DIRECTION.md).
+Five focused GPT-6.2 Astra art roles worked on the shop/NPC, six echo models including the boss, 20 yard assemblies, world materials and architecture, and interface/story presentation. Additional handmade work at the integration layer includes a chamfered first-person recorder with recessed fittings, calibrated labels, a batched perforated grille, and three distinct attachments. Field markers use purpose-specific physical props. Screenshots from the survey camera and model showroom show actual meshes, not concept-only replacements. Design rationale is in [PRODUCTION_GUIDE.md](PRODUCTION_GUIDE.md).
 
 20 yards are continuous open-world encounter locations with shared encounter grammars, not 20 disconnected maps. Separate native suites exercise stage completion, RPG progression and route invariants. A normal first-time player's 55–70-minute timing on actual hardware remains unverified.
 
@@ -175,7 +175,7 @@ Two Web Godot games joined the same room over ordered WebRTC on one test machine
 
 Six of the twelve optional caches are now locked physical cases. The player can tune and test a marked return signal, safely reconnect a line, or release a three-step mechanical latch. Wrong attempts do not consume equipment or reward progress. The other six loose tape fragments remain quick pickups. Completed cases remain visibly open and cannot be rewarded twice.
 
-The score uses the original village track plus licensed exploration, tension, boss, and ending music. The exploration tracks alternate over time and chapter changes. Cues crossfade; the ending track plays once, while the private tape lowers the score out of the way. All previously recorded sound effects are unchanged. See [score credits](SCORE_TRACKS.md).
+The score uses the original village track plus licensed exploration, tension, boss, and ending music. The exploration tracks alternate over time and chapter changes. Cues crossfade; the ending track plays once, while the private tape lowers the score out of the way. All previously recorded sound effects are unchanged. See [score credits](PRODUCTION_GUIDE.md).
 
 ### Direct case controls
 

@@ -235,7 +235,7 @@ Owns:
 
 - `src/systems/graphics_settings.gd`
 - `tests/graphics_settings.gd`
-- `docs/graphics-settings-notes.md`
+- `docs/IMPLEMENTATION_NOTES.md`
 
 Parent integration currently in progress touches:
 
