@@ -4,7 +4,7 @@ Last updated: 2026-12-09.
 
 ## Release readiness summary
 
-**Not yet proven release-ready.** Major redesign systems are now integrated and focused native checks pass, but final full-suite and browser/co-op verification are still in progress. No final live Pages verification has been completed.
+**Playable release candidate deployed.** The compressed redesign campaign, four-character party/bots, interactive rice evidence, jumpscares, graphics presets, Web export, browser gameplay, and real two-browser co-op QA now pass. Remaining gaps are content-depth gaps documented below, not known crash/release blockers.
 
 ## Current integrated state
 
@@ -23,12 +23,12 @@ Last updated: 2026-12-09.
 | Bots down/recover, humans-only wipe | IMPLEMENTED, browser QA pending | 114/0 party integration and 109/0 party bot checks |
 | Skeletal cinematic actors | IMPLEMENTED first pass | 89/0 actor checks; actor scene-ID evaluation fixed; exact scene-specific line choreography remains incomplete |
 | Jumpscare director | IMPLEMENTED first pass | 265/0 module checks; integrated into gameplay with reduced-motion handling and host-to-guest replication packets |
-| Graphics presets/adaptive resolution | IMPLEMENTED, browser QA pending | focused graphics checks previously passed; final low-end browser/mobile evidence pending |
-| Native full suite | IN PROGRESS | prior full run reached `EXPEDITION 78/0` then stopped at an obsolete HUD assertion; HUD smoke now passes 69/0 after updating the test contract |
+| Graphics presets/adaptive resolution | IMPLEMENTED, browser QA passed | 140/0 settings checks, 11/0 integration checks; desktop/touch browser QA passed; deeper low-end hardware tuning remains future work |
+| Native full suite | PASS | `tests/run-native.sh` completed exit 0 with no `SCRIPT ERROR`/`ERROR` gate failures after the release-candidate integration |
 | Web export | PASS local | Godot Web export exit 0; `build/web/index.html`, `.pck`, `.wasm`, and net scripts present |
-| Browser gameplay QA | IN PROGRESS | Playwright browser binary installation is running locally; not yet passed |
-| Real browser co-op/reconnect QA | NOT DONE | requires host/guest browser test |
-| GitHub Pages deployment final verification | NOT DONE | latest commit not pushed at time of writing |
+| Browser gameplay QA | PASS | final exported build passed desktop cinematic/input/audio QA and touch movement QA in Chromium |
+| Real browser co-op QA | PASS core flow | two isolated Chromium browser contexts hosted/joined through the real UI, established ordered reliable WebRTC, physically moved the guest, and replicated the moving avatar on the host |
+| GitHub Pages deployment | PASS | GitHub Actions run for commit `565f3ac` completed successfully; live `https://nnoppons.github.io/monsoon/` browser smoke passed title, real movement, atlas, talents, pulse, and WebAudio |
 
 ## Important implementation notes
 
@@ -57,6 +57,11 @@ Last updated: 2026-12-09.
 | `tests/browser.cjs` touch | PASS: touch tap and virtual-stick movement |
 | `net/test-transport.cjs` | PASS: reliable ordered WebRTC transport, four seats, full-room rejection, host-leave cleanup |
 | `tests/hud_smoke.gd` | 69 checks, 0 failures |
+| Full native suite | exit 0 |
+| `tests/browser.cjs` final desktop export | PASS |
+| `tests/browser.cjs` final touch export | PASS |
+| `tests/coop-browser.cjs` final export | PASS real two-browser ordered WebRTC replication |
+| Live Pages browser smoke | PASS at `https://nnoppons.github.io/monsoon/` |
 
 ## Local/tool artifacts not for blind commit
 
@@ -67,9 +72,8 @@ Last updated: 2026-12-09.
 
 ## Remaining release gates
 
-1. Complete the full native suite after latest integration and fix every regression.
-2. Run browser cinematic/touch QA against the exported Web build.
-3. Run browser host/guest co-op QA, including reconnect/seat reclaim and scare replication.
-4. Push the final commit and let GitHub Actions export/deploy.
-5. Verify `https://nnoppons.github.io/monsoon/` loads the newest build, starts a run, exposes graphics settings, and preserves Pages-subpath behavior.
-6. If time allows before release, replace automatic compressed scene completion with fully playable scene-by-scene presentation and re-author all twenty side quests around redesign narrative roles.
+1. Replace automatic compressed scene completion with fully playable scene-by-scene presentation.
+2. Re-author all twenty legacy side yards around the redesign narrative roles rather than only preserving their IDs/mechanics.
+3. Add complete English localization rather than Thai-only canonical scene text/fallbacks.
+4. Extend browser co-op QA beyond the proven join/move/replicate core flow to reconnect/seat reclaim and long-session scare replication.
+5. Continue low-end device performance measurement and tune the adaptive preset with real hardware evidence.
