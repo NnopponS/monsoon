@@ -1,0 +1,81 @@
+extends CharacterBody3D
+var cam:Camera3D
+var locked := true
+var stick := Vector2.ZERO
+var yaw := 0.0
+var pitch := 0.0
+var touch_look := -1
+var touch_walk := -1
+var ignore_look_until := 0
+var touch_origin := Vector2.ZERO
+
+func _ready():
+	collision_layer = 2
+	collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.height = 1.74
+	capsule.radius = 0.31
+	shape.shape = capsule
+	shape.position.y = 0.87
+	add_child(shape)
+	cam = Camera3D.new()
+	cam.position.y = 1.56
+	cam.fov = 68
+	cam.near = 0.07
+	add_child(cam)
+	cam.current = true
+
+func look_delta(delta:Vector2):
+	yaw -= delta.x * 0.0026
+	pitch = clampf(pitch - delta.y * 0.0026, -1.15, 1.10)
+	rotation.y = yaw
+	cam.rotation.x = pitch
+
+func face(point:Vector3):
+	var dir := point-global_position
+	yaw = atan2(-dir.x,-dir.z)
+	rotation.y = yaw
+
+func _unhandled_input(ev):
+	if locked: return
+	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if Time.get_ticks_msec()>ignore_look_until and ev.relative.length()<200.0: look_delta(ev.relative)
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			if ev.position.x < get_viewport().get_visible_rect().size.x * 0.46 and touch_walk == -1:
+				touch_walk = ev.index
+				touch_origin = ev.position
+			elif touch_look == -1: touch_look = ev.index
+		else:
+			if touch_walk == ev.index:
+				touch_walk = -1
+				stick = Vector2.ZERO
+			if touch_look == ev.index: touch_look = -1
+	if ev is InputEventScreenDrag:
+		if touch_look == ev.index: look_delta(ev.relative * 2.0)
+		if touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
+
+func _physics_process(dt):
+	if locked:
+		velocity = Vector3.ZERO
+		return
+	var keyturn:=float(Input.is_key_pressed(KEY_R))-float(Input.is_key_pressed(KEY_Q))
+	if keyturn!=0.0: look_delta(Vector2(keyturn*dt*750.0,0))
+	var d := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))) + stick
+	d += Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	var ids := Input.get_connected_joypads()
+	if not ids.is_empty():
+		var id:int=ids[0]
+		var move := Vector2(Input.get_joy_axis(id,JOY_AXIS_LEFT_X),Input.get_joy_axis(id,JOY_AXIS_LEFT_Y))
+		if move.length()>0.2: d += move
+		var look := Vector2(Input.get_joy_axis(id,JOY_AXIS_RIGHT_X),Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y))
+		if look.length()>0.18: look_delta(look*dt*700.0)
+	d = d.limit_length()
+	var v := transform.basis * Vector3(d.x,0,d.y)
+	var speed := 5.5 if Input.is_key_pressed(KEY_SHIFT) else 3.85
+	velocity.x = move_toward(velocity.x,v.x*speed,dt*24)
+	velocity.z = move_toward(velocity.z,v.z*speed,dt*24)
+	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)
+	else: velocity.y = -0.15
+	move_and_slide()
