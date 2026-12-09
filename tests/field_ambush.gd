@@ -25,11 +25,21 @@ func advance(dt:float)->void:
 func aim(at:Vector3)->void:
 	g.player.camera.look_at(at,Vector3.UP)
 
+func prime_for_input_cleanup(echo:Node3D)->void:
+	# This integration fixture proves input repeat, wave flow and persistence.
+	# Tactical durability has its own focused contract, so accelerate only the
+	# cleanup wound state while keeping the real aimed input path authoritative.
+	var snapshot:Dictionary=echo.tactical_snapshot()
+	snapshot["sheath"]=0.0
+	echo.apply_tactical_snapshot(snapshot)
+	echo.health=minf(echo.health,4.0)
+
 func clear_wave()->void:
 	var tracked:Array=g.field_loop.silhouettes.duplicate()
 	for echo in tracked:
 		if not is_instance_valid(echo) or echo.get_meta("dead",false):continue
 		echo.set_physics_process(false)
+		prime_for_input_cleanup(echo)
 		aim(echo.global_position+Vector3.UP*.87)
 		for i in 12:
 			if not is_instance_valid(echo) or echo.get_meta("dead",false):break
@@ -65,6 +75,7 @@ func run()->void:
 	want(mover.position.distance_squared_to(before)>.015,"echoes actively traverse the authored yard")
 	var keep:Node3D=g.field_loop.silhouettes[0]
 	keep.set_physics_process(false)
+	prime_for_input_cleanup(keep)
 	aim(keep.global_position+Vector3.UP*.87)
 	key(KEY_F)
 	var once:float=keep.health
