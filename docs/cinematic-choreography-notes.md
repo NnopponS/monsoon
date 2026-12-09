@@ -30,7 +30,7 @@ Each beat has an anchor, camera position, focus position, and time span. `_layou
 - Echo performers receive side lanes so they do not share the exact speaker/listener axis.
 - Actors open toward one another. Line tracks refine that base blocking.
 
-Pump and tower films have two beats because their existing films cut between distinct locations. Blocking tracks use layer `-1` and `amount` `0.0`; they are positional composition data, not extra skeletal stepping. The normal skeletal layers remain available for idle, listening, evidence actions, speech, and echo actions.
+Pump and tower films have two beats because their existing films cut between distinct locations. Blocking tracks use layer `-1`. Each beat opens with a short `locomote` row from an outward entrance mark into the composed mark, then a zero-amount `turn_step` row holds the final position. Hard location cuts may still teleport the cast because the camera cut hides the transition; inside the visible shot the entrance must be real root motion. The normal skeletal layers remain available for idle, listening, evidence actions, speech, and echo actions.
 
 The generated scene carries shot metadata that mirrors the `_stage()` camera rails. Shots can carry `coverage:false` when the film intentionally uses a non-spatial overlay, such as the market memory comic. Coverage validation ignores those shots.
 
@@ -107,4 +107,4 @@ build/tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fp
 build/tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://tests/visual_audit.gd
 ```
 
-The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates and runtime-begins every generated film scene, including the reply and routed ending variants, and checks that canonical speakers and listeners are physically represented. The visual audit writes rendered PNGs and `visual-audit.json` under `build/evidence/visual-audit/`; use it before changing framing, orientation, or animation amplitude. Its current first-pass evidence harness still needs better first-person tool framing and brighter NPC audit lighting.
+The actor test covers schema validation, runtime facing, deterministic poses, ownership, reduced motion, and cleanup. The focus test covers the live film timing and camera flow. The story integration test validates and runtime-begins every generated film scene, including the reply and routed ending variants, and checks that canonical speakers and listeners are physically represented. The visual audit writes rendered PNGs and `visual-audit.json` under `build/evidence/visual-audit/`; use it before changing framing, orientation, or animation amplitude. The harness now also samples opening fractions so regressions in entrance root motion fail directly.

@@ -199,7 +199,7 @@ Completion gates:
 
 ### WS-E — Skeletal NPC/mob actors and cinematic playback
 
-Status update 2026-12-09: the first actor layer is landed and integration-tested, and the rendered audit harness now exists. The remaining work is presentation quality rather than schema existence: stronger motion, village-NPC leg articulation, useful first-person tool evidence, and per-shot editorial framing. The historical scope below explains the original work breakdown.
+Status update 2026-12-09: the first actor layer is landed and integration-tested, and the rendered audit harness now exists. The remaining work is presentation quality rather than schema existence: stronger editorial motion and per-shot framing. Village-NPC leg articulation and useful first-person tool evidence are now landed. The historical scope below explains the original work breakdown.
 
 Owns:
 
