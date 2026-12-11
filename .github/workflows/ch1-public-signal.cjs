@@ -1,0 +1,45 @@
+// Separate status from the reproducible Godot UI gate. No test signal or loopback fallback.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const root=path.resolve(process.argv[2]),out=process.argv[3];
+const report={publicRegistration:false,publicGuestJoined:false,bothReceivedStart:false};
+const serve=http.createServer((req,res)=>{
+  if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><script type="module" src="/online/peer/bridge.mjs"></script>');return;}
+  const urls=new Set(['/online/peer/bridge.mjs','/online/peer/authority.mjs','/online/peer/vendor/peerjs.min.js']);
+  if(!urls.has(req.url)){res.writeHead(404);res.end();return;}
+  res.writeHead(200,{'Content-Type':'text/javascript'});fs.createReadStream(path.join(root,req.url)).pipe(res);
+});
+(async()=>{
+  await new Promise((res,rej)=>serve.once('error',rej).listen(0,'127.0.0.1',res));
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+  try{
+    const pages=[];
+    for(let i=0;i<2;i++){
+      const ctx=await browser.newContext(),p=await ctx.newPage();await p.goto('http://127.0.0.1:'+serve.address().port+'/');
+      await p.waitForFunction(()=>window.MonsoonPeer?.version===1,undefined,{timeout:9000});
+      await p.evaluate(()=>{if(window.__MONSOON_TEST_SIGNAL__)throw Error('Test override present');window.t=window.MonsoonPeer.create();});
+      pages.push(p);
+    }
+    const [host,guest]=pages;
+    const send=(p,m)=>p.evaluate(m=>{if(!window.t.send(JSON.stringify(m))) throw Error('Transport closed');},m);
+    const receive=(p,t)=>p.evaluate(async type=>{
+      const limit=performance.now()+18000;
+      while(performance.now()<limit){
+        for(let wire;wire=window.t.poll();){
+          const m=JSON.parse(wire);
+          if(m.type==='error') throw Error('Room protocol: '+m.code);
+          if(m.type===type)return m;
+        }
+        await new Promise(res=>setTimeout(res,50));
+      }
+      throw Error('Timed out receiving '+type);
+    },t);
+    await send(host,{type:'create',name:'Signal check'});const welcome=await receive(host,'welcome');report.publicRegistration=true;
+    await send(guest,{type:'join',code:welcome.code,name:'Guest check'});
+    const joined=await receive(guest,'welcome');if(joined.players.length!==2)throw Error('Roster did not contain two participants');
+    report.publicGuestJoined=true;
+    await send(host,{type:'start'});await Promise.all(pages.map(p=>receive(p,'start')));report.bothReceivedStart=true;
+  }finally{await browser.close();}
+})().catch(e=>{report.error=String(e.message).slice(0,220);process.exitCode=1;}).finally(()=>{
+  serve.close();fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');console.log(report);
+});

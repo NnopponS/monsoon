@@ -1,32 +1,25 @@
 <p align="center">
-  <img src="docs/media/monsoon-logo.png" alt="MONSOON: มรสุม — เสียงจากอีกฝั่ง" width="960">
+  <img src="assets/ch1_menu/monsoon-logo.png" alt="MONSOON · มรสุม: เสียงจากอีกฝั่ง" width="740">
 </p>
 
-# MONSOON: Voices Across the Water · มรสุม: เสียงจากอีกฝั่ง
+# MONSOON · มรสุม: เสียงจากอีกฝั่ง
+## Chapter 1 · เที่ยวสุดท้ายที่ไม่ได้กลับ
 
 [Play MONSOON on GitHub Pages](https://nnoppons.github.io/monsoon/)
 
-This public playtest includes the four original endings and an experimental Field Radio co-op lobby. The hidden ending and cross-network co-op are still being checked.
+A Godot 4.7.2 Chapter 1 playtest set in Ban Khlong Tan, October 2004. Investigate the letter and tapes, explore Aunt Mali’s grocery and the market, then follow the mystery to the Lower Pier. This is the Chapter 1 playtest, not the five-ending campaign.
 
-A new 3D first-person roguelike RPG build in Godot 4, not the old Canvas alpha. Explore a compact open Thai village set in 2004, follow four trails in any order, and restore a river warning network. Nobody needs an account. The recorder's fictional pulse disrupts nonhuman spectral echoes.
+### Play
+- **Solo / เล่นคนเดียว:** start Chapter 1 without joining a room.
+- **Online / เล่นออนไลน์:** enter a nickname and create a room. Share its six-character code or invite link. Friends can join without an account. Up to four seats are supported. The host starts the chapter, owns shared story choices and must keep the game tab open.
+- **Settings / ตั้งค่า:** Thai and English, camera sensitivity, puzzle sound, reduced title motion and controls.
 
-## Play
+The browser host owns room and story state. Public PeerJS handles rendezvous; WebRTC data channels carry gameplay between browsers. GitHub Pages serves static files. No Cloudflare Worker, hosted MONSOON relay, or account is required for play. Invite codes are not strong authentication: share only with friends you trust. Some firewalls and network combinations block peer-to-peer play. Host loss closes the room; there is no mid-game reconnect or host migration.
 
-Open `project.godot` in Godot 4 Compatibility and press **F6** only for the main scene, or **F5** to run the project. Verified engine build and web templates are listed in the release report. A packaged Web export must be served over **HTTP**; it does not work by opening its HTML over file://. For a local Web copy, run `python -m http.server 8000` inside the exported folder and open `http://localhost:8000/`. The Pages workflow publishes a single-thread WebGL 2/WebAssembly export without cross-origin-isolation headers.
+### Develop
+- Open `project.godot` in Godot 4.7.2 and press **F5** for Solo. Browser online uses the static assets packaged with the Web export. The native-only developer test may use the optional loopback harness in `online/relay`; it is not used by the deployed game.
+- **WASD / arrow keys** move, **mouse or Q/R** turns, **E** interacts, **Esc** pauses in Solo or offers to leave a co-op room, and **Tab/Enter** select from menus. **LMB/F** calls the dock bell; **RMB/G** braces. Puzzle cues have a visual equivalent.
+- [Web release and local test guide](docs/CH1-WEB-RELEASE.md) · [Credits and licenses](docs/CREDITS.md) · [Chapter 1 canon source](tools/MONSOON_REDESIGN_FINAL/README_START_HERE.md)
+- [Previous public main, preserved separately](https://github.com/NnopponS/monsoon/tree/archive/main-before-chapter1-online-20261211).
 
-- **WASD/arrow keys** move and rotate; **mouse** looks; **Shift** dashes and **Space** jumps.
-- **F / left click** uses resonance; **E** interacts.
-- **M** opens the village map; **K** opens skills; **Esc** pauses. Touch HUD has movement, view and action controls on compatible devices.
-- Restore four sites in any order, then face three waves on the canal landing. Endings focus on the villagers' choice of how to share their own memory.
-- **Resonance**, **Wayfarer** and **Warden** each branch through prerequisite upgrades. Loot and enemy combinations are seeded. A new night resets the run; banked tape fragments can buy **Legacy** upgrades. Local save/resume preserves active progress.
-
-## Development references
-
-- [Godot Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
-- [OhMyGame workflow and playtest integration](docs/PRODUCTION_GUIDE.md)
-- [Build evidence and limitations](docs/STATUS.md)
-- [Asset provenance](docs/PRODUCTION_GUIDE.md)
-- [Recorded sound effects and field recording credits](docs/PRODUCTION_GUIDE.md)
-- [Additional soundtrack music and credits](docs/PRODUCTION_GUIDE.md)
-
-This is a first playable Godot milestone, not an AAA release or a verified one-hour campaign. Most of the world art is original low-poly work, and combat is currently organized around four sites, optional caches and the finale.
+Created by Worapon Sangsasri (NnopponS) and Dot.

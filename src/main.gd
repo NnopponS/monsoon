@@ -1,0 +1,996 @@
+extends Node3D
+const ROOM_CLIENT_PATH := "res://src/ch1_room_client.gd"
+const ONLINE_LOBBY_PATH := "res://src/ch1_online_lobby.gd"
+const COOP_PLAY_PATH := "res://src/ch1_coop_play.gd"
+const Opening = preload("res://src/ch1_opening.gd")
+var opening
+var room_client
+var room_lobby
+var coop_play
+var room_exit:ConfirmationDialog
+var room_exit_page:=""
+var room_exit_lock:=false
+var room_exit_mouse:=Input.MOUSE_MODE_VISIBLE
+const MarketVerdict = preload("res://src/ch1_market_verdict.gd")
+const BoatmanVisual = preload("res://src/ch1_boatman_visual.gd")
+const BOATMAN_ORIGIN := Vector3(0,-.02,-13.35)
+const Case = preload("res://src/investigation.gd")
+const Player = preload("res://src/player.gd")
+const Display = preload("res://src/ui.gd")
+const ACTORS = {"mali":"characters/mali","party_khim":"characters/party_khim","party_aom":"characters/party_aom","party_ek":"characters/party_ek","ghost":"enemies/ghosts/g01_phrai_nam"}
+var inv=Case.new()
+var boatman=inv.boatman
+var boatman_view:Node3D
+var combat_pad:=false
+var p=Player.new()
+var ui=Display.new()
+var world:Node3D
+var marks:Dictionary={}
+var actors:Dictionary={}
+# Keep approach/camera anchors separate from the ten story & cast targets.
+var shop_marks:Dictionary={}
+var allowed_choices:Dictionary={}
+var recorder_view
+var mali_gesture
+var latch_view_marker:Node3D
+var latch_return:Tween
+var latch_feet:=Vector3.ZERO
+const MALI_GESTURE_PATH := "res://src/ch1_mali_gesture.gd"
+const RECORDER_PATH := "res://src/ch1_recorder_view.gd"
+const SHOP_REACH := 1.65
+const FLOOR_TOLERANCE := 0.58
+var nearest:=""
+var page:="cover"
+var evidence_page:=""
+var elapsed:=0.0
+var wave_clock:=0.0
+var last_bell:=-1
+var last_group:=-1
+var cast_rallied:=false
+var view_cam:Camera3D
+var last_card_rect:=Rect2()
+var last_film_rect:=Rect2()
+const STORY_FOV := 57.0
+var web_probe:=false
+var next_probe:=0.0
+const KNOCK_TIMES := [0.35, 0.67, 1.70, 2.75, 3.06, 3.39]
+const OPTIONS_FILE := "user://khlong_tan_options.cfg"
+const LOOK_STEPS := [0.65, 1.0, 1.4]
+var knock_audio:=true
+var reduced_motion:=false
+var look_step:=1
+var menu_parent:="cover"
+var controls_parent:="pause"
+var synth:AudioStreamPlayer
+var field_effect:OmniLight3D
+var busy:=false
+
+func _ready():
+	combat_pad=not Input.get_connected_joypads().is_empty()
+	get_window().size_changed.connect(sync_scale)
+	sync_scale()
+	world=load("res://src/khlong_tan.gd").new()
+	add_child(world)
+	if world.has_method("setup"): world.setup()
+	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
+		var marker=world.find_child(k,true,false)
+		if marker is Node3D: marks[k]=marker
+		else: push_error("World missing marker: "+k)
+	for target in ["mali","ledger","ledger_talk"]:
+		for suffix in ["_approach","_sight","_camera","_camera_look"]:
+			var key:String=target+suffix
+			var anchor:=world.find_child(key,true,false) as Node3D
+			if anchor:shop_marks[key]=anchor
+	for k in ACTORS:
+		if not marks.has(k): continue
+		var asset_path="res://assets/models/"+ACTORS[k]+".glb"
+		if not ResourceLoader.exists(asset_path):
+			push_warning("No staged actor: "+asset_path)
+			continue
+		var actor=load(asset_path).instantiate()
+		marks[k].add_child(actor)
+		actors[k]=actor
+		if k=="mali" and shop_marks.has("mali_approach"):
+			var approach:Vector3=shop_marks.mali_approach.global_position
+			actor.look_at(Vector3(approach.x,actor.global_position.y,approach.z),Vector3.UP)
+		if k=="ghost":
+			actor.hide()
+			# G01's asset faces -Z; the dock and the authored tune shot are on +Z.
+			# Set facing while hidden, before the reveal; the marker and camera stay fixed.
+			actor.rotate_y(PI)
+		var ap=actor.find_children("*","AnimationPlayer",true,false)
+		if not ap.is_empty():
+			var player_anim:AnimationPlayer=ap[0]
+			var anims=player_anim.get_animation_list()
+			if not anims.is_empty():
+				var chosen=anims[0]
+				for anim in anims:
+					if "idle" in anim.to_lower(): chosen=anim;break
+				player_anim.play(chosen)
+	latch_view_marker=world.find_child("market_latch_view",true,false) as Node3D
+	if world.has_signal("gate_unlatched"):world.connect("gate_unlatched",finish_latch_view)
+	if actors.has("mali") and marks.has("ledger") and ResourceLoader.exists(MALI_GESTURE_PATH):
+		mali_gesture=load(MALI_GESTURE_PATH).attach_to(actors.mali,marks.ledger)
+	add_child(p)
+	p.global_position=world.get_spawn()
+	if marks.has("barrier"): p.face(marks.barrier.global_position)
+	view_cam=Camera3D.new();view_cam.fov=STORY_FOV;add_child(view_cam)
+	# The instrument is physical scene geometry; lowering it never consumes a puzzle input.
+	if ResourceLoader.exists(RECORDER_PATH):
+		recorder_view=load(RECORDER_PATH).new()
+		view_cam.add_child(recorder_view)
+		recorder_view.set_drawn(false)
+	else:push_warning("Recorder view missing from this staging build.")
+	add_child(ui)
+	ui.selected.connect(act)
+	ui.interact.connect(field_prompt)
+	boatman_view=BoatmanVisual.new()
+	boatman_view.name="BoatmanAtLowerPier"
+	world.add_child(boatman_view)
+	boatman_view.position=BOATMAN_ORIGIN
+	boatman_view.rotation.y=-PI*.5
+	boatman_view.present_fixture(true)
+	if ui.has_signal("pause_requested"):ui.connect("pause_requested",request_pause)
+	field_effect=OmniLight3D.new()
+	field_effect.light_color=Color("#92d1bd");field_effect.omni_range=4.0;field_effect.light_energy=0.0
+	if marks.has("ghost"): marks.ghost.add_child(field_effect);field_effect.position.y=1.3
+	setup_knock_sound()
+	load_options()
+	if ResourceLoader.exists(ROOM_CLIENT_PATH):
+		room_client=load(ROOM_CLIENT_PATH).new()
+		room_client.name="ChapterRoomClient"
+		add_child(room_client)
+		room_client.game_started.connect(start_online_session)
+		room_client.disconnected.connect(online_connection_lost)
+	if ResourceLoader.exists(COOP_PLAY_PATH):
+		coop_play=load(COOP_PLAY_PATH).new()
+		coop_play.name="ChapterCoopPlay"
+		add_child(coop_play)
+		coop_play.setup(self)
+	if OS.has_feature("web"): web_probe=bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('playtest')"))
+	sheet("cover")
+	if OS.has_feature("web") and room_client:
+		var invite:=str(JavaScriptBridge.eval("new URL(location.href).searchParams.get('room') || ''",true))
+		if not invite.is_empty():open_online_lobby.call_deferred(invite)
+
+func open_online_lobby(invite:String=""):
+	if page not in ["cover","online"] or (room_client and room_client.started):return
+	dispose_online_lobby()
+	sheet("online")
+	if not room_client or not ResourceLoader.exists(ONLINE_LOBBY_PATH):return
+	room_lobby=load(ONLINE_LOBBY_PATH).new()
+	room_lobby.name="ChapterOnlineLobby"
+	ui.root.add_child(room_lobby)
+	room_lobby.back_requested.connect(back_to_title_from_online)
+	room_lobby.setup(room_client,ui.th,invite,str(ProjectSettings.get_setting("monsoon/online/share_base_url","")))
+	ui.frame.hide()
+
+func dispose_online_lobby():
+	if is_instance_valid(room_lobby):
+		room_lobby.hide()
+		room_lobby.queue_free()
+		room_lobby=null
+
+func back_to_title_from_online():
+	dispose_online_lobby()
+	if room_client and not room_client.started:room_client.leave_room()
+	sheet("cover");ui.focus_choice("online")
+
+func start_online_session():
+	if page!="online" or not room_client or not coop_play:return
+	dispose_online_lobby()
+	coop_play.start_session(room_client.is_host(),room_client.self_id,room_client)
+
+func in_online_game()->bool:
+	return room_client!=null and room_client.started
+
+func online_connection_lost(_why:String):
+	if page=="online" or page=="cover":return
+	end_online_session(true)
+
+func end_online_session(lost:bool=false):
+	if coop_play:coop_play.stop_session()
+	if room_client:room_client.leave_room()
+	dispose_online_lobby()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(){const u=new URL(location.href); if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u);}})()",true)
+	if lost and is_instance_valid(get_tree().root):
+		get_tree().root.set_meta("monsoon_online_lost",true)
+	get_tree().reload_current_scene.call_deferred()
+
+func ask_leave_online():
+	if not in_online_game() or (is_instance_valid(room_exit) and room_exit.visible):return
+	if not is_instance_valid(room_exit):
+		room_exit=ConfirmationDialog.new()
+		room_exit.name="LeaveCoopConfirmation"
+		room_exit.confirmed.connect(func():end_online_session())
+		room_exit.canceled.connect(func():
+			if page==room_exit_page and in_online_game():
+				p.locked=room_exit_lock
+				Input.mouse_mode=room_exit_mouse)
+		add_child(room_exit)
+	room_exit_page=page
+	room_exit_lock=p.locked
+	room_exit_mouse=Input.mouse_mode
+	p.locked=true
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	room_exit.title=t("ออกจากห้องออนไลน์","Leave online room")
+	room_exit.dialog_text=t("กลับหน้าเริ่มเกม? ความคืบหน้ารอบนี้จะไม่ถูกบันทึก","Return to the title screen? Progress for this round will not be saved.")
+	room_exit.ok_button_text=t("ออกจากห้อง","Leave room")
+	room_exit.cancel_button_text=t("เล่นต่อ","Keep playing")
+	room_exit.popup_centered()
+
+func sync_scale():
+	var win:=get_window()
+	var sz:=win.size
+	if sz.x<=0 or sz.y<=0:return
+	var portrait:=float(sz.x)/float(sz.y)<0.83
+	var mobile_landscape:bool=(sz.y<=575 and sz.x<1100) or (DisplayServer.is_touchscreen_available() and not portrait and float(sz.x)/float(sz.y)>1.6)
+	var base:=Vector2i(390,700) if portrait else (Vector2i(844,390) if mobile_landscape else Vector2i(1280,720))
+	if win.content_scale_size!=base:win.content_scale_size=base
+	if is_instance_valid(ui) and ui.is_inside_tree():ui.call_deferred("layout_active")
+	if page=="tune" and is_instance_valid(view_cam) and marks.has("ghost"):
+		var target:Vector3=marks.ghost.global_position+Vector3.UP*1.30
+		var aim:=Vector3(.14,0,-.16) if portrait else Vector3(.50,0,-.57)
+		view_cam.look_at(target+aim)
+func t(th:String,en:String)->String: return ui.pair(th,en)
+func item_name(k:String)->String:
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"]}
+	return t(names[k][0],names[k][1]) if names.has(k) else ""
+func targets()->Array:
+	match inv.stage:
+		"entry": return ["barrier"]
+		"meet","compare","decide": return ["mali"]
+		"investigate": return ["ledger","notice","crate"]
+		"listen": return ["ghost"]
+		"rally": return ["dock"]
+	return []
+
+# Shop interactions require a reachable counter position, the correct floor, and an
+# unobstructed sightline from the actual play camera. A ray from the actor origin
+# (at the feet) can hit the counter, or incorrectly pass beneath a closed shutter.
+func shop_visible(k:String)->bool:
+	var approach:=shop_marks.get(k+"_approach") as Node3D
+	var aim:=shop_marks.get(k+"_sight") as Node3D
+	if not approach and not aim and not world.has_method("can_use_shop_counter"):
+		# Legacy/debug worlds without the house still have their original stall flow.
+		return true
+	if not approach or not aim:return false
+	var diff:Vector3=p.global_position-approach.global_position
+	if absf(diff.y)>FLOOR_TOLERANCE or Vector2(diff.x,diff.z).length()>SHOP_REACH:return false
+	if world.has_method("can_use_shop_counter") and not world.call("can_use_shop_counter",p.global_position):return false
+	var eye:Vector3=p.cam.global_position
+	var at:=aim.global_position
+	if not p.cam.is_position_in_frustum(at):return false
+	var query:=PhysicsRayQueryParameters3D.create(eye,at,1,[p.get_rid()])
+	query.hit_from_inside=true
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func nearest_to_player()->String:
+	var best:=""
+	var score:=INF
+	for k in targets():
+		if not marks.has(k):continue
+		if k in ["mali","ledger"] and not shop_visible(k):continue
+		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
+		var diff:Vector3=focus.global_position-p.global_position
+		var flat:=Vector2(diff.x,diff.z)
+		if flat.length()>3.65 or absf(diff.y)>3.4:continue
+		var ahead:Vector3=-p.global_transform.basis.z
+		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
+		if flat.length()>1.65 and facing<0.05:continue
+		var value:=flat.length()-facing*0.65
+		if value<score: best=k;score=value
+	return best
+
+func _process(dt):
+	elapsed+=dt
+	# A relocation/save restore must not leave the player watching a distant gate.
+	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
+		cancel_latch_view()
+		ui.dot.show()
+	if ui.modal:compose_shop_shot()
+	if web_probe and elapsed>=next_probe:
+		next_probe=elapsed+0.18
+		var probe={"stage":inv.stage,"page":page,"pos":[snappedf(p.position.x,0.01),snappedf(p.position.y,0.01),snappedf(p.position.z,0.01)],"yaw":p.yaw,"target":nearest_to_player(),"modal":ui.modal,"opts":[],"marks":{},"th":ui.th}
+		for b in ui.buttons.get_children():
+			var r:Rect2=b.get_global_rect()
+			probe.opts.append([b.text,r.get_center().x,r.get_center().y])
+		probe["size"]=[ui.root.size.x,ui.root.size.y]
+		if room_client:
+			var meta:Dictionary={
+				"status":room_client.status,"count":room_client.players.size(),
+				"host":room_client.is_host(),"room_code":room_client.room_code,
+				"peers":coop_play.peers.size() if coop_play else 0,"controls":{}
+			}
+			if is_instance_valid(room_lobby):
+				var controls:Dictionary={"nickname":room_lobby.nickname,"code":room_lobby.code,
+					"create":room_lobby.create_btn,"join":room_lobby.join_btn,"share":room_lobby.share_btn,
+					"start":room_lobby.start_btn}
+				for key in controls:
+					var c:Control=controls[key]
+					if c.is_visible_in_tree():
+						var center:=c.get_global_rect().get_center()
+						meta.controls[key]=[center.x,center.y]
+					else:meta.controls[key]=null
+			probe["online"]=meta
+		probe["knocks"]=knock_audio
+		probe["look"]=p.look_scale
+		probe["motion"]=reduced_motion
+		var pause_rect:Rect2=ui.pause_button.get_global_rect()
+		probe["pause_xy"]=[pause_rect.get_center().x,pause_rect.get_center().y]
+		probe["pulse_index"]=inv.pulse_index
+		probe["boatman"]={"phase":boatman.phase,"progress":boatman.progress(),"interrupts":boatman.interrupts,"rope":inv.rope_choice,"anchor_damage":inv.anchor_damage}
+		probe["recorder_drawn"]=recorder_view!=null and recorder_view.drawn
+		probe["shop_anchors"]={}
+		for m in shop_marks:
+			var sp:Vector3=shop_marks[m].global_position
+			probe.shop_anchors[m]=[sp.x,sp.y,sp.z]
+		for m in marks:
+			var mp:Vector3=marks[m].global_position
+			probe.marks[m]=[mp.x,mp.y,mp.z]
+		JavaScriptBridge.eval("window.monsoonReadOnly="+JSON.stringify(probe),true)
+	if title_backdrop(page) and view_cam and view_cam.current:
+		view_cam.global_position=cover_position()
+		view_cam.look_at(cover_look())
+	if inv.stage in ["listen","rally"]:
+		if actors.has("ghost"):
+			actors.ghost.visible=inv.stage=="listen"
+			actors.ghost.position.y=0.035*sin(elapsed*1.8)
+		if page=="tune": update_knocks(dt)
+		field_effect.light_energy=0.64+0.36*sin(elapsed*5.0) if inv.stage=="listen" else 0.0
+	if p.global_position.y < -5:
+		p.global_position=world.get_spawn();p.velocity=Vector3.ZERO
+	if inv.stage=="rally" and inv.rope_choice!="" and not cast_rallied and marks.has("dock"):
+		cast_rallied=true
+		var i:=0
+		for member in ["party_khim","party_aom","party_ek"]:
+			if actors.has(member):
+				actors[member].global_position=marks.dock.global_position+Vector3([-1.25,0.35,1.68][i],0.02,0.9)
+				actors[member].rotation.y=0.2*(1-i)
+			i+=1
+	if ui.modal or latch_return:return
+	if inv.stage=="fight":
+		combat_hud();return
+	nearest=nearest_to_player()
+	ui.prompt.visible=nearest!=""
+	if nearest!="":
+		var cue:String=t("แตะสำรวจ · ","Tap · ") if DisplayServer.is_touchscreen_available() else "[ E ]   "
+		ui.prompt.text=cue+item_name(nearest)
+	update_objective()
+
+func update_objective():
+	ui.chapter.text=t("คลองตาล    /    ตุลาคม ๒๕๔๗","KHLONG TAN    /    OCTOBER 2004")
+	var obj=""
+	match inv.stage:
+		"entry":obj=t("ปลดสลักเข้าตลาด","Unbolt the market gate")
+		"meet":obj=t("หาร้านของชำ คุยกับป้ามะลิ","Find Mali at the grocery counter")
+		"investigate":obj=t("ตรวจสมุด ประกาศ และใบรับข้าว","Check the ledger, pier notice and rice receipt")+"   %d / 3"%inv.facts.size()
+		"compare","decide":obj=t("กลับไปเทียบหลักฐานกับป้ามะลิ","Return to Mali and compare the records")
+		"listen":obj=t("ตามเสียงไปหาเงาที่ท่าน้ำ","Find the figure by the landing")
+		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
+	ui.quest.text=obj
+
+func title_backdrop(id:String)->bool:
+	return id in ["cover","online"] or (id in ["settings","controls"] and menu_parent=="cover")
+
+func cover_position()->Vector3:
+	# Compose on the original market, with the lantern and aisle kept in open frame.
+	return Vector3(0.32,1.91,-1.20+(0.0 if reduced_motion else 0.27*sin(elapsed*0.24)))
+
+func cover_look()->Vector3:
+	var area:=get_viewport().get_visible_rect().size
+	# On a tall screen the lettering sits below the storefront, not over the lamp.
+	return Vector3(-8.20,2.58 if area.x<area.y else 2.68,-2.62 if area.x<area.y else 0.16)
+
+func load_options():
+	var config:=ConfigFile.new()
+	if config.load(OPTIONS_FILE)==OK:
+		ui.th=bool(config.get_value("player","thai",true))
+		knock_audio=bool(config.get_value("player","knocks",true))
+		look_step=clampi(int(config.get_value("player","look",1)),0,2)
+		reduced_motion=bool(config.get_value("player","reduced_motion",false))
+	p.look_scale=LOOK_STEPS[look_step]
+	ui.reduced_motion=reduced_motion
+
+func save_options():
+	var config:=ConfigFile.new()
+	config.set_value("player","thai",ui.th)
+	config.set_value("player","knocks",knock_audio)
+	config.set_value("player","look",look_step)
+	config.set_value("player","reduced_motion",reduced_motion)
+	var status:=config.save(OPTIONS_FILE)
+	if status!=OK:push_warning("Could not save MONSOON preferences: "+error_string(status))
+
+func back_from_sheet():
+	if in_online_game():ask_leave_online();return
+	if opening and page=="p00":request_pause();return
+	if opening and page=="pause":opening.resume();return
+	if not ui.modal:request_pause()
+	elif page=="online":
+		if is_instance_valid(room_lobby):room_lobby.request_back()
+		else:back_to_title_from_online()
+	elif page=="settings":sheet(menu_parent)
+	elif page=="controls":sheet(controls_parent)
+	elif page=="restart_confirm":sheet("pause")
+	elif page not in ["cover","done","boatman_retry","boatman_rope"]:reopen_world()
+
+func request_pause():
+	if in_online_game():ask_leave_online();return
+	if opening and page=="p00":
+		opening.suspend();sheet("pause");return
+	if not ui.modal:sheet("pause")
+
+# Shift the viewpoint, never the player. Holding the contact shot until the bolt
+# clears lets the player see the mechanical outcome of their input. The gate
+# moves independently; gate collision is controlled by its world component.
+func latch_focus()->Vector3:
+	if is_instance_valid(latch_view_marker):return latch_view_marker.global_position
+	return world.to_global(Vector3(1.25,1.01,10.432))
+
+func frame_latch():
+	var at:=latch_focus()
+	var area:=get_viewport().get_visible_rect().size
+	# Normal-perspective, eye-level cutaway rather than stretching the wrist
+	# across a wide lens. Tall screens keep the same physical midpoint.
+	view_cam.global_position=at+world.global_basis*Vector3(.32,.27,.50)
+	view_cam.set_perspective(49.0 if area.x>=area.y else 61.0,view_cam.near,view_cam.far)
+	view_cam.look_at(at+Vector3(-.08,-.065,0),Vector3.UP)
+	view_cam.current=true
+
+func grip_hit(where:Vector2)->bool:
+	if page!="shutter" or not view_cam.current:return false
+	for b:Button in ui.buttons.get_children():
+		if b.is_visible_in_tree() and b.get_global_rect().has_point(where):return false
+	var at:=latch_focus()
+	var a:=view_cam.unproject_position(at+world.global_basis*Vector3(-.22,.035,0))
+	var b:=view_cam.unproject_position(at+world.global_basis*Vector3(.22,.035,0))
+	var radius:=maxf(24.0,view_cam.unproject_position(at).distance_to(view_cam.unproject_position(at+Vector3.UP*.11)))
+	return where.distance_to(Geometry2D.get_closest_point_to_segment(where,a,b))<=radius
+
+func cancel_latch_view():
+	if latch_return:
+		latch_return.kill()
+		latch_return=null
+		p.cam.current=true
+		p.locked=false
+		ui.hud.show();ui.dot.show();ui.field_falloff.show()
+		ui.pause_button.visible=DisplayServer.is_touchscreen_available()
+
+func finish_latch_view():
+	if not latch_return:return
+	cancel_latch_view()
+	if page=="":
+		ui.dot.show()
+		ui.say(t("เอก: สลักหลุดแล้ว","Ek: The bolt’s free."))
+
+func keep_latch_in_frame():
+	# The sheet is already gone and stale choices are cleared. The world sends
+	# the release signal after contact; fallback also handles older world files.
+	view_cam.current=true;p.locked=true;latch_feet=p.global_position
+	ui.prompt.hide();ui.dot.hide();ui.hud.hide();ui.field_falloff.hide();ui.caption.hide();ui.pause_button.hide()
+	latch_return=create_tween()
+	latch_return.tween_interval(.53 if world.has_signal("gate_unlatched") else .44)
+	latch_return.tween_callback(finish_latch_view)
+
+func reopen_world():
+	cancel_latch_view()
+	if mali_gesture:mali_gesture.cancel()
+	p.cam.current=true
+	if recorder_view and recorder_view.drawn:recorder_view.set_drawn(false)
+	if synth and synth.playing:synth.stop()
+	allowed_choices.clear()
+	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=false
+	if not DisplayServer.is_touchscreen_available() and DisplayServer.get_name()!="headless":
+		p.ignore_look_until=Time.get_ticks_msec()+330
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	update_objective()
+
+func frame_shop(k:String,offset:Vector3,fallback_look:Vector3):
+	var mount:=shop_marks.get(k+"_camera") as Node3D
+	var look:=shop_marks.get(k+"_camera_look") as Node3D
+	if mount and look:
+		view_cam.global_position=mount.global_position
+		view_cam.look_at(look.global_position)
+	else:
+		view_cam.global_position=marks[k].global_position+offset
+		view_cam.look_at(marks[k].global_position+fallback_look)
+	view_cam.current=true
+
+# Frame the physical face/page in the largest free part of the actual viewport.
+# As on a shift lens, the film gate moves: the camera does NOT move through a wall,
+# change its authored aim, or alter the play camera. Programmatic resizing, Thai and
+# English text, feedback, and mobile UI may each change the modal card rectangle.
+func compose_shop_shot():
+	if page not in ["talk","ask","decide","compare","ledger"] or not view_cam.current:return
+	var key:="ledger" if page=="ledger" else "mali"
+	if not shop_marks.has(key+"_camera"):return
+	var film:Rect2=get_viewport().get_visible_rect()
+	var card:Rect2=ui.panel.get_global_rect().intersection(film)
+	if card==last_card_rect and film==last_film_rect:return
+	if not card.has_area() or not film.has_area():return
+	last_card_rect=card;last_film_rect=film
+	var clear_regions:Array[Rect2]=[
+		Rect2(film.position,Vector2(card.position.x-film.position.x,film.size.y)),
+		Rect2(Vector2(card.end.x,film.position.y),Vector2(film.end.x-card.end.x,film.size.y)),
+		Rect2(film.position,Vector2(film.size.x,card.position.y-film.position.y)),
+		Rect2(Vector2(film.position.x,card.end.y),Vector2(film.size.x,film.end.y-card.end.y))]
+	# The near ledger can fill an entire phone screen: keep the physical corners
+	# (or Mali's face silhouette) together, not just the look marker's single pixel.
+	view_cam.set_perspective(STORY_FOV,view_cam.near,view_cam.far)
+	var film_key:="ledger_talk" if page=="ask" and shop_marks.has("ledger_talk_camera_look") else key
+	var aim:Vector3=shop_marks[film_key+"_camera_look"].global_position
+	var center:=view_cam.unproject_position(aim)
+	var footprint:Array[Vector3]=[]
+	if key=="ledger":
+		for x in [-0.22,0.22]:
+			for z in [-0.22,0.22]:footprint.append(aim+Vector3(x,0,z))
+	elif actors.has("mali"):
+		for x in [-0.14,0.14]:
+			for y in [1.30,1.66]:footprint.append(actors.mali.to_global(Vector3(x,y,-0.10)))
+	var extent:=Vector2.ONE
+	if page=="ask" and shop_marks.has("ledger_camera_look"):
+		# In this beat the desk and Mali belong to one shot. Fit the two
+		# subjects together by shifting the film gate, not the tripod.
+		var page_center:Vector3=shop_marks["ledger_camera_look"].global_position
+		var points:=footprint.duplicate()
+		points.append(aim)
+		for dx in [-.23,.23]:
+			for dz in [-.18,.18]:points.append(page_center+Vector3(dx,.015,dz))
+		var bounds:=Rect2(center,Vector2.ZERO)
+		for point in points:bounds=bounds.expand(view_cam.unproject_position(point))
+		center=bounds.get_center()
+		extent=(bounds.size*.5+Vector2(9,5)).max(Vector2.ONE)
+	else:
+		for point in footprint:extent=extent.max((view_cam.unproject_position(point)-center).abs())
+	var free:=Rect2()
+	var best:=-1.0
+	for space in clear_regions:
+		var room:=space.size-Vector2(16,16)
+		var fit:=minf(1.0,minf(room.x/(2.0*extent.x),room.y/(2.0*extent.y)))
+		if fit>best or (is_equal_approx(fit,best) and space.get_area()>free.get_area()):
+			best=fit;free=space
+	if not free.has_area():return
+	var subject:=free.get_center()
+	var film_height:float=2.0*view_cam.near*tan(deg_to_rad(STORY_FOV)*0.5)/maxf(best,0.05)
+	var delta:=subject-film.get_center()-(center-film.get_center())*best
+	var shift:=Vector2(-delta.x,delta.y)*film_height/film.size.y
+	view_cam.set_frustum(film_height,shift,view_cam.near,view_cam.far)
+
+func sheet(id:String,feedback:String=""):
+	cancel_latch_view()
+	ui.combat_prompt_mode(false)
+	page=id;p.locked=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	last_card_rect=Rect2();last_film_rect=Rect2()
+	view_cam.set_perspective(STORY_FOV,view_cam.near,view_cam.far)
+	var tag=t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004")
+	var title:="";var body:="";var opts:Array=[]
+	match id:
+		"cover":
+			tag=t("บทที่ ๑","CHAPTER 01")
+			title=t("เที่ยวสุดท้าย\nที่ไม่ได้กลับ","The Last\nCrossing")
+			body=""
+			if get_tree().root.has_meta("monsoon_online_lost"):
+				get_tree().root.remove_meta("monsoon_online_lost")
+				body=t("การเชื่อมต่อห้องขาด กลับเข้าห้องได้จากเมนูออนไลน์","Room connection lost. Return through Online.")
+			opts=[["begin",t("เล่นคนเดียว","Solo")],["online",t("เล่นออนไลน์","Online")],["settings",t("ตั้งค่า","Settings")]]
+		"online":
+			tag=t("มรสุม  /  ออนไลน์","MONSOON  /  ONLINE")
+			title=t("เล่นกับเพื่อน","Play with friends")
+			body=t("เซิร์ฟเวอร์ห้องยังไม่พร้อมในบิลด์นี้","The room server is not configured in this build.")
+			if not feedback.is_empty():body+="\n\n"+feedback
+			opts=[["back_online",t("ย้อนกลับ","Back")]]
+		"pause":
+			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			title=t("พักที่ชายคา","Under the Eaves")
+			body=""
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")]]
+		"settings":
+			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
+			title=t("ตั้งค่า","Settings")
+			opts=[
+				["sound",t("เสียงเคาะและระฆัง","Knocks and bell"),t("เปิด","On") if knock_audio else t("ปิด","Off"),int(knock_audio)],
+				["sensitivity",t("ความไวการมอง","Look sensitivity"),[t("ต่ำ","Low"),t("ปกติ","Normal"),t("สูง","High")][look_step]+"  ·  %d/3"%(look_step+1),look_step],
+				["motion",t("การเคลื่อนไหวเมนู","Menu motion"),t("ลดลง","Reduced") if reduced_motion else t("เต็ม","Full"),int(not reduced_motion)],
+				["lang",t("ภาษา","Language"),"ไทย" if ui.th else "English"],
+				["controls",t("วิธีควบคุม","Controls")],
+				["back_menu",t("ย้อนกลับ","Back")]]
+		"controls":
+			tag=t("คู่มือภาคสนาม","FIELD GUIDE")
+			title=t("วิธีควบคุม","Controls")
+			opts=[["back_controls",t("ย้อนกลับ","Back")]]
+		"restart_confirm":
+			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			title=t("เริ่มบทใหม่?","Restart the chapter?")
+			body=t("หลักฐานและความคืบหน้ารอบนี้จะหายไป","Your evidence and progress in this run will be lost.")
+			opts=[["back_pause",t("ยกเลิก","Cancel")],["restart",t("เริ่มบทใหม่","Restart chapter")]]
+		"shutter":
+			tag=""
+			title=t("สลักประตูตลาด","Market gate bolt")
+			body=""
+			opts=[["lift",t("เลื่อนสลัก","Slide bolt")],["leave",t("ถอย","Step back")]]
+		"talk":
+			title=t("มะลิ  /  ร้านของชำ","Mali  /  Grocer")
+			body=t("“ป้าไม่อยากให้เอ็งอ่านบัญชีเล่มนี้ต่อหน้าคนทั้งตลาด … เพราะมีชื่อคนที่ยังหายใจอยู่”","“Don't read that ledger aloud in the market. Some of the people in it are still breathing.”")
+			opts=[["ask",t("ถามเรื่องเรือที่ยังออกหลังน้ำมา","Ask which boats still ran that night")],["leave",t("ไว้ค่อยคุย","Come back later")]]
+		"ask":
+			title=t("เรือข้าวของป้า","Her rice boat")
+			body=t("“เรือโดยสารท่าบนหยุด แต่เรือข้าวของป้าไม่หยุด ลองดูบัญชีนี้ เทียบกับประกาศที่เสาและใบรับข้าวที่ริมน้ำ”","“The upper-pier passenger boats stopped. My rice boat didn't. Check this ledger against the posted notice and the receipt by the water.”")
+			opts=[["meet",t("รับปากว่าจะตรวจเอกสารเอง","Tell her you'll check the records")]]
+		"ledger","notice","crate":
+			evidence_page=id
+			tag=t("เอกสารตัวจริง   /   คืนอพยพ ๒๕๔๖","ORIGINAL RECORD   /   FLOOD NIGHT 2003")
+			title=item_name(id)
+			if id=="ledger":
+				body=t("ท่าตลาด  ๑๘.๑๐ น.\nรถเที่ยวสุดท้ายออกแล้ว · ช่องนับคน: ไม่ได้ลงยอด\nกระดาษคนละหมึกเย็บทับ: “อพยพครบ”","Market landing  18:10\nLast truck departed. Passenger count: left blank.\nA slip in different ink is stapled on top: “Evacuation complete.”")
+				opts=[["last_truck",t("ขีดเส้นใต้: รถออก ไม่ได้ระบุจำนวนคน","Mark: departure recorded, but no head count")],["all_safe",t("สรุป: ทุกคนขึ้นรถแล้ว","Mark: every resident boarded")]]
+			elif id=="notice":
+				body=t("ติดประกาศ  ๑๗.๓๐ น.\nงดเดินเรือโดยสารที่ท่าบน จนกว่าระดับน้ำจะลด\nนายท่า · หมึกสีน้ำเงิน","Posted  17:30\nPassenger sailings from the UPPER pier suspended until the water recedes.\nSigned by the harbourmaster in blue ink.")
+				opts=[["no_boats",t("ขีดเส้นใต้: เรือทุกลำหยุด","Mark: all boats were grounded")],["upper_only",t("ขีดเส้นใต้: เฉพาะเรือโดยสารท่าบน","Mark: upper-pier passenger service only")]]
+			else:
+				body=t("สำเนาใบรับสินค้า  ๑๙.๒๕ น.\nข้าวสาร ๓ กระสอบ · ท่าล่าง · มีตรารับเปียกฝน\nชื่อผู้รับอ่านไม่ออก","Delivery carbon  19:25\nThree rice sacks · LOWER pier · wet receiving stamp\nThe recipient's name is illegible.")
+				opts=[["lower_three",t("วงตรารับข้าวที่ท่าล่าง","Circle the lower-pier receiving stamp")],["cargo_left",t("จดว่าไม่มีใครมารับข้าว","Mark the delivery as unclaimed")]]
+			opts.append(["leave",t("วางเอกสาร","Put it down")])
+		"compare":
+			tag=t("ที่โต๊ะป้ามะลิ    /    เรียงเวลา","MALI'S COUNTER    /    RECONSTRUCTION")
+			title=t("สามใบนี้บอกอะไรได้จริง?","What can the three records prove?")
+			body=t("๑๗.๓๐ ท่าบนงดเรือโดยสาร  •  ๑๘.๑๐ รถเที่ยวสุดท้ายออก  •  ๑๙.๒๕ ท่าล่างรับข้าว","17:30 Upper passenger service stops  •  18:10 Last truck departs  •  19:25 Lower pier signs for rice")
+			opts=MarketVerdict.options(ui.th)
+		"decide":
+			title=t("บัญชีนี้เป็นของใคร?","Whose record is this?")
+			body=MarketVerdict.decision(ui.th)
+			opts=[["copy",t("ทำสำเนา ปิดชื่อ เก็บพยานไว้กับป้า","Make a redacted copy; leave the witness with Mali")],["publish",t("นำรายการไปประกาศ แต่ไม่อ่านชื่อออกอากาศ","Release the entries without reading the names")]]
+		"tune":
+			title=t("เสียงจากท่าล่าง","A voice from below")
+			body=t("เสียงเคาะแบ่งเป็นสามกลุ่ม ฟังหรือดูขีดสัญญาณบนเครื่องอัด แล้วกดจำนวนครั้งทีละกลุ่ม","There are three groups of knocks. Listen, or watch the recorder needle. Enter each group’s knock count in order.")+"   %d / 3"%inv.pulse_index
+			opts=[["band1",t("I     หนึ่งครั้ง","I     One knock")],["band2",t("II    สองครั้ง","II    Two knocks")],["band3",t("III   สามครั้ง","III   Three knocks")],["leave",t("ลดเครื่องอัดเสียง","Lower the recorder")]]
+		"boatman_retry":
+			title=t("เชือกเกี่ยวขาต้น","The rope caught Ton")
+			body=t("ขิมดึงต้นกลับขึ้นท่า สมุดยังอยู่กับเรา คราวนี้ก้าวพ้นราง หรือยันตัวตอนเชือกมาถึง","Khim pulls Ton back onto the pier. The ledger is safe. Step clear of the track, or brace as the rope reaches you.")
+			opts=[["retry_pull",t("ตั้งหลักที่ท่า","Try the crossing again")]]
+		"boatman_rope":
+			title=t("เชือกดำที่เสาชื่อ","The rope on the memorial post")
+			body=t("คนลากเรือ: “…ลูก… รอเรืออยู่”\nอ้อม: เชือกผูกอยู่กับเสาชื่อคนตาย จะเอาไปจริงเหรอ?","Boatman: “…my child… waiting for the boat.”\nAom: That rope is tied to a post bearing the names of the dead. Do we really take it?")
+			opts=[["take_rope",t("ถอดเชือกเก็บเป็นหลักฐาน","Untie the rope and keep it as evidence")],["copy_rope",t("ผูกไว้ตามเดิม ลอกเครื่องหมาย","Leave it tied and copy the markings")]]
+		"done":
+			boatman_view.release_bell_audio()
+			tag=t("จบบททดลอง    /    คลองตาล","CHAPTER COMPLETE    /    KHLONG TAN")
+			title=t("สำเนาที่ไม่มีชื่อ","The unsigned copy") if inv.choice=="copy" else t("ข่าวจากท่าล่าง","News from the lower pier")
+			body=MarketVerdict.recapitulation(ui.th,inv.choice=="copy")
+			opts=[["restart",t("เล่นใหม่ ลองอีกทาง","Replay the crossing")],["lang",t("English","ภาษาไทย")]]
+	if feedback!="": body+="\n\n"+feedback
+	allowed_choices.clear()
+	for opt in opts:allowed_choices[opt[0]]=true
+	if recorder_view:
+		var show_recorder:=id=="tune"
+		if recorder_view.drawn!=show_recorder:recorder_view.set_drawn(show_recorder)
+		if show_recorder:recorder_view.set_group(knocks_in_group(),inv.pulse_index,false)
+	ui.show_sheet(tag,title,body,opts)
+	ui.visual_mode(id)
+	ui.show_title_weather(title_backdrop(id))
+	if title_backdrop(id):
+		view_cam.current=true
+		view_cam.global_position=cover_position()
+		view_cam.look_at(cover_look())
+	elif id=="shutter":frame_latch()
+	elif id in ["talk","ask","decide","compare"] and marks.has("mali"):
+		var shot:="ledger_talk" if id=="ask" and shop_marks.has("ledger_talk_camera") else "mali"
+		frame_shop(shot,Vector3(2.15,1.50,1.60),Vector3(0.59,1.41,-0.80))
+		if actors.has("mali"):
+			var seat:Vector3=actors.mali.global_position
+			var eye:Vector3=view_cam.global_position
+			actors.mali.look_at(Vector3(eye.x,seat.y,eye.z),Vector3.UP)
+	elif id=="ledger" and marks.has("ledger"):
+		frame_shop("ledger",Vector3(1.70,0.8,1.47),Vector3(0.50,0,-0.57))
+	elif id in ["notice","crate"] and marks.has(id):
+		var at:Vector3=marks[id].global_position
+		view_cam.global_position=at+Vector3(1.7,0.8,1.47)
+		view_cam.look_at(at+Vector3(0.50,0,-0.57));view_cam.current=true
+	elif id=="tune" and marks.has("ghost"):
+		var at:Vector3=marks.ghost.global_position+Vector3.UP*1.30
+		view_cam.global_position=at+Vector3(1.90,0.30,2.5)
+		var size:=get_viewport().get_visible_rect().size
+		var aim:=Vector3(.14,0,-.16) if size.x/size.y<.83 else Vector3(.50,0,-.57)
+		view_cam.look_at(at+aim);view_cam.current=true
+	if mali_gesture:
+		if id=="ask":mali_gesture.play(reduced_motion)
+		else:mali_gesture.cancel()
+	compose_shop_shot()
+
+func act(code:String):
+	# Never allow a stale UI signal or malformed input to perform another page's action.
+	if not ui.modal or not allowed_choices.has(code):return
+	if coop_play and coop_play.intercept_act(code):return
+	match code:
+		"online":open_online_lobby();return
+		"back_online":back_to_title_from_online();return
+		"settings":menu_parent=page;sheet("settings");return
+		"controls":
+			controls_parent=page
+			if page=="pause":menu_parent="pause"
+			sheet("controls");return
+		"back_pause":sheet("pause");return
+		"back_menu":sheet(menu_parent);return
+		"back_controls":sheet(controls_parent);return
+		"restart_confirm":sheet("restart_confirm");return
+		"lang":ui.th=not ui.th;save_options();sheet(page);ui.focus_choice(code);return
+		"sound":
+			knock_audio=not knock_audio
+			if not knock_audio:
+				if synth.playing:synth.stop()
+				boatman_view.bell_strike.stop()
+			save_options();sheet(page);ui.focus_choice(code);return
+		"sensitivity":
+			look_step=(look_step+1)%LOOK_STEPS.size()
+			p.look_scale=LOOK_STEPS[look_step]
+			save_options();sheet(page);ui.focus_choice(code);return
+		"motion":
+			reduced_motion=not reduced_motion;ui.reduced_motion=reduced_motion
+			save_options();sheet(page);ui.focus_choice(code);return
+		"retry_pull":
+			if inv.retry_boatman():open_fight()
+			return
+		"take_rope","copy_rope":
+			if inv.choose_rope(code):
+				boatman_view.present_fixture(code=="copy_rope")
+				reopen_world()
+				ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if code=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
+			return
+		"begin":
+			opening=Opening.new();add_child(opening);opening.setup(self)
+			return
+		"p00_next":
+			if opening.next():
+				opening.finish();opening=null;reopen_world()
+				ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
+			return
+		"p00_replay":opening.replay();return
+		"leave":
+			if opening and page=="pause":opening.resume()
+			else:reopen_world()
+			return
+		"restart":get_tree().reload_current_scene();return
+		"lift":
+			if inv.enter_market():
+				for method in ["open_shutter","open_barrier","lift_shutter"]:
+					if world.has_method(method):world.call(method);break
+				reopen_world();keep_latch_in_frame();return
+		"ask":sheet("ask");return
+		"meet":
+			if inv.meet():reopen_world();return
+	if page in ["ledger","notice","crate"]:
+		var source:=page
+		if inv.mark_fact(page,code):
+			reopen_world()
+			match source:
+				"ledger":ui.say(t("ขิม: รถออกไปแล้วจริง แต่ในบัญชีไม่ได้ลงยอดคนขึ้นรถ อย่าเพิ่งเชื่อกระดาษที่เย็บทับเลยนะต้น","Khim: That truck left, yes. We have no head count in this ledger. Don't take that stapled slip at its word, Ton."))
+				"notice":ui.say(t("เอก: เขางดเรือโดยสารที่ท่าบน ไม่ได้สั่งปิดท่าล่างเสียหน่อย","Ek: They suspended the upper ferry. Nothing here says the lower pier closed."))
+				"crate":ui.say(t("อ้อม: ตรารับยังอยู่ แต่น้ำลบชื่อคนเซ็นไปแล้ว","Aom: The stamp is still here. The water took the name."))
+		else:
+			sheet(page,t("ต้น: ตัวหนังสือตรงไหนยืนยันข้อสรุปนั้น?","Ton: Which words actually support that reading?"))
+		return
+	if page=="compare":
+		if inv.deduce(code):sheet("decide")
+		else:sheet("compare",MarketVerdict.retry(ui.th))
+		return
+	if page=="decide":
+		if inv.decide(code):
+			reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."))
+		return
+	if page=="tune" and code in ["band1","band2","band3"]:
+		var pass_step:bool=inv.tune({"band1":1,"band2":2,"band3":3}[code])
+		if recorder_view:recorder_view.set_group(knocks_in_group(),inv.pulse_index,inv.stage=="rally")
+		if not pass_step:wave_clock=0.0;last_bell=-1
+		if inv.stage=="rally":
+			if actors.has("party_khim"):
+				var khim:Node3D=actors.party_khim
+				khim.global_position=boatman_view.to_global(Vector3(1.49,.03,2.40))
+				var bell_at:Vector3=boatman_view.to_global(boatman.POST+Vector3(-.32,0,.02))
+				khim.look_at(Vector3(bell_at.x,khim.global_position.y,bell_at.z),Vector3.UP)
+			reopen_world();ui.say(t("ขิม: เสียงมาจากท่าล่างจริง ๆ ต้น เก็บเทปไว้นะ","Khim: It came from the lower pier. Keep that tape, Ton."))
+		else:
+			sheet("tune","" if pass_step else t("คลื่นขาด ลองฟังจังหวะแรกใหม่","Signal lost. Listen from the first group again."))
+		return
+
+func interact():
+	if coop_play and coop_play.intercept_interact():return
+	if ui.modal:return
+	nearest=nearest_to_player()
+	match nearest:
+		"barrier":sheet("shutter")
+		"mali":
+			if inv.stage=="meet":sheet("talk")
+			elif inv.stage=="compare":sheet("compare")
+			elif inv.stage=="decide":sheet("decide")
+		"ledger","notice","crate":sheet(nearest)
+		"ghost":
+			wave_clock=0.0;last_bell=-1;sheet("tune")
+		"dock":
+			if inv.start_boatman():open_fight()
+			elif inv.finish():sheet("done")
+
+func _input(ev):
+	if not is_node_ready() or not ui.is_inside_tree(): return
+	if is_instance_valid(room_exit) and room_exit.visible:return
+	if in_online_game():
+		var wants_exit:bool=ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_ESCAPE
+		wants_exit=wants_exit or (ev is InputEventJoypadButton and ev.pressed and ev.button_index==JOY_BUTTON_START)
+		if wants_exit:
+			ask_leave_online();get_viewport().set_input_as_handled();return
+	if ev is InputEventJoypadButton and ev.pressed:combat_pad=true
+	elif (ev is InputEventKey or ev is InputEventMouseButton) and ev.pressed:combat_pad=false
+	if page=="p00" and opening:
+		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_E:
+			act("p00_next");get_viewport().set_input_as_handled();return
+		if (ev is InputEventScreenTouch or (ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT)) and ev.pressed:
+			if opening.hit(ev.position):
+				act("p00_next");get_viewport().set_input_as_handled();return
+	if inv.stage=="fight" and not ui.modal:
+		var button:=""
+		if ev is InputEventMouseButton and ev.pressed and not DisplayServer.is_touchscreen_available():
+			combat_pad=false
+			if ev.button_index==MOUSE_BUTTON_LEFT:button="bell"
+			if ev.button_index==MOUSE_BUTTON_RIGHT:button="guard"
+		elif ev is InputEventKey and ev.pressed and not ev.echo:
+			combat_pad=false
+			if ev.keycode==KEY_F:button="bell"
+			if ev.keycode==KEY_G:button="guard"
+		elif ev is InputEventJoypadButton and ev.pressed:
+			combat_pad=true
+			if ev.button_index==JOY_BUTTON_X:button="bell"
+			if ev.button_index==JOY_BUTTON_LEFT_SHOULDER:button="guard"
+		if button!="":
+			combat_action(button);get_viewport().set_input_as_handled();return
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if page=="tune" and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3]:
+			var idx:int=([KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3].find(ev.keycode) % 3)+1
+			act("band"+str(idx));get_viewport().set_input_as_handled()
+		elif ev.keycode==KEY_E and page=="shutter":act("lift");get_viewport().set_input_as_handled()
+		elif ev.keycode==KEY_E and not ui.modal and not latch_return:interact();get_viewport().set_input_as_handled()
+		elif ev.keycode==KEY_ESCAPE and inv.stage!="done":
+			back_from_sheet();get_viewport().set_input_as_handled()
+	if ev is InputEventJoypadButton and ev.pressed:
+		if ev.button_index==JOY_BUTTON_A and page=="shutter":
+			var chosen:=get_viewport().gui_get_focus_owner()
+			act(str(chosen.get_meta("choice","lift")) if chosen else "lift")
+			get_viewport().set_input_as_handled()
+		elif ev.button_index==JOY_BUTTON_A and not ui.modal and not latch_return:
+			interact();get_viewport().set_input_as_handled()
+		elif ev.button_index==JOY_BUTTON_START and not ui.modal:
+			sheet("pause");get_viewport().set_input_as_handled()
+		elif (ev.button_index==JOY_BUTTON_B or ev.button_index==JOY_BUTTON_START) and ui.modal and page not in ["cover","done"]:
+			back_from_sheet();get_viewport().set_input_as_handled()
+	if page=="shutter" and ((ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT) or ev is InputEventScreenTouch):
+		if ev.pressed and grip_hit(ev.position):
+			act("lift");get_viewport().set_input_as_handled()
+			return
+	if ev is InputEventMouseButton and ev.pressed and not ui.modal and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and not DisplayServer.is_touchscreen_available():
+		p.ignore_look_until=Time.get_ticks_msec()+330
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+# No encounter camera, auto-turn or teleport. Retries restart the pull at the same feet.
+func open_fight():
+	reopen_world();boatman_view.show()
+	boatman_view.present(boatman.phase,boatman.progress())
+	ui.say(t("ขิม: มันมองสมุดอยู่! ต้น บอกให้เราตีระฆังตอนเชือกตกนะ","Khim: It wants the ledger! Ton, call for the bell when the rope drops."))
+	ui.caption_age=boatman.DURATIONS["approach"]
+	combat_hud()
+
+func field_prompt():
+	if inv.stage=="fight" and not ui.modal:
+		if boatman.phase=="recovery":combat_action("bell")
+		elif boatman.phase in ["warning","sweep"]:combat_action("guard")
+	else:interact()
+
+func can_reach_post()->bool:
+	var local:=boatman_view.to_local(p.global_position)
+	if not p.is_on_floor() or not boatman.near_bell(local):return false
+	# The bell call must reach across the actual pier, on foot; not from another floor or through a wall.
+	var post:Vector3=boatman_view.to_global(boatman.POST+Vector3(-.32,1.50,.02))
+	var query:=PhysicsRayQueryParameters3D.create(p.cam.global_position,post,1,[p.get_rid()])
+	query.hit_from_inside=true
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func combat_action(action:String):
+	if coop_play and coop_play.intercept_combat(action):return
+	if inv.stage!="fight" or ui.modal:return
+	if action=="guard":
+		if boatman.guard():combat_hud()
+		return
+	if not can_reach_post():
+		ui.say(t("ขิม: มายืนใกล้เสาระฆังก่อน","Khim: Come closer to the bell post."));return
+	if boatman.ring(boatman_view.to_local(p.global_position)):
+		if knock_audio:boatman_view.bell_strike.play()
+		ui.say(t("เสียงระฆังตัดจังหวะ คนลากเรือปล่อยเชือก","The bell breaks his rhythm. His hands let go."))
+	elif boatman.outcome=="early":
+		ui.say(t("ขิม: ยังตึงอยู่ รอให้เชือกตกก่อน","Khim: Still taut. Wait for the rope to drop."))
+	combat_hud()
+
+func _physics_process(dt:float):
+	if coop_play and coop_play.block_local_action():return
+	if inv.stage!="fight" or ui.modal:return
+	var prev:String=boatman.phase
+	var blocked:bool=boatman.braced
+	boatman.tick(dt,boatman_view.to_local(p.global_position))
+	if boatman.phase=="failed":
+		boatman_view.present("sweep",clampf((boatman_view.to_local(p.global_position).z-boatman.FRONT_NEAR)/(boatman.FRONT_FAR-boatman.FRONT_NEAR),0,1))
+		sheet("boatman_retry");return
+	boatman_view.present(boatman.phase,boatman.progress())
+	if not blocked and boatman.braced:ui.say(t("ต้นยันเท้าไว้ เชือกผ่านแล้ว","Ton holds his footing. The rope passes."))
+	if prev!="cleared" and inv.reveal_rope():
+		boatman_view.present_fixture(true)
+		sheet("boatman_rope")
+
+func combat_hud():
+	# One objective, one current input. Touch reuses the existing large field button.
+	nearest="";ui.combat_prompt_mode(true)
+	var cue:=""
+	var line:=""
+	var touch:=DisplayServer.is_touchscreen_available()
+	var brace_key:="" if touch else ("  [LB]" if combat_pad else "  [RMB / G]")
+	var bell_key:="" if touch else ("  [X]" if combat_pad else "  [LMB / F]")
+	match boatman.phase:
+		"approach":
+			line=t("กันคนลากเรือออกจากสมุด","Keep the boatman away from the ledger")
+		"warning":
+			line=t("เชือกยกขึ้นเหนือราง","The rope lifts above the track")
+			cue=t("ก้าวออกข้าง หรือยันตัว","Step aside or brace")+brace_key
+		"sweep":
+			line=t("เชือกกวาดมาตามพื้น!","The rope is sweeping!")
+			cue=t("ยันตัว","Brace")+brace_key if not boatman.braced else t("เชือกผ่านแล้ว","Rope cleared")
+			if boatman.guard_time>0.0:cue=t("กำลังยันตัว","Bracing")
+		"recovery":
+			line=t("เชือกตกแล้ว","The rope falls slack")
+			cue=t("ให้ขิมตีระฆัง","Call Khim’s bell")+bell_key if boatman.near_bell(boatman_view.to_local(p.global_position)) else t("กลับไปใกล้เสาระฆัง","Move closer to the bell post")
+		"stagger":
+			line=t("คนลากเรือคลายมือ","The boatman loosens his grip")
+	# Bilingual diegetic cue for approaching from the side, without turning the player.
+	var target:Vector3=boatman_view.to_global(Vector3.UP*1.2)
+	var local_view:Vector3=p.cam.to_local(target)
+	var direction:=""
+	if not p.cam.is_position_in_frustum(target):direction="  ›" if local_view.x>=0 else "  ‹"
+	ui.chapter.text=t("ท่าล่าง  /  คุ้มกันสมุด","LOWER PIER  /  DEFEND THE LEDGER")+direction
+	var counter:="   %d / %d"%[boatman.interrupts,boatman.REQUIRED]
+	ui.quest.text=line+counter
+	ui.prompt.visible=cue!=""
+	if cue!="":ui.prompt.text=cue
+
+func setup_knock_sound():
+	# Original hollow timber taps: impulse-excited damped wood modes, no voice recording.
+	var stream:=AudioStreamWAV.new()
+	stream.mix_rate=22050
+	stream.format=AudioStreamWAV.FORMAT_16_BITS
+	var samples:=PackedByteArray()
+	samples.resize(4400*2)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=715
+	for i in 4400:
+		var sec:float=float(i)/22050.0
+		var val:=0.30*sin(TAU*173.0*sec)*exp(-sec*35.0)+0.16*sin(TAU*427.0*sec)*exp(-sec*62.0)+0.13*rng.randf_range(-1.,1.)*exp(-sec*240.0)
+		samples.encode_s16(i*2,roundi(val*32767.0))
+	stream.data=samples
+	synth=AudioStreamPlayer.new();synth.stream=stream;synth.volume_db=-5.0;add_child(synth)
+
+func update_knocks(dt:float):
+	var prev:=wave_clock
+	wave_clock+=dt
+	var phase:=fmod(wave_clock,5.0)
+	if floori(prev/5.0)!=floori(wave_clock/5.0):last_bell=-1
+	for i in KNOCK_TIMES.size():
+		if phase>=KNOCK_TIMES[i] and i>last_bell:
+			last_bell=i
+			if knock_audio:synth.play()
+	var group:=knock_group()
+	var count:=knocks_in_group()
+	if recorder_view:recorder_view.set_group(count,inv.pulse_index,false)
+	ui.eyebrow.text=(t("ชุด %d/3 · เคาะ %d ครั้ง","Group %d/3 · Knocks: %d") % [group,count])
+
+func knock_group()->int:
+	var phase:=fmod(wave_clock,5.0)
+	return 1 if phase<1.42 else (2 if phase<2.44 else 3)
+
+func knocks_in_group()->int:
+	match knock_group():
+		1:return clampi(last_bell+1,0,2)
+		2:return 1 if last_bell>=2 else 0
+	return clampi(last_bell-2,0,3)

@@ -1,97 +1,133 @@
-name: Godot • build, playtest and deploy
+name: MONSOON Chapter 1 · Web
 on:
-  push:
-    branches: [main]
   pull_request:
+  push:
+    branches: [main, 'review/chapter1-peer-*']
   workflow_dispatch:
-    inputs:
-      full_browser_qa:
-        description: 'Run native and browser gameplay QA without deploying'
-        type: boolean
-        required: false
-        default: false
 permissions:
   contents: read
 concurrency:
-  group: godot-pages-${{ github.ref }}-${{ inputs.full_browser_qa && 'qa' || 'build' }}
-  cancel-in-progress: true
+  group: chapter1-pages-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
-      - name: Install official, checksum-pinned Godot and Web export template
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stage Chapter 1 source (no machine-local endpoint or credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/game" "$RUNNER_TEMP/site/monsoon" "$RUNNER_TEMP/evidence"
+          rsync -a --exclude='/.git*' --exclude='/.godot' --exclude='/build' --exclude='node_modules' ./ "$RUNNER_TEMP/game/"
+      - name: Install pinned Godot 4.7.2 and single-threaded Web template
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
           base='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable'
-          curl --retry 3 -fLsS "${base}_linux.x86_64.zip" -o godot.zip
-          curl --retry 3 -fLsS "${base}_export_templates.tpz" -o templates.tpz
+          curl --fail --location --silent --show-error --retry 3 "${base}_linux.x86_64.zip" -o godot.zip
+          curl --fail --location --silent --show-error --retry 3 "${base}_export_templates.tpz" -o templates.tpz
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
           echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz' | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/godotbin"
-          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godotbin/godot"
-          chmod +x "$RUNNER_TEMP/godotbin/godot"
+          mkdir -p godotbin
+          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > godotbin/godot
+          chmod +x godotbin/godot
           echo "$RUNNER_TEMP/godotbin" >> "$GITHUB_PATH"
           dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$dest"
           unzip -j templates.tpz 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d "$dest"
-      - name: Validate Godot source and export release
+      - name: Import and export Chapter 1, not the legacy build
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/evidence/native build/web
-          godot --headless --editor --import --path . 2>&1 | tee build/evidence/native/import.log
-          if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/import.log; then exit 1; fi
-          godot --headless --path . --check-only --script res://src/core/main.gd 2>&1 | tee build/evidence/native/main-check.log
-          if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/main-check.log; then exit 1; fi
-          godot --headless --path . --export-release Web build/web/index.html 2>&1 | tee build/evidence/native/export.log
-          mkdir -p build/web/net
-          cp net/peerjs.min.js net/room.js net/PEERJS-LICENSE.txt build/web/net/
-          for f in index.html index.js index.wasm index.pck net/room.js net/peerjs.min.js net/PEERJS-LICENSE.txt; do test -s "build/web/$f"; done
-          if grep -Eq '^SCRIPT ERROR:|^ERROR:' build/evidence/native/export.log; then exit 1; fi
-          touch build/web/.nojekyll
-      - name: Full native gameplay QA
-        if: github.event_name == 'workflow_dispatch' && inputs.full_browser_qa
-        run: bash tests/run-native.sh
-      - uses: actions/setup-node@v5
-        if: github.event_name == 'workflow_dispatch' && inputs.full_browser_qa
-        with:
-          node-version: '24'
-      - name: Full browser gameplay QA under a GitHub Pages subpath
-        if: github.event_name == 'workflow_dispatch' && inputs.full_browser_qa
-        env:
-          BROWSER_WIDTH: '1024'
+          cd "$RUNNER_TEMP/game"
+          test -s src/ch1_online_lobby.gd
+          grep -Fq 'run/main_scene="res://main.tscn"' project.godot
+          grep -Fxq 'variant/thread_support=false' export_presets.cfg
+          run_checked() {
+            local name="$1"; shift
+            "$@" 2>&1 | tee "$RUNNER_TEMP/evidence/$name.log"
+            ! grep -E '^SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/evidence/$name.log"
+          }
+          run_checked import godot --headless --path . --editor --import
+          run_checked parse godot --headless --path . --check-only --script res://src/main.gd
+          out="$RUNNER_TEMP/site/monsoon"
+          run_checked export godot --headless --path . --export-release Web "$out/index.html"
+          for f in index.html index.js index.wasm index.pck; do test -s "$out/$f"; done
+          printf '%s\n' "$GITHUB_SHA" > "$out/build-revision.txt"
+          python3 "$GITHUB_WORKSPACE/.github/workflows/stage_ch1_peer.py" "$RUNNER_TEMP/game" "$out"
+          touch "$out/.nojekyll"
+      - name: Play the real export and test two independent peers at the Pages path
+        shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/browser-test" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2 express@4.22.3
-          "$RUNNER_TEMP/browser-test/node_modules/.bin/playwright" install --with-deps chromium
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs build/web --cinematic --touch
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node net/test-transport.cjs
-          NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/coop-browser.cjs build/web
-      - uses: actions/upload-artifact@v7
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
+          python -m pip install 'playwright==1.56.0'
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROMIUM_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
+          python -m http.server 8787 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/evidence/http.log" 2>&1 &
+          http_pid=$!
+          "$RUNNER_TEMP/qa/node_modules/.bin/peerjs" --host 127.0.0.1 --port 9001 --path /peer > "$RUNNER_TEMP/evidence/signal.log" 2>&1 &
+          peer_pid=$!
+          trap 'kill "$http_pid" "$peer_pid" 2>/dev/null || true' EXIT
+          for _ in {1..100}; do
+            if curl -fsS http://127.0.0.1:8787/monsoon/build-revision.txt >/dev/null && curl -fsS http://127.0.0.1:9001/peer/peerjs/id >/dev/null; then break; fi
+            sleep .2
+          done
+          curl -fsS http://127.0.0.1:9001/peer/peerjs/id >/dev/null
+          node .github/workflows/ch1-start-smoke.cjs
+          CHROME_BIN="$CHROMIUM_PATH" RTC_MARKET=1 CH1_EVIDENCE="$RUNNER_TEMP/evidence" \
+            PEER_QA_INIT="window.__MONSOON_TEST_SIGNAL__={host:'127.0.0.1',port:9001,path:'/peer'}" \
+            python .github/workflows/ch1-peer-e2e.py 'http://127.0.0.1:8787/monsoon/' local-signal
+      - name: Check public PeerJS signaling independently (advisory)
+        id: public_signal
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROMIUM_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
+          node .github/workflows/ch1-public-signal.cjs "$RUNNER_TEMP/site/monsoon" "$RUNNER_TEMP/evidence/public-signal.json"
+      - name: Summarize public service result
+        if: always() && steps.public_signal.outcome == 'failure'
+        run: echo '::warning::Public PeerJS registration/connection was not verified. Check public-signal.json; local RTC passing does not prove WAN availability.'
+      - name: Upload test evidence
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: godot-browser-evidence
-          path: build/evidence
-      - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.full_browser_qa
-      - uses: actions/upload-pages-artifact@v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.full_browser_qa
+          name: chapter1-web-evidence
+          path: ${{ runner.temp }}/evidence
+      - name: Upload verified Chapter 1
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: build/web
+          path: ${{ runner.temp }}/site/monsoon
+
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.full_browser_qa
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       pages: write
       id-token: write
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy tested Web export
+        id: publish
         uses: actions/deploy-pages@v4

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="54" viewBox="0 0 384 54">
+ <defs>
+  <linearGradient id="stock"><stop stop-color="#daca9d"/><stop offset=".58" stop-color="#d1b985"/><stop offset=".79" stop-color="#b8a175" stop-opacity=".75"/><stop offset="1" stop-color="#937c51" stop-opacity="0"/></linearGradient>
+  <linearGradient id="grain" x2="0" y2="1"><stop stop-color="#e3c996" stop-opacity=".1"/><stop offset="1" stop-color="#8a754d" stop-opacity=".28"/></linearGradient>
+ </defs>
+ <path fill="url(#stock)" d="M3 4 24 3l15 1 38-2 18 2 30-1 22 1 18-2 30 2 29-1 17 2 26-1 10 2 34-1 4 2 27 1-11 2 22 3-11 1 32 4-27 3 25 2-8 3 23 3-22 2 12 3-35 2 16 3-25 1 13 2-34 1-3 4-27-1-19 3-25-1-15 2-18-2-33 2-11-1-43 1-16-2-22 1-20-2-27 1L3 50 2 43l1-9-1-7 1-12z"/>
+ <path fill="none" stroke="#71593a" stroke-opacity=".16" d="m5 41 102 .5 59-.7 44 1m-184 4 106-.5 72 1m-199-36 83 .6 47-1 94 1m-179 4 64-1 61 .4"/>
+</svg>

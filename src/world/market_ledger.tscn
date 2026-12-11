@@ -1,8 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://src/world/market_ledger.gd" id="1"]
-
-[node name="MarketLedger" type="CanvasLayer"]
-layer = 41
-visible = false
-script = ExtResource("1")

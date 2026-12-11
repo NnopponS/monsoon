@@ -1,11 +1,6 @@
 .godot/
-dist/
-export/
-.playwright/
-node_modules/
+.DS_Store
+*.tmp
 *.log
 build/
-.devin/tmp-*/
-__pycache__/
-*.pyc
-.ohmygame/build/
+dist/

@@ -1,0 +1,526 @@
+extends Node3D
+signal gate_unlatched
+## Khlong Tan, 2547. Authored shop island, inner market aisle and west delivery passage.
+## Asset coordinates are Y-up; the six counters face inward, north landing is -Z.
+const MARKET := "res://assets/models/districts/market_walk.glb"
+const C := {
+	"teak":"5d4435","wood":"866748","honey":"aa8757","ink":"333f41",
+	"tin":"676d66","tile":"936047","ochre":"aa8357","paint":"82958a",
+	"soil":"615844","moss":"52624b","leaf":"47634c","leaf2":"637b50",
+	"paper":"d9ca9a","faded":"355853","reed":"847b4e","rope":"917d59","sand":"9c9270",
+	"cream":"cbbda6","red":"9d4c35","mud":"62564a","paddy":"738368","rail":"695542"}
+const STALLS := [[-4.42,3.27,42.0],[-5.0,-1.93,62.0],[-4.25,-7.22,34.0],[4.43,2.45,-50.0],[4.48,-2.54,-58.0],[4.09,-7.63,-34.0]]
+const MaliHouse=preload("res://src/ch1_mali_house.gd")
+const GateHardware=preload("res://src/ch1_market_gate.gd")
+const MarketArrival=preload("res://src/ch1_market_arrival.gd")
+var _gate_hardware
+var _mali_house
+var _built := false
+var _groups := {}
+var _mats := {}
+var _geos := {}
+var _shutter: Node3D
+var _shutter_collision: StaticBody3D
+var _opened := false
+var _sun: DirectionalLight3D
+var _sky: WorldEnvironment
+
+func get_spawn() -> Vector3:
+	return Vector3(0,0.18,11.9)
+
+func setup() -> void:
+	if _built: return
+	_built = true
+	_atmosphere()
+	var shops := _asset(MARKET, Vector3.ZERO)
+	if shops == null:
+		push_warning("Missing authored market GLB; this is not the distributable village.")
+		for i in STALLS.size():
+			if i!=1: _shelter(Vector3(STALLS[i][0],0,STALLS[i][1]),2.5,1.45,i)
+	# Authored timber floor tops at 12 cm; market walk has an unobstructed level spine.
+	_solid(Vector3(0,-.16,.50),Vector3(15.48,.28,26.9))
+	_block(Vector3(0,-.105,11.72),Vector3(15.50,.16,4.4),"soil")
+	if shops:
+		var old:=shops.find_child("Mali_Groceries",true,false)
+		if old:
+			old.get_parent().remove_child(old)
+			old.free()
+		_shop_collision(shops)
+	_mali_house=MaliHouse.new(); _mali_house.name="MaliGroceryHouse"; add_child(_mali_house)
+	_mali_house.build(self)
+	for i in STALLS.size():
+		if shops: break
+		if i==1: continue
+		var rec:Array=STALLS[i]
+		var at := Vector3(rec[0],0,rec[1]); var basis := Basis(Vector3.UP,deg_to_rad(rec[2]))
+		var halfw:float= [2.0,2.07,1.65,1.62,1.58,1.43][i]
+		_solid(at + basis*Vector3(0,1.10,-1.05),Vector3(halfw*2,2.20,.12),basis)
+		if i == 1:
+			for s in [-1,1]: _solid(at+basis*Vector3(s*2.10,1.29,-.35),Vector3(.12,2.58,1.94),basis)
+			_solid(at+basis*Vector3(.41,.49,.44),Vector3(1.98,.98,.62),basis)
+		elif i in [0,2,3]:
+			_solid(at+basis*Vector3(0,.37,.12),Vector3(halfw*1.55,.74,.67),basis)
+	_landing()
+	_village()
+	_mark("notice",Vector3(1.94,1.25,-10.45))
+	_mark("crate",Vector3(-5.45,.94,-12.74))
+	_mark("ghost",Vector3(-7.05,.06,-14.24))
+	_mark("dock",Vector3(-2.22,.08,-13.62))
+	_entrance_shutter()
+	var arrival:=MarketArrival.new();arrival.name="MarketArrival";add_child(arrival)
+	arrival.build(self)
+	_mark("barrier",Vector3(0,1.12,10.30))
+	_mark("party_khim",Vector3(-2.36,.01,11.40))
+	_mark("party_aom",Vector3(2.37,.01,10.08))
+	_mark("party_ek",Vector3(2.05,.01,12.52))
+	_flush()
+
+func can_use_shop_counter(player_feet:Vector3)->bool:
+	return _mali_house!=null and _mali_house.allows_counter(player_feet)
+
+func _shop_collision(shops:Node3D) -> void:
+	# The GLB contains individual stalls. Keep their actual irregular layout,
+	# including the open front and handcart, instead of fencing each footprint
+	# with a single box. Exclude thin floor slats/roof from capsule contact.
+	for node in shops.find_children("*","MeshInstance3D",true,false):
+		var item:=node as MeshInstance3D
+		var name_low:=str(item.name).to_lower()
+		if not item.mesh or "canal" in name_low: continue
+		var raw:=item.mesh.get_faces()
+		var triangles:=PackedVector3Array()
+		for i in range(0,raw.size(),3):
+			var lo:=minf(raw[i].y,minf(raw[i+1].y,raw[i+2].y))
+			var hi:=maxf(raw[i].y,maxf(raw[i+1].y,raw[i+2].y))
+			if hi<.30 or lo>2.55:continue
+			for j in 3: triangles.append(raw[i+j])
+		if triangles.is_empty():continue
+		var surface:=ConcavePolygonShape3D.new(); surface.backface_collision=true;surface.set_faces(triangles)
+		var body:=StaticBody3D.new(); var collider:=CollisionShape3D.new(); collider.shape=surface;body.add_child(collider);item.add_child(body)
+
+func _mark(id:String, p:Vector3) -> void:
+	var marker:=Marker3D.new(); marker.name=id; add_child(marker); marker.position=p
+
+func _asset(path:String,p:Vector3,yaw:float=0.,s:float=1.) -> Node3D:
+	if not ResourceLoader.exists(path): return null
+	var pack := load(path) as PackedScene
+	if not pack: return null
+	var item:=pack.instantiate() as Node3D
+	if not item: return null
+	add_child(item); item.position=p; item.rotation.y=yaw; item.scale*=s
+	return item
+
+func _mat(k:String) -> StandardMaterial3D:
+	if _mats.has(k): return _mats[k]
+	var m:=StandardMaterial3D.new(); m.albedo_color=Color.from_string(C.get(k,"666666"),Color.WHITE)
+	# Wet exposed iron, washed varnish, and absorbent rope/rice paper do not shine alike.
+	m.roughness={"tin":.38,"rail":.61,"faded":.53,"wood":.71,"teak":.68,"rope":.97,"paper":.95}.get(k,.84)
+	m.metallic=.22 if k=="tin" else 0.0
+	_mats[k]=m; return m
+
+func _group(geo:String,mat:String,t:Transform3D) -> void:
+	var k:=geo+":"+mat
+	if not _groups.has(k): _groups[k]=[]
+	_groups[k].append(t)
+
+func _block(p:Vector3, size:Vector3, mat:String, basis:Basis=Basis.IDENTITY) -> void:
+	_group("box",mat,Transform3D(basis.scaled_local(size),p))
+
+func _beam(a:Vector3,b:Vector3,r:float,mat:String) -> void:
+	var ab:=b-a; var up:=ab.normalized()
+	var side:=up.cross(Vector3.RIGHT if absf(up.x)<.8 else Vector3.FORWARD).normalized()
+	_group("cylinder",mat,Transform3D(Basis(side,up,side.cross(up)).scaled_local(Vector3(r,ab.length(),r)),(a+b)*.5))
+
+func _solid(p:Vector3,size:Vector3,basis:Basis=Basis.IDENTITY) -> void:
+	var body:=StaticBody3D.new(); var cs:=CollisionShape3D.new(); var shape:=BoxShape3D.new()
+	shape.size=size; cs.shape=shape; body.add_child(cs); add_child(body); body.transform=Transform3D(basis,p)
+
+func _flush() -> void:
+	var cube:=BoxMesh.new()
+	var stem:=CylinderMesh.new(); stem.height=1.0; stem.top_radius=.91; stem.bottom_radius=1.; stem.radial_segments=8; stem.rings=1
+	for k in _groups:
+		var parts:=str(k).split(":"); var mesh:Mesh=cube if parts[0]=="box" else stem
+		var mm:=MultiMesh.new(); mm.transform_format=MultiMesh.TRANSFORM_3D; mm.mesh=mesh; mm.instance_count=_groups[k].size()
+		for i in mm.instance_count: mm.set_instance_transform(i,_groups[k][i])
+		var item:=MultiMeshInstance3D.new(); item.multimesh=mm; item.material_override=_mat(parts[1])
+		item.name="Village_"+parts[0]+"_"+parts[1]; add_child(item)
+	_groups.clear()
+
+func _landing() -> void:
+	# North wharf wraps east along the canal; a west loading passage connects through two stalls.
+	_solid(Vector3(-.18,-.19,-13.75),Vector3(15.82,.34,2.63))
+	for i in 83:
+		var x:float=-8.0+i*.192
+		_block(Vector3(x,-.046,-13.75), Vector3(.183,.075,2.60),["wood","teak","wood","honey","rail"][i%5])
+	for k in 19:
+		var z:float=4.8-k*.99
+		_block(Vector3(-7.10,-.06,z),Vector3(1.22,.08,.98),"rail" if k%4==0 else "wood")
+	# Rope railing (west); it follows the actual edge rather than an invisible wall in the aisle.
+	# Use the original post positions except at Mali's landward threshold.
+	var west_a:=Vector3(-7.75,0,13.70);var west_b:=Vector3(-7.75,0,-12.57)
+	for bay in 11:
+		var a:=west_a.lerp(west_b,bay/11.0);var b:=west_a.lerp(west_b,(bay+1)/11.0)
+		if a.z<=-3.95 or b.z>=-1.85: _fence(a,b,1)
+		else:
+			if a.z> -1.85:_fence(a,Vector3(-7.75,0,-1.85),1)
+			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
+	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-14.93),11)
+	_fence(Vector3(-7.75,0,13.64),Vector3(7.73,0,13.64),7)
+	_fence(Vector3(-8.04,0,-12.50),Vector3(-8.04,0,-15.06),1)
+	_fence(Vector3(-8.04,0,-15.03),Vector3(7.72,0,-15.03),7)
+	# Notice is attached to a sloping wooden display, with slips for upper / lower pier.
+	for x in [1.52,2.25]: _beam(Vector3(x,0,-10.65),Vector3(x,1.67,-10.65),.048,"wood")
+	_block(Vector3(1.89,1.25,-10.66),Vector3(.97,.71,.12),"teak")
+	_block(Vector3(1.91,1.26,-10.588),Vector3(.70,.48,.024),"paper")
+	for i in 5:
+		_block(Vector3(1.85,1.398-i*.068,-10.57),Vector3(.47-i*.019,.009,.008),"faded")
+	_solid(Vector3(1.89,.79,-10.65),Vector3(.94,1.58,.18))
+	# The salvage receipt is bound to the crate, not floating above the lane.
+	_crate(Vector3(-5.45,0,-12.79),.92,.63,.68)
+	_crate(Vector3(-6.38,0,-13.19),.76,.55,.54)
+	_rice_sacks()
+	_block(Vector3(-5.44,.945,-12.77),Vector3(.31,.014,.21),"paper",Basis(Vector3.UP,.19))
+	for i in 3:
+		_block(Vector3(-5.5+i*.081,.952,-12.78),Vector3(.012,.007,.10),"faded")
+	# Broken boom raised at shoulder height off the main walking line.
+	_beam(Vector3(2.05,0,-13.83),Vector3(2.05,1.10,-13.83),.092,"teak")
+	_beam(Vector3(2.04,.97,-13.83),Vector3(1.12,2.89,-13.83),.058,"red")
+	_solid(Vector3(2.05,.5,-13.83),Vector3(.20,1.,.20))
+	_asset("res://assets/models/props/boat_hull.glb",Vector3(-9.75,-.29,-10.69),-.12)
+	# Set the booth on the existing wharf beyond the basket stall. Its open
+	# ticket window faces the turn from the market lane onto the landing.
+	var ticket_origin := Vector3(3.86,0,-13.23)
+	var ticket_yaw := -1.02
+	var ticket_basis := Basis(Vector3.UP,ticket_yaw)
+	var booth := _asset("res://assets/models/districts/landing_booth.glb",ticket_origin,ticket_yaw)
+	if booth: _light_ticket_window(booth)
+	# Same blocker, rotated with the booth; keep the approach and dock lane open.
+	_solid(ticket_origin+ticket_basis*Vector3(-.19,1.12,-.19),Vector3(1.76,2.25,1.48),ticket_basis)
+	_water()
+	_roof_runoff()
+
+func _light_ticket_window(booth:Node3D) -> void:
+	# Use the authored lantern on the right jamb. The fixture and ticket rolls
+	# share a single mesh; only the globe uses column 2, row 3 of its 8x4 atlas.
+	var fixture := booth.find_child("Ticket_rolls_and_shift_light",true,false) as MeshInstance3D
+	if not fixture or not fixture.mesh: return
+	var original := fixture.get_active_material(0) as StandardMaterial3D
+	if not original: return
+	var globe := original.duplicate() as StandardMaterial3D
+	globe.emission_enabled=true
+	globe.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
+	globe.emission=Color("#ffca89")
+	globe.emission_energy_multiplier=.68
+	globe.emission_texture=preload("res://assets/lighting/booth_lamp_glass_mask.png")
+	fixture.set_surface_override_material(0,globe)
+
+	# Exit the existing lower cap, aim at the service shelf and the near plinth.
+	# Short, unshadowed cone: no competing pool at the posted notice or canal.
+	var spill := SpotLight3D.new()
+	spill.name="Shift_lantern_counter_spill"
+	fixture.add_child(spill)
+	spill.position=Vector3(.82,1.791,.59)
+	spill.basis=Basis.looking_at(Vector3(-.25,-.416,.205),Vector3.UP)
+	spill.light_color=Color("#ffd6a5")
+	spill.light_energy=.70
+	spill.light_specular=.28
+	spill.spot_range=1.85
+	spill.spot_angle=49.
+	spill.spot_angle_attenuation=1.35
+	spill.spot_attenuation=1.3
+	spill.shadow_enabled=false
+
+func _rice_sacks() -> void:
+	# Rice filled in coarse woven bags, with a printed stripe and tied ends. The
+	# stamped receipt lies on the top bag, not on the box beneath the shipment.
+	var mesh_builder:=SurfaceTool.new(); mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for line in [[Vector3(-5.45,.64,-12.79),.81,.53,.30,.10],[Vector3(-6.40,.55,-13.14),.65,.42,.29,-.18],[Vector3(-6.23,.54,-12.77),.64,.40,.28,.20]]:
+		var p:Vector3=line[0];var w:float=line[1];var d:float=line[2];var h:float=line[3];var angle:float=line[4]
+		var rings: Array[Vector3]=[]
+		for j in 7:
+			var f:=j/6.
+			var radius:float=[.72,.88,1.0,.99,.90,.71,.14][j]
+			for k in 20:
+				var a:=TAU*k/20.;var cs:=cos(a);var sn:=sin(a)
+				var pinch:=1.-.065*pow(cos(3.*a+f*.5),6.)*f
+				var v:=Vector3(signf(cs)*pow(absf(cs),.72)*w*.5*radius*pinch,h*f,signf(sn)*pow(absf(sn),.72)*d*.5*radius*pinch)
+				rings.append(p+v.rotated(Vector3.UP,angle))
+		for j in 6:
+			for k in 20:
+				var a:int=j*20+k;var b:int=j*20+(k+1)%20
+				var col:=Color("#beaa80") if k%4 else Color("#ac9873")
+				if k==3 or k==13: col=Color("#627667")
+				_tri(mesh_builder,rings[a],rings[b],rings[a+20],col)
+				_tri(mesh_builder,rings[b],rings[b+20],rings[a+20],col)
+		for k in 20: _tri(mesh_builder,rings[120+k],rings[120+(k+1)%20],p+Vector3.UP*(h+.008),Color("#aa9773"))
+		_beam(p+Vector3(-w*.54,.10,.04),p+Vector3(-w*.45,.18,.04),.023,"rope")
+	var bags:=MeshInstance3D.new(); bags.mesh=mesh_builder.commit()
+	var cloth:=StandardMaterial3D.new();cloth.vertex_color_use_as_albedo=true;cloth.roughness=.98;cloth.cull_mode=BaseMaterial3D.CULL_DISABLED
+	bags.material_override=cloth;bags.name="RiceFreightBundles";add_child(bags)
+func _crate(p:Vector3,w:float,h:float,d:float) -> void:
+	_block(p+Vector3(0,h*.5,0),Vector3(w*.94,h*.90,d*.94),"teak")
+	for n in 5:
+		var x:float=(n-2)*w*.194
+		_block(p+Vector3(x,h-.014,0),Vector3(w*.18,.038,d),"wood" if n%3 else "honey")
+	for s in [-1,1]:
+		for y in [h*.12,h*.86]: _block(p+Vector3(0,y,s*d*.5),Vector3(w,.10,.034),"honey")
+		_block(p+Vector3(s*w*.38,h*.5,d*.49),Vector3(.046,h,.036),"tin")
+	_solid(p+Vector3(0,h*.50,0),Vector3(w,h,d))
+
+func _fence(a:Vector3,b:Vector3,count:int) -> void:
+	var b1:=Basis(Vector3.UP,-atan2(b.z-a.z,b.x-a.x))
+	_solid((a+b)*.5+Vector3.UP*.40,Vector3(a.distance_to(b),.80,.095),b1)
+	for i in count+1:
+		var p:=a.lerp(b,float(i)/count)
+		_beam(p-Vector3.UP*.25,p+Vector3.UP*.88,.056,"rail")
+		if i==count: continue
+		var q:=a.lerp(b,float(i+1)/count)
+		var mid:Vector3=(p+q)*.5
+		for h in [.38,.72]:
+			_beam(p+Vector3.UP*h,mid+Vector3.UP*(h-.065),.017,"rope")
+			_beam(mid+Vector3.UP*(h-.065),q+Vector3.UP*h,.017,"rope")
+
+func _entrance_shutter() -> void:
+	# Retractable half-height hand-lift grille, installed between the entrance
+	# posts on the raised street; you can see the market and where you are going.
+	var z := 10.28
+	# Closed neighbouring shopfronts flank the sliding grille. The player
+	# enters its aperture, not an unmarked opening beside it.
+	for s in [-1,1]:
+		_solid(Vector3(s*4.78,.64,z),Vector3(5.91,1.28,.15))
+		for j in 4:
+			var x:float=s*(1.85+j*1.93)
+			_beam(Vector3(x,-.05,z),Vector3(x,1.49,z),.063,"teak")
+		for h in [.32,.94,1.36]: _block(Vector3(s*4.78,h,z),Vector3(5.91,.114,.075),"wood")
+		for j in 25:
+			var x:float=s*(1.90+j*.229)
+			_block(Vector3(x,.80,z-.062),Vector3(.105,1.17,.035),"reed" if j%5 else "honey")
+	for side in [-1,1]:
+		var x:float=side*1.75
+		_block(Vector3(x,1.45,z),Vector3(.12,2.9,.15),"ink")
+		_solid(Vector3(x,1.45,z),Vector3(.12,2.9,.15))
+		_block(Vector3(x,.58,z+.12),Vector3(.17,.23,.07),"faded")
+	_block(Vector3(0,2.84,z),Vector3(3.69,.22,.30),"ink")
+	_shutter=Node3D.new(); _shutter.name="OperatingMarketShutter"; add_child(_shutter); _shutter.position=Vector3(0,2.74,z)
+	var slats:=MultiMesh.new(); var sm:=BoxMesh.new(); sm.size=Vector3(3.40,.069,.082)
+	slats.transform_format=MultiMesh.TRANSFORM_3D; slats.mesh=sm; slats.instance_count=18
+	for i in 18: slats.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(0,-.08-i*.136,0)))
+	var mesh:=MultiMeshInstance3D.new(); mesh.multimesh=slats; mesh.material_override=GateHardware.slat_surface(); _shutter.add_child(mesh)
+	var bottom:=MeshInstance3D.new(); var bm:=BoxMesh.new(); bm.size=Vector3(3.41,.11,.11); bottom.mesh=bm; bottom.material_override=_mat("wood"); _shutter.add_child(bottom); bottom.position.y=-2.48
+	for x in [-.73,.73]:
+		var rib:=MeshInstance3D.new(); var rm:=BoxMesh.new(); rm.size=Vector3(.035,2.47,.028); rib.mesh=rm; rib.material_override=_mat("tin"); _shutter.add_child(rib); rib.position=Vector3(x,-1.25,-.02)
+	_shutter_collision=StaticBody3D.new(); var cs:=CollisionShape3D.new(); var shape:=BoxShape3D.new(); shape.size=Vector3(3.46,2.65,.15); cs.shape=shape
+	_shutter_collision.add_child(cs); add_child(_shutter_collision); _shutter_collision.position=Vector3(0,1.37,z)
+	_gate_hardware=GateHardware.new();_gate_hardware.name="MarketLatchAssembly";add_child(_gate_hardware)
+	_gate_hardware.build(self,_shutter)
+
+func gate_is_passable()->bool:
+	return is_instance_valid(_shutter_collision) and _shutter_collision.collision_layer==0
+
+func open_shutter() -> void:
+	if _opened or not is_instance_valid(_shutter): return
+	_opened=true
+	var motion:=create_tween()
+	_gate_hardware.animate_release(motion)
+	motion.tween_callback(func():_gate_hardware.finish_hand();gate_unlatched.emit())
+	# At scale .31 the bottom rail is above 1.94 m, taller than the
+	# 1.74 m player capsule. Maintain the blocker until then, even with W held.
+	motion.tween_property(_shutter,"scale:y",.31,.46).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	motion.tween_callback(func():_shutter_collision.set_deferred("collision_layer",0))
+	motion.tween_property(_shutter,"scale:y",.075,.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _roof_runoff() -> void:
+	# Narrow drip curtains belong to particular eaves. No screen-wide rain or
+	# particles in the covered stalls: the player can watch it from shelter.
+	var shader:=Shader.new()
+	shader.code="""
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+varying vec4 tint;
+void vertex(){
+ tint=INSTANCE_CUSTOM;
+ float drip=fract(TIME*(0.82+0.55*tint.y)+tint.x);
+ VERTEX.y -= drip*(1.9+0.48*tint.z);
+ VERTEX.x += 0.065*drip;
+}
+void fragment(){ ALBEDO=vec3(.66,.75,.76); ALPHA=.15+.13*tint.w; }
+"""
+	var rain:=ShaderMaterial.new();rain.shader=shader
+	var drop:=BoxMesh.new();drop.size=Vector3(.009,.102,.009);drop.material=rain
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=drop;mm.instance_count=66
+	for i in mm.instance_count:
+		var stall:Array=STALLS[i%6];var yaw:=Basis(Vector3.UP,deg_to_rad(stall[2]))
+		var local:=Vector3(-1.63+float(i/6)*.32,2.48+.12*sin(i*.71),1.13)
+		var pos:=Vector3(stall[0],0,stall[1])+yaw*local
+		if i%6==1: pos=_mali_house.transform*Vector3(-2.55+float(i/6)*.51,2.54,-1.83)
+		mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
+		mm.set_instance_custom_data(i,Color(fposmod(i*.618,1.),fposmod(i*.249,1.),fposmod(i*.716,1.),fposmod(i*.319,1.)))
+	var drops:=MultiMeshInstance3D.new();drops.multimesh=mm;drops.name="Eave_water";drops.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(drops)
+
+func _water() -> void:
+	var water:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code="""
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 wp;
+void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+void fragment(){
+ vec2 p=wp.xz;
+ float phase=dot(p,vec2(.39,5.42))+.59*sin(p.x*1.7+p.y*.51)+TIME*.86;
+ float wave=sin(phase)+.49*sin(dot(p,vec2(-1.53,9.3))-TIME*.56);
+ float ripple=smoothstep(.82,1.33,wave)*(.53+.47*sin(p.x*1.37+.43*p.y));
+ // Only the lamp on the booth's canal face and the open northern sky leave trails.
+ // World-space ripples break each trail. No mirror pass, screen read or extra plane.
+ float drift=.28*sin(p.y*.53+TIME*.19);
+ float lamp=(1.-smoothstep(.18,1.7,abs(p.x-3.8+drift)))*(1.-smoothstep(.7,8.,abs(p.y+17.2)));
+ float gap=(1.-smoothstep(.3,3.6,abs(p.x+8.3+drift)))*(1.-smoothstep(1.,13.,abs(p.y+19.8)));
+ vec3 body=mix(vec3(.032,.086,.105),vec3(.070,.132,.153),.48+.22*wave);
+ ALBEDO=body; EMISSION=ripple*(lamp*vec3(.23,.128,.047)+gap*vec3(.052,.105,.14));
+ ROUGHNESS=.43-.12*ripple; METALLIC=.13;
+ NORMAL=normalize(NORMAL+vec3(.019*cos(phase),.0,.028*sin(p.y*4.3+TIME)));
+}"""
+	water.shader=shader
+	var p:=MeshInstance3D.new(); var plane:=PlaneMesh.new(); plane.size=Vector2(160,150); p.mesh=plane
+	p.material_override=water; p.name="Khlong_current"; add_child(p); p.position=Vector3(0,-.36,-15)
+
+func _shelter(p:Vector3,w:float,d:float,variant:int) -> void:
+	# Far-bank raised homes: a wash platform, belted cladding, hinges, bowing
+	# rafters and broad shade eaves. Keep these beyond the navigable channel.
+	var ridge:float=3.8+w*.15
+	var deck:float=.75+((variant%3)*.13)
+	for sx in [-1,1]:
+		for sz in [-1,1]:
+			var foot:=p+Vector3(sx*(w-.14),-.55,sz*(d-.08))
+			_beam(foot,foot+Vector3(.017,ridge+.49,0),.102,"teak")
+	var wall_color:String=["wood","faded","paint","honey","wood"][variant%5]
+	_block(p+Vector3(0,deck,0),Vector3(2*w+.44,.12,2*d+.65),"teak")
+	_block(p+Vector3(0,(deck+ridge)*.5,-d),Vector3(2*w,ridge-deck,.15),wall_color)
+	for sx in [-1,1]:
+		_block(p+Vector3(sx*w,(deck+ridge)*.5,0),Vector3(.15,ridge-deck,d*2),wall_color)
+	for j in 12:
+		var x:=(-w+w/12.)+float(j)*w/6.
+		if j in [5,6,7]: continue
+		var h:=ridge-deck-.18
+		if j in [1,2,9,10]:
+			_block(p+Vector3(x,deck+.53,d),Vector3(w/6.-.014,1.03,.13),wall_color)
+			_block(p+Vector3(x,ridge-.24,d),Vector3(w/6.-.014,.46,.13),wall_color)
+		else: _block(p+Vector3(x,deck+h*.5,d),Vector3(w/6.-.014,h,.13),wall_color)
+	for sx in [-1,1]:
+		_block(p+Vector3(sx*w*.68,deck+1.10,d+.05),Vector3(w*.50,.054,.23),"teak")
+	for side in [-1,1]:
+		var width:float=d+.55
+		var rise:float=width*.48
+		var basis:=Basis(Vector3.RIGHT,side*atan2(rise,width))
+		_block(p+Vector3(0,ridge+rise/2,side*width/2),Vector3(2*w+.84,.11,sqrt(width*width+rise*rise)),["tin","tile","ink"][variant%3],basis)
+		for i in 13:
+			var x:float=-w-.34+i*(w*2+.68)/12
+			_beam(p+Vector3(x,ridge+rise+.05,0),p+Vector3(x,ridge+.055,side*width),.029,"rail")
+	_beam(p+Vector3(-w-.51,ridge+(d+.55)*.48,0),p+Vector3(w+.51,ridge+(d+.55)*.48,0),.088,"tile")
+	if variant%2==0:
+		for n in 4:
+			_block(p+Vector3(.28,deck-(n+1)*.182,d+.58+n*.20),Vector3(1.12,.09,.29),"honey")
+
+func _village() -> void:
+	# From the market you look across flooded lanes to one working neighbourhood,
+	# not a row of repeated facades. Small houses face the water; larger backs
+	# frame the main gate and leave its entrance distinguishable.
+	var houses := [[-16,-9,2.6,1.9],[-17,1.6,2.,1.6],[-14.5,10.7,2.4,1.5],[-10.8,-24.4,3.25,2.1],[.0,-27.0,2.6,1.85],[10.3,-24.2,2.1,1.55],[13.8,-8.6,2.7,2.1],[13.9,1.25,2.1,1.75],[12.6,10.8,3.,1.70]]
+	for i in houses.size():
+		var v:Array=houses[i]; _shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i)
+	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
+		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
+	# Line of leaning palms silhouetted behind the low zinc roofs. Hand-authored
+	# ribbon mesh fronds form leaflets rather than clustered spheres.
+	var leaves:=SurfaceTool.new(); leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 35:
+		var x:float; var z:float
+		if i<12:
+			x=-19.-2.7*sin(i*2.13); z=-26.+i*4.3
+		elif i<24:
+			x=-30.+(i-12)*5.12; z=-29.-3.*cos(i*2.7)
+		else:
+			x=15.+2.9*sin(i*1.43); z=-22.+(i-24)*4.6
+		_palm(leaves,Vector3(x,-.10,z),4.1+1.65*sin(i*2.13)+.065*i,i*.73)
+	var leafmesh:=MeshInstance3D.new(); leafmesh.mesh=leaves.commit()
+	var leafmat:=StandardMaterial3D.new(); leafmat.vertex_color_use_as_albedo=true; leafmat.cull_mode=BaseMaterial3D.CULL_DISABLED; leafmat.roughness=.84
+	leafmesh.material_override=leafmat; leafmesh.name="Date_and_coconut_canopies"; add_child(leafmesh)
+	# Catchment gutters and a hand-operated water-level board on the pier.
+	for side in [-1,1]:
+		for i in 9:
+			var z:float=11.9-i*.32
+			_block(Vector3(side*2.26,-.012,z),Vector3(.22,.035,.31),"mud")
+	for j in 12:
+		_block(Vector3(-7.97,.05+j*.112,-14.61),Vector3(.148 if j%3==0 else .09,.023,.026),"cream")
+	_block(Vector3(-7.99,.51,-14.64),Vector3(.20,2.12,.064),"red")
+	# Narrow pools at the two pier cues, never a camera-attached fill. World
+	# layer only: these fixtures cannot wash out the hand-held recorder.
+	_pier_spill("Notice_paper_bounce", Vector3(2.87,2.17,-9.82),Vector3(1.87,1.12,-10.60),Color("#d2c69d"),1.24,3.6,52.)
+	_pier_spill("Canal_silver_edge",Vector3(-8.56,2.75,-15.75),Vector3(-7.02,1.14,-14.22),Color("#a7cfe0"),2.05,4.4,39.)
+
+func _pier_spill(label:String,source:Vector3,fall:Vector3,tint:Color,energy:float,reach:float,spread:float)->void:
+	var l:=SpotLight3D.new();l.name=label;add_child(l)
+	l.position=source;l.basis=Basis.looking_at(fall-source,Vector3.UP)
+	l.light_color=tint;l.light_energy=energy;l.light_specular=.47;l.light_cull_mask=1
+	l.spot_range=reach;l.spot_angle=spread;l.spot_angle_attenuation=.83;l.spot_attenuation=1.
+	l.shadow_enabled=false
+
+func _palm(s:SurfaceTool,base:Vector3,h:float,phase:float) -> void:
+	var a:=base;var b:=base+Vector3(.27*cos(phase),h*.45,.23*sin(phase));var c:=base+Vector3(.91*cos(phase),h,.58*sin(phase))
+	_beam(a,b,.15,"rail"); _beam(b,c,.13,"honey")
+	for j in 9:
+		var m:float=phase+j*TAU/9.; var d:=Vector3(cos(m),0,sin(m)); var r:=Vector3(-d.z,0,d.x)
+		var span:=2.15+.55*cos(m+j)
+		for k in 6:
+			var u:=float(k)/6.;var v:float=float(k+1)/6.
+			var pa:=c+d*span*u+Vector3.UP*(.78*sin(u*PI)-u*.66)
+			var pb:=c+d*span*v+Vector3.UP*(.78*sin(v*PI)-v*.66)
+			var color:=Color("#60764d") if (j+k)%3 else Color("#415f45")
+			for side in [-1,1]:
+				var tip:Vector3=pa+r*side*(.09+.36*sin((u+.08)*PI))+d*.28-Vector3.UP*.19
+				# Prune only far-bank leaflets that would pass through the rebuilt grocery.
+				var leaflet_box:=AABB(pa,Vector3.ZERO).expand(pb).expand(tip)
+				if not leaflet_box.intersects(AABB(Vector3(-16.97,.15,-5.62),Vector3(9.08,7.55,5.77))):
+					_tri(s,pa,pb,tip,color)
+
+func _tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,col:Color) -> void:
+	var n:Vector3=(c-a).cross(b-a).normalized()
+	for v in [a,b,c]:
+		s.set_normal(n);s.set_color(col);s.add_vertex(v)
+
+func _atmosphere() -> void:
+	var env:=Environment.new(); env.background_mode=Environment.BG_SKY
+	var sky:=Sky.new();var skyshader:=Shader.new()
+	skyshader.code="""
+shader_type sky;
+float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.55);}
+float noise2(vec2 p){
+ vec2 d=floor(p);vec2 f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hsh(d),hsh(d+vec2(1,0)),f.x),mix(hsh(d+vec2(0,1)),hsh(d+vec2(1,1)),f.x),f.y);
+}
+void sky(){
+ vec3 d=EYEDIR;
+ float alt=clamp(d.y,0.,1.);
+ vec2 uv=d.xz/(.18+alt)*.74;
+ float n=.56*noise2(uv*1.5+vec2(.3,1.7))+.29*noise2(uv*3.9)+.15*noise2(uv*8.3);
+ // Rain has moved east: one lighter gap above the northern canal. Sky
+ // shader colors are expressed for each renderer's output transfer curve.
+ float bank = smoothstep(.30,.74,n);
+ float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),8.);
+ vec3 horizon=vec3(.225,.292,.364)+west*vec3(.064,.058,.042);
+ vec3 cloud=mix(vec3(.079,.116,.185),vec3(.193,.258,.338),bank);
+ vec3 c=mix(horizon,cloud,smoothstep(-.025,.42,d.y));
+ COLOR=c;
+}
+"""
+	var sky_mat:=ShaderMaterial.new();sky_mat.shader=skyshader; sky.sky_material=sky_mat;sky.radiance_size=Sky.RADIANCE_SIZE_64; env.sky=sky
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#92a7bb"); env.ambient_light_energy=.51
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
+	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin=16.;env.fog_depth_end=68.;env.fog_depth_curve=1.25
+	env.fog_density=.66;env.fog_light_color=Color("#485a70");env.fog_sky_affect=0.0
+	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
+	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
+	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#a3bad8"); _sun.light_energy=.33; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
+	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=43.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	add_child(_sun)

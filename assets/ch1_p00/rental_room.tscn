@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/room_set.glb" id="set"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/fon_cassette.glb" id="fon"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/unlabelled_cassette.glb" id="blank"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/wet_packet_closed.glb" id="close"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/wet_packet_open.glb" id="open"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/woven_cloth.glb" id="fabric"]
+[ext_resource type="PackedScene" path="res://assets/ch1_p00/owner_mark.glb" id="owner"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/reel_recorder.glb" id="father"]
+
+[node name="RentalRoom" type="Node3D"]
+
+[node name="RentalInterior"  parent="." instance=ExtResource("set")]
+
+[node name="Envelope" type="Node3D" parent="."]
+position = Vector3(-0.34, 0.78, 0.07)
+rotation = Vector3(0, 0.1396263, 0)
+
+[node name="EnvelopeClosed"  parent="Envelope" instance=ExtResource("close")]
+visible = false
+
+[node name="EnvelopeOpen"  parent="Envelope" instance=ExtResource("open")]
+
+[node name="TapeFon"  parent="." instance=ExtResource("fon")]
+position = Vector3(-0.14, 0.781, 0.14)
+rotation = Vector3(0, -0.1919862, 0)
+
+[node name="TapeBlank"  parent="." instance=ExtResource("blank")]
+position = Vector3(0.035, 0.781, 0.15)
+rotation = Vector3(0, 0.1570796, 0)
+
+[node name="PhaKhaoMa"  parent="." instance=ExtResource("fabric")]
+position = Vector3(0.35, 0, 0)
+
+[node name="Recorder" type="Node3D" parent="."]
+position = Vector3(0.32, 0.791, 0.01)
+rotation = Vector3(0, 0.05235988, 0)
+
+[node name="FatherFieldRecorder"  parent="Recorder" instance=ExtResource("father")]
+position = Vector3(0, 0.049, 0)
+rotation = Vector3(-1.570796, 0, 0)
+
+[node name="Engraving"  parent="Recorder" instance=ExtResource("owner")]
+position = Vector3(0.09, 0.11, -0.079)
+
+[node name="DeskFocus" type="Marker3D" parent="."]
+position = Vector3(0, 0.81, 0)
+
+[node name="EnvelopeFocus" type="Marker3D" parent="."]
+position = Vector3(-0.34, 0.79, 0.07)
+
+[node name="TapeFonFocus" type="Marker3D" parent="."]
+position = Vector3(-0.14, 0.804, 0.14)
+
+[node name="TapeBlankFocus" type="Marker3D" parent="."]
+position = Vector3(0.035, 0.804, 0.15)
+
+[node name="RecorderFocus" type="Marker3D" parent="."]
+position = Vector3(0.32, 0.85, 0.01)
+
+[node name="PhoneFocus" type="Marker3D" parent="."]
+position = Vector3(0.061, 0.84, -0.239)
+
+[node name="WideFocus" type="Marker3D" parent="."]
+position = Vector3(-0.024, 1.03, -0.09)
+
+[node name="CameraWide" type="Marker3D" parent="."]
+transform = Transform3D(0.905514697, 0.113884804, -0.408746114, -0, 0.963308416, 0.268396901, 0.4243149, -0.243037338, 0.872289928, -0.755, 1.51, 1.47)
+
+[node name="CameraDesk" type="Marker3D" parent="."]
+transform = Transform3D(0.973341916, 0.137582108, -0.183512064, -0, 0.800108685, 0.599855059, 0.22935892, -0.583864072, 0.778779321, -0.16, 1.349, 0.666)
+
+[node name="CameraEnvelope" type="Marker3D" parent="."]
+transform = Transform3D(0.929416313, 0.257926747, -0.263930123, -0, 0.715193927, 0.698926067, 0.369032948, -0.649593288, 0.664712903, -0.448, 1.076, 0.342)
+
+[node name="CameraTapeFon" type="Marker3D" parent="."]
+transform = Transform3D(0.979346785, 0.149178562, -0.136475756, -0, 0.674995267, 0.737822058, 0.202187723, -0.72258366, 0.661054445, -0.172, 0.965, 0.295)
+
+[node name="CameraTapeBlank" type="Marker3D" parent="."]
+transform = Transform3D(0.944673664, -0.25089125, 0.211294223, 0, 0.644166749, 0.764885089, -0.328011689, -0.7225668, 0.608527363, 0.085, 0.973, 0.294)
+
+[node name="CameraRecorder" type="Marker3D" parent="."]
+transform = Transform3D(0.927518894, 0.24611959, -0.281307391, -0, 0.752609014, 0.65846767, 0.373776271, -0.610741205, 0.69805908, 0.185, 1.169, 0.345)
+
+[node name="CameraPhone" type="Marker3D" parent="."]
+transform = Transform3D(0.968759415, 0.171482185, -0.179162093, -0, 0.722420774, 0.691453704, 0.24800241, -0.669852286, 0.699851927, -0.003, 1.087, 0.011)
+
+[node name="AmberTableLamp" type="SpotLight3D" parent="."]
+position = Vector3(0.456, 1.033, -0.16)
+rotation = Vector3(-1.117011, 2.251475, 0)
+light_color = Color(1,0.80,0.59,1)
+light_energy = 0.23
+light_specular = 0.22
+spot_range = 1.65
+spot_angle = 77
+spot_angle_attenuation = 0.70
+spot_attenuation = 0.80
+shadow_enabled = true
+
+[node name="DuskWindowBounce" type="OmniLight3D" parent="."]
+position = Vector3(-0.68, 1.49, -0.37)
+light_color = Color(0.65,0.79,0.91,1)
+light_energy = 0.16
+light_specular = 0.32
+omni_range = 2.8
+omni_attenuation = 1.25
+shadow_enabled = true
+
+[node name="FluorescentWash" type="OmniLight3D" parent="."]
+position = Vector3(0.82, 1.845, -0.31)
+light_color = Color(0.83,0.87,0.72,1)
+light_energy = 0.155
+light_specular = 0.32
+omni_range = 2.6
+omni_attenuation = 1.25
+shadow_enabled = false
+
+[node name="CameraSideBounce" type="OmniLight3D" parent="."]
+position = Vector3(-0.07, 1.44, 0.9)
+light_color = Color(0.79,0.84,0.89,1)
+light_energy = 0.205
+light_specular = 0.32
+omni_range = 2.8
+omni_attenuation = 1.25
+shadow_enabled = false

@@ -1,0 +1,13 @@
+# Browser-hosted MONSOON rooms
+
+Four seats maximum. One player's browser hosts the authoritative room and game session. The invite is a six-character code, not a user account. Guests connect to the host using reliable WebRTC data channels. No Cloudflare Worker, player-supplied IP address, private relay, or manual offer/answer exchange is required.
+
+The static export needs `bridge.mjs`, `authority.mjs`, `vendor/peerjs.min.js` and the vendor MIT notice. Load `bridge.mjs` once as an ES module before the Godot web player. The vendored PeerJS 1.5.5 release matches the Imp Plan client dependency. PeerJS Cloud provides signaling (connection setup only), and Google STUN is used for NAT discovery. The two services are not game servers. Shared state, poses and player actions are sent over the peer connection; WebRTC can expose a connection's network address to peers. There is no TURN fallback configured. Restrictive networks may prevent joining even though signaling succeeds.
+
+`window.MonsoonPeer.create()` returns a new client adapter: `send(jsonText)`, `poll()` (one JSON string or empty), `isOpen()`, `close()`. The first message is create or join. Welcome is emitted **only after** successful host registration or guest admission. Wire events are compatible with the room client: welcome, room, start, pose, intent, state, error. Only the local host can start or publish authoritative snapshots. Each peer identity is assigned locally by the host; incoming IDs are ignored. Guests can only join, not create a secondary room on the host authority. Disconnects close the session: no seamless rejoin, migration or remote persistence. Keep the host tab open while playing.
+
+## Transport regression
+
+Requires Node, Playwright Chromium and, for local signaling only, npm packages `peer@1.0.2` and `express`. Run `node smoke.cjs` (set `CHROMIUM_PATH` to an installed Chromium if necessary). The test starts a real localhost PeerServer and a loopback STUN binding responder, connects four browser contexts, rejects a fifth and verifies host and guest messages, permissions and host loss. Chromium's loopback flag is for sandbox verification only. The loopback signaling override `window.__MONSOON_TEST_SIGNAL__` is accepted only on a loopback page and only for a loopback service; it is never read on a deployed Pages hostname.
+
+`node smoke.cjs --public` instead uses the unmodified production signaling/STUN configuration. A failed public test is not evidence of successful public multiplayer, and a successful local transport test alone does not verify the rendered Godot game or WAN connectivity.
