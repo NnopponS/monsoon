@@ -243,6 +243,7 @@ func pair(a:String,b:String)->String: return str(WRAPPED_TH.get(a,a)) if th else
 
 func show_sheet(kicker:String,heading:String,copy:String,opts:Array):
 	modal=true
+	show_title_weather(false)
 	pause_button.hide();field_falloff.hide();dim.show();falloff.show();frame.show();hud.hide();prompt.hide();dot.hide();caption.hide()
 	eyebrow.text=kicker;title.text=heading;body.text=copy;source_copy=copy
 	while buttons.get_child_count()>0:
