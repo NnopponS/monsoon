@@ -18,7 +18,9 @@ const out=path.join(process.env.RUNNER_TEMP,'evidence');
    p.on('pageerror',e=>errors.push(String(e)));
    p.on('websocket',ws=>origins.get(p).add(new URL(ws.url()).hostname));
   }
-  const uiWait=(expr,timeout=50000)=>host.waitForFunction('()=>!!window.monsoonReadOnly&&('+expr+')',null,{timeout,polling:300});
+  // Playwright treats a string as a JS expression, so a bare arrow only checks
+  // whether a function object is truthy. Poll the evaluated condition instead.
+  const uiWait=(expr,timeout=50000)=>host.waitForFunction('!!window.monsoonReadOnly&&('+expr+')',null,{timeout,polling:300});
   const click=async (key,menu=false)=>{
    await host.bringToFront();
    const xy=await host.evaluate(([k,m])=>{
@@ -47,7 +49,7 @@ const out=path.join(process.env.RUNNER_TEMP,'evidence');
   const code=await host.evaluate(()=>window.monsoonReadOnly.online.room_code);
   if(u.pathname!=='/monsoon/'||u.search!=='?room='+code)throw Error('Unexpected invite URL');
   await guest.evaluate(code=>{if(!window.qaGuest.send(JSON.stringify({type:'join',code,name:'Fon'})))throw Error('Join was not sent');},code);
-  const receive=(expr,ms=25000)=>guest.waitForFunction("()=>{const errors=window.qaInbox.filter(m=>m.type==='error');if(errors.length)throw Error('Guest: '+errors.at(-1).code);return window.qaInbox.some(m=>("+expr+"));}",null,{timeout:ms,polling:250});
+  const receive=(expr,ms=25000)=>guest.waitForFunction("(()=>{const errors=window.qaInbox.filter(m=>m.type==='error');if(errors.length)throw Error('Guest: '+errors.at(-1).code);return window.qaInbox.some(m=>("+expr+"));})()",null,{timeout:ms,polling:250});
   await Promise.all([receive("m.type==='welcome'&&m.players.length===2"),uiWait('monsoonReadOnly.online.count===2')]);
   for(const [p,set] of origins)if(!set.has('0.peerjs.com'))throw Error('No production signaling from one session');
   proof.isolatedGuest=true;
