@@ -1,7 +1,7 @@
 """Real Godot UI, two independent Chromium processes, actual WebRTC connection/data-channel stats."""
 import asyncio,os,time,json,pathlib,tempfile,sys
 from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
 ROOT=pathlib.Path(__file__).resolve().parent;OUT=pathlib.Path(tempfile.mkdtemp(prefix="rtc-",dir=os.environ.get("CH1_EVIDENCE",ROOT)))
 URL=sys.argv[1];label=sys.argv[2] if len(sys.argv)>2 else "local-signal";timeline=[];errors=[]
 def log(ev,**v):
@@ -61,7 +61,9 @@ async def run():
    await wait(guest,"d.page==='online' && !!d.online.controls.join");log("guest-invite")
    await click(guest,"nickname");await guest.keyboard.type("Fon");await click(guest,"join")
    for p in [guest,host]:await wait(p,"d.online.count===2 && d.online.room_code.length===6",90000)
-   log("both-seated",public_signaling=label=="public-signal",signaling_origins=[list(s) for s in sockets])
+   if label=="public-signal":
+    assert all("0.peerjs.com" in origins for origins in sockets),sockets
+   log("both-seated",public_signaling=label=="public-signal",signaling_origins=[sorted(s) for s in sockets])
    for n,p in enumerate([host,guest]):await shot(p,f"0{n+1}-lobby.png")
    await click(host,"start")
    for p in [host,guest]:await wait(p,"d.page==='p00' && d.online.status==='playing'",90000)
@@ -77,12 +79,28 @@ async def run():
    for i,p in enumerate([host,guest]):await shot(p,f"0{i+3}-opening.png")
    if os.environ.get("RTC_MARKET")=="1":
     for action, next_text in [("รับสาย","เปิดม้วนที่ไม่มีชื่อ"),("เปิดม้วนที่ไม่มีชื่อ","หยุดเทป"),("หยุดเทป","หยิบเครื่อง"),("หยิบเครื่อง","ออกเดินทาง")]:
-     if action=="หยุดเทป":await asyncio.sleep(4)
-     await click(host,action,True);await wait(guest,"d.opts.some(o=>o[0].includes("+json.dumps(next_text)+"))",60000)
+     if action=="หยุดเทป":
+      # The clue sequence gates this action in simulation time, not wall time.
+      # Reuse the ordinary click only while the original option remains visible.
+      limit=time.monotonic()+45
+      while True:
+       if await host.evaluate("(label)=>window.monsoonReadOnly.opts.some(o=>o[0].includes(label))",next_text):break
+       assert time.monotonic()<limit,"The unsigned-tape control never advanced in 45 seconds"
+       await click(host,action,True)
+       try:
+        await wait(host,"d.opts.some(o=>o[0].includes("+json.dumps(next_text)+"))",2200)
+        break
+       except PlaywrightTimeoutError:pass
+     else:await click(host,action,True)
+     for p in [host,guest]:await wait(p,"d.opts.some(o=>o[0].includes("+json.dumps(next_text)+"))",60000)
+     log("opening-action-confirmed",action=action)
     await click(host,"ออกเดินทาง",True)
     for p in [host,guest]:await wait(p,"d.page==='' && d.online.peers===1",90000)
     await shot(guest,"05-guest-market.png");log("market-both-and-remote-actor")
-   await browsers[0].close();await wait(guest,"d.page==='cover' && d.online.status==='idle'",75000)
+   # A killed browser may not flush a closing packet. Allow the real transport's
+   # documented 90-second liveness fallback and 10-second watchdog sweep.
+   await browsers[0].close();log("host-browser-closed")
+   await wait(guest,"d.page==='cover' && d.online.status==='idle'",115000)
    log("host-browser-closed-guest-returned-to-title");await shot(guest,"06-after-host-left.png")
   finally:
    for i,p in enumerate(pages):
