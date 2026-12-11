@@ -79,7 +79,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/qa" --no-save --no-package-lock playwright@1.56.1
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
           python -m pip install 'playwright==1.56.0'
-      - name: Play the real export and test two independent peers at the Pages path
+      - name: Play the real export and test two isolated player sessions at the Pages path
         shell: bash
         run: |
           set -euo pipefail

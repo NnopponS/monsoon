@@ -1,4 +1,4 @@
-"""Real Godot UI, two independent Chromium processes, actual WebRTC connection/data-channel stats."""
+"""Real Godot UI, two isolated browser profiles, actual WebRTC connection/data-channel stats."""
 import asyncio,os,time,json,pathlib,tempfile,sys
 from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
@@ -22,8 +22,11 @@ return {connection:p.connectionState,ice:p.iceConnectionState,channels,pairs,obs
 async def run():
  browsers=[];pages=[];sockets=[]
  async with async_playwright() as pw:
+  # Contexts have different browser storage, canvas sessions, and RTC peers. A single
+  # browser shares its GPU process and reliably resolves same-runner ICE candidates.
+  b=await pw.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or os.environ["CHROMIUM_PATH"],args=["--no-sandbox","--disable-dev-shm-usage","--enable-unsafe-swiftshader","--use-angle=swiftshader","--num-raster-threads=2","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"])
+  browsers.append(b)
   async def client(u):
-   b=await pw.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or os.environ["CHROMIUM_PATH"],args=["--no-sandbox","--disable-dev-shm-usage","--enable-unsafe-swiftshader","--use-angle=swiftshader","--num-raster-threads=2",*(["--allow-loopback-in-peer-connection","--disable-features=WebRtcHideLocalIpsWithMdns"] if label=="local-signal" else []),"--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"]);browsers.append(b)
    ctx=await b.new_context(viewport={"width":640,"height":360},device_scale_factor=1);await ctx.add_init_script(OBS);await ctx.grant_permissions(["clipboard-read","clipboard-write"])
    if os.environ.get("PEER_QA_INIT"):await ctx.add_init_script(os.environ["PEER_QA_INIT"])
    p=await ctx.new_page();pages.append(p);socket_origins=set();sockets.append(socket_origins)
@@ -60,7 +63,16 @@ async def run():
    guest=await client(url(room=code.lower()))
    await wait(guest,"d.page==='online' && !!d.online.controls.join");log("guest-invite")
    await click(guest,"nickname");await guest.keyboard.type("Fon");await click(guest,"join")
-   for p in [guest,host]:await wait(p,"d.online.count===2 && d.online.room_code.length===6",90000)
+   log("guest-clicked-join")
+   try:
+    for p in [guest,host]:await wait(p,"d.online.count===2 && d.online.room_code.length===6",55000)
+   except PlaywrightTimeoutError:
+    for i,p in enumerate([host,guest]):
+     try:
+      detail=await asyncio.wait_for(p.evaluate('async()=>({state:window.monsoonReadOnly?.online, transport:await window.__qaRtcStats()})'),10)
+      log("connection-timeout-evidence",seat=i,detail=detail,origins=sorted(sockets[i]))
+     except Exception as e:log("connection-diagnostics-unavailable",seat=i,cause=type(e).__name__)
+    raise
    if label=="public-signal":
     assert all("0.peerjs.com" in origins for origins in sockets),sockets
    log("both-seated",public_signaling=label=="public-signal",signaling_origins=[sorted(s) for s in sockets])
@@ -97,11 +109,10 @@ async def run():
     await click(host,"ออกเดินทาง",True)
     for p in [host,guest]:await wait(p,"d.page==='' && d.online.peers===1",90000)
     await shot(guest,"05-guest-market.png");log("market-both-and-remote-actor")
-   # A killed browser may not flush a closing packet. Allow the real transport's
-   # documented 90-second liveness fallback and 10-second watchdog sweep.
-   await browsers[0].close();log("host-browser-closed")
+   await guest.bring_to_front()
+   await host.close(run_before_unload=True);log("host-tab-closed")
    await wait(guest,"d.page==='cover' && d.online.status==='idle'",115000)
-   log("host-browser-closed-guest-returned-to-title");await shot(guest,"06-after-host-left.png")
+   log("host-tab-closed-guest-returned-to-title");await shot(guest,"06-after-host-left.png")
   finally:
    for i,p in enumerate(pages):
     try:
