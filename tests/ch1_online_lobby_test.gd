@@ -72,6 +72,25 @@ func run():
 	check(ui.invite_link()=="https://game.example/monsoon/?room=ABC234","safe invite without original params")
 	ui._share()
 	check(ui.copyfield.visible and ui.copyfield.text==ui.invite_link(),"selectable clipboard fallback")
+	# 4 connected players plus the Copy Invite readout used to push Start under the fold.
+	for physical in [Vector2i(640,360),Vector2i(390,700)]:
+		root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
+		root.content_scale_size=Vector2i(844,390) if physical.x>physical.y else Vector2i(390,700)
+		root.size=physical
+		await process_frame
+		await process_frame
+		for scroll_value in [0,999999]:
+			ui.scroll.scroll_vertical=scroll_value
+			await process_frame
+			var pixels:Vector2=Vector2(physical)/ui.size
+			for btn in [ui.start_btn,ui.back_btn]:
+				var r:Rect2=btn.get_global_rect()
+				var physical_r:=Rect2(r.position*pixels,r.size*pixels)
+				check(btn.is_visible_in_tree() and Rect2(Vector2.ZERO,Vector2(physical)).encloses(physical_r), "entire button on screen: "+str(physical)+" "+btn.text+" "+str(physical_r))
+				check(physical_r.size.y>=43.99 and physical_r.size.x>=43.99,"physical 44px target "+str(physical_r))
+				check(not ui.scroll.get_global_rect().intersects(r) and not ui.scroll.is_ancestor_of(btn),"outside scroll viewport")
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
 	ui._start()
 	check(client.logbook.back()==["start"] and ui.visible,"host start, waiting for server")
 	client.self_id="a4e-other"

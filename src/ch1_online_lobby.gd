@@ -17,6 +17,7 @@ var entry := VBoxContainer.new()
 var room := VBoxContainer.new()
 var column := VBoxContainer.new()
 var scroll := ScrollContainer.new()
+var footer := HBoxContainer.new()
 var shade := ColorRect.new()
 var dial := Control.new()
 var heading := Label.new()
@@ -79,7 +80,6 @@ func setup(client:Node, th:bool, invite_code:String="", public_base_url:String="
 	code.text=_clean_code(invite_code)
 	code.text_changed.connect(_on_code_input)
 	code.text_submitted.connect(func(_v): _join_room())
-	_button(entry,join_btn,false,_join_room)
 	_label(room,room_title,14,META)
 	_label(room,room_number,32,AMBER)
 	_button(room,share_btn,false,_share)
@@ -88,10 +88,17 @@ func setup(client:Node, th:bool, invite_code:String="", public_base_url:String="
 	copyfield.hide()
 	_label(room,roster_title,15,META)
 	room.add_child(roster)
-	_button(room,start_btn,true,_start)
 	_label(column,message,15,META)
 	message.hide()
-	_button(column,back_btn,false,request_back)
+	# No roster, copied link, scrolling, or mobile keyboard can push the main actions offscreen.
+	add_child(footer)
+	footer.add_theme_constant_override("separation",8)
+	_button(footer,back_btn,false,request_back)
+	_button(footer,join_btn,false,_join_room)
+	_button(footer,start_btn,true,_start)
+	for button in [back_btn,join_btn,start_btn]:
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	start_btn.hide()
 	back_btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	room.hide()
 	set_language(th)
@@ -177,8 +184,16 @@ func _layout():
 	var top:=12.0 if h<580 or mobile else clampf(h*0.085,26.0,70.0)
 	var desk_width:=w if mobile else minf(510.0,w*0.55+margin*2)
 	shade.size=Vector2(desk_width,h)
+	var inner_width:=maxf(24.0,desk_width-2.0*margin)
+	var screen_scale:=maxf(0.25,minf(float(get_window().size.x)/maxf(1.0,w),float(get_window().size.y)/maxf(1.0,h)))
+	var button_height:=ceilf(44.0/minf(1.0,screen_scale))
+	for button in [back_btn,join_btn,start_btn]:
+		button.custom_minimum_size.y=button_height
+	var footer_height:=maxf(button_height,footer.get_combined_minimum_size().y)
+	footer.size=Vector2(inner_width,footer_height)
+	footer.position=Vector2(margin,maxf(0.0,h-footer_height-12.0))
 	scroll.position=Vector2(margin,top)
-	scroll.size=Vector2(maxf(24.0,desk_width-2.0*margin),maxf(32.0,h-top-12.0))
+	scroll.size=Vector2(inner_width,maxf(16.0,footer.position.y-top-8.0))
 	heading.add_theme_font_size_override("font_size",25 if mobile else 32)
 
 func _t(th:String,en:String)->String:
@@ -252,6 +267,7 @@ func _sync():
 	in_room=true
 	pending=false
 	entry.hide()
+	join_btn.hide()
 	room.show()
 	room_number.text=id
 	var members:Array=runtime.get("players")
@@ -344,6 +360,8 @@ func _disconnected(reason:String):
 	in_room=false
 	pending=false
 	room.hide()
+	start_btn.hide()
+	join_btn.show()
 	entry.show()
 	copyfield.hide()
 	code.editable=true
