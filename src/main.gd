@@ -200,6 +200,25 @@ func _ready():
 		world.add_child(prop)
 		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2),"item_knife":Vector3(2.9,0.35,5.9)}[item_id]
 		marks[item_id]=prop
+	# redistribute loot into the enterable stilt houses: tables and drawer cabinets
+	# are real furniture inside; reaching them means climbing the stairs and stepping in.
+	var loot_anchors:Array=world.find_children("loot_*","Node3D",true,false)
+	var tables:Array=[]; var cabinets:Array=[]
+	for la in loot_anchors:
+		if la.name.begins_with("loot_table"): tables.append(la)
+		else: cabinets.append(la)
+	var house_loot:={}
+	if tables.size()>=3 and cabinets.size()>=2:
+		# spread picks across distant houses so looting means exploring the rows
+		house_loot={
+			"item_heal":tables[0],
+			"item_candle":tables[tables.size()/2],
+			"item_knife":tables[tables.size()-1],
+			"item_battery":cabinets[0],
+			"item_tape_small":cabinets[cabinets.size()-1]}
+		for lid in house_loot:
+			if marks.has(lid):
+				marks[lid].global_position=(house_loot[lid] as Node3D).global_position+Vector3(0,0.02,0)
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
 			var key:String=target+suffix

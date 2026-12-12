@@ -12,6 +12,9 @@ const C := {
 const STALLS := [[-4.42,3.27,42.0],[-5.0,-1.93,62.0],[-4.25,-7.22,34.0],[4.43,2.45,-50.0],[4.48,-2.54,-58.0],[4.09,-7.63,-34.0]]
 const MaliHouse=preload("res://src/ch1_mali_house.gd")
 const StiltHouse=preload("res://assets/models/props/stilt_house.glb")
+const HouseV1=preload("res://assets/models/props/house_v1.glb")
+const HouseV2=preload("res://assets/models/props/house_v2.glb")
+const HouseV3=preload("res://assets/models/props/house_v3.glb")
 const SpiritShrine=preload("res://assets/models/props/spirit_house.glb")
 const GateHardware=preload("res://src/ch1_market_gate.gd")
 const MarketArrival=preload("res://src/ch1_market_arrival.gd")
@@ -608,18 +611,71 @@ func _sluice_structure() -> void:
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
 func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
-	# Detailed stilt house GLB (real UV teak/zinc textures, weatherboards, individual
-	# planks, stairs, under-deck clutter) replacing flat procedural boxes.
-	var h:Node3D=StiltHouse.instantiate()
+	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
+	# with interior furniture, enterable via staircase through the front door gap.
+	var scenes:Array=[StiltHouse,HouseV1,HouseV2,HouseV3]
+	var h:Node3D=(scenes[variant%4] as PackedScene).instantiate()
+	var vw:float=[4.8,5.3,4.2,5.0][variant%4]
+	var vd:float=[4.0,4.4,3.6,4.1][variant%4]
+	var vfh:float=1.7
+	var vwh:float=[1.9,2.05,1.8,1.9][variant%4]
+	var vporch:float=[1.3,1.6,0.9,1.4][variant%4]
 	var sc:float=(1.72*w)/4.6
 	h.scale=Vector3(sc,sc,sc)
 	var jit:float=1.0+((variant*37)%5-2)*0.02
 	h.scale*=jit
 	h.position=p+Vector3(0,-.55,0)
-	# front door/stairs face +z locally; face param points the front at the road
 	if face>900.0: h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
 	else: h.rotation.y=face
 	add_child(h)
+	# --- collision in the instance's local space (inherits scale/rotation):
+	# floor slab at stilt height, wall band with front door gap, stairs ramp.
+	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
+	var body:=StaticBody3D.new()
+	h.add_child(body)
+	var door_x:float=0.9
+	var hw:float=vw/2; var hd:float=vd/2
+	# floor: covers interior + porch
+	_hcol(body,Vector3(0,vfh-0.04,-vporch/2+0.2),Vector3(vw+0.4,0.09,vd+vporch+0.4))
+	# back wall (+z local since front is -z)
+	_hcol(body,Vector3(0,vfh+vwh/2,hd),Vector3(vw,vwh,0.1))
+	# side walls
+	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
+	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
+	# front wall (-z): two segments leaving the door gap at door_x width .84
+	var fx0:float=-hw; var fx1:float=door_x-0.45; var fx2:float=door_x+0.45; var fx3:float=hw
+	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,-hd),Vector3(fx1-fx0,vwh,0.1))
+	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,-hd),Vector3(fx3-fx2,vwh,0.1))
+	# front wall lintel above door
+	_hcol(body,Vector3(door_x,vfh+vwh-0.15,-hd),Vector3(0.9,0.3,0.1))
+	# stairs ramp: 7 steps run .28 descending from porch edge outward (-z)
+	var steps:int=7; var run:float=0.28
+	var total_run:float=(steps-1)*run+run
+	var ang2:float=atan2(vfh,total_run)
+	var slen:float=sqrt(vfh*vfh+total_run*total_run)+0.15
+	var midz:float=-(hd+vporch+0.12+total_run/2)
+	var rb:=StaticBody3D.new()
+	h.add_child(rb)
+	var rcs:=CollisionShape3D.new()
+	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.05,0.1,slen)
+	rcs.shape=rbox
+	rb.add_child(rcs)
+	rcs.position=Vector3(door_x,vfh/2-0.02,midz)
+	rcs.rotation.x=-ang2  # low end toward -z (outward); verified against Blender yup conversion
+	# interior loot anchors: table top + cabinet top in world space for main.gd
+	var tbl:=Node3D.new(); tbl.name="loot_table_"+str(variant)+"_"+str(h.get_instance_id()%97)
+	tbl.position=Vector3(-1.2,vfh+0.82,-0.3)
+	h.add_child(tbl)
+	var cab:=Node3D.new(); cab.name="loot_cabinet_"+str(variant)+"_"+str(h.get_instance_id()%97)
+	cab.position=Vector3(hw-0.55,vfh+1.18,hd-0.42)
+	h.add_child(cab)
+
+func _hcol(body:StaticBody3D,local_pos:Vector3,size:Vector3) -> void:
+	var cs:=CollisionShape3D.new()
+	var sh:=BoxShape3D.new(); sh.size=size
+	cs.shape=sh
+	body.add_child(cs)
+	cs.position=local_pos
 
 func _village() -> void:
 	# From the market you look across flooded lanes to one working neighbourhood,
