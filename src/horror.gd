@@ -158,10 +158,13 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 	stalk_tick(dt, stage)
 	# dread targets by situation
 	var target := 0.0
+	var calm: bool = g.has_method("has_skill") and g.has_skill(2)
 	if stage == "listen":
 		target = 0.55
 	elif stage in ["rally", "fight"]:
 		target = 0.7
+	if calm:
+		target *= 0.8
 	elif stage in ["investigate", "compare", "decide"]:
 		target = 0.22
 	if ghost_visible:

@@ -98,6 +98,10 @@ func _physics_process(dt):
 	d = d.limit_length()
 	var v := transform.basis * Vector3(d.x,0,d.y)
 	var speed := 5.5 if Input.is_key_pressed(KEY_SHIFT) else 3.85
+	# light-feet skill: a tested walker moves faster through mud and panic alike
+	var host := get_parent()
+	if host and host.has_method("has_skill") and host.has_skill(3):
+		speed *= 1.08
 	velocity.x = move_toward(velocity.x,v.x*speed,dt*24)
 	velocity.z = move_toward(velocity.z,v.z*speed,dt*24)
 	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)

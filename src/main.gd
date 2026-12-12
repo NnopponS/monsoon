@@ -357,7 +357,8 @@ func nearest_to_player()->String:
 		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
 		var diff:Vector3=focus.global_position-p.global_position
 		var flat:=Vector2(diff.x,diff.z)
-		if flat.length()>3.65 or absf(diff.y)>3.4:continue
+		var reach:float=3.65+(0.45 if has_skill(4) else 0.0)
+		if flat.length()>reach or absf(diff.y)>3.4:continue
 		var ahead:Vector3=-p.global_transform.basis.z
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
@@ -789,11 +790,19 @@ func sheet(id:String,feedback:String=""):
 			body=t("เซิร์ฟเวอร์ห้องยังไม่พร้อมในบิลด์นี้","The room server is not configured in this build.")
 			if not feedback.is_empty():body+="\n\n"+feedback
 			opts=[["back_online",t("ย้อนกลับ","Back")]]
+		"skills":
+			title=t("สกิลของต้น","Ton's Skills")
+			var rows:Array=[]
+			for sk in skill_list():
+				var state:String=t("ปลดล็อกแล้ว","unlocked") if sk[3] else t("ยังไม่ปลดล็อก","locked")
+				rows.append("%s  —  %s  [%s]"%[sk[0],sk[1],state])
+			body="\n".join(rows)
+			opts=[["back_pause",t("กลับ","Back")]]
 		"pause":
 			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=feedback
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")]]
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
@@ -1104,6 +1113,20 @@ func district_tick():
 			start_canon([zones[zid][0]],"plain")
 			return
 
+func skill_list()->Array:
+	# passive skills — unlocked permanently by trust; effects wired where they apply
+	return [
+		[t("มือหนัก","Heavy Hand"),t("ท่อนข่อยแรงขึ้น และตีเร็วขึ้น (ต้องการความไว้ใจ 3)","harder, faster pipe swings (needs trust 3)"),"trust3",inv.trust>=3],
+		[t("แข็งแรงขึ้น","Hardened"),t("ฟาดแรงขึ้นอีกระดับ (ต้องการความไว้ใจ 5)","another tier of swing power (needs trust 5)"),"trust5",inv.trust>=5],
+		[t("สตินิ่ง","Steady Nerves"),t("ใจนิ่งกว่าคนทั่วไป ความหวาดผวาคุมง่ายขึ้น (ต้องการความไว้ใจ 2)","dread builds slower (needs trust 2)"),"trust2",inv.trust>=2],
+		[t("เท้าเบา","Light Feet"),t("เดินเร็วขึ้นเล็กน้อย เงียบขึ้น (ต้องการความไว้ใจ 4)","move slightly faster (needs trust 4)"),"trust4",inv.trust>=4],
+		[t("มือไว","Quick Hands"),t("หยิบของได้ไกลขึ้น (ต้องการความไว้ใจ 6)","reach items farther (needs trust 6)"),"trust6",inv.trust>=6],
+	]
+
+func has_skill(idx:int)->bool:
+	var l:=skill_list()
+	return idx<l.size() and l[idx][3]
+
 func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
 	if not ui.modal or not allowed_choices.has(code):return
@@ -1162,6 +1185,9 @@ func act(code:String):
 		"continue_slot3":
 			save_slot=3
 			restore_save()
+			return
+		"skills":
+			sheet("skills")
 			return
 		"save2":
 			save_slot=2
