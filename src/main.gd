@@ -726,6 +726,8 @@ func show_canon_line():
 func finish_canon():
 	if canon_after=="talk":
 		sheet("talk");return
+	if canon_after=="done":
+		sheet("done");return
 	reopen_world()
 	ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
 
@@ -848,7 +850,9 @@ func interact():
 			wave_clock=0.0;last_bell=-1;sheet("tune")
 		"dock":
 			if inv.start_boatman():open_fight()
-			elif inv.finish():sheet("done")
+			elif inv.finish():
+				var end_id:= "END-E1" if inv.choice=="broadcast" else "END-E2"
+				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2"],"done")
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return

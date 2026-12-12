@@ -81,6 +81,13 @@ func reach(game,k:String):
 		game.p.face(game.marks[k].global_position)
 	ck(game.nearest_to_player()==k,"context pick "+k)
 	game.interact()
+	drain_canon(game)
+func drain_canon(game):
+	for _i in 40:
+		if game.page!="canon":break
+		var cb:Button=game.ui.buttons.get_child(0)
+		if cb.get_meta("choice")!="canon_next":break
+		cb.pressed.emit()
 func api_button(game,code:String):
 	for _i in 30:
 		if game.page!="canon":break
