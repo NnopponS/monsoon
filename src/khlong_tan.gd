@@ -188,24 +188,24 @@ func _landing() -> void:
 			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
 	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-14.93),11)
 	# the south strip opens onto the village road: fences stop at the road edges
-	_fence(Vector3(-7.75,0,13.64),Vector3(-2.20,0,13.64),3)
-	_fence(Vector3(2.20,0,13.64),Vector3(7.73,0,13.64),3)
+	_fence(Vector3(-7.75,0,13.64),Vector3(-2.75,0,13.64),3)
+	_fence(Vector3(2.75,0,13.64),Vector3(7.73,0,13.64),3)
 	_fence(Vector3(-8.04,0,-12.50),Vector3(-8.04,0,-15.06),1)
 	_fence(Vector3(-8.04,0,-15.03),Vector3(7.72,0,-15.03),7)
 	# Notice is attached to a sloping wooden display, with slips for upper / lower pier.
 	for x in [1.52,2.25]: _beam(Vector3(x,0,-10.65),Vector3(x,1.67,-10.65),.048,"wood")
 	_block(Vector3(1.89,1.25,-10.66),Vector3(.97,.71,.12),"teak")
-	_block(Vector3(1.91,1.26,-10.588),Vector3(.70,.48,.024),"paper")
+	_evidence_paper("notice",Vector3(1.91,1.26,-10.588),Vector3(.70,.48,.024))
 	for i in 5:
-		_block(Vector3(1.85,1.398-i*.068,-10.57),Vector3(.47-i*.019,.009,.008),"faded")
+		_evidence_line("notice",Vector3(1.85,1.398-i*.068,-10.57),Vector3(.47-i*.019,.009,.008))
 	_solid(Vector3(1.89,.79,-10.65),Vector3(.94,1.58,.18))
 	# The salvage receipt is bound to the crate, not floating above the lane.
 	_crate(Vector3(-5.45,0,-12.79),.92,.63,.68)
 	_crate(Vector3(-6.38,0,-13.19),.76,.55,.54)
 	_rice_sacks()
-	_block(Vector3(-5.44,.945,-12.77),Vector3(.31,.014,.21),"paper",Basis(Vector3.UP,.19))
+	_evidence_paper("crate",Vector3(-5.44,.945,-12.77),Vector3(.31,.014,.21),Basis(Vector3.UP,.19))
 	for i in 3:
-		_block(Vector3(-5.5+i*.081,.952,-12.78),Vector3(.012,.007,.10),"faded")
+		_evidence_line("crate",Vector3(-5.5+i*.081,.952,-12.78),Vector3(.012,.007,.10))
 	# Broken boom raised at shoulder height off the main walking line.
 	_beam(Vector3(2.05,0,-13.83),Vector3(2.05,1.10,-13.83),.092,"teak")
 	_beam(Vector3(2.04,.97,-13.83),Vector3(1.12,2.89,-13.83),.058,"red")
@@ -375,6 +375,12 @@ func _approach_village() -> void:
 	_solid(Vector3(0,.8,41.2),Vector3(20,3.4,1.2))
 	_solid(Vector3(-9.2,.8,27.5),Vector3(1.2,3.4,28))
 	_solid(Vector3(9.2,.8,27.5),Vector3(1.2,3.4,28))
+	# lamp posts flank the village road entrance and midpoint — warm glow marks the path
+	for lamp in [Vector3(-2.55,0,14.2),Vector3(2.55,0,14.2),Vector3(-2.5,0,25.0),Vector3(2.5,0,34.0)]:
+		_beam(lamp,lamp+Vector3(0,2.45,0),.045,"teak")
+		_beam(lamp+Vector3(0,2.45,0),lamp+Vector3((1 if lamp.x<0 else -1)*.5,2.42,0),.03,"teak")
+		var lx:float=lamp.x+(1 if lamp.x<0 else -1)*.5
+		_block(Vector3(lx,2.18,lamp.z),Vector3(.13,.22,.13),"honey")
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
 		_block(Vector3(-2.9+i*.16,-.02,24.4),Vector3(.15,.05,1.7),"wood")
@@ -596,3 +602,20 @@ void sky(){
 	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#a3bad8"); _sun.light_energy=.33; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
 	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=43.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
+
+
+func _evidence_paper(id:String, pos:Vector3, size:Vector3, basis:Basis=Basis.IDENTITY) -> void:
+	var m:=MeshInstance3D.new()
+	var b:=BoxMesh.new(); b.size=size; b.material=_mat("paper")
+	m.mesh=b
+	m.transform=Transform3D(basis,pos)
+	m.name="EvidenceVisual_"+id
+	add_child(m)
+
+func _evidence_line(id:String, pos:Vector3, size:Vector3) -> void:
+	var m:=MeshInstance3D.new()
+	var b:=BoxMesh.new(); b.size=size; b.material=_mat("faded")
+	m.mesh=b
+	m.position=pos
+	m.name="EvidenceLine_"+id
+	add_child(m)

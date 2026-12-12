@@ -92,7 +92,7 @@ func _ready():
 	cinematics=load("res://src/cinematic.gd").new()
 	cinematics.name="Cinematics"
 	add_child(cinematics)
-	cinematics.setup(ui.root)
+	cinematics.setup(ui.root,ui.frame)
 	var rain=load("res://src/rain_fall.gd").new()
 	rain.name="RainFall"
 	rain.host=p
@@ -358,9 +358,20 @@ func update_party_followers(dt:float):
 		var target:Vector3=p.global_position+behind
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
-		if d>8.0:
+		var blocked:=false
+		if d>0.4:
+			var eye_a:=a.global_position+Vector3(0,1.2,0)
+			var eye_b:=target+Vector3(0,1.2,0)
+			var query:=PhysicsRayQueryParameters3D.create(eye_a,eye_b,1,[p.get_rid()])
+			query.hit_from_inside=true
+			blocked=not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+		if blocked: set_meta(k+"_stuck",float(get_meta(k+"_stuck",0.0))+dt)
+		else: set_meta(k+"_stuck",0.0)
+		if d>4.6 or float(get_meta(k+"_stuck",0.0))>2.2:
+			# pop to the player when left too far behind or wedged in geometry
 			a.global_position=target
-		elif d>0.4:
+			set_meta(k+"_stuck",0.0)
+		elif d>0.4 and not blocked:
 			var flat:=Vector3(target.x-a.global_position.x,0,target.z-a.global_position.z)
 			var dist:float=flat.length()
 			if dist<0.05:continue
@@ -744,7 +755,6 @@ func sheet(id:String,feedback:String=""):
 				opts=[["leave",t("วางเอกสาร","Put it down")]]
 			else:
 				opts=[["take_"+id,t("หยิบเก็บเป็นหลักฐาน","Take it as evidence")],["leave",t("วางเอกสาร","Put it down")]]
-			opts.append(["leave",t("วางเอกสาร","Put it down")])
 		"compare":
 			tag=t("ที่โต๊ะป้ามะลิ    /    เรียงเวลา","MALI'S COUNTER    /    RECONSTRUCTION")
 			title=t("สามใบนี้บอกอะไรได้จริง?","What can the three records prove?")
@@ -1133,6 +1143,25 @@ func animate_evidence_pickup(id:String):
 	tw.tween_property(paper,"scale",Vector3(.25,.25,.25),.55)
 	tw.set_parallel(false)
 	tw.tween_callback(paper.queue_free)
+	tw.tween_callback(func():_hide_evidence_visual(id))
+
+func _hide_evidence_visual(id:String):
+	if id=="ledger":
+		# the ledger is part of the shop GLB counter: cover the spot with bare wood
+		var cover:=MeshInstance3D.new()
+		var b:=BoxMesh.new()
+		b.size=Vector3(0.34,0.012,0.26)
+		var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#5a4632");mat.roughness=.8
+		b.material=mat
+		cover.mesh=b
+		add_child(cover)
+		if marks.has("ledger"): cover.global_position=(marks["ledger"] as Node3D).global_position+Vector3(0,0.004,0)
+		return
+	if world==null:return
+	for n in world.find_children("EvidenceVisual_"+id,"MeshInstance3D",true,false):
+		n.visible=false
+	for n in world.find_children("EvidenceLine_"+id,"MeshInstance3D",true,false):
+		n.visible=false
 
 func place_evidence_on_counter():
 	if has_meta("evidence_placed"):return

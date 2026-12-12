@@ -5,6 +5,7 @@ extends Node
 var top_bar: ColorRect
 var bottom_bar: ColorRect
 var _ui_root: Control
+var _frame: Control = null
 var _active := false
 var _shot_origin := Vector3.ZERO
 var _shot_look := Vector3.ZERO
@@ -15,8 +16,9 @@ const ACTOR_KEYS := {
 	"mali": "mali", "ton": "", "fon": "party_khim", "kla": "party_ek",
 }
 
-func setup(ui_root: Control) -> void:
+func setup(ui_root: Control, frame: Control = null) -> void:
 	_ui_root = ui_root
+	_frame = frame
 	top_bar = _bar(true)
 	bottom_bar = _bar(false)
 
@@ -50,6 +52,9 @@ func enter() -> void:
 	tw.tween_property(top_bar, "offset_bottom", h, 0.45).set_trans(Tween.TRANS_CUBIC)
 	var tw2 := bottom_bar.create_tween()
 	tw2.tween_property(bottom_bar, "offset_top", -h, 0.45).set_trans(Tween.TRANS_CUBIC)
+	if _frame:
+		var twf: Tween = _frame.create_tween()
+		twf.tween_property(_frame, "offset_bottom", -h - 6.0, 0.45).set_trans(Tween.TRANS_CUBIC)
 
 func exit() -> void:
 	_active = false
@@ -57,6 +62,9 @@ func exit() -> void:
 	tw.tween_property(top_bar, "offset_bottom", 0.0, 0.4)
 	var tw2: Tween = bottom_bar.create_tween()
 	tw2.tween_property(bottom_bar, "offset_top", 0.0, 0.4)
+	if _frame:
+		var twf: Tween = _frame.create_tween()
+		twf.tween_property(_frame, "offset_bottom", 0.0, 0.4)
 
 func is_active() -> bool:
 	return _active
@@ -94,6 +102,15 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 			off = fwd * 2.9 - side * 1.1 + Vector3(0, 0.72, 0)
 	_shot_origin = tp + off
 	_shot_look = tp - Vector3(0, 0.06, 0)
+	# never shoot through walls/stalls: pull the camera in until the sightline clears
+	var space := target.get_world_3d().direct_space_state
+	for step in 8:
+		var query := PhysicsRayQueryParameters3D.create(_shot_look, _shot_origin, 1)
+		query.hit_from_inside = true
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			break
+		_shot_origin = _shot_origin.lerp(_shot_look, 0.28)
 	cam.global_position = _shot_origin
 	cam.look_at(_shot_look, Vector3.UP)
 	cam.current = true
