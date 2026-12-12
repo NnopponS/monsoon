@@ -8,6 +8,7 @@ const POST := Vector3(1.26,0,2.90)
 const BELL_REACH := 3.05 # Khim can strike when Ton calls from beside her post.
 const REQUIRED := 2
 const DURATIONS := {"approach":2.35,"warning":1.65,"sweep":1.14,"recovery":1.40,"stagger":1.00}
+var recovery_bonus:float=0.0
 const GUARD_WINDOW := .57
 const GUARD_REARM := 1.05
 var phase:="idle"
@@ -67,7 +68,8 @@ func tick(dt:float,pos:Vector3):
 		guard_time=maxf(0,guard_time-step)
 		guard_cooldown=maxf(0,guard_cooldown-step)
 		bell_cooldown=maxf(0,bell_cooldown-step)
-		if clock+.000001<float(DURATIONS[phase]):continue
+		var dur:float=float(DURATIONS[phase])+(recovery_bonus if phase=="recovery" else 0.0)
+		if clock+.000001<dur:continue
 		match phase:
 			"approach","recovery":braced=false;outcome="";_change("warning")
 			"warning":_change("sweep")

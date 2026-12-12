@@ -409,6 +409,7 @@ func _process(dt):
 		if water:
 			var target_y:float={"entry":-0.36,"meet":-0.35,"investigate":-0.33,"compare":-0.29,"decide":-0.27,"listen":-0.22,"rally":-0.16,"fight":-0.12,"rope":-0.12}.get(inv.stage,-0.30)
 			water.position.y=lerpf(water.position.y,target_y,minf(1.0,dt*0.08))
+		if inv.stage in ["rally","fight"]: spawn_dock_crowd()
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
 		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
@@ -977,6 +978,7 @@ func finish_canon():
 	if canon_after=="compare":
 		sheet("compare");return
 	if canon_after=="fight":
+		boatman.recovery_bonus=side_quest_count()*0.35
 		open_fight();return
 	if canon_after=="rope_done":
 		reopen_world()
@@ -1394,6 +1396,30 @@ func _input(ev):
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 # No encounter camera, auto-turn or teleport. Retries restart the pull at the same feet.
+func side_quest_count()->int:
+	var n:int=0
+	for f in ["sq_kites_done","sq_pots_done","sq_antenna_done","sq_battery_done","sluice_fixed"]:
+		if has_meta(f): n+=1
+	if int(get_meta("offerings_placed",0))>=3: n+=1
+	return n
+
+func spawn_dock_crowd():
+	if has_meta("crowd_spawned"):return
+	set_meta("crowd_spawned",true)
+	var n:int=side_quest_count()
+	if n<2 or not world:return
+	var outsk=world.find_child("Outskirts",true,false)
+	if outsk==null or not outsk.has_method("_make_villager"):return
+	var dock_pos:Vector3=(marks["dock"] as Node3D).global_position if marks.has("dock") else Vector3(-2.2,0.08,-13.6)
+	var outfits:Array=[{"shirt":"#7a5b74","wrap":"#41435c"},{"shirt":"#5c6e52","wrap":"#4d3f33"},{"shirt":"#8a6d4f","wrap":"#37424e"},{"shirt":"#6b5151","wrap":"#555f43"},{"shirt":"#4e6470","wrap":"#5e4632"},{"shirt":"#a08c5a","wrap":"#3f4a3a"}]
+	for i in range(min(n+1,6)):
+		var v=outsk._make_villager(outfits[i%outfits.size()],i)
+		v.position=dock_pos+Vector3(-1.6+0.62*i,0,0.9+0.28*(i%2))
+		v.rotation.y=PI+(-0.3+0.12*i)
+		v.set_meta("pause_left",9999.0)
+		world.add_child(v)
+	ui.say(t("ชาวบ้านที่เราช่วยไว้มาส่งที่ท่าน้ำ ลุงฤทธิ์โหยหาพวกเรา","The villagers you helped come to see you off at the pier."))
+
 func open_fight():
 	reopen_world();boatman_view.show()
 	boatman_view.present(boatman.phase,boatman.progress())
