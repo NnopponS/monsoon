@@ -307,7 +307,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -319,7 +319,7 @@ func targets()->Array:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
-		"listen": stage_targets=["ghost","sluice","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
+		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
@@ -975,6 +975,11 @@ func setup_examine():
 		var pos:Vector3=examine_defs[id][0]
 		var m:=Node3D.new();m.name=id;m.position=pos
 		add_child(m);marks[id]=m
+	# hide spots: under the stilt houses, behind the market jars — the stalker cannot see you there
+	var hide_spots:={"hide_under1":Vector3(-4.6,0.1,17.3),"hide_under2":Vector3(4.5,0.1,24.4),"hide_under3":Vector3(-4.7,0.1,28.7),"hide_jars":Vector3(-5.5,0.15,10.6),"hide_school":Vector3(15.9,0.1,54.0)}
+	for hs in hide_spots:
+		var hm:=Node3D.new();hm.name=hs;hm.position=hide_spots[hs]
+		add_child(hm);marks[hs]=hm
 
 func try_offer_at_shrine():
 	var placed:int=int(get_meta("offerings_placed",0))
@@ -1370,10 +1375,33 @@ func place_greased_gear():
 	ui.say(t("เฟืองเข้าที่ หมุนได้ทีละนิด น้ำในคลองเริ่มไหลผ่านทางระบายรอง","The gear seats, turns little by little. Canal water starts moving through the backup sluice."))
 	start_canon(["SQ-sluice"],"plain")
 
+var hidden_in:String=""
+func enter_hide(id:String):
+	if not marks.has(id):return
+	hidden_in=id
+	p.locked=true
+	var spot:Vector3=(marks[id] as Node3D).global_position
+	p.global_position=spot+Vector3(0,0.02,0)
+	ui.say(t("คุณหลบซ่อนอยู่ที่นี่ ห้ามขยับ กด E เพื่อออก","You squeeze into hiding. Don't move. Press E to slip out."))
+
+func exit_hide():
+	hidden_in=""
+	p.locked=false
+	ui.say(t("คุณค่อยๆไถลออกจากที่ซ่อน","You slip back out of hiding."))
+
+func is_player_hidden()->bool:
+	return hidden_in!=""
+
 func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
+	if hidden_in!="":
+		exit_hide()
+		return
 	nearest=nearest_to_player()
+	if nearest.begins_with("hide_"):
+		enter_hide(nearest)
+		return
 	if nearest=="npc_fon":
 		if ui.inv_items.has("item_tape_small") and not has_meta("sq_antenna_done"):
 			set_meta("sq_antenna_done",true)

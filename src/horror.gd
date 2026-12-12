@@ -134,6 +134,9 @@ func stalk_tick(dt: float, stage: String) -> void:
 		var query := PhysicsRayQueryParameters3D.create(a, b, 1, [g.p.get_rid()])
 		query.hit_from_inside = true
 		covered = not g.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	# a hidden player is invisible to it — it loses the scent and drifts back
+	if g.has_method("is_player_hidden") and g.is_player_hidden():
+		covered = true
 	if not watched and not covered:
 		var speed := 0.42 + dread * 0.5
 		ghost.global_position += to_player.normalized() * speed * dt
@@ -143,7 +146,8 @@ func stalk_tick(dt: float, stage: String) -> void:
 		dread = minf(1.0, dread + dt * 0.05)
 	# contact: violent flash, shriek, and the figure is simply gone — back at the water
 	var ndist: float = Vector3(ghost.global_position.x - pp.x, 0, ghost.global_position.z - pp.z).length()
-	if ndist < 1.15:
+	var hidden: bool = g.has_method("is_player_hidden") and g.is_player_hidden()
+	if ndist < 1.15 and not hidden:
 		jumpscare(1.0, "grab")
 		blood_flash(1.0)
 		ghost.global_position = stalk_anchor
