@@ -31,7 +31,7 @@ func _init():
 	ck(game.ui.inv_items.has("item_oil"),"oil in inventory")
 	# combine happens after 1.1s timer
 	game.banter_lines.clear()
-	await game.create_timer(1.4).timeout
+	await create_timer(1.4).timeout
 	ck(game.ui.inv_items.has("greased_gear"),"greased gear combined")
 
 	# --- sluice placement ---

@@ -122,10 +122,10 @@ func _ready():
 		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
 		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
 		marks[sq]=nd
-	for item_id in ["item_gear","item_oil"]:
+	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -297,7 +297,7 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
 		"listen": stage_targets=["ghost","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
 	for id in examine_defs:
