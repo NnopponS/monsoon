@@ -97,6 +97,10 @@ func _ready():
 	rain.name="RainFall"
 	rain.host=p
 	add_child(rain)
+	var splash=load("res://src/rain_splash.gd").new()
+	splash.name="RainSplash"
+	splash.host=p
+	add_child(splash)
 	set_meta("rain_fall",rain)
 	p.host_game=self
 	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.2,37.3)
@@ -1202,6 +1206,8 @@ func interact():
 		if db.get_lines(try_scene).is_empty(): try_scene=npc_scene+"-0"
 		if db.get_lines(try_scene).is_empty(): try_scene=npc_scene
 		play_scene_barks(try_scene)
+		if marks.has(nearest) and is_instance_valid(marks[nearest]):
+			marks[nearest].set_meta("pause_left",14.0)
 		return
 	if nearest.begins_with("x_") and examine_defs.has(nearest):
 		var ex=examine_defs[nearest]

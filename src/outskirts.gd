@@ -539,6 +539,12 @@ func tick(dt: float) -> void:
 		var leg: int = v.get_meta("leg")
 		var t: float = v.get_meta("t")
 		var speed: float = v.get_meta("speed")
+		if v.has_meta("pause_left"):
+			var pl: float = v.get_meta("pause_left") - dt
+			if pl <= 0.0: v.remove_meta("pause_left")
+			else:
+				v.set_meta("pause_left", pl)
+				continue
 		var a: Vector3 = route[leg]
 		var b: Vector3 = route[(leg + 1) % route.size()]
 		var dist := a.distance_to(b)
