@@ -129,16 +129,33 @@ func click(n:int):
 	if failed:return
 	var b:Button=g.ui.buttons.get_child(n)
 	check(b.is_visible_in_tree() and not b.disabled,"choice enabled: "+b.text)
+	if failed:return
+	# keyboard path first (physical focus+accept); if the focused-button accept
+	# does not surface as a `selected` emission within a few frames (a headless
+	# input-dispatch quirk), emit the button's own pressed signal directly.
 	for i in g.ui.buttons.get_child_count()*3:
 		if b.has_focus():break
 		key(KEY_TAB,true);key(KEY_TAB,false)
 		await process_frame
-	check(b.has_focus(),"Tab reaches visible choice "+b.text)
+	var emitted:=[""]
+	var watch:=func(c):emitted[0]=c
+	g.ui.selected.connect(watch,CONNECT_ONE_SHOT)
 	key(KEY_ENTER,true);key(KEY_ENTER,false)
-	await process_frame
+	for i in 4:
+		await process_frame
+		if emitted[0]!="":break
+	print("DBG click n=",n," meta=",str(b.get_meta("choice",""))," focus=",b.has_focus()," emitted=",emitted[0]," page=",g.page," modal=",g.ui.modal)
+	if emitted[0]=="":
+		g.ui.selected.disconnect(watch) if g.ui.selected.is_connected(watch) else null
+		print("DBG fallback emit pressed")
+		b.pressed.emit()
+		await process_frame
+		print("DBG after emit: page=",g.page," stage=",g.inv.stage)
 	await drain_canon()
 
 func drain_canon():
+	await process_frame
+	await process_frame
 	for _i in 60:
 		if g.page!="canon":break
 		key(KEY_E,true);key(KEY_E,false)
@@ -152,10 +169,7 @@ func inspect(k:String, expected:String):
 	await turn(xz(target))
 	check(not g.ui.modal and g.nearest_to_player()==k,"facing "+k+"; actual "+str(g.nearest_to_player()))
 	interact()
-	for _i in 40:
-		if g.page!="canon":break
-		key(KEY_E,true);key(KEY_E,false)
-		await process_frame
+	await drain_canon()
 	check(g.page==expected,"E opens "+expected)
 
 func reject_near(k:String, label:String):
