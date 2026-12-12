@@ -231,8 +231,8 @@ func _landing() -> void:
 		_evidence_line("notice",Vector3(1.85,1.398-i*.068,-10.57),Vector3(.47-i*.019,.009,.008))
 	_solid(Vector3(1.89,.79,-10.65),Vector3(.94,1.58,.18))
 	# The salvage receipt is bound to the crate, not floating above the lane.
-	_crate(Vector3(-5.45,0,-12.79),.92,.63,.68)
-	_crate(Vector3(-6.38,0,-13.19),.76,.55,.54)
+	_crate(Vector3(-3.55,0,-14.55),.92,.63,.68)
+	_crate(Vector3(-4.42,0,-14.62),.76,.55,.54)
 	_rice_sacks()
 	_evidence_paper("crate",Vector3(-5.44,.945,-12.77),Vector3(.31,.014,.21),Basis(Vector3.UP,.19))
 	for i in 3:

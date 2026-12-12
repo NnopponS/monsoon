@@ -567,6 +567,7 @@ func _process(dt):
 	district_tick()
 	mimic_tick(dt)
 	ghost_extras_tick(dt)
+	rally_tick()
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -1621,6 +1622,25 @@ func turn_main_valve():
 		save_game()
 		start_canon(chain,"plain")
 
+const RALLY_BEATS:={
+	"SCN-R04":Vector3(0.6,0.0,4.2),
+	"SCN-R01":Vector3(-3.4,0.0,18.5),
+	"SCN-R02":Vector3(-7.9,0.0,24.4),
+	"SCN-R03":Vector3(1.4,0.0,-3.6),
+	"SCN-R05":Vector3(1.35,0.0,3.4),
+	"SCN-R06":Vector3(2.8,0.0,32.0),
+}
+func rally_tick():
+	if inv.stage!="rally" or canon!=null or ui.modal: return
+	for rid in RALLY_BEATS:
+		if has_meta("zdone_"+rid): continue
+		var spot:Vector3=RALLY_BEATS[rid]
+		if Vector2(p.global_position.x-spot.x,p.global_position.z-spot.z).length()<3.4:
+			set_meta("zdone_"+rid,true)
+			if canon_scene_exists(rid):
+				start_canon([rid],"plain")
+			return
+
 func ghost_extras_tick(dt:float):
 	# stepsire: present on first descent; approaching within 2.2m or turning the valve releases it
 	if ghost_extras.has("stepsire"):
@@ -1750,6 +1770,15 @@ func interact():
 			return
 		else:
 			ui.say(t("โอ๊ต: พี่ๆ เห็นว่าวผมไหม มันติดอยู่แถวพุ่มไม้ข้างทางน่ะ ผมเอาลงไม่ได้","Oat: Have you seen my kite? It's tangled in the shrubs by the road. I can't reach it."))
+			return
+	if nearest.begins_with("npc_"):
+		var bark_key:="bark_"+nearest
+		var bidx:int=int(get_meta(bark_key,0))
+		var npc_pre:="NPC-"+nearest.trim_prefix("npc_").to_upper()
+		var bid:="%s-%d"%[npc_pre,bidx]
+		if canon_scene_exists(bid):
+			set_meta(bark_key,bidx+1)
+			play_scene_barks(bid)
 			return
 	if nearest=="npc_chuen" and has_meta("canon_MID01") and not has_meta("canon_MID02") and inv.stage in ["listen","rally","compare","decide"] and canon_scene_exists("SCN-MID02"):
 		set_meta("canon_MID02",true)
