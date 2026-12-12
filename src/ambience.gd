@@ -47,7 +47,8 @@ func play_event(path: String, vol: float = -8.0) -> void:
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -13.0)
 	wind = _loop("res://assets/audio/wind.ogg", -20.0)
-	bgm = _loop("res://assets/audio/bgm.ogg", -17.5)
+	bgm = _loop("res://assets/audio/bgm_main.ogg", -17.5)
+	bgm.volume_db=-17.5
 	thunder_player = AudioStreamPlayer.new()
 	thunder_player.bus = "Master"
 	thunder_player.volume_db = -9.0
@@ -113,20 +114,25 @@ func set_mood(mood: String) -> void:
 	_mood = mood
 	if bgm == null:
 		return
+	var track:="res://assets/audio/bgm_calm.ogg"
+	var vol:=-16.5
 	match mood:
 		"tense":
-			bgm.volume_db = -15.0
+			track="res://assets/audio/bgm_tense.ogg";vol=-14.5
 			set_rain_intensity(0.75)
 		"dread":
-			bgm.volume_db = -13.0
+			track="res://assets/audio/bgm_main.ogg";vol=-13.5
 			set_rain_intensity(1.0)
 			if whisper == null:
 				whisper = _loop("res://assets/audio/ghost_whisper.ogg", -19.0)
 		_:
-			bgm.volume_db = -17.5
 			set_rain_intensity(0.45)
 			if whisper != null and whisper.playing:
 				whisper.stop()
+	if ResourceLoader.exists(track) and (bgm.stream==null or bgm.stream.resource_path!=track):
+		bgm.stream=load(track)
+		bgm.play()
+	bgm.volume_db=vol
 
 func duck_music(on: bool) -> void:
 	# duck under cinematics/full-screen dialogue
