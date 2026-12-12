@@ -364,38 +364,56 @@ func nearest_to_player()->String:
 
 
 func update_party_followers(dt:float):
-	# Party members trail the player in solo play once the group forms (post market entry).
+	# Follow-the-leader breadcrumbs: the party retraces the player's exact path at
+	# staggered spacing, so they round corners naturally instead of cutting through
+	# geometry or spreading out like noise.
 	if canon!=null or inv.stage in ["entry","fight","rally"]:return
 	if ui.modal:return
-	var offsets:Dictionary={"party_khim":Vector3(-1.05,0,1.45),"party_aom":Vector3(1.05,0,1.55),"party_ek":Vector3(0.0,0,2.15)}
-	for k in offsets:
+	# record trail
+	var trail:Array=get_meta("party_trail",[])
+	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
+		trail.append(p.global_position)
+		if trail.size()>240: trail.pop_front()
+		set_meta("party_trail",trail)
+	var gaps:Dictionary={"party_khim":1.6,"party_aom":2.6,"party_ek":3.6}
+	for k in gaps:
 		if not actors.has(k):continue
 		var a:Node3D=actors[k]
-		var behind:Vector3=(offsets[k] as Vector3).rotated(Vector3.UP,p.yaw)
-		var target:Vector3=p.global_position+behind
+		if not a.is_inside_tree():continue
+		# walk the trail backwards from the leader accumulating arc length
+		var target:Vector3=p.global_position
+		var need:float=gaps[k]
+		var acc:float=0.0
+		var prev:Vector3=p.global_position
+		var found:=false
+		for i in range(trail.size()-1,-1,-1):
+			var pt:Vector3=trail[i]
+			acc+=prev.distance_to(pt)
+			prev=pt
+			if acc>=need:
+				target=pt
+				found=true
+				break
+		if not found and trail.size()>0:
+			target=trail[0]
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
-		var blocked:=false
-		if d>0.4:
-			var eye_a:=a.global_position+Vector3(0,1.2,0)
-			var eye_b:=target+Vector3(0,1.2,0)
-			var query:=PhysicsRayQueryParameters3D.create(eye_a,eye_b,1,[p.get_rid()])
-			query.hit_from_inside=true
-			blocked=not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
-		if blocked: set_meta(k+"_stuck",float(get_meta(k+"_stuck",0.0))+dt)
-		else: set_meta(k+"_stuck",0.0)
-		if d>4.6 or float(get_meta(k+"_stuck",0.0))>2.2:
-			# pop to the player when left too far behind or wedged in geometry
+		if d>9.0:
 			a.global_position=target
-			set_meta(k+"_stuck",0.0)
-		elif d>0.4 and not blocked:
+			continue
+		if d>0.25:
 			var flat:=Vector3(target.x-a.global_position.x,0,target.z-a.global_position.z)
 			var dist:float=flat.length()
-			if dist<0.05:continue
+			if dist<0.04:continue
 			var dir:Vector3=flat/dist
-			var speed:float=clampf(dist*2.4,1.4,5.2)
+			var speed:float=clampf(dist*3.0,1.2,5.6)
 			a.global_position+=dir*speed*dt
-			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*9.0))
+			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*10.0))
+			var ap=a.find_child("AnimationPlayer",true,false)
+			if ap and ap.has_animation("Walk") and ap.current_animation!="Walk":ap.play("Walk")
+		else:
+			var ap2=a.find_child("AnimationPlayer",true,false)
+			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
 
 func _process(dt):
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return

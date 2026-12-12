@@ -1,4 +1,5 @@
 extends Node3D
+const VillagerBody = preload("res://assets/models/characters/player.glb")
 ## Outskirts: distant mountain ridges, dense treelines hiding the world edge,
 ## extended vegetation and ambient villager NPCs. Purely visual/atmospheric —
 ## no gameplay collision beyond what the market already has.
@@ -246,97 +247,68 @@ func _villagers(world: Node3D) -> void:
 	_animals(world)
 
 func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
+	# Villagers share the main-cast body (rigged player.glb with Walk/Idle) so the
+	# whole game reads as one cast; faces/builds differ by tint, scale and gear.
 	var root := Node3D.new()
-	# wrap skirt / sarong
-	var lower := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.16
-	cyl.bottom_radius = 0.21
-	cyl.height = 0.72
-	cyl.radial_segments = 8
-	lower.mesh = cyl
-	lower.material_override = _flat(outfit["wrap"])
-	lower.position.y = 0.38
-	root.add_child(lower)
-	# shirt torso
-	var torso := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.34, 0.5, 0.2)
-	torso.mesh = box
-	torso.material_override = _flat(outfit["shirt"])
-	torso.position.y = 1.0
-	torso.name = "torso"
-	root.add_child(torso)
-	# head
-	var head := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.115
-	sph.height = 0.23
-	sph.radial_segments = 8
-	sph.rings = 4
-	head.mesh = sph
-	head.material_override = _flat("#8a6844")
-	head.position.y = 1.38
-	root.add_child(head)
-	# hair / headwrap
-	var hair := MeshInstance3D.new()
-	var cap := SphereMesh.new()
-	cap.radius = 0.12
-	cap.height = 0.13
-	cap.radial_segments = 8
-	cap.rings = 3
-	hair.mesh = cap
-	hair.material_override = _flat("#1c1712" if variant % 2 else "#3a2c1c")
-	hair.position.y = 1.44
-	root.add_child(hair)
-	# arms: simple cylinders hanging
-	for s in [-1, 1]:
-		var arm := MeshInstance3D.new()
-		var ac := CylinderMesh.new()
-		ac.top_radius = 0.045
-		ac.bottom_radius = 0.038
-		ac.height = 0.5
-		ac.radial_segments = 6
-		arm.mesh = ac
-		arm.material_override = _flat(outfit["shirt"])
-		arm.position = Vector3(s * 0.22, 0.98, 0)
-		arm.name = "arm_%d" % s
-		root.add_child(arm)
-	# some carry a basket or umbrella
+	var body: Node3D = VillagerBody.instantiate()
+	var sc := 0.90 + (variant % 5) * 0.03
+	body.scale = Vector3(sc, sc * (0.96 + (variant % 3) * 0.03), sc)
+	root.add_child(body)
+	var tint := Color(outfit["shirt"])
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		var mats := []
+		for si in mi.get_surface_override_material_count():
+			var m: Material = mi.get_active_material(si)
+			if m:
+				var dup: Material = m.duplicate()
+				if dup is StandardMaterial3D:
+					dup.albedo_color = dup.albedo_color.lerp(tint, 0.28 + (variant % 4) * 0.06)
+				mats.append(dup)
+		for si in mats.size():
+			mi.set_surface_override_material(si, mats[si])
+	var ap = null
+	for ch in body.find_children("*", "AnimationPlayer", true, false):
+		ap = ch
+		break
+	if ap and ap.has_animation("Walk"):
+		ap.play("Walk")
+		ap.speed_scale = 0.9 + (variant % 3) * 0.1
+	var gear := MeshInstance3D.new()
+	if variant % 3 == 0:
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.085
+		torus.outer_radius = 0.115
+		gear.mesh = torus
+		gear.position = Vector3(0, 1.62, 0)
+		gear.rotation.x = PI / 2.3
+	elif variant % 3 == 1:
+		var hat := SphereMesh.new()
+		hat.radius = 0.13
+		hat.height = 0.10
+		gear.mesh = hat
+		gear.position = Vector3(0, 1.70, 0)
+	else:
+		var cap := SphereMesh.new()
+		cap.radius = 0.115
+		cap.height = 0.08
+		gear.mesh = cap
+		gear.position = Vector3(0, 1.68, 0)
+	gear.material_override = _flat(outfit["wrap"])
+	root.add_child(gear)
 	if variant % 2 == 0:
 		var basket := MeshInstance3D.new()
 		var bm := CylinderMesh.new()
-		bm.top_radius = 0.16
-		bm.bottom_radius = 0.11
-		bm.height = 0.22
+		bm.top_radius = 0.14
+		bm.bottom_radius = 0.10
+		bm.height = 0.2
 		bm.radial_segments = 8
 		basket.mesh = bm
 		basket.material_override = _flat("#9c8a5a")
-		basket.position = Vector3(0.26, 1.32, 0)
+		basket.position = Vector3(0.24, 1.15, -0.12)
 		root.add_child(basket)
-	else:
-		var pole := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.012
-		pm.bottom_radius = 0.012
-		pm.height = 0.9
-		pole.mesh = pm
-		pole.material_override = _flat("#5c4a33")
-		pole.position = Vector3(-0.25, 1.35, 0)
-		root.add_child(pole)
-		var canopy := MeshInstance3D.new()
-		var cmesh := CylinderMesh.new()
-		cmesh.top_radius = 0.02
-		cmesh.bottom_radius = 0.46
-		cmesh.height = 0.2
-		cmesh.radial_segments = 8
-		canopy.mesh = cmesh
-		canopy.material_override = _flat("#7d3f35")
-		canopy.position = Vector3(-0.25, 1.85, 0)
-		root.add_child(canopy)
 	return root
-
 var _detail_shader: Shader = null
+
 func _flat(hex: String) -> Material:
 	# cloth/props get woven-grain and wear detail instead of flat plastic colour
 	if ResourceLoader.exists("res://assets/shaders/detail_surface.gdshader"):
