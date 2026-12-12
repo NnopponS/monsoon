@@ -706,6 +706,13 @@ func sheet(id:String,feedback:String=""):
 		else:mali_gesture.cancel()
 	compose_shop_shot()
 
+func canon_kicker()->String:
+	var sid:=canon.scene_id if canon!=null else ""
+	if sid.begins_with("SCN-P"): return t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004")
+	if sid.begins_with("SCN-PM") or sid.begins_with("SCN-M"): return t("ตลาดคลองตาล  /  คืนอพยพ","KHLONG TAN MARKET  /  EVACUATION NIGHT")
+	if sid.begins_with("END"): return t("ท่าน้ำคลองตาล  /  ฟ้าใกล้สาง","KHLONG TAN PIER  /  NEAR DAWN")
+	if sid.begins_with("SQ-"): return t("รอบตลาดคลองตาล","AROUND KHLONG TAN MARKET")
+	return ""
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
 	canon_after=after
@@ -737,7 +744,7 @@ func show_canon_line():
 	page="canon"
 	allowed_choices.clear()
 	allowed_choices["canon_next"]=true
-	ui.show_sheet("",t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004"),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
+	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
 	ui.visual_mode("p00")
 	play_canon_voice()
 

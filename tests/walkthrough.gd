@@ -280,6 +280,7 @@ func run():
 		recording=(choice=="copy" and frames_dir!="")
 		video_start=int(Engine.get_physics_frames())
 		interact()
+		await drain_canon()
 		check(g.inv.stage!="done" and g.page!="done","M05 must interrupt the dock departure; G01 tune cannot finish Chapter 1")
 		if failed:return
 		check("boatman" in g and g.boatman!=null,"M05 running separately from G01")
