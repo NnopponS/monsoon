@@ -652,16 +652,19 @@ func _pier_spill(label:String,source:Vector3,fall:Vector3,tint:Color,energy:floa
 func _palm(s:SurfaceTool,base:Vector3,h:float,phase:float) -> void:
 	var a:=base;var b:=base+Vector3(.27*cos(phase),h*.45,.23*sin(phase));var c:=base+Vector3(.91*cos(phase),h,.58*sin(phase))
 	_beam(a,b,.15,"rail"); _beam(b,c,.13,"honey")
-	for j in 9:
-		var m:float=phase+j*TAU/9.; var d:=Vector3(cos(m),0,sin(m)); var r:=Vector3(-d.z,0,d.x)
-		var span:=2.15+.55*cos(m+j)
-		for k in 6:
-			var u:=float(k)/6.;var v:float=float(k+1)/6.
-			var pa:=c+d*span*u+Vector3.UP*(.78*sin(u*PI)-u*.66)
-			var pb:=c+d*span*v+Vector3.UP*(.78*sin(v*PI)-v*.66)
-			var color:=Color("#60764d") if (j+k)%3 else Color("#415f45")
+	for j in 14:
+		var m:float=phase+j*TAU/14.; var d:=Vector3(cos(m),0,sin(m)); var r:=Vector3(-d.z,0,d.x)
+		# fronds at varied elevations read as a crown, not a flat cutout disc
+		var pitch:float=-.12+.5*sin(j*2.3+phase)
+		var dp:Vector3=(d*cos(pitch)+Vector3.UP*sin(pitch)).normalized()
+		var span:=2.3+.6*cos(m+j)
+		for k in 8:
+			var u:=float(k)/8.;var v:float=float(k+1)/8.
+			var pa:=c+dp*span*u+Vector3.UP*(.66*sin(u*PI)-u*u*.9)
+			var pb:=c+dp*span*v+Vector3.UP*(.66*sin(v*PI)-v*v*.9)
+			var color:Color=[Color("#546b45"),Color("#42604a"),Color("#31493a")][(j+k)%3]
 			for side in [-1,1]:
-				var tip:Vector3=pa+r*side*(.09+.36*sin((u+.08)*PI))+d*.28-Vector3.UP*.19
+				var tip:Vector3=pa+r*side*(.06+.24*sin((u+.08)*PI))+dp*.24-Vector3.UP*.16
 				# Prune only far-bank leaflets that would pass through the rebuilt grocery.
 				var leaflet_box:=AABB(pa,Vector3.ZERO).expand(pb).expand(tip)
 				if not leaflet_box.intersects(AABB(Vector3(-16.97,.15,-5.62),Vector3(9.08,7.55,5.77))):
