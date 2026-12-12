@@ -391,7 +391,9 @@ func _approach_village() -> void:
 	var rows:=[[-4.7,16.6,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,21.8,2.7,1.9,-1],[4.8,23.6,2.2,1.6,1],[-4.6,27.9,2.4,1.7,-1],[4.7,30.2,2.6,2.0,1],[-4.8,33.5,2.2,1.6,-1]]
 	for i in rows.size():
 		var v:Array=rows[i]
-		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i+2)
+		# house fronts face the road: west-side houses face +x, east-side face -x
+		var face_ang:float=PI/2 if v[0]<0 else -PI/2
+		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i+2,face_ang)
 		_solid(Vector3(v[0]+v[4]*(v[2]-.2),-.5,v[1]),Vector3(.5,3.2,v[3]*2.1))
 	# road narrows east at the end: detailed spirit shrine (tiered roof, chofa
 	# finials, gold trim, offering figurines) replacing the stacked-box version
@@ -520,17 +522,18 @@ func _sluice_structure() -> void:
 	drum.rotation.z=PI/2
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
-func _shelter(p:Vector3,w:float,d:float,variant:int) -> void:
-	# Detailed Blender-pipeline stilt house (real UV teak/zinc textures, weatherboards,
-	# individual planks, stairs, under-deck clutter) replacing flat procedural boxes.
+func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
+	# Detailed stilt house GLB (real UV teak/zinc textures, weatherboards, individual
+	# planks, stairs, under-deck clutter) replacing flat procedural boxes.
 	var h:Node3D=StiltHouse.instantiate()
 	var sc:float=(2.0*w)/4.6
 	h.scale=Vector3(sc,sc,sc)
-	# feet rest at the old post footing level; slight per-house rotation/size variety
 	var jit:float=1.0+((variant*37)%5-2)*0.02
 	h.scale*=jit
 	h.position=p+Vector3(0,-.55,0)
-	h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
+	# front door/stairs face +z locally; face param points the front at the road
+	if face>900.0: h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
+	else: h.rotation.y=face
 	add_child(h)
 
 func _village() -> void:
