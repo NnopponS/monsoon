@@ -28,6 +28,8 @@ var inv=Case.new()
 var boatman=inv.boatman
 var boatman_view:Node3D
 var horror=null
+var ghost_extras:Dictionary={}
+var hands_clock:=0.0
 const QUEST_SCENES:={"q_icehouse":"SQ-icehouse","q_looms":"SQ-looms","q_kiln":"SQ-kiln","q_shadow":"SQ-shadow","q_rainlab":"SQ-rainlab","q_observatory":"SQ-observatory","q_botany":"SQ-botany","q_typeset":"SQ-typeset","q_masks":"SQ-masks","q_paddy":"SQ-paddy","q_mill":"SQ-mill","q_boatyard":"SQ-boatyard","q_gong":"SQ-gong","q_relay":"SQ-relay"}
 var swing_cd:=0.0
 var swing_anim:=0.0
@@ -150,6 +152,34 @@ func _ready():
 					marks[cn.name]=cn
 		var hatch:=Node3D.new();hatch.name="chamber_hatch";hatch.position=Vector3(-11.6,0.35,-5.2)
 		world.add_child(hatch);marks["chamber_hatch"]=hatch
+	# the drowned stepfather waits in the chamber corner — first entry only, then gone
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g03_drowned_stepsire.glb"):
+		var g03=load("res://assets/models/enemies/ghosts/g03_drowned_stepsire.glb").instantiate()
+		g03.name="chamber_stepsire"
+		var chamber_root2:=world.find_child("ServiceChamber",true,false)
+		if chamber_root2:
+			chamber_root2.add_child(g03)
+			g03.position=Vector3(-2.6,0.0,-1.8)
+			g03.rotation.y=0.9
+			ghost_extras["stepsire"]=g03
+	# the many-hands shadow: flattened against village walls during listen, in pulses
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g04_shadow_many_hands.glb"):
+		var g04=load("res://assets/models/enemies/ghosts/g04_shadow_many_hands.glb").instantiate()
+		g04.name="wall_shadow_hands"
+		world.add_child(g04)
+		g04.position=Vector3(-4.35,0.1,22.6)
+		g04.rotation.y=PI/2
+		g04.visible=false
+		ghost_extras["hands"]=g04
+	# the preta haunts the temple treeline once the player first enters the district
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g02_preta.glb"):
+		var g02=load("res://assets/models/enemies/ghosts/g02_preta.glb").instantiate()
+		g02.name="temple_preta"
+		world.add_child(g02)
+		g02.position=Vector3(11.8,-0.2,49.5)
+		g02.rotation.y=-2.2
+		g02.visible=false
+		ghost_extras["preta"]=g02
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
@@ -534,6 +564,7 @@ func _process(dt):
 	tick_melee(dt)
 	district_tick()
 	mimic_tick(dt)
+	ghost_extras_tick(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -1587,6 +1618,49 @@ func turn_main_valve():
 		inv.stage="rally"
 		save_game()
 		start_canon(chain,"plain")
+
+func ghost_extras_tick(dt:float):
+	# stepsire: present on first descent; approaching within 2.2m or turning the valve releases it
+	if ghost_extras.has("stepsire"):
+		var g03:Node3D=ghost_extras.stepsire
+		if is_instance_valid(g03) and g03.visible:
+			g03.position.y=0.05*sin(elapsed*1.3)
+			var dd:float=g03.global_position.distance_to(p.global_position)
+			if dd<2.2 or has_meta("canon_A4_done"):
+				g03.visible=false
+				if dd<2.2 and horror:
+					horror.jumpscare(0.75,"sting2")
+					ui.say(t("เงาบวมเปลื่อยตรงมุมห้อง—หายไปกับลมหายใจที่ติดคอ","The bloated shape in the corner—gone with the breath caught in your throat."))
+	# many-hands shadow: pulses onto village walls through the listen stage
+	if ghost_extras.has("hands"):
+		var g04:Node3D=ghost_extras.hands
+		if is_instance_valid(g04):
+			hands_clock-=dt
+			if inv.stage=="listen" and not ui.modal and canon==null and hands_clock<=0.0:
+				hands_clock=randf_range(24.0,50.0)
+				var spots2:=[Vector3(-4.35,0.1,22.6),Vector3(4.4,0.1,25.8),Vector3(-4.4,0.1,29.0)]
+				g04.position=spots2[randi()%spots2.size()]
+				# only manifest when the player is near the village but not already watching
+				var pd2:float=g04.global_position.distance_to(p.global_position)
+				if pd2<16.0 and pd2>4.0:
+					g04.visible=true
+					if horror: horror.dread=minf(1.0,horror.dread+0.08)
+					await get_tree().create_timer(randf_range(2.5,4.5)).timeout
+					if is_instance_valid(g04): g04.visible=false
+	# preta: after the temple canon, it stands in the treeline exactly once — until faced
+	if ghost_extras.has("preta"):
+		var g02:Node3D=ghost_extras.preta
+		if is_instance_valid(g02) and not g02.visible and has_meta("zdone_z_temple") and not has_meta("preta_seen") and inv.stage in ["investigate","listen"]:
+			g02.visible=true
+		elif is_instance_valid(g02) and g02.visible and not has_meta("preta_seen"):
+			g02.position.y=-0.2+0.08*sin(elapsed*0.9)
+			var fwd2:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
+			var tog:Vector3=g02.global_position-p.global_position
+			if tog.length()<11.0 and fwd2.dot(tog.normalized())>0.7:
+				set_meta("preta_seen",true)
+				if horror: horror.jumpscare(0.6,"sting")
+				g02.visible=false
+				ui.say(t("ร่างสูงผอมแหลมระหว่างต้นไม้—พริบตาเดียวก็ไม่มีแล้ว","The gaunt spire of a figure among the trees—one blink and it is gone."))
 
 var mimic_clock:=0.0
 func mimic_tick(dt:float):
