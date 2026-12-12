@@ -194,7 +194,7 @@ func _ready():
 		g02.rotation.y=-2.2
 		g02.visible=false
 		ghost_extras["preta"]=g02
-	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b"]:
+	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_knife"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
 		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2),"item_knife":Vector3(2.9,0.35,5.9)}[item_id]
@@ -396,7 +396,7 @@ func targets()->Array:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
-		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
+		"listen": stage_targets=["ghost","sluice","camp_spot","boat_hire","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 		"act3": stage_targets=["chamber_hatch","chamber_valve","chamber_bundles","chamber_tapes","chamber_exit","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","chamber_exit","chamber_valve","chamber_bundles","chamber_tapes","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 	for id in examine_defs:
@@ -518,7 +518,9 @@ func update_party_followers(dt:float):
 			# never loiter in the player's forward view cone — drift to the rear hemisphere
 			var pfwd:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
 			var tof:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
-			if tof.length()<1.9 and pfwd.dot(tof.normalized())>0.35:
+			var clear_r:float=1.9 if inv.stage not in ["listen","act3"] else 2.6
+			var cone_dot:float=0.35 if inv.stage not in ["listen","act3"] else 0.15
+			if tof.length()<clear_r and pfwd.dot(tof.normalized())>cone_dot:
 				var side:=Vector3(-pfwd.z,0,pfwd.x)
 				if side.dot(tof)<0.0: side=-side
 				dir=(dir+(side-pfwd*0.6).normalized()*1.7).normalized()
@@ -2245,7 +2247,7 @@ func boat_travel(dest:String):
 	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
 	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4)}
 	if spots.has(dest):
-		if cinematics: cinematics.fade_pulse()
+		if horror: horror.blood_flash(0.18)
 		p.global_position=spots[dest]
 		ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
 
@@ -2507,6 +2509,12 @@ func melee_power()->float:
 	elif inv.trust>=3: pw*=1.25
 	return pw
 
+func _delayed_guardian_barks():
+	# fires-and-forgets: the weapon impact line gets its two seconds first
+	await get_tree().create_timer(2.2).timeout
+	if canon_scene_exists("GHOST-GUARDIAN-01"): play_scene_barks("GHOST-GUARDIAN-01")
+	if canon_scene_exists("SYS-GHOST-IMMUNE"): play_scene_barks("SYS-GHOST-IMMUNE")
+
 func resolve_melee_hit():
 	# cone check against visible hostile figures — the prowling ghost repels
 	var fwd:Vector3=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
@@ -2527,8 +2535,7 @@ func resolve_melee_hit():
 			# repel: the figure recoils away from the player
 			if not has_meta("ghost_struck_once"):
 				set_meta("ghost_struck_once",true)
-				if canon_scene_exists("GHOST-GUARDIAN-01"): play_scene_barks("GHOST-GUARDIAN-01")
-				if canon_scene_exists("SYS-GHOST-IMMUNE"): play_scene_barks("SYS-GHOST-IMMUNE")
+				_delayed_guardian_barks()
 			var mult:=1.6
 			if rush_state==2:
 				mult=5.0
