@@ -122,10 +122,10 @@ func _ready():
 		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
 		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
 		marks[sq]=nd
-	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite"]:
+	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-8.2,0.06,-4.6),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -286,7 +286,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"]}
@@ -297,9 +297,9 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","shrine"]
-		"listen": stage_targets=["ghost","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","shrine"]
-		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
+		"listen": stage_targets=["ghost","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
+		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
 	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
@@ -1194,7 +1194,7 @@ func take_world_item(id:String):
 	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():node.visible=false)
 	marks.erase(id)
-	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite")}[id]
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery")}[id]
 	ui.add_inventory(id,label)
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
 	# physical combine: oil + gear = greased gear
@@ -1230,6 +1230,30 @@ func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
 	nearest=nearest_to_player()
+	if nearest=="npc_fon":
+		if ui.inv_items.has("item_tape_small") and not has_meta("sq_antenna_done"):
+			set_meta("sq_antenna_done",true)
+			ui.remove_inventory("item_tape_small")
+			inv.trust+=1
+			play_scene_barks("SQ-antenna")
+			if marks.has(nearest) and is_instance_valid(marks[nearest]):
+				marks[nearest].set_meta("pause_left",16.0)
+			return
+	if nearest=="npc_khwan":
+		if ui.inv_items.has("item_trap") and not has_meta("sq_pots_done"):
+			set_meta("sq_pots_done",true)
+			ui.remove_inventory("item_trap")
+			inv.trust+=1
+			play_scene_barks("SQ-pots")
+			if marks.has(nearest) and is_instance_valid(marks[nearest]):
+				marks[nearest].set_meta("pause_left",16.0)
+			return
+		elif has_meta("sq_pots_done"):
+			ui.say(t("ลุงขวัญ: ข้าเอาไปเผาทิ้งแล้ว ปลาก็เข้าเหมือนเดิม ดีแล้ว","Uncle Khwan: I burned it. The fish come same as before — better this way."))
+			return
+		else:
+			ui.say(t("ลุงขวัญ: ลอบข้าขาดไปใบนึง ใครเอาไปผูกด้ายดำไว้ก็ไม่รู้ เห็นแถวพุ่มริมคลองฝั่งตลาดนะ","Uncle Khwan: One of my traps went missing. Someone bound it with black thread — I saw it in the bank shrubs on the market side."))
+			return
 	if nearest=="npc_oat":
 		if ui.inv_items.has("item_kite") and not has_meta("sq_kites_done"):
 			set_meta("sq_kites_done",true)
@@ -1278,10 +1302,15 @@ func interact():
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
-		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
-			if ui.inv_items.has("greased_gear") and not has_meta("sluice_fixed"):
+			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
+				set_meta("sq_battery_done",true)
+				ui.remove_inventory("item_battery")
+				inv.trust+=1
+				play_scene_barks("SQ-battery")
+			elif ui.inv_items.has("greased_gear") and not has_meta("sluice_fixed"):
 				place_greased_gear()
 			else:start_canon(["SQ-sluice"],"plain")
 		"ghost":

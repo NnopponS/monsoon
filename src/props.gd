@@ -93,6 +93,65 @@ static func make_item(id: String) -> Node3D:
 			wrap.material_override = _mat("#d8c99b", 0.9, 0.1)
 			wrap.position.y = 0.03
 			root.add_child(wrap)
+		"item_tape_small":
+			# palm-sized cassette tape — the hidden transmitter tape
+			var shell := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.1, 0.065, 0.014)
+			shell.mesh = sm
+			shell.material_override = _mat("#2c2c30", 0.55, 0.1)
+			shell.position.y = 0.035
+			root.add_child(shell)
+			for hx in [-0.024, 0.024]:
+				var hub := MeshInstance3D.new()
+				var hm := CylinderMesh.new()
+				hm.top_radius = 0.011; hm.bottom_radius = 0.011; hm.height = 0.016
+				hub.mesh = hm
+				hub.material_override = _mat("#b8b0a0", 0.6, 0.1)
+				hub.position = Vector3(hx, 0.035, 0.008)
+				root.add_child(hub)
+		"item_battery":
+			# heavy round battery terminal pack from the loudspeaker tower
+			var cell := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.05; bm.bottom_radius = 0.05; bm.height = 0.11
+			cell.mesh = bm
+			cell.material_override = _mat("#5a3d31", 0.6, 0.15)
+			cell.position.y = 0.055
+			root.add_child(cell)
+			var cap := MeshInstance3D.new()
+			var cb := CylinderMesh.new()
+			cb.top_radius = 0.018; cb.bottom_radius = 0.018; cb.height = 0.02
+			cap.mesh = cb
+			cap.material_override = _mat("#b8b8b8", 0.35, 0.6)
+			cap.position.y = 0.12
+			root.add_child(cap)
+		"item_trap":
+			# bamboo fish trap (lob) with ominous black thread bound around the neck
+			var cage := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.05; cm.bottom_radius = 0.11; cm.height = 0.3; cm.radial_segments = 8
+			cage.mesh = cm
+			cage.material_override = _mat("#9a7d4f", 0.85, 0.05)
+			cage.position.y = 0.15
+			root.add_child(cage)
+			for ri in range(3):
+				var ring := MeshInstance3D.new()
+				var rm := TorusMesh.new()
+				rm.inner_radius = 0.055 + 0.02 * ri; rm.outer_radius = 0.062 + 0.02 * ri
+				ring.mesh = rm
+				ring.material_override = _mat("#7d6538", 0.85, 0.05)
+				ring.position.y = 0.06 + 0.1 * ri
+				ring.rotation.x = PI / 2.0
+				root.add_child(ring)
+			var thread := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.052; tm.outer_radius = 0.056
+			thread.mesh = tm
+			thread.material_override = _mat("#151313", 0.6, 0.0)
+			thread.position.y = 0.27
+			thread.rotation.x = PI / 2.0
+			root.add_child(thread)
 		"item_kite":
 			# kid's diamond kite — red/yellow paper with a tail
 			var paper := MeshInstance3D.new()
