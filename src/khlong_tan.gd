@@ -144,7 +144,7 @@ func _mat(k:String) -> Material:
 	m.metallic=.22 if k=="tin" else 0.0
 	# procedural surface detail in world space: planks, grain, seams, weathering.
 	# shader params per material family; falls back to flat colour if the shader is missing.
-	if k in ["wood","teak","rail","soil","mud","reed","faded","paint","honey","sand","tile","tin","moss","ink","red"]:
+	if true:
 		if _detail_shader==null and ResourceLoader.exists("res://assets/shaders/detail_surface.gdshader"):
 			_detail_shader=load("res://assets/shaders/detail_surface.gdshader")
 		if _detail_shader!=null:
@@ -162,8 +162,8 @@ func _mat(k:String) -> Material:
 				"moss":[0.0,1.0,0.3,0.42,0.9], "ink":[0.2,1.0,0.3,0.45,0.7],
 				"red":[0.2,1.0,0.35,0.35,0.66],
 			}
-			if cfg.has(k):
-				var c:Array=cfg[k]
+			if true:
+				var c:Array=cfg.get(k,[0.0,1.0,0.32,0.38,0.9])
 				sm.set_shader_parameter("plank_width",c[0])
 				sm.set_shader_parameter("plank_axis",c[1])
 				sm.set_shader_parameter("grain_strength",c[2])
