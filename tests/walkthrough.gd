@@ -144,13 +144,10 @@ func click(n:int):
 	for i in 4:
 		await process_frame
 		if emitted[0]!="":break
-	print("DBG click n=",n," meta=",str(b.get_meta("choice",""))," focus=",b.has_focus()," emitted=",emitted[0]," page=",g.page," modal=",g.ui.modal)
 	if emitted[0]=="":
 		g.ui.selected.disconnect(watch) if g.ui.selected.is_connected(watch) else null
-		print("DBG fallback emit pressed")
-		b.pressed.emit()
+		if is_instance_valid(b):b.pressed.emit()
 		await process_frame
-		print("DBG after emit: page=",g.page," stage=",g.inv.stage)
 	await drain_canon()
 
 func drain_canon():
@@ -224,9 +221,9 @@ func run():
 		check(g.ui.modal and g.page=="cover","starts at the real chapter cover")
 		check(not g.recorder_view.drawn,"no recorder at cover")
 		if choice=="publish":
-			await click(2);print("DBG after settings-click page=",g.page)
-			await click(3);print("DBG after lang-click th=",g.ui.th)
-			await click(5);print("DBG after back-click page=",g.page," th=",g.ui.th)
+			await click(2)
+			await click(3)
+			await click(5)
 			check(not g.ui.th and g.page=="cover","second new game changes language in Settings")
 		# Use the same settings affordance as a player. Off persists into the second route.
 		check(g.ui.th==(choice=="copy"),"correct language for route")
@@ -397,7 +394,7 @@ func route_boatman(choice:String):
 		if str(cb.get_meta("choice",""))==pick:pick_index=i
 	check(pick_index>=0,"authored M06 action offered: "+pick)
 	if failed:return
-	click(pick_index)
+	await click(pick_index)
 	check(g.inv.rope_choice==pick and g.inv.anchor_damage==(1 if pick=="take_rope" else 0),"only taking the physical rope damages the anchor")
 	check(g.inv.care.is_empty() and g.inv.stage=="rally" and g.inv.result=="","no automatic care or automatic finish")
 	await turn(xz(fixture.global_position))
