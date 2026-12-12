@@ -263,10 +263,10 @@ func _landing() -> void:
 	_solid(Vector3(-.18,-.19,-13.75),Vector3(15.82,.34,2.63))
 	for i in 83:
 		var x:float=-8.0+i*.192
-		_block(Vector3(x,-.046,-13.75), Vector3(.183,.075,2.60),["wood","teak","wood","honey","rail"][i%5])
+		_block(Vector3(x,-.046,-13.75), Vector3(.183,.075,2.60),["wood","wood","teak","wood","wood"][i%5])
 	for k in 19:
 		var z:float=4.8-k*.99
-		_block(Vector3(-7.10,-.06,z),Vector3(1.22,.08,.98),"rail" if k%4==0 else "wood")
+		_block(Vector3(-7.10,-.06,z),Vector3(1.22,.08,.98),"teak" if k%4==0 else "wood")
 	# Rope railing (west); it follows the actual edge rather than an invisible wall in the aisle.
 	# Use the original post positions except at Mali's landward threshold.
 	var west_a:=Vector3(-7.75,0,13.70);var west_b:=Vector3(-7.75,0,-12.57)
