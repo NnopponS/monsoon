@@ -11,6 +11,7 @@ const C := {
 	"cream":"cbbda6","red":"9d4c35","mud":"62564a","paddy":"738368","rail":"695542"}
 const STALLS := [[-4.42,3.27,42.0],[-5.0,-1.93,62.0],[-4.25,-7.22,34.0],[4.43,2.45,-50.0],[4.48,-2.54,-58.0],[4.09,-7.63,-34.0]]
 const MaliHouse=preload("res://src/ch1_mali_house.gd")
+const StiltHouse=preload("res://assets/models/props/stilt_house.glb")
 const GateHardware=preload("res://src/ch1_market_gate.gd")
 const MarketArrival=preload("res://src/ch1_market_arrival.gd")
 var _gate_hardware
@@ -517,41 +518,17 @@ func _sluice_structure() -> void:
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
 func _shelter(p:Vector3,w:float,d:float,variant:int) -> void:
-	# Far-bank raised homes: a wash platform, belted cladding, hinges, bowing
-	# rafters and broad shade eaves. Keep these beyond the navigable channel.
-	var ridge:float=3.8+w*.15
-	var deck:float=.75+((variant%3)*.13)
-	for sx in [-1,1]:
-		for sz in [-1,1]:
-			var foot:=p+Vector3(sx*(w-.14),-.55,sz*(d-.08))
-			_beam(foot,foot+Vector3(.017,ridge+.49,0),.102,"teak")
-	var wall_color:String=["wood","faded","paint","honey","wood"][variant%5]
-	_block(p+Vector3(0,deck,0),Vector3(2*w+.44,.12,2*d+.65),"teak")
-	_block(p+Vector3(0,(deck+ridge)*.5,-d),Vector3(2*w,ridge-deck,.15),wall_color)
-	for sx in [-1,1]:
-		_block(p+Vector3(sx*w,(deck+ridge)*.5,0),Vector3(.15,ridge-deck,d*2),wall_color)
-	for j in 12:
-		var x:=(-w+w/12.)+float(j)*w/6.
-		if j in [5,6,7]: continue
-		var h:=ridge-deck-.18
-		if j in [1,2,9,10]:
-			_block(p+Vector3(x,deck+.53,d),Vector3(w/6.-.014,1.03,.13),wall_color)
-			_block(p+Vector3(x,ridge-.24,d),Vector3(w/6.-.014,.46,.13),wall_color)
-		else: _block(p+Vector3(x,deck+h*.5,d),Vector3(w/6.-.014,h,.13),wall_color)
-	for sx in [-1,1]:
-		_block(p+Vector3(sx*w*.68,deck+1.10,d+.05),Vector3(w*.50,.054,.23),"teak")
-	for side in [-1,1]:
-		var width:float=d+.55
-		var rise:float=width*.48
-		var basis:=Basis(Vector3.RIGHT,side*atan2(rise,width))
-		_block(p+Vector3(0,ridge+rise/2,side*width/2),Vector3(2*w+.84,.11,sqrt(width*width+rise*rise)),["tin","tile","ink"][variant%3],basis)
-		for i in 13:
-			var x:float=-w-.34+i*(w*2+.68)/12
-			_beam(p+Vector3(x,ridge+rise+.05,0),p+Vector3(x,ridge+.055,side*width),.029,"rail")
-	_beam(p+Vector3(-w-.51,ridge+(d+.55)*.48,0),p+Vector3(w+.51,ridge+(d+.55)*.48,0),.088,"tile")
-	if variant%2==0:
-		for n in 4:
-			_block(p+Vector3(.28,deck-(n+1)*.182,d+.58+n*.20),Vector3(1.12,.09,.29),"honey")
+	# Detailed Blender-pipeline stilt house (real UV teak/zinc textures, weatherboards,
+	# individual planks, stairs, under-deck clutter) replacing flat procedural boxes.
+	var h:Node3D=StiltHouse.instantiate()
+	var sc:float=(2.0*w)/4.6
+	h.scale=Vector3(sc,sc,sc)
+	# feet rest at the old post footing level; slight per-house rotation/size variety
+	var jit:float=1.0+((variant*37)%5-2)*0.02
+	h.scale*=jit
+	h.position=p+Vector3(0,-.55,0)
+	h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
+	add_child(h)
 
 func _village() -> void:
 	# From the market you look across flooded lanes to one working neighbourhood,

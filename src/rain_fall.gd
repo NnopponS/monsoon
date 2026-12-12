@@ -18,10 +18,10 @@ func _ready() -> void:
 	pm.damping_max = 0.0
 	process_material = pm
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.012, 0.42)
+	quad.size = Vector2(0.014, 0.55)
 	quad.orientation = QuadMesh.FACE_Z
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.62, 0.72, 0.85, 0.30)
+	mat.albedo_color = Color(0.68, 0.78, 0.9, 0.42)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y

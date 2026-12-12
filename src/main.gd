@@ -398,6 +398,7 @@ func update_party_followers(dt:float):
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*9.0))
 
 func _process(dt):
+	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
 	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
 	if outskirts_node and outskirts_node.has_method("tick"):
@@ -483,7 +484,7 @@ func _process(dt):
 		view_cam.global_position=cover_position()
 		view_cam.look_at(cover_look())
 	if inv.stage in ["listen","rally"]:
-		if actors.has("ghost"):
+		if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree():
 			actors.ghost.visible=inv.stage=="listen"
 			actors.ghost.position.y=0.035*sin(elapsed*1.8)
 		if page=="tune": update_knocks(dt)
