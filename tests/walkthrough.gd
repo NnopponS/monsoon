@@ -305,7 +305,7 @@ func run():
 		await drain_canon()
 		check(g.inv.stage=="act3","rope_done leads into act3, not straight to endings")
 		# walk the west bank to the pump house hatch
-		await walk(Vector2(-3.3,-13.3));await walk(Vector2(-7.3,-12.0));await walk(Vector2(-7.3,-3.0));await walk(Vector2(-8.6,-2.8));await walk(Vector2(-9.5,-4.6));await walk(Vector2(-11.0,-5.6))
+		await walk(Vector2(-3.3,-13.3));await walk(Vector2(-7.3,-12.0));await walk(Vector2(-7.3,-3.0));await walk(Vector2(-8.6,-2.8));await walk(Vector2(-9.5,-4.6));await walk(Vector2(-10.9,-5.4))
 		await turn(xz(marker("chamber_hatch")))
 		check(g.nearest_to_player()=="chamber_hatch","facing the service hatch; actual "+str(g.nearest_to_player()))
 		interact()
