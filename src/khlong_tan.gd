@@ -226,15 +226,31 @@ func _market_dressing() -> void:
 		if i==1: continue
 		var at:=Vector3(rec[0],0,rec[1])
 		var basis:=Basis(Vector3.UP,deg_to_rad(rec[2]))
-		# hanging goods cluster: woven bags + dried herbs at the awning edge
+		# hanging produce at the awning edge: Blender-authored thai market goods
+		var produce:=["res://assets/models/props/bananas.glb","res://assets/models/props/chilis.glb","res://assets/models/props/driedfish.glb","res://assets/models/props/goods_bag.glb"]
 		for j in range(3):
 			var lx:=-.8+float(j)*.75
 			var pos:=at+basis*Vector3(lx,1.62,-1.15)
-			_block(pos,Vector3(.16,.3,.16),"sand" if j%2 else "reed")
-			_beam(pos+Vector3(0,.15,0),pos+Vector3(0,.34,0),.012,"rope")
+			var pp3:String=produce[(i+j)%produce.size()]
+			if ResourceLoader.exists(pp3):
+				var gscene:PackedScene=load(pp3)
+				var g:=gscene.instantiate()
+				add_child(g)
+				g.position=pos+Vector3(0,-.28,0)
+				g.rotation.y=(i*7+j*13)%6*0.5
+				var drop:=Vector3(0,.28,0)
+				_beam(pos+drop,pos+Vector3(0,.34,0),.012,"rope")
+			else:
+				_block(pos,Vector3(.16,.3,.16),"sand" if j%2 else "reed")
 		# small warm lamp at every other stall mouth
 		if i%2==0:
 			_block(at+basis*Vector3(.9,1.5,-1.2),Vector3(.14,.2,.14),"paper")
+		if i in [0,2,3] and ResourceLoader.exists("res://assets/models/props/basket.glb"):
+			var bscene:PackedScene=load("res://assets/models/props/basket.glb")
+			var bk:=bscene.instantiate()
+			add_child(bk)
+			bk.position=at+basis*Vector3(-.4+float(i)*.3,.78,-.30)
+			bk.rotation.y=float(i)*1.3
 
 func _village_dressing() -> void:
 	# clotheslines between the first lane houses
