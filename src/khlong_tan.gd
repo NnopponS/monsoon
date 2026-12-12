@@ -65,6 +65,7 @@ func setup() -> void:
 	_landing()
 	_pier_dressing()
 	_market_dressing()
+	_village_dressing()
 	_village()
 	_sluice_structure()
 	_mark("notice",Vector3(1.94,1.25,-10.45))
@@ -234,6 +235,28 @@ func _market_dressing() -> void:
 		# small warm lamp at every other stall mouth
 		if i%2==0:
 			_block(at+basis*Vector3(.9,1.5,-1.2),Vector3(.14,.2,.14),"paper")
+
+func _village_dressing() -> void:
+	# clotheslines between the first lane houses
+	for lane in [[-4.55,17.6,-2.9,18.3],[3.2,21.4,4.5,22.2]]:
+		var a:=Vector3(lane[0],1.9,lane[1]);var b:=Vector3(lane[2],1.85,lane[3])
+		_beam(a,b,.012,"rope")
+		for j in range(1,4):
+			var f:=float(j)/4.0
+			var pos:=a.lerp(b,f)+Vector3(0,-.16,0)
+			_block(pos,Vector3(.28,.32,.03),["cream","paint","red","sand"][j%4])
+	# rain jars rows under eaves
+	for jr in [[-5.1,19.8],[-5.1,20.5],[4.9,24.6],[4.9,25.3]]:
+		_block(Vector3(jr[0],.3,jr[1]),Vector3(.4,.6,.4),"sand")
+		_block(Vector3(jr[0],.63,jr[1]),Vector3(.34,.06,.34),"moss")
+	# potted plants at doorsteps
+	for pp in [[-3.8,17.0],[3.9,21.0],[-3.6,26.2],[4.2,28.5]]:
+		_block(Vector3(pp[0],.14,pp[1]),Vector3(.2,.26,.2),"tile")
+		_block(Vector3(pp[0],.4,pp[1]),Vector3(.3,.3,.3),"leaf2")
+	# a leaning bicycle against the lane fence — period village life
+	_beam(Vector3(4.35,.5,30.2),Vector3(4.35,.55,31.1),.05,"ink")
+	for wz in [30.25,31.05]:
+		_block(Vector3(4.35,.32,wz),Vector3(.05,.62,.62),"ink")
 
 func _landing() -> void:
 	# North wharf wraps east along the canal; a west loading passage connects through two stalls.
