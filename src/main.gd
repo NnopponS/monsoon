@@ -92,6 +92,7 @@ func _ready():
 	cinematics.name="Cinematics"
 	add_child(cinematics)
 	cinematics.setup(ui.root)
+	p.host_game=self
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
@@ -340,7 +341,9 @@ func update_party_followers(dt:float):
 func _process(dt):
 	elapsed+=dt
 	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
-	if outskirts_node and outskirts_node.has_method("tick"): outskirts_node.tick(dt)
+	if outskirts_node and outskirts_node.has_method("tick"):
+		outskirts_node.tick(dt)
+		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"): ambience.tick(dt)

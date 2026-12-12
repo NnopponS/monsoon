@@ -57,6 +57,29 @@ func _unhandled_input(ev):
 		if touch_look == ev.index: look_delta(ev.relative * 2.0)
 		if touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
 
+var step_player:AudioStreamPlayer=null
+var step_clock:=0.0
+var host_game=null
+
+func _step_audio(dt,moving:bool):
+	if host_game==null:return
+	if step_player==null:
+		step_player=AudioStreamPlayer.new()
+		step_player.volume_db=-12.0
+		add_child(step_player)
+	if moving and is_on_floor():
+		step_clock-=dt
+		if step_clock<=0.0:
+			step_clock=0.42
+			var on_wood:bool=global_position.x>-8.5 and global_position.x<8.5 and global_position.z>-15.5 and global_position.z<13.8
+			var path:="res://assets/audio/step_wood.ogg" if on_wood else "res://assets/audio/step_mud.ogg"
+			if ResourceLoader.exists(path):
+				step_player.stream=load(path)
+				step_player.pitch_scale=randf_range(0.92,1.08)
+				step_player.play()
+	else:
+		step_clock=0.12
+
 func _physics_process(dt):
 	if locked:
 		velocity = Vector3.ZERO
@@ -79,4 +102,5 @@ func _physics_process(dt):
 	velocity.z = move_toward(velocity.z,v.z*speed,dt*24)
 	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)
 	else: velocity.y = -0.15
+	_step_audio(dt,d.length()>0.1)
 	move_and_slide()

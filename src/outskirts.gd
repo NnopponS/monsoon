@@ -191,6 +191,9 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(-2.0, 0.08, -13.6), Vector3(5.8, 0.08, -13.9), Vector3(6.2, 0.08, -13.2), Vector3(-1.6, 0.08, -13.2)],
 		[Vector3(1.8, 0.02, 8.6), Vector3(-2.6, 0.02, 8.9), Vector3(-2.9, 0.02, 6.8), Vector3(2.1, 0.02, 6.6)],
 		[Vector3(-6.8, 0.02, 0.5), Vector3(-6.9, 0.02, 9.8), Vector3(-6.2, 0.02, 10.4), Vector3(-6.1, 0.02, 1.2)],
+		[Vector3(6.6, 0.02, 8.9), Vector3(6.9, 0.02, -2.5), Vector3(6.1, 0.02, -3.3), Vector3(6.0, 0.02, 8.2)],
+		[Vector3(-0.8, 0.02, 3.2), Vector3(2.9, 0.02, -5.6), Vector3(3.6, 0.02, -4.4), Vector3(0.4, 0.02, 3.9)],
+		[Vector3(-3.4, 0.08, -13.5), Vector3(-6.8, 0.08, -13.8), Vector3(-7.1, 0.08, -13.1), Vector3(-3.8, 0.08, -12.9)],
 	]
 	var outfits := [
 		{"shirt": "#7a5b74", "wrap": "#41435c"},
@@ -198,6 +201,9 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#8a6d4f", "wrap": "#37424e"},
 		{"shirt": "#6b5151", "wrap": "#555f43"},
 		{"shirt": "#4e6470", "wrap": "#5e4632"},
+		{"shirt": "#a08c5a", "wrap": "#3f4a3a"},
+		{"shirt": "#74624e", "wrap": "#513f4e"},
+		{"shirt": "#5e5544", "wrap": "#2f3e46"},
 	]
 	for i in routes.size():
 		var v := _make_villager(outfits[i], i)
@@ -209,6 +215,7 @@ func _villagers(world: Node3D) -> void:
 		v.name = "Villager_%d" % i
 		world.add_child(v)
 		villagers.append(v)
+	_animals(world)
 
 func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 	var root := Node3D.new()
@@ -306,6 +313,170 @@ func _flat(hex: String) -> StandardMaterial3D:
 	m.albedo_color = Color(hex)
 	m.roughness = 0.9
 	return m
+
+
+var animals: Array = []
+
+func _animals(world: Node3D) -> void:
+	var chicken_spots := [Vector3(-6.2, 0.02, 7.8), Vector3(5.9, 0.02, 7.1), Vector3(-4.9, 0.02, 3.3), Vector3(2.8, 0.02, 9.4)]
+	for i in chicken_spots.size():
+		var c := _make_chicken(i)
+		c.position = chicken_spots[i]
+		c.set_meta("home", chicken_spots[i])
+		c.set_meta("phase", _rng.randf() * 10.0)
+		world.add_child(c)
+		animals.append(c)
+	var dog := _make_dog()
+	dog.position = Vector3(1.2, 0.02, 12.2)
+	dog.set_meta("home", Vector3(1.2, 0.02, 12.2))
+	dog.set_meta("phase", 0.0)
+	world.add_child(dog)
+	animals.append(dog)
+
+func _make_chicken(variant: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "chicken_%d" % variant
+	var body := MeshInstance3D.new()
+	var bm := SphereMesh.new()
+	bm.radius = 0.09
+	bm.height = 0.16
+	bm.radial_segments = 7
+	bm.rings = 4
+	body.mesh = bm
+	body.material_override = _flat(["#8a6d4f", "#e0d6c2", "#5c4a33", "#a03831"][variant % 4])
+	body.position.y = 0.13
+	body.scale = Vector3(1, 0.85, 1.25)
+	body.name = "body"
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.045
+	hm.height = 0.08
+	hm.radial_segments = 6
+	hm.rings = 3
+	head.mesh = hm
+	head.material_override = body.material_override
+	head.position = Vector3(0, 0.24, 0.09)
+	head.name = "head"
+	root.add_child(head)
+	var comb := MeshInstance3D.new()
+	var cm2 := BoxMesh.new()
+	cm2.size = Vector3(0.015, 0.03, 0.03)
+	comb.mesh = cm2
+	comb.material_override = _flat("#c33b2e")
+	comb.position = Vector3(0, 0.285, 0.09)
+	root.add_child(comb)
+	var beak := MeshInstance3D.new()
+	var bk := CylinderMesh.new()
+	bk.top_radius = 0.0
+	bk.bottom_radius = 0.015
+	bk.height = 0.04
+	bk.radial_segments = 4
+	beak.mesh = bk
+	beak.material_override = _flat("#d8a83c")
+	beak.position = Vector3(0, 0.235, 0.135)
+	beak.rotation.x = PI * 0.5
+	root.add_child(beak)
+	var tail := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.06, 0.09, 0.02)
+	tail.mesh = tm
+	tail.material_override = body.material_override
+	tail.position = Vector3(0, 0.19, -0.11)
+	tail.rotation.x = -0.6
+	root.add_child(tail)
+	for side in [-1, 1]:
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.008
+		lm.bottom_radius = 0.008
+		lm.height = 0.09
+		leg.mesh = lm
+		leg.material_override = _flat("#c9a03c")
+		leg.position = Vector3(side * 0.03, 0.045, 0)
+		root.add_child(leg)
+	return root
+
+func _make_dog() -> Node3D:
+	var root := Node3D.new()
+	root.name = "soi_dog"
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.16, 0.18, 0.42)
+	body.mesh = bm
+	body.material_override = _flat("#9c8055")
+	body.position.y = 0.28
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.13, 0.13, 0.16)
+	head.mesh = hm
+	head.material_override = _flat("#9c8055")
+	head.position = Vector3(0, 0.42, 0.26)
+	head.name = "head"
+	root.add_child(head)
+	var snout := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.07, 0.06, 0.10)
+	snout.mesh = sm
+	snout.material_override = _flat("#8a6d44")
+	snout.position = Vector3(0, 0.39, 0.36)
+	root.add_child(snout)
+	for side in [-1, 1]:
+		var ear := MeshInstance3D.new()
+		var em := BoxMesh.new()
+		em.size = Vector3(0.035, 0.07, 0.02)
+		ear.mesh = em
+		ear.material_override = _flat("#7d6540")
+		ear.position = Vector3(side * 0.05, 0.51, 0.24)
+		ear.rotation.z = side * 0.25
+		root.add_child(ear)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var leg := MeshInstance3D.new()
+			var lm := CylinderMesh.new()
+			lm.top_radius = 0.02
+			lm.bottom_radius = 0.017
+			lm.height = 0.20
+			leg.mesh = lm
+			leg.material_override = _flat("#8a6d44")
+			leg.position = Vector3(sx * 0.055, 0.10, sz * 0.15)
+			root.add_child(leg)
+	var tail := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.012
+	tm.bottom_radius = 0.02
+	tm.height = 0.22
+	tail.mesh = tm
+	tail.material_override = _flat("#9c8055")
+	tail.position = Vector3(0, 0.40, -0.24)
+	tail.rotation.x = 1.0
+	tail.name = "tail"
+	root.add_child(tail)
+	return root
+
+func tick_animals(dt: float) -> void:
+	for a in animals:
+		if not is_instance_valid(a):
+			continue
+		var home: Vector3 = a.get_meta("home")
+		var phase: float = a.get_meta("phase") + dt
+		a.set_meta("phase", phase)
+		if "chicken" in a.name:
+			var wander := Vector3(sin(phase * 0.31), 0, cos(phase * 0.23)) * 0.9
+			a.position = home + wander
+			var head: Node3D = a.get_node_or_null("head")
+			if head:
+				var peck := maxf(0.0, sin(phase * 5.2)) * (1.0 if sin(phase * 0.7) > 0.4 else 0.0)
+				head.position.y = 0.24 - peck * 0.13
+				head.position.z = 0.09 + peck * 0.05
+		else:
+			var wander := Vector3(sin(phase * 0.13) * 2.2, 0, cos(phase * 0.09) * 1.1)
+			a.position = home + wander
+			a.rotation.y = atan2(cos(phase * 0.13), -sin(phase * 0.09))
+			var tail: Node3D = a.get_node_or_null("tail")
+			if tail:
+				tail.rotation.z = sin(phase * 6.0) * 0.35
 
 func tick(dt: float) -> void:
 	# waypoint walking with a gentle bob; cheap and allocation-free
