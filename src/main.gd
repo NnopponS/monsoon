@@ -139,6 +139,17 @@ func _ready():
 	radio_box.mesh=rb
 	world.add_child(radio_box)
 	radio_box.position=Vector3(1.35,0.98,3.4)
+	# acts 3-4: the service chamber beneath the pump house, plus its hatch up top
+	var chamber_script=load("res://src/chamber.gd")
+	if chamber_script:
+		chamber_script.build(world)
+		var chamber_root:=world.find_child("ServiceChamber",true,false)
+		if chamber_root:
+			for cn in chamber_root.get_children():
+				if str(cn.name).begins_with("chamber_"):
+					marks[cn.name]=cn
+		var hatch:=Node3D.new();hatch.name="chamber_hatch";hatch.position=Vector3(-11.6,0.35,-5.2)
+		world.add_child(hatch);marks["chamber_hatch"]=hatch
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
@@ -329,7 +340,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -342,6 +353,7 @@ func targets()->Array:
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
+		"act3": stage_targets=["chamber_hatch","chamber_valve","chamber_bundles","chamber_tapes","chamber_exit","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
@@ -514,6 +526,7 @@ func _process(dt):
 		horror.tick(dt,inv.stage,gv,gd)
 	tick_melee(dt)
 	district_tick()
+	mimic_tick(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -568,7 +581,7 @@ func _process(dt):
 			actors.ghost.position.y=0.035*sin(elapsed*1.8)
 		if page=="tune": update_knocks(dt)
 		field_effect.light_energy=0.64+0.36*sin(elapsed*5.0) if inv.stage=="listen" else 0.0
-	if p.global_position.y < -5:
+	if p.global_position.y < -8.5:
 		p.global_position=world.get_spawn();p.velocity=Vector3.ZERO
 	if inv.stage=="rally" and inv.rope_choice!="" and not cast_rallied and marks.has("dock"):
 		cast_rallied=true
@@ -597,6 +610,7 @@ func update_objective():
 		"investigate":obj=t("ตรวจสมุด ประกาศ และใบรับข้าว","Check the ledger, pier notice and rice receipt")+"   %d / 3"%inv.facts.size()
 		"compare","decide":obj=t("กลับไปเทียบหลักฐานกับป้ามะลิ","Return to Mali and compare the records")
 		"listen":obj=t("ตามเสียงไปหาเงาที่ท่าน้ำ","Find the figure by the landing")
+		"act3":obj=t("ไปที่โรงสูบน้ำ เปิดฝาช่องบริการ หยุดทางเบี่ยงน้ำ","Reach the pump house, open the service hatch, stop the diversion")
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
 	ui.quest.text=obj
 
@@ -1161,6 +1175,16 @@ func finish_canon():
 		boatman.recovery_bonus=side_quest_count()*0.35
 		open_fight();return
 	if canon_after=="rope_done":
+		if canon_scene_exists("SCN-A301") and not has_meta("canon_A3_done"):
+			inv.stage="act3"
+			save_game()
+			reopen_world()
+			var chain:Array=[]
+			for aid in ["SCN-A301","SCN-A302","SCN-A303","SCN-A304"]:
+				if canon_scene_exists(aid): chain.append(aid)
+			ui.say(t("เอก: บาน A มันยังไม่เปิด! ต้องไปที่โรงสูบก่อน","Ek: Gate A still isn't open! We have to get to the pump station first."))
+			start_canon(chain,"plain")
+			return
 		reopen_world()
 		ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if inv.rope_choice=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
 		return
@@ -1186,10 +1210,10 @@ func district_tick():
 	}
 	var pp:=Vector2(p.global_position.x,p.global_position.z)
 	for zid in zones:
-		if inv.flags.has(zid):continue
+		if has_meta("zdone_"+zid):continue
 		var rect:Rect2=zones[zid][1]
 		if rect.has_point(pp):
-			inv.flags[zid]=true
+			set_meta("zdone_"+zid,true)
 			start_canon([zones[zid][0]],"plain")
 			return
 
@@ -1523,6 +1547,54 @@ func exit_hide():
 func is_player_hidden()->bool:
 	return hidden_in!=""
 
+func enter_chamber():
+	ui.say(t("บันไดเหล็กลื่น กลิ่นน้ำเน่าและเทียนลอยขึ้นมา","The iron ladder is slick. A smell of stagnant water and candle wax rises."))
+	p.global_position=Vector3(-10.0,-5.9,-4.2)
+	p.face(Vector3(-12.5,-6.2,-8.5))
+	if horror: horror.jumpscare(0.45,"sting")
+
+func exit_chamber():
+	p.global_position=Vector3(-11.2,0.15,-4.6)
+	p.face(Vector3(-12.5,0,-6.0))
+	ui.say(t("ขึ้นมารอดแล้ว แสงจ้าของฝนรู้สึกแปลกตา","Back topside. Even the rain-light feels strange now."))
+
+func turn_main_valve():
+	ui.say(t("คุณออกแรงหมุนวาล์วบานหลัก มันขยับทีละน้อย เสียงน้ำดังขึ้นในท่อ","You heave the main valve. It gives, little by little — the pipes answer with moving water."))
+	set_meta("canon_A4_done",true)
+	inv.trust+=1
+	if canon_scene_exists("SCN-A401"):
+		var chain:Array=[]
+		for aid in ["SCN-A401","SCN-A402","SCN-A403","SCN-A404","SCN-A405","SCN-A406"]:
+			if canon_scene_exists(aid): chain.append(aid)
+		set_meta("canon_A3_done",true)
+		inv.stage="rally"
+		save_game()
+		start_canon(chain,"plain")
+
+var mimic_clock:=0.0
+func mimic_tick(dt:float):
+	# GHOST-MIMIC: something in the dark imitates the voices of people you trust.
+	if inv.stage!="listen" or canon!=null or ui.modal:return
+	mimic_clock-=dt
+	if mimic_clock>0.0:return
+	mimic_clock=randf_range(50.0,90.0)
+	if p.global_position.z<12.0 or p.global_position.z>34.0:return
+	var spots:=[Vector3(-4.6,1.2,17.0),Vector3(4.5,1.2,24.2),Vector3(-4.7,1.2,28.5)]
+	spots.shuffle()
+	var at:Vector3=spots[0]
+	if at.distance_to(p.global_position)>14.0:return
+	if canon_scene_exists("GHOST-MIMIC-01"):
+		play_scene_barks("GHOST-MIMIC-01")
+	if horror:
+		horror.dread=minf(1.0,horror.dread+0.12)
+	if ResourceLoader.exists("res://assets/audio/whisper_close.ogg"):
+		var wp:=AudioStreamPlayer3D.new()
+		wp.stream=load("res://assets/audio/whisper_close.ogg")
+		wp.global_position=at
+		wp.unit_size=6.0
+		world.add_child(wp)
+		wp.play()
+
 func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
@@ -1610,6 +1682,31 @@ func interact():
 		if banter_lines.is_empty()==false: pass
 		return
 	match nearest:
+		"chamber_hatch":
+			if inv.stage!="act3":
+				ui.say(t("ฝาช่องล็อกแน่น สนิมผูกติดกับขอบ ตอนนี้ยังไม่มีเหตุต้องเปิด","The hatch is rusted shut. No reason to force it — yet."))
+			else:
+				enter_chamber()
+		"chamber_exit":
+			exit_chamber()
+		"chamber_bundles":
+			if not has_meta("canon_A305") and canon_scene_exists("SCN-A305"):
+				set_meta("canon_A305",true)
+				var chain2:Array=[]
+				for aid in ["SCN-A305","SCN-A306","SCN-A307","SCN-A308","SCN-A309","SCN-A310","SCN-A311"]:
+					if canon_scene_exists(aid): chain2.append(aid)
+				start_canon(chain2,"plain")
+			else:
+				ui.say(t("ผ้าของคนตายผูกด้ายดำเรียงเป็นชั้น บางมัดมีชื่อเขียนไว้ บางมัดไม่มี","Cloth bundles bound in black thread, row on row. Some carry written names. Some don't."))
+		"chamber_tapes":
+			ui.say(t("เทปบันทึกเสียงพวกเขาไว้หมด ใครเอามารวมกันที่นี่ — และทำไม","Every voice recorded. Who gathered them down here — and why?"))
+		"chamber_valve":
+			if not has_meta("canon_A305"):
+				ui.say(t("วาล์วหนักเกินจะหมุนคนเดียว ควรสำรวจห้องนี้ให้เข้าใจก่อน","The valve is too heavy to turn carelessly. Understand this room first."))
+			elif not has_meta("canon_A4_done"):
+				turn_main_valve()
+			else:
+				ui.say(t("วาล์วเปิดค้างไว้แล้ว เสียงน้ำในท่อเปลี่ยนไป","The valve stands open. The water in the pipes sounds different now."))
 		"radio":
 			# canon MID03: Sek's voice comes over the wireless once the team has the tapes
 			if not has_meta("canon_MID03") and inv.stage in ["compare","decide","listen"] and canon_scene_exists("SCN-MID03"):
