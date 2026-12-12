@@ -335,6 +335,7 @@ func run():
 		interact()
 		await drain_canon()
 		check(g.has_meta("canon_A4_done") and g.inv.stage=="rally","valve turned — water stopped, stage returns to rally")
+		await walk(Vector2(-9.85,-4.35))
 		await turn(xz(marker("chamber_exit")))
 		expect_teleport=true
 		interact()
