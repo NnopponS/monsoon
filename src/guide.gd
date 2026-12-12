@@ -1,0 +1,113 @@
+extends Node3D
+## Objective guidance: a soft beacon pillar at the current target and a HUD
+## arrow that points toward it. Calm, diegetic-friendly, never pulsing neon.
+
+var beacon: MeshInstance3D
+var diamond: MeshInstance3D
+var arrow: Polygon2D
+var dist_label: Label
+var _ui_root: Control
+var _target := Vector3.ZERO
+var _active := false
+
+func setup(ui_root: Control) -> void:
+	_ui_root = ui_root
+	# beacon: tall thin cylinder, unshaded, additive feel via alpha
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.16
+	cyl.bottom_radius = 0.30
+	cyl.height = 5.0
+	cyl.radial_segments = 12
+	beacon = MeshInstance3D.new()
+	beacon.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.62, 0.83, 0.66, 0.16)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.no_depth_test = false
+	beacon.material_override = mat
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(beacon)
+	beacon.position.y = 2.5
+	# floating diamond above head height
+	diamond = MeshInstance3D.new()
+	var oct := SphereMesh.new()
+	oct.radius = 0.09
+	oct.height = 0.34
+	oct.radial_segments = 4
+	oct.rings = 2
+	diamond.mesh = oct
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.albedo_color = Color(0.72, 0.95, 0.75, 0.85)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	diamond.material_override = dm
+	diamond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	diamond.position.y = 1.9
+	add_child(diamond)
+	# HUD arrow: small chevron that rotates toward the target
+	arrow = Polygon2D.new()
+	arrow.polygon = PackedVector2Array([Vector2(0, -12), Vector2(7, 6), Vector2(0, 2), Vector2(-7, 6)])
+	arrow.color = Color(0.72, 0.95, 0.75, 0.8)
+	_ui_root.add_child(arrow)
+	arrow.z_index = 40
+	dist_label = Label.new()
+	dist_label.add_theme_font_size_override("font_size", 12)
+	dist_label.add_theme_color_override("font_color", Color(0.72, 0.9, 0.72, 0.75))
+	dist_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	dist_label.add_theme_constant_override("shadow_offset_y", 1)
+	_ui_root.add_child(dist_label)
+	dist_label.z_index = 40
+	visible = false
+	arrow.visible = false
+	dist_label.visible = false
+
+func pick_target(stage: String, inv, marks: Dictionary) -> String:
+	match stage:
+		"entry": return "barrier"
+		"meet": return "mali"
+		"investigate":
+			for k in ["ledger", "notice", "crate"]:
+				if not inv.facts.has(k): return k
+			return "mali"
+		"compare", "decide": return "mali"
+		"listen": return "ghost"
+		"rally": return "dock"
+	return ""
+
+func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks: Dictionary, modal: bool, dt: float) -> void:
+	var key := pick_target(stage, inv, marks)
+	if key == "" or not marks.has(key) or modal:
+		_active = false
+		visible = false
+		if arrow: arrow.visible = false
+		if dist_label: dist_label.visible = false
+		return
+	_target = marks[key].global_position
+	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
+	var dist := flat.length()
+	if dist < 1.35:
+		_active = false
+		visible = false
+		if arrow: arrow.visible = false
+		if dist_label: dist_label.visible = false
+		return
+	_active = true
+	visible = true
+	global_position = Vector3(_target.x, 0, _target.z)
+	# gentle breathing bob on the diamond
+	diamond.position.y = 1.9 + sin(Time.get_ticks_msec() * 0.0022) * 0.12
+	diamond.rotation.y += dt * 1.4
+	# HUD arrow: rotate to face target direction relative to camera
+	var ang := atan2(flat.x, flat.z) - cam_yaw
+	# arrow zero points up(-y); convert world bearing to screen rotation
+	arrow.rotation = -ang + PI
+	var vp := _ui_root.get_viewport_rect().size
+	arrow.position = Vector2(vp.x * 0.5, vp.y - 118)
+	arrow.visible = true
+	# fade arrow as you close in
+	arrow.modulate.a = clampf(dist / 6.0, 0.25, 0.9)
+	dist_label.text = "%d m" % int(round(dist))
+	dist_label.position = arrow.position + Vector2(12, -8)
+	dist_label.visible = true

@@ -69,6 +69,7 @@ var synth:AudioStreamPlayer
 var field_effect:OmniLight3D
 var busy:=false
 var ambience=null
+var guide=null
 
 func _ready():
 	combat_pad=not Input.get_connected_joypads().is_empty()
@@ -81,6 +82,10 @@ func _ready():
 	ambience.name="Ambience"
 	add_child(ambience)
 	ambience.setup()
+	guide=load("res://src/guide.gd").new()
+	guide.name="GuideBeacon"
+	add_child(guide)
+	guide.setup(ui.root)
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
@@ -325,6 +330,7 @@ func _process(dt):
 	elapsed+=dt
 	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
 	if outskirts_node and outskirts_node.has_method("tick"): outskirts_node.tick(dt)
+	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	update_party_followers(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
