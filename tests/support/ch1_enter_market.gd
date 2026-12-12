@@ -13,3 +13,9 @@ static func proceed(g)->void:
 		if choice.disabled or choice.get_meta("choice")!="p00_next":
 			push_error("P00 missing enabled physical action "+beat);return
 		choice.pressed.emit()
+	# Redesign canon scenes (SCN-P01…) play as sheets between the room and the market.
+	for _i in 24:
+		if g.page!="canon":break
+		var c:Button=g.ui.buttons.get_child(0)
+		if c.get_meta("choice")!="canon_next":break
+		c.pressed.emit()

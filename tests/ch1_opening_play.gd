@@ -41,6 +41,12 @@ func run():
 	for _i in 40:await physics_frame
 	ck(g.opening.beat=="departure" and not room.get_node("Recorder").visible,"recorder physically picked up")
 	tap_key(KEY_E);await process_frame
+	# Redesign canon scenes (SCN-P01…) play as sheets between the room and the market.
+	var guard:=0
+	while g.page=="canon" and guard<16:
+		tap_key(KEY_E);await process_frame
+		guard+=1
+	ck(guard>0 and g.page!="canon","canon arrival scene plays and exhausts")
 	ck(g.page=="" and not g.p.locked and g.p.cam.current and g.world.visible and not is_instance_valid(g.opening),"market re-entry releases set and camera")
 	ck(g.inv.stage=="entry" and g.nearest_to_player()=="barrier","real, still-latched market gate")
 	tap_key(KEY_E);ck(g.page=="shutter","real gate interaction works")

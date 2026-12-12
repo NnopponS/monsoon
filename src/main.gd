@@ -4,6 +4,9 @@ const ONLINE_LOBBY_PATH := "res://src/ch1_online_lobby.gd"
 const COOP_PLAY_PATH := "res://src/ch1_coop_play.gd"
 const Opening = preload("res://src/ch1_opening.gd")
 var opening
+var canon=null
+var canon_queue:Array=[]
+var canon_after:=""
 var room_client
 var room_lobby
 var coop_play
@@ -11,6 +14,7 @@ var room_exit:ConfirmationDialog
 var room_exit_page:=""
 var room_exit_lock:=false
 var room_exit_mouse:=Input.MOUSE_MODE_VISIBLE
+const CanonPlayer = preload("res://src/canon_player.gd")
 const MarketVerdict = preload("res://src/ch1_market_verdict.gd")
 const BoatmanVisual = preload("res://src/ch1_boatman_visual.gd")
 const BOATMAN_ORIGIN := Vector3(0,-.02,-13.35)
@@ -697,6 +701,34 @@ func sheet(id:String,feedback:String=""):
 		else:mali_gesture.cancel()
 	compose_shop_shot()
 
+func start_canon(scene_ids:Array, after:String):
+	canon_queue=scene_ids.duplicate()
+	canon_after=after
+	advance_canon_scene()
+
+func advance_canon_scene():
+	if canon_queue.is_empty():
+		canon=null;finish_canon();return
+	var sid=canon_queue.pop_front()
+	canon=CanonPlayer.new()
+	if not canon.setup(self,sid):
+		canon=null;advance_canon_scene();return
+	show_canon_line()
+
+func show_canon_line():
+	p.locked=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	page="canon"
+	allowed_choices.clear()
+	allowed_choices["canon_next"]=true
+	ui.show_sheet("",t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004"),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
+	ui.visual_mode("p00")
+
+func finish_canon():
+	if canon_after=="talk":
+		sheet("talk");return
+	reopen_world()
+	ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
+
 func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
 	if not ui.modal or not allowed_choices.has(code):return
@@ -741,8 +773,13 @@ func act(code:String):
 			return
 		"p00_next":
 			if opening.next():
-				opening.finish();opening=null;reopen_world()
-				ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
+				opening.finish();opening=null
+				start_canon(["SCN-P01"],"market")
+			return
+		"canon_next":
+			if canon!=null:
+				if canon.next():advance_canon_scene()
+				else:show_canon_line()
 			return
 		"p00_replay":opening.replay();return
 		"leave":
@@ -845,6 +882,7 @@ func _input(ev):
 		if page=="tune" and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3]:
 			var idx:int=([KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3].find(ev.keycode) % 3)+1
 			act("band"+str(idx));get_viewport().set_input_as_handled()
+		elif ev.keycode==KEY_E and page=="canon":act("canon_next");get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and page=="shutter":act("lift");get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and not ui.modal and not latch_return:interact();get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_ESCAPE and inv.stage!="done":
