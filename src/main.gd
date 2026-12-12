@@ -707,7 +707,7 @@ func sheet(id:String,feedback:String=""):
 	compose_shop_shot()
 
 func canon_kicker()->String:
-	var sid:=canon.scene_id if canon!=null else ""
+	var sid:String=(canon.scene_id if canon!=null else "")
 	if sid.begins_with("SCN-P"): return t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004")
 	if sid.begins_with("SCN-PM") or sid.begins_with("SCN-M"): return t("ตลาดคลองตาล  /  คืนอพยพ","KHLONG TAN MARKET  /  EVACUATION NIGHT")
 	if sid.begins_with("END"): return t("ท่าน้ำคลองตาล  /  ฟ้าใกล้สาง","KHLONG TAN PIER  /  NEAR DAWN")
