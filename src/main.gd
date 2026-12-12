@@ -144,6 +144,8 @@ func _ready():
 	# the shop radio: crackling receiver near Mali's counter plays ghost broadcasts
 	var camp_mark:=Node3D.new();camp_mark.name="camp_spot";camp_mark.position=Vector3(0.4,0.15,4.6)
 	world.add_child(camp_mark);marks["camp_spot"]=camp_mark
+	var boat_mark:=Node3D.new();boat_mark.name="boat_hire";boat_mark.position=Vector3(2.6,0.1,-7.6)
+	world.add_child(boat_mark);marks["boat_hire"]=boat_mark
 	var radio_mark:=Node3D.new();radio_mark.name="radio";radio_mark.position=Vector3(1.35,0.95,3.4)
 	world.add_child(radio_mark);marks["radio"]=radio_mark
 	var radio_box:=MeshInstance3D.new()
@@ -382,7 +384,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"],"boat_hire":["เรือรับจ้างนั่งทอดคลอง","canal hire boat"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -393,7 +395,7 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 		"act3": stage_targets=["chamber_hatch","chamber_valve","chamber_bundles","chamber_tapes","chamber_exit","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
@@ -893,6 +895,13 @@ func sheet(id:String,feedback:String=""):
 				rows.append("%s  —  %s  [%s]"%[sk[0],sk[1],state])
 			body="\n".join(rows)
 			opts=[["back_pause",t("กลับ","Back")]]
+		"boat":
+			title=t("เรือรับจ้างคลองตาล","Khlong Tan hire boat")
+			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
+			opts=[]
+			for dest in [["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]:
+				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
+			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
 		"ending_pick":
 			# canon final checkpoint: all five endings on the table; E5 gated by spirit care
 			title=t("จะเอาความจริงไปไว้ที่ไหน","Where does the truth go")
@@ -1333,7 +1342,12 @@ func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
 	if not ui.modal or not allowed_choices.has(code):return
 	if coop_play and coop_play.intercept_act(code):return
+	if code.begins_with("boat_") and code.length()>5:
+		boat_travel(code.trim_prefix("boat_"))
+		back_from_sheet()
+		return
 	match code:
+		"back_game":reopen_world();return
 		"online":open_online_lobby();return
 		"back_online":back_to_title_from_online();return
 		"settings":menu_parent=page;sheet("settings");return
@@ -1880,6 +1894,8 @@ func interact():
 				turn_main_valve()
 			else:
 				ui.say(t("วาล์วเปิดค้างไว้แล้ว เสียงน้ำในท่อเปลี่ยนไป","The valve stands open. The water in the pipes sounds different now."))
+		"boat_hire":
+			sheet("boat")
 		"camp_spot":
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]
@@ -2190,6 +2206,14 @@ func melee_cooldown()->float:
 	elif not ui.inv_items.has("item_pipe"): cd=0.55
 	if inv.trust>=3: cd*=0.78
 	return cd
+
+func boat_travel(dest:String):
+	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
+	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4)}
+	if spots.has(dest):
+		if cinematics: cinematics.fade_pulse()
+		p.global_position=spots[dest]
+		ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
 
 func combat_input_key(keycode:int)->bool:
 	if ui.modal: return false

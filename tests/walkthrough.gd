@@ -116,10 +116,15 @@ func walk(to:Vector2):
 	key(KEY_W,true)
 	for step in 500:
 		if xz(g.p.global_position).distance_to(to)<0.39: break
+		if g.canon!=null:
+			key(KEY_W,false)
+			await drain_canon()
+			key(KEY_W,true)
 		var err:=heading_error(to)
 		key(KEY_Q,err>0.026);key(KEY_R,err< -0.026)
 		movement_ticks+=1; await move_tick()
 	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
+	await drain_canon()
 	for i in 16: await move_tick()
 	check(xz(g.p.global_position).distance_to(to)<0.43,"reachable waypoint "+str(to))
 
