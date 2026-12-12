@@ -8,7 +8,9 @@ static func make_item(id: String) -> Node3D:
 	# Blender-authored weapons replace primitive compositions
 	var glb_map := {"item_pipe": "res://assets/models/props/club.glb", "item_flaregun": "res://assets/models/props/flaregun.glb", "item_knife": "res://assets/models/props/knife.glb",
 		"item_oil": "res://assets/models/props/oilcan.glb", "item_candle": "res://assets/models/props/candle.glb", "item_incense": "res://assets/models/props/incense.glb",
-		"item_battery": "res://assets/models/props/battery.glb", "item_tape_small": "res://assets/models/props/cassette.glb"}
+		"item_battery": "res://assets/models/props/battery.glb", "item_tape_small": "res://assets/models/props/cassette.glb",
+		"item_kite": "res://assets/models/props/kite.glb", "item_trap": "res://assets/models/props/trap.glb",
+		"item_flowers": "res://assets/models/props/flowers.glb", "item_heal": "res://assets/models/props/herbs.glb", "item_heal2": "res://assets/models/props/herbs.glb"}
 	if glb_map.has(id) and ResourceLoader.exists(glb_map[id]):
 		var wscene: PackedScene = load(glb_map[id])
 		var w := wscene.instantiate()
