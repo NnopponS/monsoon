@@ -94,15 +94,19 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 	fwd.y = 0
 	fwd = fwd.normalized()
 	var side := fwd.rotated(Vector3.UP, PI * 0.5)
-	var variant := line_index % 3
+	var variant := line_index % 5
 	var off := Vector3.ZERO
 	match variant:
 		0: # medium front three-quarter
 			off = fwd * 1.9 + side * 0.75 + Vector3(0, 0.24, 0)
 		1: # closeup slight side
 			off = fwd * 1.05 + side * 0.42 + Vector3(0, 0.10, 0)
-		_: # wider two-shot-ish, higher
+		2: # wider two-shot-ish, higher
 			off = fwd * 2.9 - side * 1.1 + Vector3(0, 0.72, 0)
+		3: # low angle looking up — weight and dread
+			off = fwd * 1.6 - side * 0.5 + Vector3(0, -0.42, 0)
+		_: # profile two-shot from the side — conversational
+			off = side * 2.1 + fwd * 0.4 + Vector3(0, 0.18, 0)
 	_shot_origin = tp + off
 	_shot_look = tp - Vector3(0, 0.06, 0)
 	# never shoot through walls/stalls: pull the camera in until the sightline clears
@@ -127,4 +131,9 @@ func tick(cam: Camera3D, dt: float) -> void:
 	if _push > 6.0:
 		return
 	var dir := (_shot_look - _shot_origin).normalized()
-	cam.global_position += dir * dt * 0.032
+	cam.global_position += dir * dt * 0.030
+	# slow lateral drift + faint vertical bob: handheld breathing, keeps long lines alive
+	var side_dir := dir.cross(Vector3.UP).normalized()
+	cam.global_position += side_dir * sin(_push * 0.45) * dt * 0.022
+	cam.global_position.y += sin(_push * 0.8) * dt * 0.006
+	cam.look_at(_shot_look, Vector3.UP)

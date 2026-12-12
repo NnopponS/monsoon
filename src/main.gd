@@ -589,6 +589,7 @@ func _process(dt):
 	ghost_extras_tick(dt)
 	rally_tick()
 	prologue_beats_tick()
+	stage_canon_actors(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -1313,6 +1314,38 @@ func skill_list()->Array:
 func has_skill(idx:int)->bool:
 	var l:=skill_list()
 	return idx<l.size() and l[idx][3]
+
+var _stage_clock:=0.0
+func stage_canon_actors(dt:float):
+	# while a canon scene plays, gently turn participants toward each other — bodies act even without rigs
+	if canon==null: return
+	_stage_clock+=dt
+	if _stage_clock<0.12: return
+	_stage_clock=0.0
+	var line:Dictionary=canon.lines[canon.index] if canon.index<canon.lines.size() else {}
+	var spk:String=str(line.get("speaker",""))
+	var key_map:={"khim":"party_khim","aom":"party_aom","ek":"party_ek","ขิม":"party_khim","อ้อม":"party_aom","เอก":"party_ek"}
+	var speaker_node:Node3D=null
+	for kk in key_map:
+		if kk in spk:
+			if actors.has(key_map[kk]) and is_instance_valid(actors[key_map[kk]]):
+				speaker_node=actors[key_map[kk]]
+			break
+	if speaker_node==null: return
+	var to_p:Vector3=p.global_position-speaker_node.global_position
+	to_p.y=0
+	if to_p.length()>0.3:
+		var want:=atan2(to_p.x,to_p.z)
+		speaker_node.rotation.y=lerp_angle(speaker_node.rotation.y,want,0.08)
+	for kk in ["party_khim","party_aom","party_ek"]:
+		if not actors.has(kk): continue
+		var o:Node3D=actors[kk]
+		if o==speaker_node or not is_instance_valid(o): continue
+		var to_s:Vector3=speaker_node.global_position-o.global_position
+		to_s.y=0
+		if to_s.length()>0.4:
+			var want2:=atan2(to_s.x,to_s.z)
+			o.rotation.y=lerp_angle(o.rotation.y,want2,0.06)
 
 func canon_scene_exists(sid:String)->bool:
 	var db=DBScript.new()
