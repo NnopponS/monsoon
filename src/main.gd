@@ -746,6 +746,8 @@ func finish_canon():
 		sheet("decide");return
 	if canon_after=="knock":
 		reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."));return
+	if canon_after=="rally":
+		reopen_world();ui.say(t("ขิม: เสียงมาจากท่าล่างจริง ๆ ต้น เก็บเทปไว้นะ","Khim: It came from the lower pier. Keep that tape, Ton."));return
 	if canon_after.begins_with("clue_"):
 		reopen_world()
 		match canon_after:
@@ -850,7 +852,7 @@ func act(code:String):
 		if inv.decide(code):
 			if not has_meta("canon_PM05"):
 				set_meta("canon_PM05",true)
-				start_canon(["SCN-PM05"],"knock")
+				start_canon(["SCN-PM05","SCN-P05"],"knock")
 				return
 			reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."))
 		return
@@ -864,7 +866,11 @@ func act(code:String):
 				khim.global_position=boatman_view.to_global(Vector3(1.49,.03,2.40))
 				var bell_at:Vector3=boatman_view.to_global(boatman.POST+Vector3(-.32,0,.02))
 				khim.look_at(Vector3(bell_at.x,khim.global_position.y,bell_at.z),Vector3.UP)
-			reopen_world();ui.say(t("ขิม: เสียงมาจากท่าล่างจริง ๆ ต้น เก็บเทปไว้นะ","Khim: It came from the lower pier. Keep that tape, Ton."))
+			if not has_meta("canon_P06"):
+				set_meta("canon_P06",true)
+				start_canon(["SCN-P06"],"rally")
+			else:
+				reopen_world();ui.say(t("ขิม: เสียงมาจากท่าล่างจริง ๆ ต้น เก็บเทปไว้นะ","Khim: It came from the lower pier. Keep that tape, Ton."))
 		else:
 			sheet("tune","" if pass_step else t("คลื่นขาด ลองฟังจังหวะแรกใหม่","Signal lost. Listen from the first group again."))
 		return
