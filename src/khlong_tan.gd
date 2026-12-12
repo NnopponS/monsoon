@@ -63,6 +63,7 @@ func setup() -> void:
 		elif i in [0,2,3]:
 			_solid(at+basis*Vector3(0,.37,.12),Vector3(halfw*1.55,.74,.67),basis)
 	_landing()
+	_pier_dressing()
 	_village()
 	_sluice_structure()
 	_mark("notice",Vector3(1.94,1.25,-10.45))
@@ -198,6 +199,23 @@ func _flush() -> void:
 		var item:=MultiMeshInstance3D.new(); item.multimesh=mm; item.material_override=_mat(parts[1])
 		item.name="Village_"+parts[0]+"_"+parts[1]; add_child(item)
 	_groups.clear()
+
+func _pier_dressing() -> void:
+	# rope-railed wharf edge along the south strip — reads as a working pier, not empty planks
+	for i in range(7):
+		var x:float=-7.6+float(i)*1.9
+		_block(Vector3(x,.42,-14.85),Vector3(.09,.84,.09),"teak")
+		if i<6:
+			_beam(Vector3(x,.78,-14.85),Vector3(x+1.9,.72,-14.85),.035,"rope")
+	# crate+jar clusters that read as cargo waiting for the morning boat
+	_crate(Vector3(1.8,0,-13.1),.8,.6,.7)
+	_crate(Vector3(2.15,0,-13.6),.6,.45,.55)
+	_crate(Vector3(1.55,.6,-13.2),.5,.4,.5)
+	for j in range(3):
+		_block(Vector3(3.1+float(j)*.42,.28,-13.35+float(j%2)*.3),Vector3(.34,.56,.34),"sand")
+	# a lamp on the hire-boat post so the travel interactable reads at night
+	_block(Vector3(2.6,.95,-7.9),Vector3(.1,1.9,.1),"teak")
+	_block(Vector3(2.6,1.95,-7.9),Vector3(.22,.3,.22),"paper")
 
 func _landing() -> void:
 	# North wharf wraps east along the canal; a west loading passage connects through two stalls.
