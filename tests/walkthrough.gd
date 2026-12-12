@@ -206,6 +206,8 @@ func run():
 	# manual plays in this user data dir must not leak language/audio choices in.
 	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
 		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
+	if FileAccess.file_exists("user://monsoon_save.json"):
+		DirAccess.remove_absolute("user://monsoon_save.json")
 	var main_path:String=ProjectSettings.get_setting("application/run/main_scene")
 	checks+=1
 	if main_path!="res://main.tscn":

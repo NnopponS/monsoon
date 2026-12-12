@@ -706,7 +706,7 @@ func sheet(id:String,feedback:String=""):
 				get_tree().root.remove_meta("monsoon_online_lost")
 				body=t("การเชื่อมต่อห้องขาด กลับเข้าห้องได้จากเมนูออนไลน์","Room connection lost. Return through Online.")
 			opts=[["begin",t("เล่นคนเดียว","Solo")],["online",t("เล่นออนไลน์","Online")],["settings",t("ตั้งค่า","Settings")]]
-			if has_save():opts.insert(0,["continue",t("เล่นต่อจากที่บันทึก","Continue")])
+			if has_save():opts.append(["continue",t("เล่นต่อจากที่บันทึก","Continue")])
 		"online":
 			tag=t("มรสุม  /  ออนไลน์","MONSOON  /  ONLINE")
 			title=t("เล่นกับเพื่อน","Play with friends")
