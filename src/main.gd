@@ -490,6 +490,7 @@ func _process(dt):
 			if gv: gd=actors.ghost.global_position.distance_to(p.global_position)
 		horror.tick(dt,inv.stage,gv,gd)
 	tick_melee(dt)
+	district_tick()
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -1078,6 +1079,25 @@ func finish_canon():
 		return
 	reopen_world()
 	ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
+
+func district_tick():
+	# first-entry canon beats in the outer districts — one-shot per save
+	if canon!=null or ui.modal or p==null:return
+	if inv.stage not in ["investigate","listen","compare"]:return
+	var zones := {
+		"z_school":["SCN-S01",Rect2(Vector2(11.0,48.0),Vector2(12.0,10.0))],
+		"z_temple":["SCN-S02",Rect2(Vector2(3.0,42.0),Vector2(9.0,7.0))],
+		"z_pump":["SCN-S03",Rect2(Vector2(-16.0,-10.0),Vector2(8.0,9.0))],
+		"z_tower":["SCN-S04",Rect2(Vector2(9.0,-25.0),Vector2(10.0,8.0))],
+	}
+	var pp:=Vector2(p.global_position.x,p.global_position.z)
+	for zid in zones:
+		if inv.flags.has(zid):continue
+		var rect:Rect2=zones[zid][1]
+		if rect.has_point(pp):
+			inv.flags[zid]=true
+			start_canon([zones[zid][0]],"plain")
+			return
 
 func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
