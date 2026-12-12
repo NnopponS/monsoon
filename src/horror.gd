@@ -154,8 +154,15 @@ func stalk_tick(dt: float, stage: String) -> void:
 		g.inv.trust = maxi(0, g.inv.trust - 1)
 		g.ui.say(g.t("เย็นแฉะแตะไหล่—หันไปทันแค่น้ำกระเพื่อม ความไว้ใจ -1","A wet cold touches your shoulder—you spin around to ripples only. Trust -1"))
 
+var whisper_cd := 0.0
+
 func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
 	stalk_tick(dt, stage)
+	# close whispers: the thing is near enough to hear breathing with you
+	whisper_cd -= dt
+	if ghost_visible and ghost_dist < 5.5 and whisper_cd <= 0.0:
+		whisper_cd = randf_range(6.0, 11.0)
+		_play_scare("whisper", -10.0 + (5.5 - ghost_dist) * 1.6)
 	# dread targets by situation
 	var target := 0.0
 	var calm: bool = g.has_method("has_skill") and g.has_skill(2)

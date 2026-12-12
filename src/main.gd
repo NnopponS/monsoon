@@ -28,6 +28,7 @@ var inv=Case.new()
 var boatman=inv.boatman
 var boatman_view:Node3D
 var horror=null
+const QUEST_SCENES:={"q_icehouse":"SQ-icehouse","q_looms":"SQ-looms","q_kiln":"SQ-kiln","q_shadow":"SQ-shadow","q_rainlab":"SQ-rainlab","q_observatory":"SQ-observatory","q_botany":"SQ-botany","q_typeset":"SQ-typeset","q_masks":"SQ-masks","q_paddy":"SQ-paddy","q_mill":"SQ-mill","q_boatyard":"SQ-boatyard","q_gong":"SQ-gong","q_relay":"SQ-relay"}
 var swing_cd:=0.0
 var swing_anim:=0.0
 var swing_hit_pending:=false
@@ -165,6 +166,27 @@ func _ready():
 			# G01's asset faces -Z; the dock and the authored tune shot are on +Z.
 			# Set facing while hidden, before the reveal; the marker and camera stay fixed.
 			actor.rotate_y(PI)
+			# scarier presence: slightly too tall, skin gone cold-pale, a light that should not be there
+			actor.scale=Vector3.ONE*1.14
+			for mi in actor.find_children("*","MeshInstance3D",true,false):
+				var mesh_inst:=mi as MeshInstance3D
+				for si in mesh_inst.get_surface_override_material_count():
+					var base_mat:=mesh_inst.get_surface_override_material(si)
+					if base_mat==null:
+						base_mat=mesh_inst.mesh.surface_get_material(si) if mesh_inst.mesh else null
+					if base_mat is StandardMaterial3D:
+						var dm:StandardMaterial3D=(base_mat as StandardMaterial3D).duplicate()
+						dm.albedo_color=dm.albedo_color.lerp(Color("#5e7078"),0.45)
+						dm.emission_enabled=true
+						dm.emission=Color("#1a2e2a")
+						dm.emission_energy_multiplier=0.55
+						mesh_inst.set_surface_override_material(si,dm)
+			var aura:=OmniLight3D.new()
+			aura.light_color=Color("#4a7a6e")
+			aura.light_energy=0.6
+			aura.omni_range=3.4
+			aura.position=Vector3(0,1.3,0)
+			actor.add_child(aura)
 		var ap=actor.find_children("*","AnimationPlayer",true,false)
 		if not ap.is_empty():
 			var player_anim:AnimationPlayer=ap[0]
@@ -307,7 +329,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -318,8 +340,8 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
-		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
+		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_weighhouse","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
@@ -985,6 +1007,45 @@ func setup_examine():
 		var m:=Node3D.new();m.name=id;m.position=pos
 		add_child(m);marks[id]=m
 	# hide spots: under the stilt houses, behind the market jars — the stalker cannot see you there
+	# canon side-quest nodes: one interactable object per quest, dialogue straight from canon data
+	var quest_nodes:={
+		"q_icehouse":[Vector3(-4.9,0.5,-7.6),"ตู้แช่น้ำแข็งห้องเย็น","icehouse chest","SQ-icehouse"],
+		"q_looms":[Vector3(4.5,0.15,23.0),"เครื่องทอผ้าใต้ถุนบ้าน","loom under the house","SQ-looms"],
+		"q_kiln":[Vector3(-8.9,0.3,33.5),"เตาเผาดินริมหมู่บ้าน","clay kiln at the village edge","SQ-kiln"],
+		"q_shadow":[Vector3(6.3,0.6,45.3),"ผนังร้านที่เงาตก","the wall where shadows fall","SQ-shadow"],
+		"q_rainlab":[Vector3(17.6,0.4,53.2),"แผงวัดฝนโรงเรียน","school rain gauge panel","SQ-rainlab"],
+		"q_observatory":[Vector3(-11.2,0.5,-8.2),"เสาวัดระดับน้ำ","water-level post","SQ-observatory"],
+		"q_botany":[Vector3(9.8,0.25,48.4),"สวนสมุนไพรหลังวัด","herb garden behind the temple","SQ-botany"],
+		"q_typeset":[Vector3(16.9,0.5,56.1),"ลูกพิมพ์ตกกระจายในโรงเรียน","scattered type blocks in the school","SQ-typeset"],
+		"q_masks":[Vector3(15.3,0.9,56.8),"หน้ากากแขวนในโรงเรียน","masks hanging in the school","SQ-masks"],
+		"q_paddy":[Vector3(11.5,0.3,36.8),"หุ่นไล่กากลางนา","scarecrow mid-paddy","SQ-paddy"],
+		"q_mill":[Vector3(-8.2,0.4,21.5),"โรงสีข้าวเก่า","the old rice mill","SQ-mill"],
+		"q_boatyard":[Vector3(5.9,0.2,-12.9),"เรือที่รอซ่อม","the boat awaiting repair","SQ-boatyard"],
+		"q_gong":[Vector3(8.7,0.8,44.9),"ฆ้องวัด","temple gong","SQ-gong"],
+		"q_relay":[Vector3(13.5,0.6,-20.2),"กล่องทวนสัญญาณ","relay junction box","SQ-relay"],
+	}
+	for qid in quest_nodes:
+		var qm:=Node3D.new();qm.name=qid;qm.position=quest_nodes[qid][0]
+		add_child(qm);marks[qid]=qm
+		# a faint warm glimmer marks a story object — fireflies of attention, not a neon sign
+		var glow:=MeshInstance3D.new()
+		var gm:=SphereMesh.new()
+		gm.radius=0.045;gm.height=0.09
+		glow.mesh=gm
+		var gmat:=StandardMaterial3D.new()
+		gmat.albedo_color=Color("#ffca7a")
+		gmat.emission_enabled=true
+		gmat.emission=Color("#ffb85e")
+		gmat.emission_energy_multiplier=1.6
+		glow.material_override=gmat
+		glow.position=Vector3(0,0.28,0)
+		qm.add_child(glow)
+		var gl:=OmniLight3D.new()
+		gl.light_color=Color("#ffb060")
+		gl.light_energy=0.35
+		gl.omni_range=2.2
+		gl.position=Vector3(0,0.3,0)
+		qm.add_child(gl)
 	var hide_spots:={"hide_under1":Vector3(-4.6,0.1,17.3),"hide_under2":Vector3(4.5,0.1,24.4),"hide_under3":Vector3(-4.7,0.1,28.7),"hide_jars":Vector3(-5.5,0.15,10.6),"hide_school":Vector3(15.9,0.1,54.0)}
 	for hs in hide_spots:
 		var hm:=Node3D.new();hm.name=hs;hm.position=hide_spots[hs]
@@ -1427,6 +1488,17 @@ func interact():
 	nearest=nearest_to_player()
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
+		return
+	if nearest.begins_with("q_") and nearest in QUEST_SCENES:
+		var sq_scene:String=QUEST_SCENES[nearest]
+		var done_key:="done_"+nearest
+		if has_meta(done_key):
+			ui.say(t("เรื่องนี้จัดการไปแล้ว","This one's already settled."))
+			return
+		set_meta(done_key,true)
+		inv.trust+=1
+		save_game()
+		start_canon([sq_scene],"plain")
 		return
 	if nearest=="npc_fon":
 		if ui.inv_items.has("item_tape_small") and not has_meta("sq_antenna_done"):
