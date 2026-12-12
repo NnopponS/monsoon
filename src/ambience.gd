@@ -11,6 +11,12 @@ var _enabled := true
 var _next_thunder := 0.0
 var _flash := 0.0
 var _mood := "calm"
+var mood_tracks := {
+	"calm": ["res://assets/audio/bgm_calm.ogg", "res://assets/audio/bgm_calm2.ogg"],
+	"tense": ["res://assets/audio/bgm_tense.ogg", "res://assets/audio/bgm_tense2.ogg"],
+	"dread": ["res://assets/audio/bgm_main.ogg", "res://assets/audio/bgm_main2.ogg"],
+}
+var _track_idx := 0
 var whisper: AudioStreamPlayer = null
 var positional: Dictionary = {}
 var ambient_events := [
@@ -47,8 +53,13 @@ func play_event(path: String, vol: float = -8.0) -> void:
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -13.0)
 	wind = _loop("res://assets/audio/wind.ogg", -20.0)
-	bgm = _loop("res://assets/audio/bgm_main.ogg", -17.5)
-	bgm.volume_db=-17.5
+	bgm = AudioStreamPlayer.new()
+	bgm.bus = "Master"
+	bgm.stream = load("res://assets/audio/bgm_main.ogg")
+	bgm.volume_db = -17.5
+	add_child(bgm)
+	bgm.play()
+	bgm.finished.connect(_rotate_track)
 	thunder_player = AudioStreamPlayer.new()
 	thunder_player.bus = "Master"
 	thunder_player.volume_db = -9.0
@@ -132,10 +143,20 @@ func set_mood(mood: String) -> void:
 			set_rain_intensity(0.45)
 			if whisper != null and whisper.playing:
 				whisper.stop()
+	track = mood_tracks.get(mood, mood_tracks["calm"])[0]
+	_track_idx = 0
 	if ResourceLoader.exists(track) and (bgm.stream==null or bgm.stream.resource_path!=track):
 		bgm.stream=load(track)
 		bgm.play()
 	bgm.volume_db=vol
+
+func _rotate_track() -> void:
+	var variants: Array = mood_tracks.get(_mood, mood_tracks["calm"])
+	_track_idx = (_track_idx + 1) % variants.size()
+	var next_track: String = variants[_track_idx]
+	if ResourceLoader.exists(next_track):
+		bgm.stream = load(next_track)
+		bgm.play()
 
 func duck_music(on: bool) -> void:
 	# duck under cinematics/full-screen dialogue
