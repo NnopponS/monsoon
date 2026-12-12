@@ -614,9 +614,11 @@ func _village() -> void:
 		var v:Array=houses[i]; _shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
-	# Line of leaning palms silhouetted behind the low zinc roofs. Hand-authored
-	# ribbon mesh fronds form leaflets rather than clustered spheres.
-	var leaves:=SurfaceTool.new(); leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Blender-built coconut palms (pinnate fronds, ringed trunks) replacing ribbon cutouts.
+	var palm_paths:=["res://assets/models/flora/palm_v0.glb","res://assets/models/flora/palm_v1.glb","res://assets/models/flora/palm_v2.glb"]
+	var palms:Array=[]
+	for pp2 in palm_paths:
+		if ResourceLoader.exists(pp2): palms.append(load(pp2))
 	for i in 35:
 		var x:float; var z:float
 		if i<12:
@@ -625,10 +627,13 @@ func _village() -> void:
 			x=-30.+(i-12)*5.12; z=-29.-3.*cos(i*2.7)
 		else:
 			x=15.+2.9*sin(i*1.43); z=-22.+(i-24)*4.6
-		_palm(leaves,Vector3(x,-.10,z),4.1+1.65*sin(i*2.13)+.065*i,i*.73)
-	var leafmesh:=MeshInstance3D.new(); leafmesh.mesh=leaves.commit()
-	var leafmat:=StandardMaterial3D.new(); leafmat.vertex_color_use_as_albedo=true; leafmat.cull_mode=BaseMaterial3D.CULL_DISABLED; leafmat.roughness=.84
-	leafmesh.material_override=leafmat; leafmesh.name="Date_and_coconut_canopies"; add_child(leafmesh)
+		if palms.is_empty(): break
+		var palm:Node3D=(palms[i%palms.size()] as PackedScene).instantiate()
+		palm.position=Vector3(x,-.10,z)
+		palm.rotation.y=i*.73
+		var psc:=0.75+0.3*((i*37)%10)/10.0
+		palm.scale=Vector3.ONE*psc
+		add_child(palm)
 	# Catchment gutters and a hand-operated water-level board on the pier.
 	for side in [-1,1]:
 		for i in 9:

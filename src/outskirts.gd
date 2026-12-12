@@ -106,29 +106,27 @@ func _mountains(world: Node3D) -> void:
 		mesh.name = "Ridge_ring_%d" % ring
 		world.add_child(mesh)
 
-# ---------- dense treeline ring: trunks + canopy blobs as multimesh ----------
+# ---------- dense treeline ring: Blender broadleaf trees, varied scale/rotation ----------
 func _treeline(world: Node3D) -> void:
 	var count := 240
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.14
-	trunk_mesh.bottom_radius = 0.24
-	trunk_mesh.height = 1.0
-	trunk_mesh.radial_segments = 6
-	var trunk_mm := MultiMesh.new()
-	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
-	trunk_mm.mesh = trunk_mesh
-	trunk_mm.instance_count = count
-	var canopy_mesh := SphereMesh.new()
-	canopy_mesh.radius = 1.0
-	canopy_mesh.height = 2.0
-	canopy_mesh.radial_segments = 8
-	canopy_mesh.rings = 4
-	var canopy_mm := MultiMesh.new()
-	canopy_mm.transform_format = MultiMesh.TRANSFORM_3D
-	canopy_mm.use_colors = true
-	canopy_mm.mesh = canopy_mesh
-	canopy_mm.instance_count = count * 2
-	var idx := 0
+	var tree_mesh: Mesh = null
+	for tp in ["res://assets/models/flora/tree_v0.glb","res://assets/models/flora/tree_v1.glb","res://assets/models/flora/tree_v2.glb"]:
+		if ResourceLoader.exists(tp):
+			var scn: PackedScene = load(tp)
+			var inst: Node3D = scn.instantiate()
+			var mi: MeshInstance3D = null
+			for ch in inst.find_children("*", "MeshInstance3D", true, false):
+				mi = ch; break
+			if mi and mi.mesh:
+				tree_mesh = mi.mesh
+				break
+	if tree_mesh == null:
+		push_warning("treeline: no blender tree mesh")
+		return
+	var tree_mm := MultiMesh.new()
+	tree_mm.transform_format = MultiMesh.TRANSFORM_3D
+	tree_mm.mesh = tree_mesh
+	tree_mm.instance_count = count
 	for i in count:
 		var ang := TAU * i / count + _rng.randf() * 0.08
 		var rad := 52.0 + _rng.randf() * 34.0
@@ -137,44 +135,14 @@ func _treeline(world: Node3D) -> void:
 		# keep the canal mouth open to the north (negative z beyond pier)
 		if z < -45.0 and absf(x) < 14.0:
 			z -= 40.0
-		var h := 5.5 + _rng.randf() * 6.5
-		var lean := (_rng.randf() - 0.5) * 0.14
-		var basis := Basis(Vector3.FORWARD, lean).scaled_local(Vector3(1, h, 1))
-		trunk_mm.set_instance_transform(i, Transform3D(basis, Vector3(x, h * 0.5 - 0.4, z)))
-		for k in 2:
-			var cr := (2.6 + _rng.randf() * 2.8) * (1.0 - k * 0.3)
-			var cy := h - 0.6 + k * (1.1 + _rng.randf() * 0.8)
-			var off := Vector3((_rng.randf() - 0.5) * 1.6, 0, (_rng.randf() - 0.5) * 1.6)
-			var cb := Basis.IDENTITY.scaled_local(Vector3(cr, cr * 0.78, cr))
-			canopy_mm.set_instance_transform(idx, Transform3D(cb, Vector3(x, cy, z) + off))
-			var shade := 0.75 + _rng.randf() * 0.55
-			var hue_shift := _rng.randf() * 0.14
-			canopy_mm.set_instance_color(idx, Color(0.30 + hue_shift, 0.42 * shade + hue_shift * 0.4, 0.26 * shade, 1.0))
-			idx += 1
-	var trunks := MultiMeshInstance3D.new()
-	trunks.multimesh = trunk_mm
-	var tm := StandardMaterial3D.new()
-	tm.albedo_color = Color("#4a3d2e")
-	tm.roughness = 0.95
-	trunks.material_override = tm
-	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trunks.name = "Outskirts_trunks"
-	world.add_child(trunks)
-	var canopies := MultiMeshInstance3D.new()
-	canopies.multimesh = canopy_mm
-	if ResourceLoader.exists("res://assets/shaders/foliage.gdshader"):
-		var cm := ShaderMaterial.new()
-		cm.shader = load("res://assets/shaders/foliage.gdshader")
-		canopies.material_override = cm
-	else:
-		var cm2 := StandardMaterial3D.new()
-		cm2.albedo_color = Color("#ffffff")
-		cm2.vertex_color_use_as_albedo = true
-		cm2.roughness = 0.9
-		canopies.material_override = cm2
-	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	canopies.name = "Outskirts_canopies"
-	world.add_child(canopies)
+		var scl := 0.9 + _rng.randf() * 0.9
+		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(scl, scl * (0.9 + _rng.randf() * 0.35), scl))
+		tree_mm.set_instance_transform(i, Transform3D(basis, Vector3(x, -0.3, z)))
+	var trees := MultiMeshInstance3D.new()
+	trees.multimesh = tree_mm
+	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trees.name = "Outskirts_trees"
+	world.add_child(trees)
 
 # ---------- mid-distance paddy fields and scrub patches ----------
 func _paddy_and_scrub(world: Node3D) -> void:
