@@ -98,17 +98,17 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 	var off := Vector3.ZERO
 	match variant:
 		0: # medium front three-quarter
-			off = fwd * 1.9 + side * 0.75 + Vector3(0, 0.24, 0)
+			off = fwd * 2.6 + side * 1.0 + Vector3(0, 0.30, 0)
 		1: # closeup slight side
-			off = fwd * 1.05 + side * 0.42 + Vector3(0, 0.10, 0)
+			off = fwd * 1.75 + side * 0.55 + Vector3(0, 0.16, 0)
 		2: # wider two-shot-ish, higher
-			off = fwd * 2.9 - side * 1.1 + Vector3(0, 0.72, 0)
+			off = fwd * 3.6 - side * 1.4 + Vector3(0, 0.85, 0)
 		3: # low angle looking up — weight and dread
-			off = fwd * 1.6 - side * 0.5 + Vector3(0, -0.42, 0)
+			off = fwd * 2.2 - side * 0.7 + Vector3(0, -0.35, 0)
 		_: # profile two-shot from the side — conversational
-			off = side * 2.1 + fwd * 0.4 + Vector3(0, 0.18, 0)
+			off = side * 2.7 + fwd * 0.5 + Vector3(0, 0.22, 0)
 	_shot_origin = tp + off
-	_shot_look = tp - Vector3(0, 0.06, 0)
+	_shot_look = tp - Vector3(0, 0.16, 0)
 	# never shoot through walls/stalls: pull the camera in until the sightline clears
 	var space := target.get_world_3d().direct_space_state
 	for step in 8:
@@ -117,7 +117,9 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 		var hit := space.intersect_ray(query)
 		if hit.is_empty():
 			break
-		_shot_origin = _shot_origin.lerp(_shot_look, 0.28)
+		_shot_origin = _shot_origin.lerp(_shot_look, 0.22)
+		if _shot_origin.distance_to(_shot_look) < 1.4:
+			_shot_origin = _shot_look + (_shot_origin - _shot_look).normalized() * 1.4
 	cam.global_position = _shot_origin
 	cam.look_at(_shot_look, Vector3.UP)
 	cam.current = true
