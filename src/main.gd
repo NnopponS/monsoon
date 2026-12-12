@@ -397,7 +397,7 @@ func nearest_to_player()->String:
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
 		# no interactions through walls: the sightline from the camera to the target must be clear
-		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_")):
+		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_")):
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
 			q.hit_from_inside=true
 			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
@@ -464,8 +464,15 @@ func update_party_followers(dt:float):
 			# keep clear of the player's own space too
 			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
 			var pad:float=pa.length()
-			if pad<0.62 and pad>0.001:
-				dir=(dir+pa.normalized()*(0.62-pad)*2.4).normalized()
+			if pad<1.05 and pad>0.001:
+				dir=(dir+pa.normalized()*(1.05-pad)*2.6).normalized()
+			# never loiter in the player's forward view cone — drift to the rear hemisphere
+			var pfwd:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
+			var tof:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
+			if tof.length()<1.9 and pfwd.dot(tof.normalized())>0.35:
+				var side:=Vector3(-pfwd.z,0,pfwd.x)
+				if side.dot(tof)<0.0: side=-side
+				dir=(dir+(side-pfwd*0.6).normalized()*1.7).normalized()
 			var speed:float=clampf(dist*3.0,1.2,5.6)
 			a.global_position+=dir*speed*dt
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*10.0))
@@ -1758,7 +1765,7 @@ func interact():
 			var heard:int=int(get_meta("radio_heard",0))
 			play_scene_barks(rs[heard%rs.size()])
 			set_meta("radio_heard",heard+1)
-		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
 			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):

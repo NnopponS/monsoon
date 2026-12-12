@@ -153,7 +153,7 @@ func click(n:int):
 func drain_canon():
 	await process_frame
 	await process_frame
-	for _i in 60:
+	for _i in 200:
 		if g.page!="canon":break
 		key(KEY_E,true);key(KEY_E,false)
 		await process_frame
@@ -434,7 +434,7 @@ func route_boatman(choice:String):
 	if failed:return
 	await click(pick_index)
 	check(g.inv.rope_choice==pick and g.inv.anchor_damage==(1 if pick=="take_rope" else 0),"only taking the physical rope damages the anchor")
-	check(g.inv.care.is_empty() and g.inv.stage=="rally" and g.inv.result=="","no automatic care or automatic finish")
+	check(g.inv.care.is_empty() and g.inv.stage in ["rally","act3"] and g.inv.result=="","no automatic care or automatic finish")
 	await turn(xz(fixture.global_position))
 	await hold_frames(5)
 	var retained=g.boatman_view.get_node("SlipBellPost/KnottedMarkedEvidence")

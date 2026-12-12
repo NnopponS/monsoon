@@ -58,8 +58,21 @@ func run():
 		api_button(game,rope)
 		ck(game.inv.rope_choice==rope and game.inv.anchor_damage==(1 if rope=="take_rope" else 0) and game.inv.care.is_empty(),"independent rope choice effect")
 		await process_frame;await process_frame
-		ck(game.cast_rallied,"companions move to rendezvous after M06 disposition")
-		reach(game,"dock");ck(game.inv.stage=="done" and game.page=="done","actual ending UI")
+		# acts 3-4: the service-chamber segment gates the endings
+		ck(game.inv.stage=="act3","rope_done opens act3")
+		reach(game,"chamber_hatch")
+		ck(game.p.global_position.y<-4.0,"hatch descent below grade")
+		reach(game,"chamber_bundles")
+		ck(game.has_meta("canon_A305"),"chamber discovery canon")
+		reach(game,"chamber_valve")
+		ck(game.has_meta("canon_A4_done") and game.inv.stage=="rally","valve stops the diversion")
+		for i in 8: await process_frame
+		ck(game.cast_rallied,"companions move to rendezvous once the water is stopped")
+		reach(game,"dock")
+		ck(game.page=="ending_pick","final checkpoint offers endings")
+		api_button(game,"end_E2" if branch=="copy" else "end_E1")
+		drain_canon(game)
+		ck(game.inv.stage=="done" and game.page=="done","actual ending UI")
 		ck(game.inv.result==("witness" if branch=="copy" else "broadcast"),"distinct ending at shop decision")
 		ck(game.ui.buttons.get_child_count()==2,"restart/language offered")
 		game.queue_free();await process_frame
@@ -87,13 +100,13 @@ func reach(game,k:String):
 	game.interact()
 	drain_canon(game)
 func drain_canon(game):
-	for _i in 40:
+	for _i in 170:
 		if game.page!="canon":break
 		var cb:Button=game.ui.buttons.get_child(0)
 		if cb.get_meta("choice")!="canon_next":break
 		cb.pressed.emit()
 func api_button(game,code:String):
-	for _i in 30:
+	for _i in 170:
 		if game.page!="canon":break
 		var cb:Button=game.ui.buttons.get_child(0)
 		if cb.get_meta("choice")!="canon_next":break
