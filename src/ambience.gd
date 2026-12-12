@@ -12,6 +12,31 @@ var _next_thunder := 0.0
 var _flash := 0.0
 var _mood := "calm"
 var whisper: AudioStreamPlayer = null
+var positional: Dictionary = {}
+
+func add_positional(path: String, pos: Vector3, vol: float, host: Node) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var pl := AudioStreamPlayer3D.new()
+	pl.stream = load(path)
+	pl.volume_db = vol
+	pl.unit_size = 5.0
+	pl.max_distance = 30.0
+	pl.autoplay = false
+	host.add_child(pl)
+	pl.global_position = pos
+	pl.play()
+	positional[path] = pl
+
+func play_event(path: String, vol: float = -8.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var pl := AudioStreamPlayer.new()
+	pl.stream = load(path)
+	pl.volume_db = vol
+	add_child(pl)
+	pl.play()
+	pl.finished.connect(pl.queue_free)
 
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -13.0)

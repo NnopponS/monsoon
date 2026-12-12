@@ -94,6 +94,10 @@ func _ready():
 	add_child(cinematics)
 	cinematics.setup(ui.root)
 	p.host_game=self
+	if ambience:
+		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
+		ambience.add_positional("res://assets/audio/market_ambience.ogg",Vector3(0,1.5,0),-16.0,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(0,0.6,26.0),-14.0,self)
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
@@ -954,6 +958,7 @@ func act(code:String):
 			return
 		"restart":get_tree().reload_current_scene();return
 		"lift":
+			if ambience: ambience.play_event("res://assets/audio/gate_metal.ogg",-9.0)
 			if inv.enter_market():
 				for method in ["open_shutter","open_barrier","lift_shutter"]:
 					if world.has_method(method):world.call(method);break
@@ -1028,6 +1033,7 @@ func act(code:String):
 		return
 
 func animate_evidence_pickup(id:String):
+	if ambience: ambience.play_event("res://assets/audio/paper_rustle.ogg",-10.0)
 	if not marks.has(id):return
 	var paper:=MeshInstance3D.new()
 	var quad:=PlaneMesh.new();quad.size=Vector2(.21,.30);paper.mesh=quad
