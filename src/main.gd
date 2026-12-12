@@ -836,7 +836,11 @@ func interact():
 	match nearest:
 		"barrier":sheet("shutter")
 		"mali":
-			if inv.stage=="meet":sheet("talk")
+			if inv.stage=="meet":
+				if not has_meta("canon_p02_done"):
+					set_meta("canon_p02_done",true)
+					start_canon(["SCN-P02"],"talk")
+				else:sheet("talk")
 			elif inv.stage=="compare":sheet("compare")
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)

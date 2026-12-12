@@ -82,6 +82,11 @@ func reach(game,k:String):
 	ck(game.nearest_to_player()==k,"context pick "+k)
 	game.interact()
 func api_button(game,code:String):
+	for _i in 30:
+		if game.page!="canon":break
+		var cb:Button=game.ui.buttons.get_child(0)
+		if cb.get_meta("choice")!="canon_next":break
+		cb.pressed.emit()
 	var options:Array=game.ui.buttons.get_children()
 	for b in options:
 		if str(b.get_meta("choice",""))==code:
