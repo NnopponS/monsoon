@@ -509,6 +509,32 @@ func _approach_village() -> void:
 		_beam(lamp+Vector3(0,2.45,0),lamp+Vector3((1 if lamp.x<0 else -1)*.5,2.42,0),.03,"teak")
 		var lx:float=lamp.x+(1 if lamp.x<0 else -1)*.5
 		_block(Vector3(lx,2.18,lamp.z),Vector3(.13,.22,.13),"honey")
+	# CC0 prop dressing: real crates/barrels/cart replace procedural boxes; bamboo
+	# clusters root the canal edge in Thai wetland
+	var cc0:={}
+	for cp in [["crate","res://assets/models/props/cc0_crate.glb"],["barrel","res://assets/models/props/cc0_barrel.glb"],["bamboo","res://assets/models/props/cc0_bamboo.glb"],["cart","res://assets/models/props/cc0_cart.glb"]]:
+		if ResourceLoader.exists(cp[1]): cc0[cp[0]]=load(cp[1])
+	if cc0.has("crate"):
+		for cr in [[Vector3(-7.5,0.02,-13.0),0.4],[Vector3(-6.9,0.02,-13.5),1.1],[Vector3(6.2,0.02,-12.8),2.2],[Vector3(2.9,-0.30,18.9),0.7],[Vector3(-6.2,0.02,-13.9),1.9]]:
+			var c:Node3D=cc0.crate.instantiate()
+			c.position=cr[0]; c.rotation.y=cr[1]
+			add_child(c)
+	if cc0.has("barrel"):
+		for br in [[Vector3(-7.8,0.02,-12.5),0.0],[Vector3(5.7,0.02,-13.6),1.3],[Vector3(-5.6,0.02,6.6),0.8]]:
+			var b:Node3D=cc0.barrel.instantiate()
+			b.position=br[0]; b.rotation.y=br[1]
+			add_child(b)
+	if cc0.has("cart"):
+		var cart:Node3D=cc0.cart.instantiate()
+		cart.position=Vector3(5.9,0.0,7.8); cart.rotation.y=-0.5
+		add_child(cart)
+	if cc0.has("bamboo"):
+		for bm in [[Vector3(-8.5,-0.2,15.5),0.3],[Vector3(8.6,-0.2,20.5),1.7],[Vector3(-8.4,-0.2,28.5),2.9],[Vector3(8.5,-0.2,35.5),0.9],[Vector3(-8.6,-0.2,36.8),2.1]]:
+			var bb:Node3D=cc0.bamboo.instantiate()
+			bb.position=bm[0]; bb.rotation.y=bm[1]
+			var bsc:=0.8+0.4*((int(bm[1]*10))%5)/5.0
+			bb.scale=Vector3.ONE*bsc
+			add_child(bb)
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
 		_block(Vector3(-2.9+i*.16,-.02,24.4),Vector3(.15,.05,1.7),"wood")
