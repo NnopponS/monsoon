@@ -7,6 +7,8 @@ func ck(v:bool,label:String):
 	asserts+=1
 	if not v: errors.append(label);push_error(label)
 func run():
+	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
+		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
 	var packed=load("res://main.tscn")
 	if not packed:
 		quit(2);return

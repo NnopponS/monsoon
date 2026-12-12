@@ -715,6 +715,18 @@ func advance_canon_scene():
 		canon=null;advance_canon_scene();return
 	show_canon_line()
 
+var vo_player:AudioStreamPlayer=null
+func play_canon_voice():
+	if canon==null or canon.index>=canon.lines.size():return
+	var lid:=str(canon.lines[canon.index].get("id",""))
+	if lid=="":return
+	var path:="res://vo/%s/%s.ogg"%["th" if ui.th else "en",lid]
+	if not ResourceLoader.exists(path):return
+	if vo_player==null:
+		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	vo_player.stream=load(path)
+	vo_player.play()
+
 func show_canon_line():
 	p.locked=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	page="canon"
@@ -722,8 +734,10 @@ func show_canon_line():
 	allowed_choices["canon_next"]=true
 	ui.show_sheet("",t("บ้านคลองตาล  /  ตุลาคม ๒๕๔๗","BAN KHLONG TAN  /  OCTOBER 2004"),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
 	ui.visual_mode("p00")
+	play_canon_voice()
 
 func finish_canon():
+	if vo_player!=null:vo_player.stop()
 	if canon_after=="talk":
 		sheet("talk");return
 	if canon_after=="done":

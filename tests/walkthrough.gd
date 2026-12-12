@@ -111,6 +111,7 @@ func turn(to:Vector2):
 
 func walk(to:Vector2):
 	if failed:return
+	await drain_canon()
 	await turn(to)
 	key(KEY_W,true)
 	for step in 500:
@@ -128,12 +129,20 @@ func click(n:int):
 	if failed:return
 	var b:Button=g.ui.buttons.get_child(n)
 	check(b.is_visible_in_tree() and not b.disabled,"choice enabled: "+b.text)
-	for i in g.ui.buttons.get_child_count():
+	for i in g.ui.buttons.get_child_count()+2:
 		if b.has_focus():break
 		key(KEY_TAB,true);key(KEY_TAB,false)
+		await process_frame
 	check(b.has_focus(),"Tab reaches visible choice "+b.text)
 	key(KEY_ENTER,true);key(KEY_ENTER,false)
+	await process_frame
+	await drain_canon()
 
+func drain_canon():
+	for _i in 60:
+		if g.page!="canon":break
+		key(KEY_E,true);key(KEY_E,false)
+		await process_frame
 func interact():
 	key(KEY_E,true);key(KEY_E,false)
 
@@ -143,6 +152,10 @@ func inspect(k:String, expected:String):
 	await turn(xz(target))
 	check(not g.ui.modal and g.nearest_to_player()==k,"facing "+k+"; actual "+str(g.nearest_to_player()))
 	interact()
+	for _i in 40:
+		if g.page!="canon":break
+		key(KEY_E,true);key(KEY_E,false)
+		await process_frame
 	check(g.page==expected,"E opens "+expected)
 
 func reject_near(k:String, label:String):
@@ -178,6 +191,10 @@ func cutaway(id:String, anchor:String):
 func run():
 	setup_capture()
 	if failed:return
+	# Hermetic start: a real first launch has no persisted options; earlier runs or
+	# manual plays in this user data dir must not leak language/audio choices in.
+	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
+		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
 	var main_path:String=ProjectSettings.get_setting("application/run/main_scene")
 	checks+=1
 	if main_path!="res://main.tscn":
@@ -193,14 +210,14 @@ func run():
 		check(g.ui.modal and g.page=="cover","starts at the real chapter cover")
 		check(not g.recorder_view.drawn,"no recorder at cover")
 		if choice=="publish":
-			click(2);click(3);click(5)
+			await click(2);await click(3);await click(5)
 			check(not g.ui.th and g.page=="cover","second new game changes language in Settings")
 		# Use the same settings affordance as a player. Off persists into the second route.
 		check(g.ui.th==(choice=="copy"),"correct language for route")
 		if g.knock_audio:
-			click(2);click(0);click(5)
+			await click(2);await click(0);await click(5)
 		check(not g.knock_audio and g.page=="cover","muted knock audio selected from Settings")
-		click(0);await preload("res://tests/support/ch1_enter_market.gd").proceed(g);await inspect("barrier","shutter");click(0)
+		await click(0);await preload("res://tests/support/ch1_enter_market.gd").proceed(g);await inspect("barrier","shutter");await click(0)
 		await walk(Vector2(0,4.5))
 		if choice=="copy":
 			var door:=xz(marker("mali_door"))
@@ -220,7 +237,7 @@ func run():
 			check(part is MeshInstance3D and part.mesh!=null and part.is_visible_in_tree(),"actual shop mesh "+group)
 		await inspect("mali","talk")
 		cutaway("mali","mali_camera")
-		click(0);check(g.page=="ask","ask about the rice boat");click(0)
+		await click(0);check(g.page=="ask","ask about the rice boat");await click(0)
 		check(g.inv.stage=="investigate" and g.p.cam.current,"walking camera restored")
 		# A real trip to the upper landing and back, through the same doorway.
 		if choice=="copy":
@@ -233,27 +250,28 @@ func run():
 			await walk(Vector2(-9.15,-2.70))
 		await walk(xz(marker("ledger_approach"))); await inspect("ledger","ledger")
 		cutaway("ledger","ledger_camera")
-		click(0)
+		await click(0)
 		await to_aisle();await walk(Vector2(0,-9));await inspect("notice","notice")
-		click(0);check(g.page=="notice" and g.inv.facts.size()==1,"wrong notice does not mark another record");click(1)
-		await walk(Vector2(0,-13));await walk(Vector2(-3.6,-13));await inspect("crate","crate");click(0)
+		await click(0);check(g.page=="notice" and g.inv.facts.size()==1,"wrong notice does not mark another record");await click(1)
+		await walk(Vector2(0,-13));await walk(Vector2(-3.6,-13));await inspect("crate","crate");await click(0)
 		check(g.inv.facts.size()==3 and g.inv.stage=="compare","all three independent records")
 		await walk(Vector2(0,-13));await aisle_to_door()
 		await walk(xz(marker("mali_approach")));await inspect("mali","compare")
 		cutaway("mali","mali_camera")
-		click(2);check(g.inv.stage=="compare","unproven signer rejected");click(1)
-		click(0 if choice=="copy" else 1);check(g.inv.choice==choice,"chosen branch")
+		await click(2);check(g.inv.stage=="compare","unproven signer rejected");await click(1)
+		await drain_canon()
+		await click(0 if choice=="copy" else 1);check(g.inv.choice==choice,"chosen branch")
 		await to_aisle();await walk(Vector2(0,-13));await walk(Vector2(-5,-13.5))
 		await inspect("ghost","tune")
 		check(g.recorder_view.drawn and g.actors.ghost.visible and (not ("boatman_view" in g) or not g.boatman_view.crew.is_visible_in_tree()),"G01 encountered with recorder raised, without the boatman")
-		click(1);check(g.inv.pulse_index==1,"first group counted")
-		click(2);check(g.inv.pulse_index==0 and g.inv.stage=="listen","wrong second group resets progress")
-		click(1);check(g.inv.pulse_index==1,"recovery starts with two")
-		click(3);check(not g.recorder_view.drawn and g.inv.pulse_index==1 and g.p.cam.current,"lower retains count and returns walking camera")
+		await click(1);check(g.inv.pulse_index==1,"first group counted")
+		await click(2);check(g.inv.pulse_index==0 and g.inv.stage=="listen","wrong second group resets progress")
+		await click(1);check(g.inv.pulse_index==1,"recovery starts with two")
+		await click(3);check(not g.recorder_view.drawn and g.inv.pulse_index==1 and g.p.cam.current,"lower retains count and returns walking camera")
 		await inspect("ghost","tune")
 		check(g.recorder_view.drawn and g.inv.pulse_index==1,"raise retains solved group")
-		click(0);check(g.inv.pulse_index==2,"one is second group")
-		click(2);check(g.inv.pulse_index==3 and g.inv.stage=="rally" and not g.recorder_view.drawn,"three releases figure, hides recorder")
+		await click(0);check(g.inv.pulse_index==2,"one is second group")
+		await click(2);check(g.inv.pulse_index==3 and g.inv.stage=="rally" and not g.recorder_view.drawn,"three releases figure, hides recorder")
 		await walk(Vector2(-3.3,-13.3))
 		await turn(xz(marker("dock")))
 		check(not g.ui.modal and g.nearest_to_player()=="dock","dock reached after completing G01")
@@ -312,7 +330,7 @@ func route_boatman(choice:String):
 	await hold_frames(9)
 	check(g.page=="boatman_retry" and g.ui.modal and g.inv.result=="" and b.interrupts==0,"a missed pull gives a visible penalty, not a victory")
 	await still("02-missed")
-	await hold_frames(46);click(0)
+	await hold_frames(46);await click(0)
 	check(g.inv.stage=="fight" and b.phase=="approach" and not g.ui.modal,"retry restarts only the encounter")
 	check(g.inv.facts==records and g.inv.choice==choice and g.inv.trust==trust_at_dock and g.inv.pulse_index==3,"local retry retains original records, decision, trust and solved G01")
 	check(g.inv.rope_choice=="" and g.inv.anchor_damage==0 and g.inv.care.is_empty(),"failure/retry do not assign story values")
