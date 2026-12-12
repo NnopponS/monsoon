@@ -734,7 +734,7 @@ func sheet(id:String,feedback:String=""):
 			opts=[["copy",t("ทำสำเนา ปิดชื่อ เก็บพยานไว้กับป้า","Make a redacted copy; leave the witness with Mali")],["publish",t("นำรายการไปประกาศ แต่ไม่อ่านชื่อออกอากาศ","Release the entries without reading the names")]]
 		"tune":
 			title=t("เสียงจากท่าล่าง","A voice from below")
-			body=t("เสียงเคาะแบ่งเป็นสามกลุ่ม ฟังหรือดูขีดสัญญาณบนเครื่องอัด แล้วกดจำนวนครั้งทีละกลุ่ม","There are three groups of knocks. Listen, or watch the recorder needle. Enter each group’s knock count in order.")+"   %d / 3"%inv.pulse_index
+			body=t("เสียงเคาะแบ่งเป็นสามกลุ่ม ฟังแล้วเคาะ SPACE ตามจังหวะที่ได้ยินในแต่ละกลุ่ม หรือกดจำนวนครั้งทีละกลุ่ม","Three groups of knocks. Tap SPACE along with what you hear in each group — or enter each group’s count.")+"   %d / 3"%inv.pulse_index
 			opts=[["band1",t("I     หนึ่งครั้ง","I     One knock")],["band2",t("II    สองครั้ง","II    Two knocks")],["band3",t("III   สามครั้ง","III   Three knocks")],["leave",t("ลดเครื่องอัดเสียง","Lower the recorder")]]
 		"boatman_retry":
 			title=t("เชือกเกี่ยวขาต้น","The rope caught Ton")
@@ -1218,6 +1218,10 @@ func interact():
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_SPACE and tune_sheet_open():
+		register_tap()
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(room_exit) and room_exit.visible:return
 	if in_online_game():
 		var wants_exit:bool=ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_ESCAPE
@@ -1379,6 +1383,18 @@ func setup_knock_sound():
 	stream.data=samples
 	synth=AudioStreamPlayer.new();synth.stream=stream;synth.volume_db=-5.0;add_child(synth)
 
+var tap_counts:Array=[0,0,0]
+var tap_window_done:Array=[false,false,false]
+
+func tune_sheet_open()->bool:
+	return ui.modal and page=="tune"
+
+func register_tap():
+	if not tune_sheet_open():return
+	if inv.stage!="listen":return
+	var g:=knock_group()
+	tap_counts[g-1]+=1
+
 func update_knocks(dt:float):
 	var prev:=wave_clock
 	wave_clock+=dt
@@ -1391,6 +1407,24 @@ func update_knocks(dt:float):
 	var group:=knock_group()
 	var count:=knocks_in_group()
 	if recorder_view:recorder_view.set_group(count,inv.pulse_index,false)
+	# physical tap-along: evaluate each group window as it ends
+	var expected:Array=[2,1,3]
+	for gi in 3:
+		var end_phase:float=[1.42,2.44,4.95][gi]
+		if not tap_window_done[gi] and phase>=end_phase:
+			tap_window_done[gi]=true
+			var tapped:int=tap_counts[gi]
+			if tapped>0:
+				var before:int=inv.pulse_index
+				if inv.stage=="listen":
+					inv.tune(tapped)
+					if inv.pulse_index>before:
+						ui.say(t("เข็มเครื่องอัดกระดกรับ — ถูกต้อง","The recorder needle jumps — correct."))
+					elif tapped!=expected[gi]:
+						ui.say(t("เสียงในจังหวะเพี้ยนไป ลองฟังอีกครั้ง","The rhythm slips. Listen again."))
+	if floori(prev/5.0)!=floori(wave_clock/5.0):
+		tap_counts=[0,0,0]
+		tap_window_done=[false,false,false]
 	ui.eyebrow.text=(t("ชุด %d/3 · เคาะ %d ครั้ง","Group %d/3 · Knocks: %d") % [group,count])
 
 func knock_group()->int:
