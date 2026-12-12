@@ -70,6 +70,7 @@ func _treeline(world: Node3D) -> void:
 	canopy_mesh.rings = 4
 	var canopy_mm := MultiMesh.new()
 	canopy_mm.transform_format = MultiMesh.TRANSFORM_3D
+	canopy_mm.use_colors = true
 	canopy_mm.mesh = canopy_mesh
 	canopy_mm.instance_count = count * 2
 	var idx := 0
@@ -91,6 +92,9 @@ func _treeline(world: Node3D) -> void:
 			var off := Vector3((_rng.randf() - 0.5) * 1.6, 0, (_rng.randf() - 0.5) * 1.6)
 			var cb := Basis.IDENTITY.scaled_local(Vector3(cr, cr * 0.78, cr))
 			canopy_mm.set_instance_transform(idx, Transform3D(cb, Vector3(x, cy, z) + off))
+			var shade := 0.75 + _rng.randf() * 0.55
+			var hue_shift := _rng.randf() * 0.14
+			canopy_mm.set_instance_color(idx, Color(0.30 + hue_shift, 0.42 * shade + hue_shift * 0.4, 0.26 * shade, 1.0))
 			idx += 1
 	var trunks := MultiMeshInstance3D.new()
 	trunks.multimesh = trunk_mm
@@ -104,7 +108,8 @@ func _treeline(world: Node3D) -> void:
 	var canopies := MultiMeshInstance3D.new()
 	canopies.multimesh = canopy_mm
 	var cm := StandardMaterial3D.new()
-	cm.albedo_color = Color("#33482f")
+	cm.albedo_color = Color("#ffffff")
+	cm.vertex_color_use_as_albedo = true
 	cm.roughness = 0.9
 	canopies.material_override = cm
 	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -119,10 +124,34 @@ func _paddy_and_scrub(world: Node3D) -> void:
 	mesh.subdivide_depth = 4
 	var ground := MeshInstance3D.new()
 	ground.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#3c4a34")
-	mat.roughness = 1.0
-	ground.material_override = mat
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.55);}
+float noise2(vec2 p){
+ vec2 d=floor(p);vec2 f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hsh(d),hsh(d+vec2(1,0)),f.x),mix(hsh(d+vec2(0,1)),hsh(d+vec2(1,1)),f.x),f.y);
+}
+void fragment(){
+ vec2 wp = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xz;
+ float n = noise2(wp*0.08)*0.6 + noise2(wp*0.31)*0.3 + noise2(wp*1.7)*0.1;
+ // flooded paddy mosaic: dark water-sucked soil, mossy green, pale stubble
+ vec3 wet = vec3(0.14,0.17,0.12);
+ vec3 moss = vec3(0.23,0.29,0.18);
+ vec3 stubble = vec3(0.32,0.31,0.20);
+ vec3 c = mix(wet,moss,smoothstep(0.25,0.62,n));
+ c = mix(c,stubble,smoothstep(0.68,0.9,n)*0.7);
+ // paddy field gridlines: low bunds every ~9m
+ vec2 g = abs(fract(wp/9.0)-0.5);
+ float bund = smoothstep(0.46,0.5,max(g.x,g.y));
+ c = mix(c,vec3(0.20,0.18,0.13),bund*0.8);
+ ALBEDO = c;
+ ROUGHNESS = 0.95;
+}
+"""
+	var smat := ShaderMaterial.new()
+	smat.shader = shader
+	ground.material_override = smat
 	ground.position = Vector3(0, -0.62, -15)
 	ground.name = "Outskirts_paddy"
 	world.add_child(ground)
