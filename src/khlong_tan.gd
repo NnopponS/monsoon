@@ -451,7 +451,7 @@ func _approach_village() -> void:
 		var z:float=14.6+i*1.45
 		_block(Vector3((-1.0+float(i%3)*1.05),-.065,z),Vector3(.62,.045,.44),"rail" if i%4==0 else "moss")
 	# stilt houses flank the road, fronts facing inward
-	var rows:=[[-4.7,16.6,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,21.8,2.7,1.9,-1],[4.8,23.6,2.2,1.6,1],[-4.6,27.9,2.4,1.7,-1],[4.7,30.2,2.6,2.0,1],[-4.8,33.5,2.2,1.6,-1]]
+	var rows:=[[-4.7,15.8,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,22.6,2.7,1.9,-1],[4.8,24.4,2.2,1.6,1],[-4.6,29.4,2.4,1.7,-1],[4.7,31.0,2.6,2.0,1],[-4.8,35.6,2.2,1.6,-1]]
 	for i in rows.size():
 		var v:Array=rows[i]
 		# house fronts face the road: west-side houses face +x, east-side face -x
@@ -595,7 +595,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	# Detailed stilt house GLB (real UV teak/zinc textures, weatherboards, individual
 	# planks, stairs, under-deck clutter) replacing flat procedural boxes.
 	var h:Node3D=StiltHouse.instantiate()
-	var sc:float=(2.0*w)/4.6
+	var sc:float=(1.72*w)/4.6
 	h.scale=Vector3(sc,sc,sc)
 	var jit:float=1.0+((variant*37)%5-2)*0.02
 	h.scale*=jit

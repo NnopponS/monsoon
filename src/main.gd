@@ -1164,7 +1164,7 @@ func setup_examine():
 		gl.omni_range=2.2
 		gl.position=Vector3(0,0.3,0)
 		qm.add_child(gl)
-	var hide_spots:={"hide_under1":Vector3(-4.6,0.1,17.3),"hide_under2":Vector3(4.5,0.1,24.4),"hide_under3":Vector3(-4.7,0.1,28.7),"hide_jars":Vector3(-5.5,0.15,10.6),"hide_school":Vector3(15.9,0.1,54.0)}
+	var hide_spots:={"hide_under1":Vector3(-4.6,0.1,16.4),"hide_under2":Vector3(4.5,0.1,24.4),"hide_under3":Vector3(-4.7,0.1,30.0),"hide_jars":Vector3(-5.5,0.15,10.6),"hide_school":Vector3(15.9,0.1,54.0)}
 	for hs in hide_spots:
 		var hm:=Node3D.new();hm.name=hs;hm.position=hide_spots[hs]
 		add_child(hm);marks[hs]=hm
