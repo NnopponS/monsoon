@@ -1634,6 +1634,9 @@ func place_evidence_on_counter():
 		tw.tween_property(paper,"scale",Vector3.ONE,.34).set_delay(i*.14).set_trans(Tween.TRANS_BACK)
 
 func take_world_item(id:String):
+	if not has_meta("loot_barked") and inv.stage=="investigate" and id in ["item_pipe","item_knife"]:
+		set_meta("loot_barked",true)
+		if canon_scene_exists("SYS-LOOT-PERMISSION"): play_scene_barks("SYS-LOOT-PERMISSION")
 	if not marks.has(id):return
 	var node:Node3D=marks[id]
 	var tw:=create_tween()
@@ -1948,7 +1951,11 @@ func interact():
 			else:
 				ui.say(t("วาล์วเปิดค้างไว้แล้ว เสียงน้ำในท่อเปลี่ยนไป","The valve stands open. The water in the pipes sounds different now."))
 		"boat_hire":
-			sheet("boat")
+			if inv.stage in ["entry","meet"]:
+				if canon_scene_exists("SYS-BOAT-MISSING"): play_scene_barks("SYS-BOAT-MISSING")
+				else: ui.say(t("เรือยังไม่แล่น คนขับบอกให้รอ","The boat isn't running yet — the boatman says wait."))
+			else:
+				sheet("boat")
 		"camp_spot":
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]
