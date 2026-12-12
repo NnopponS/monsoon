@@ -292,8 +292,33 @@ func nearest_to_player()->String:
 		if value<score: best=k;score=value
 	return best
 
+
+func update_party_followers(dt:float):
+	# Party members trail the player in solo play once the group forms (post market entry).
+	if canon!=null or inv.stage in ["entry","fight"]:return
+	if ui.modal:return
+	var offsets:Dictionary={"party_khim":Vector3(-1.05,0,1.45),"party_aom":Vector3(1.05,0,1.55),"party_ek":Vector3(0.0,0,2.15)}
+	for k in offsets:
+		if not actors.has(k):continue
+		var a:Node3D=actors[k]
+		var behind:Vector3=(offsets[k] as Vector3).rotated(Vector3.UP,p.yaw)
+		var target:Vector3=p.global_position+behind
+		target.y=a.global_position.y
+		var d:float=a.global_position.distance_to(target)
+		if d>8.0:
+			a.global_position=target
+		elif d>0.4:
+			var flat:=Vector3(target.x-a.global_position.x,0,target.z-a.global_position.z)
+			var dist:float=flat.length()
+			if dist<0.05:continue
+			var dir:Vector3=flat/dist
+			var speed:float=clampf(dist*2.4,1.4,5.2)
+			a.global_position+=dir*speed*dt
+			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*9.0))
+
 func _process(dt):
 	elapsed+=dt
+	update_party_followers(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
