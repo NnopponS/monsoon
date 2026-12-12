@@ -82,12 +82,16 @@ func combat_input(what:String):
 			ev.global_position=ev.position
 			Input.parse_input_event(ev);Input.flush_buffered_events()
 
+var expect_teleport:=false
 func move_tick():
 	await physics_frame
 	# Detect a fall/reset (the entry point otherwise silently returns a fallen player to spawn).
 	var now:Vector3=g.p.global_position
-	if now.distance_to(previous_position)>0.5 or now.y < -0.75:
-		check(false,"discontinuous motion or fall from "+str(previous_position))
+	if not expect_teleport:
+		# the service chamber legitimately sits at y~-6; falls mean y<-8.5 there
+		var yfloor:float=-8.5 if previous_position.y<-3.0 else -0.75
+		if now.distance_to(previous_position)>0.5 or now.y < yfloor:
+			check(false,"discontinuous motion or fall from "+str(previous_position))
 	previous_position=now
 
 func xz(v:Vector3)->Vector2: return Vector2(v.x,v.z)
@@ -313,10 +317,12 @@ func run():
 		await walk(Vector2(-3.3,-13.3));await walk(Vector2(-7.3,-12.0));await walk(Vector2(-7.3,-3.0));await walk(Vector2(-8.6,-2.8));await walk(Vector2(-9.5,-4.6));await walk(Vector2(-10.9,-5.4))
 		await turn(xz(marker("chamber_hatch")))
 		check(g.nearest_to_player()=="chamber_hatch","facing the service hatch; actual "+str(g.nearest_to_player()))
+		expect_teleport=true
 		interact()
 		await drain_canon()
 		await hold_frames(4)
 		check(g.p.global_position.y<-4.0,"the hatch descent puts the player below grade")
+		expect_teleport=false
 		await turn(xz(marker("chamber_bundles")))
 		await walk(Vector2(-11.0,-7.6))
 		check(g.nearest_to_player()=="chamber_bundles","facing the bound belongings; actual "+str(g.nearest_to_player()))
@@ -330,9 +336,11 @@ func run():
 		await drain_canon()
 		check(g.has_meta("canon_A4_done") and g.inv.stage=="rally","valve turned — water stopped, stage returns to rally")
 		await turn(xz(marker("chamber_exit")))
+		expect_teleport=true
 		interact()
 		await hold_frames(4)
 		check(g.p.global_position.y>-1.0,"the exit returns the player topside")
+		expect_teleport=false
 		# back to the dock for the final checkpoint
 		await walk(Vector2(-9.5,-4.6));await walk(Vector2(-8.6,-2.8));await walk(Vector2(-7.3,-3.0));await walk(Vector2(-7.3,-12.0));await walk(Vector2(-3.3,-13.3))
 		await turn(xz(marker("dock")))

@@ -583,6 +583,7 @@ func _process(dt):
 	tick_melee(dt)
 	tick_combat(dt)
 	tick_ghost_rush(dt)
+	tick_swim()
 	district_tick()
 	mimic_tick(dt)
 	ghost_extras_tick(dt)
@@ -2355,6 +2356,23 @@ func tick_ghost_rush(dt:float):
 			rush_state=0
 			rush_clock=randf_range(20.0,38.0)
 			rush_telegraphed=false
+
+var swim_barked:={"shallow":false,"deep":false}
+func tick_swim():
+	if inv.stage in ["entry","fight"] or canon!=null or ui.modal: return
+	var pos:Vector3=p.global_position
+	# the canal channel runs north-south through the village at |x|<4.8, z in -12..12 roughly — waist deep at edges, deep mid-channel
+	if absf(pos.x)<5.0 and pos.z>-12.5 and pos.z<12.5 and pos.y<-0.25:
+		var deep:=absf(pos.x)<2.6
+		if deep:
+			if not swim_barked.deep:
+				swim_barked.deep=true
+				if canon_scene_exists("SYS-SWIM-DEEP"): play_scene_barks("SYS-SWIM-DEEP")
+				ui.say(t("กระแสกลางคลองแรงกว่าที่คิด เท้าแทบไม่ถึงพื้น ควรรีบขึ้นฝั่ง","The mid-channel current is stronger than it looked — your feet barely touch. Best climb out."))
+			if horror: horror.dread=minf(1.0,horror.dread+0.04*get_process_delta_time())
+		elif not swim_barked.shallow:
+			swim_barked.shallow=true
+			if canon_scene_exists("SYS-SWIM-SHALLOW"): play_scene_barks("SYS-SWIM-SHALLOW")
 
 func tick_combat(dt:float):
 	ensure_combat_hud_bars()
