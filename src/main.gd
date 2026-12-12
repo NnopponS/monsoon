@@ -15,6 +15,7 @@ var room_exit_page:=""
 var room_exit_lock:=false
 var room_exit_mouse:=Input.MOUSE_MODE_VISIBLE
 const CanonPlayer = preload("res://src/canon_player.gd")
+const DBScript = preload("res://src/dialogue_db.gd")
 const MarketVerdict = preload("res://src/ch1_market_verdict.gd")
 const BoatmanVisual = preload("res://src/ch1_boatman_visual.gd")
 const BOATMAN_ORIGIN := Vector3(0,-.02,-13.35)
@@ -70,6 +71,7 @@ var field_effect:OmniLight3D
 var busy:=false
 var ambience=null
 var guide=null
+var cinematics=null
 
 func _ready():
 	combat_pad=not Input.get_connected_joypads().is_empty()
@@ -86,6 +88,10 @@ func _ready():
 	guide.name="GuideBeacon"
 	add_child(guide)
 	guide.setup(ui.root)
+	cinematics=load("res://src/cinematic.gd").new()
+	cinematics.name="Cinematics"
+	add_child(cinematics)
+	cinematics.setup(ui.root)
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
@@ -305,7 +311,7 @@ func nearest_to_player()->String:
 
 func update_party_followers(dt:float):
 	# Party members trail the player in solo play once the group forms (post market entry).
-	if canon!=null or inv.stage in ["entry","fight"]:return
+	if canon!=null or inv.stage in ["entry","fight","rally"]:return
 	if ui.modal:return
 	var offsets:Dictionary={"party_khim":Vector3(-1.05,0,1.45),"party_aom":Vector3(1.05,0,1.55),"party_ek":Vector3(0.0,0,2.15)}
 	for k in offsets:
@@ -331,6 +337,8 @@ func _process(dt):
 	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
 	if outskirts_node and outskirts_node.has_method("tick"): outskirts_node.tick(dt)
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
+	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
+	if ambience and ambience.has_method("tick"): ambience.tick(dt)
 	update_party_followers(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
@@ -670,13 +678,14 @@ func sheet(id:String,feedback:String=""):
 			title=item_name(id)
 			if id=="ledger":
 				body=t("ท่าตลาด  ๑๘.๑๐ น.\nรถเที่ยวสุดท้ายออกแล้ว · ช่องนับคน: ไม่ได้ลงยอด\nกระดาษคนละหมึกเย็บทับ: “อพยพครบ”","Market landing  18:10\nLast truck departed. Passenger count: left blank.\nA slip in different ink is stapled on top: “Evacuation complete.”")
-				opts=[["last_truck",t("ขีดเส้นใต้: รถออก ไม่ได้ระบุจำนวนคน","Mark: departure recorded, but no head count")],["all_safe",t("สรุป: ทุกคนขึ้นรถแล้ว","Mark: every resident boarded")]]
 			elif id=="notice":
 				body=t("ติดประกาศ  ๑๗.๓๐ น.\nงดเดินเรือโดยสารที่ท่าบน จนกว่าระดับน้ำจะลด\nนายท่า · หมึกสีน้ำเงิน","Posted  17:30\nPassenger sailings from the UPPER pier suspended until the water recedes.\nSigned by the harbourmaster in blue ink.")
-				opts=[["no_boats",t("ขีดเส้นใต้: เรือทุกลำหยุด","Mark: all boats were grounded")],["upper_only",t("ขีดเส้นใต้: เฉพาะเรือโดยสารท่าบน","Mark: upper-pier passenger service only")]]
 			else:
 				body=t("สำเนาใบรับสินค้า  ๑๙.๒๕ น.\nข้าวสาร ๓ กระสอบ · ท่าล่าง · มีตรารับเปียกฝน\nชื่อผู้รับอ่านไม่ออก","Delivery carbon  19:25\nThree rice sacks · LOWER pier · wet receiving stamp\nThe recipient's name is illegible.")
-				opts=[["lower_three",t("วงตรารับข้าวที่ท่าล่าง","Circle the lower-pier receiving stamp")],["cargo_left",t("จดว่าไม่มีใครมารับข้าว","Mark the delivery as unclaimed")]]
+			if inv.facts.has(id):
+				opts=[["leave",t("วางเอกสาร","Put it down")]]
+			else:
+				opts=[["take_"+id,t("หยิบเก็บเป็นหลักฐาน","Take it as evidence")],["leave",t("วางเอกสาร","Put it down")]]
 			opts.append(["leave",t("วางเอกสาร","Put it down")])
 		"compare":
 			tag=t("ที่โต๊ะป้ามะลิ    /    เรียงเวลา","MALI'S COUNTER    /    RECONSTRUCTION")
@@ -780,6 +789,10 @@ func play_canon_voice():
 func show_canon_line():
 	p.locked=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	page="canon"
+	if cinematics:
+		if not cinematics.is_active(): cinematics.enter()
+		var cid:=str(DBScript.new().character_of(canon.lines[canon.index])) if canon and canon.index<canon.lines.size() else ""
+		cinematics.frame_line(view_cam,cid,actors,p,canon.index if canon else 0)
 	allowed_choices.clear()
 	allowed_choices["canon_next"]=true
 	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
@@ -787,6 +800,7 @@ func show_canon_line():
 	play_canon_voice()
 
 func finish_canon():
+	if cinematics and cinematics.is_active(): cinematics.exit()
 	if vo_player!=null:vo_player.stop()
 	if canon_after=="talk":
 		sheet("talk");return
@@ -904,6 +918,10 @@ func act(code:String):
 				return
 	if page in ["ledger","notice","crate"]:
 		var source:=page
+		if code=="take_"+page:
+			animate_evidence_pickup(page)
+			ui.add_inventory(page,item_name(page))
+			code=inv.CORRECT[page]
 		if inv.mark_fact(page,code):
 			var scn:String={"ledger":"SCN-PM03","notice":"SCN-PM01","crate":"SCN-PM02"}[source]
 			if not has_meta("canon_"+scn.replace("-","_")):
@@ -919,6 +937,7 @@ func act(code:String):
 			sheet(page,t("ต้น: ตัวหนังสือตรงไหนยืนยันข้อสรุปนั้น?","Ton: Which words actually support that reading?"))
 		return
 	if page=="compare":
+		place_evidence_on_counter()
 		if inv.deduce(code):
 			if not has_meta("canon_PM04"):
 				set_meta("canon_PM04",true)
@@ -952,6 +971,44 @@ func act(code:String):
 		else:
 			sheet("tune","" if pass_step else t("คลื่นขาด ลองฟังจังหวะแรกใหม่","Signal lost. Listen from the first group again."))
 		return
+
+func animate_evidence_pickup(id:String):
+	if not marks.has(id):return
+	var paper:=MeshInstance3D.new()
+	var quad:=PlaneMesh.new();quad.size=Vector2(.21,.30);paper.mesh=quad
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#d9ca9a");mat.roughness=.95;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	paper.material_override=mat
+	add_child(paper)
+	paper.global_position=(marks[id] as Node3D).global_position+Vector3(0,.32,0)
+	var cam:Camera3D=get_viewport().get_camera_3d()
+	var dest:Vector3=paper.global_position
+	if cam: dest=cam.global_position+cam.global_transform.basis*Vector3(.28,-.22,-.62)
+	var tw:=create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(paper,"global_position",dest,.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(paper,"scale",Vector3(.25,.25,.25),.55)
+	tw.set_parallel(false)
+	tw.tween_callback(paper.queue_free)
+
+func place_evidence_on_counter():
+	if has_meta("evidence_placed"):return
+	set_meta("evidence_placed",true)
+	var base:=Vector3.ZERO
+	if actors.has("mali"):
+		base=(actors.mali as Node3D).global_position+Vector3(.55,.92,.35)
+	elif marks.has("mali"):
+		base=(marks.mali as Node3D).global_position+Vector3(0,.9,.4)
+	for i in 3:
+		var paper:=MeshInstance3D.new()
+		var quad:=PlaneMesh.new();quad.size=Vector2(.19,.27);paper.mesh=quad
+		var mat:=StandardMaterial3D.new();mat.albedo_color=Color(["#d9ca9a","#cbbd9c","#e2d3a8"][i]);mat.roughness=.95
+		paper.material_override=mat
+		paper.rotation.x=-PI/2;paper.rotation.z=[0.13,-0.09,0.42][i]
+		add_child(paper)
+		paper.global_position=base+Vector3((i-1)*.24,.005+i*.004,(i-1)*.06)
+		paper.scale=Vector3.ZERO
+		var tw:=create_tween()
+		tw.tween_property(paper,"scale",Vector3.ONE,.34).set_delay(i*.14).set_trans(Tween.TRANS_BACK)
 
 func interact():
 	if coop_play and coop_play.intercept_interact():return

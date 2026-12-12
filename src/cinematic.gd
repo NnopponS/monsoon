@@ -1,0 +1,110 @@
+extends Node
+## Cinematic presentation layer for canon dialogue scenes:
+## letterbox bars, authored-feeling camera shots per line, slow push-in.
+
+var top_bar: ColorRect
+var bottom_bar: ColorRect
+var _ui_root: Control
+var _active := false
+var _shot_origin := Vector3.ZERO
+var _shot_look := Vector3.ZERO
+var _push := 0.0
+
+const ACTOR_KEYS := {
+	"khim": "party_khim", "aom": "party_aom", "ek": "party_ek",
+	"mali": "mali", "ton": "", "fon": "party_khim", "kla": "party_ek",
+}
+
+func setup(ui_root: Control) -> void:
+	_ui_root = ui_root
+	top_bar = _bar(true)
+	bottom_bar = _bar(false)
+
+func _bar(top: bool) -> ColorRect:
+	var b := ColorRect.new()
+	b.color = Color(0.0, 0.0, 0.0, 1.0)
+	b.anchor_left = 0.0
+	b.anchor_right = 1.0
+	b.offset_left = 0
+	b.offset_right = 0
+	if top:
+		b.anchor_top = 0.0
+		b.anchor_bottom = 0.0
+		b.offset_top = 0
+		b.offset_bottom = 0
+	else:
+		b.anchor_top = 1.0
+		b.anchor_bottom = 1.0
+		b.offset_top = 0
+		b.offset_bottom = 0
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.z_index = 30
+	_ui_root.add_child(b)
+	return b
+
+func enter() -> void:
+	_active = true
+	var vp := _ui_root.get_viewport_rect().size
+	var h := vp.y * 0.11
+	var tw := top_bar.create_tween()
+	tw.tween_property(top_bar, "offset_bottom", h, 0.45).set_trans(Tween.TRANS_CUBIC)
+	var tw2 := bottom_bar.create_tween()
+	tw2.tween_property(bottom_bar, "offset_top", -h, 0.45).set_trans(Tween.TRANS_CUBIC)
+
+func exit() -> void:
+	_active = false
+	var tw: Tween = top_bar.create_tween()
+	tw.tween_property(top_bar, "offset_bottom", 0.0, 0.4)
+	var tw2: Tween = bottom_bar.create_tween()
+	tw2.tween_property(bottom_bar, "offset_top", 0.0, 0.4)
+
+func is_active() -> bool:
+	return _active
+
+# pick a shot for the current speaker. alternates angles for filmic variety.
+func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Node3D, line_index: int) -> void:
+	var target: Node3D = null
+	var key: String = ACTOR_KEYS.get(canon_id, "")
+	if canon_id == "ton":
+		# the player is first-person: frame the usual listener instead
+		for alt in ["mali", "party_khim"]:
+			if actors.has(alt) and is_instance_valid(actors[alt]):
+				target = actors[alt]
+				break
+	elif key != "" and actors.has(key):
+		target = actors[key]
+	if target == null or not is_instance_valid(target):
+		target = player
+	var tp: Vector3 = target.global_position + Vector3(0, 1.38, 0)
+	# speaker facing direction as base; fall back to facing the player
+	var fwd := -target.global_transform.basis.z
+	if fwd.length() < 0.1:
+		fwd = Vector3.FORWARD
+	fwd.y = 0
+	fwd = fwd.normalized()
+	var side := fwd.rotated(Vector3.UP, PI * 0.5)
+	var variant := line_index % 3
+	var off := Vector3.ZERO
+	match variant:
+		0: # medium front three-quarter
+			off = fwd * 1.9 + side * 0.75 + Vector3(0, 0.24, 0)
+		1: # closeup slight side
+			off = fwd * 1.05 + side * 0.42 + Vector3(0, 0.10, 0)
+		_: # wider two-shot-ish, higher
+			off = fwd * 2.9 - side * 1.1 + Vector3(0, 0.72, 0)
+	_shot_origin = tp + off
+	_shot_look = tp - Vector3(0, 0.06, 0)
+	cam.global_position = _shot_origin
+	cam.look_at(_shot_look, Vector3.UP)
+	cam.current = true
+	_push = 0.0
+
+func tick(cam: Camera3D, dt: float) -> void:
+	# slow push-in during the line: 4% closer over time, stops at 6s
+	if not _active or cam == null:
+		return
+	_push += dt
+	if _push > 6.0:
+		return
+	var dir := (_shot_look - _shot_origin).normalized()
+	cam.global_position += dir * dt * 0.032

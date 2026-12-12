@@ -5,12 +5,26 @@ extends Node
 var rain: AudioStreamPlayer
 var wind: AudioStreamPlayer
 var bgm: AudioStreamPlayer
+var thunder_player: AudioStreamPlayer
+var lightning: DirectionalLight3D
 var _enabled := true
+var _next_thunder := 0.0
+var _flash := 0.0
 
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -13.0)
 	wind = _loop("res://assets/audio/wind.ogg", -20.0)
 	bgm = _loop("res://assets/audio/bgm.ogg", -17.5)
+	thunder_player = AudioStreamPlayer.new()
+	thunder_player.bus = "Master"
+	thunder_player.volume_db = -9.0
+	add_child(thunder_player)
+	lightning = DirectionalLight3D.new()
+	lightning.light_color = Color("#cfd8ff")
+	lightning.light_energy = 0.0
+	lightning.rotation_degrees = Vector3(-55, -20, 0)
+	add_child(lightning)
+	_next_thunder = randf_range(18.0, 40.0)
 
 func _loop(path: String, vol: float) -> AudioStreamPlayer:
 	var pl := AudioStreamPlayer.new()
@@ -28,6 +42,27 @@ func set_rain_intensity(f: float) -> void:
 	# f in 0..1 — heavier storm phases raise the bed and gusts.
 	if rain: rain.volume_db = lerpf(-24.0, -10.0, clampf(f, 0.0, 1.0))
 	if wind: wind.volume_db = lerpf(-27.0, -15.0, clampf(f, 0.0, 1.0))
+
+func tick(dt: float) -> void:
+	if thunder_player == null:
+		return
+	_next_thunder -= dt
+	if _next_thunder <= 0.0:
+		_next_thunder = randf_range(22.0, 55.0)
+		var path := "res://assets/audio/thunder_far.ogg"
+		if randf() < 0.35:
+			path = "res://assets/audio/thunder_close.ogg"
+		if ResourceLoader.exists(path):
+			thunder_player.stream = load(path)
+			thunder_player.play()
+		# lightning leads the thunderclap slightly, like a real storm close by
+		_flash = 1.0
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - dt * 2.6)
+		var strobe := _flash * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.09))
+		lightning.light_energy = strobe * 2.2
+	else:
+		lightning.light_energy = 0.0
 
 func duck_music(on: bool) -> void:
 	# duck under cinematics/full-screen dialogue
