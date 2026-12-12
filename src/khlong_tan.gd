@@ -78,6 +78,7 @@ func setup() -> void:
 	outskirts.name="Outskirts"
 	add_child(outskirts)
 	outskirts.build(self)
+	if outskirts.has_method("build_atmosphere"): outskirts.build_atmosphere(self)
 	_flush()
 
 func can_use_shop_counter(player_feet:Vector3)->bool:

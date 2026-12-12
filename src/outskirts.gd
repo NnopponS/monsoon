@@ -455,6 +455,35 @@ func _make_dog() -> Node3D:
 	root.add_child(tail)
 	return root
 
+var fireflies: Array = []
+var fish: Array = []
+var pray_npc: Node3D = null
+
+func build_atmosphere(world: Node3D) -> void:
+	for i in 14:
+		var f := MeshInstance3D.new()
+		var sm := SphereMesh.new(); sm.radius = 0.025; sm.height = 0.05
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.9, 1.0, 0.35)
+		mat.emission_enabled = true
+		mat.emission = Color(0.75, 0.95, 0.25)
+		mat.emission_energy_multiplier = 2.2
+		sm.material = mat; f.mesh = sm
+		f.position = Vector3(_rng.randf_range(-3.4, -2.2), _rng.randf_range(0.15, 0.9), _rng.randf_range(18.0, 37.0))
+		world.add_child(f)
+		fireflies.append({"n": f, "seed": _rng.randf() * 100.0, "base": f.position})
+	for i in 3:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(0.05, 0.03, 0.16)
+		bm.material = _flat("#8c9e99"); b.mesh = bm
+		b.visible = false
+		world.add_child(b)
+		fish.append({"n": b, "t": _rng.randf_range(2.0, 9.0), "phase": 0.0, "x": _rng.randf_range(-4.5, -0.5), "z": _rng.randf_range(-14.8, -13.0)})
+	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3)
+	pray_npc.position = Vector3(0.0, -0.42, 36.4)
+	pray_npc.rotation.y = PI
+	world.add_child(pray_npc)
+
 func tick_animals(dt: float) -> void:
 	for a in animals:
 		if not is_instance_valid(a):
@@ -509,3 +538,32 @@ func _tri(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> voi
 		s.set_normal(n)
 		s.set_color(col)
 		s.add_vertex(v)
+
+var ff_clock:=0.0
+
+func tick_atmosphere(dt:float):
+	ff_clock+=dt
+	for f in fireflies:
+		var n:Node3D=f["n"]
+		var sd:float=f["seed"]
+		n.position=f["base"]+Vector3(sin(ff_clock*0.7+sd)*0.5,sin(ff_clock*1.3+sd*2.0)*0.22,cos(ff_clock*0.5+sd)*0.5)
+		n.visible=(sin(ff_clock*2.2+sd*3.0)>-0.35)
+	for fs in fish:
+		fs["t"]-=dt
+		if fs["t"]<=0.0 and fs["phase"]<=0.0:
+			fs["phase"]=0.001
+		if fs["phase"]>0.0:
+			fs["phase"]+=dt*1.6
+			var ph:float=fs["phase"]
+			if ph>=1.0:
+				fs["phase"]=0.0
+				fs["t"]=randf_range(4.0,14.0)
+				fs["x"]=randf_range(-4.5,-0.5)
+				fs["n"].visible=false
+			else:
+				var n2:Node3D=fs["n"]
+				n2.visible=true
+				n2.position=Vector3(fs["x"],-0.15+sin(ph*PI)*0.55,fs["z"]+ph*0.7)
+				n2.rotation.x=lerpf(-1.1,1.1,ph)
+	if pray_npc:
+		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045

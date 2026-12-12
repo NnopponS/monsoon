@@ -354,6 +354,7 @@ func _process(dt):
 	if outskirts_node and outskirts_node.has_method("tick"):
 		outskirts_node.tick(dt)
 		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
+		if outskirts_node.has_method("tick_atmosphere"): outskirts_node.tick_atmosphere(dt)
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
