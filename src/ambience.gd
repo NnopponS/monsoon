@@ -10,6 +10,8 @@ var lightning: DirectionalLight3D
 var _enabled := true
 var _next_thunder := 0.0
 var _flash := 0.0
+var _mood := "calm"
+var whisper: AudioStreamPlayer = null
 
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -13.0)
@@ -63,6 +65,25 @@ func tick(dt: float) -> void:
 		lightning.light_energy = strobe * 2.2
 	else:
 		lightning.light_energy = 0.0
+
+func set_mood(mood: String) -> void:
+	_mood = mood
+	if bgm == null:
+		return
+	match mood:
+		"tense":
+			bgm.volume_db = -15.0
+			set_rain_intensity(0.75)
+		"dread":
+			bgm.volume_db = -13.0
+			set_rain_intensity(1.0)
+			if whisper == null:
+				whisper = _loop("res://assets/audio/ghost_whisper.ogg", -19.0)
+		_:
+			bgm.volume_db = -17.5
+			set_rain_intensity(0.45)
+			if whisper != null and whisper.playing:
+				whisper.stop()
 
 func duck_music(on: bool) -> void:
 	# duck under cinematics/full-screen dialogue

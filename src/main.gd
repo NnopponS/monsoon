@@ -101,6 +101,11 @@ func _ready():
 		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
 		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
 		marks[sq]=nd
+	for item_id in ["item_gear","item_oil"]:
+		var prop=load("res://src/props.gd").make_item(item_id)
+		world.add_child(prop)
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9)}[item_id]
+		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
 			var key:String=target+suffix
@@ -266,9 +271,9 @@ func targets()->Array:
 	match inv.stage:
 		"entry": return ["barrier"]
 		"meet","compare","decide": return ["mali"]
-		"investigate": return ["ledger","notice","crate","weighhouse"]
-		"listen": return ["ghost","sluice"]
-		"rally": return ["dock","sluice"]
+		"investigate": return ["ledger","notice","crate","weighhouse","item_gear","item_oil"]
+		"listen": return ["ghost","sluice","item_gear","item_oil"]
+		"rally": return ["dock","sluice","item_gear","item_oil"]
 	return []
 
 # Shop interactions require a reachable counter position, the correct floor, and an
@@ -339,6 +344,11 @@ func _process(dt):
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"): ambience.tick(dt)
+	if ambience and ambience.has_method("set_mood"):
+		var mood_now:="calm"
+		if inv.stage in ["listen"]: mood_now="dread"
+		elif inv.stage in ["fight","rally"]: mood_now="tense"
+		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
 	update_party_followers(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
@@ -1010,6 +1020,45 @@ func place_evidence_on_counter():
 		var tw:=create_tween()
 		tw.tween_property(paper,"scale",Vector3.ONE,.34).set_delay(i*.14).set_trans(Tween.TRANS_BACK)
 
+func take_world_item(id:String):
+	if not marks.has(id):return
+	var node:Node3D=marks[id]
+	var tw:=create_tween()
+	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():node.visible=false)
+	marks.erase(id)
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can")}[id]
+	ui.add_inventory(id,label)
+	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
+	# physical combine: oil + gear = greased gear
+	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
+		await get_tree().create_timer(1.1).timeout
+		ui.add_inventory("greased_gear",t("เฟืองหยอดน้ำมันแล้ว","Greased gear"))
+		ui.say(t("เอก: เอาน้ำมันหยอดใส่เฟืองเลย ง่ายดี น่าจะหมุนได้แล้ว","Ek: Oil the gear right away. There — it should turn now."))
+
+func place_greased_gear():
+	set_meta("sluice_fixed",true)
+	# mount the gear visibly on the sluice post
+	var gear=load("res://src/props.gd").make_item("item_gear")
+	gear.name="sluice_mounted_gear"
+	world.add_child(gear)
+	if marks.has("sluice"):
+		gear.global_position=(marks.sluice as Node3D).global_position+Vector3(0,.72,0)
+	gear.scale=Vector3.ZERO
+	var tw:=create_tween()
+	tw.tween_property(gear,"scale",Vector3.ONE*1.3,.4).set_trans(Tween.TRANS_BACK)
+	# slow turn-in-place spin as the mechanism frees up
+	var spin:=create_tween()
+	spin.tween_property(gear,"rotation:y",TAU*2,2.6).set_delay(.6)
+	if ambience and ResourceLoader.exists("res://assets/audio/flood_water.ogg"):
+		var flush:=AudioStreamPlayer.new()
+		flush.stream=load("res://assets/audio/flood_water.ogg")
+		flush.volume_db=-8.0
+		add_child(flush)
+		flush.play()
+	ui.say(t("เฟืองเข้าที่ หมุนได้ทีละนิด น้ำในคลองเริ่มไหลผ่านทางระบายรอง","The gear seats, turns little by little. Canal water starts moving through the backup sluice."))
+	start_canon(["SQ-sluice"],"plain")
+
 func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
@@ -1030,7 +1079,11 @@ func interact():
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
-		"sluice":start_canon(["SQ-sluice"],"plain")
+		"item_gear","item_oil":take_world_item(nearest)
+		"sluice":
+			if ui.inv_items.has("greased_gear") and not has_meta("sluice_fixed"):
+				place_greased_gear()
+			else:start_canon(["SQ-sluice"],"plain")
 		"ghost":
 			wave_clock=0.0;last_bell=-1
 			if not has_meta("canon_M03"):
