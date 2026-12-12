@@ -584,6 +584,9 @@ func _process(dt):
 				elif inv.stage=="fight": horror.jumpscare(0.9,"sting2")
 				elif inv.stage=="rally": horror.shriek_far(-10.0)
 		if inv.stage in ["rally","fight"]: spawn_dock_crowd()
+		if inv.stage=="rally" and not has_meta("barked_party_rally"):
+			set_meta("barked_party_rally",true)
+			if canon_scene_exists("SYS-PARTY-RALLY"): play_scene_barks("SYS-PARTY-RALLY")
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
 		if not zone_active and ambience._mood!=mood_now: ambience.set_mood(mood_now)
@@ -599,6 +602,7 @@ func _process(dt):
 	tick_combat(dt)
 	tick_ghost_rush(dt)
 	tick_swim()
+	tick_ambient_sys()
 	district_tick()
 	mimic_tick(dt)
 	ghost_extras_tick(dt)
@@ -2406,6 +2410,18 @@ func tick_ghost_rush(dt:float):
 			rush_telegraphed=false
 
 var swim_barked:={"shallow":false,"deep":false}
+var ambient_sys_barked:={"water":false,"farm":false}
+func tick_ambient_sys():
+	if canon!=null or ui.modal: return
+	var zp2:Vector3=p.global_position
+	# canal water current lore — first time close to the channel edge
+	if not ambient_sys_barked.water and absf(zp2.x)<6.5 and zp2.z>-12.0 and zp2.z<12.0 and inv.stage in ["investigate","listen"]:
+		ambient_sys_barked.water=true
+		if canon_scene_exists("SYS-WATER-CURRENT"): play_scene_barks("SYS-WATER-CURRENT")
+	# paddy field work memory — first time out east toward the fields
+	if not ambient_sys_barked.farm and zp2.z>44.0 and inv.stage in ["investigate","listen"]:
+		ambient_sys_barked.farm=true
+		if canon_scene_exists("SYS-FARM-WORK"): play_scene_barks("SYS-FARM-WORK")
 func tick_swim():
 	if inv.stage in ["entry","fight"] or canon!=null or ui.modal: return
 	var pos:Vector3=p.global_position
