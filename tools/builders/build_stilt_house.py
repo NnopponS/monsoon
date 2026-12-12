@@ -126,9 +126,9 @@ half = (D / 2 + OVH)
 for sgn in [-1, 1]:
     cy = zmid + 0.0
     cz = sgn * half / 2
-    k.box(0, cy, cz, W / 2 + OVH, 0.05, rlen / 2, roofmat, rx=sgn * ang)
+    k.box(0, cy, cz, W + 2 * OVH, 0.05, rlen + 0.12, roofmat, rx=sgn * ang)
 # ridge cap
-k.box(0, FH + WH + RISE + 0.02, 0, W / 2 + OVH, 0.06, 0.14, 'darkwood')
+k.box(0, FH + WH + RISE + 0.02, 0, W + 2 * OVH, 0.07, 0.16, 'darkwood')
 # gable infill: vertical boards triangle-ish (stepped rows)
 for sx in [-1, 1]:
     for r in range(5):
@@ -138,21 +138,37 @@ for sx in [-1, 1]:
             break
         k.box(sx * W / 2, FH + WH + f * RISE + RISE / 10, 0, 0.05, RISE / 5 - 0.02, width, 'teak' if r % 2 else 'pale')
 
-# ---- stairs to porch (front +z), individual steps, stringers, simple rail
+# ---- stairs to porch (front +z): individual overlapping steps, full-length stringers, handrail
 k.group = 'Stairs'
-steps = 6
-run = 0.30
+steps = 8
+run = 0.27
+rise = FH / steps
+top_z = D / 2 + 0.35  # top step nose meets the porch edge
 for i in range(steps):
-    f = (i + 1) / steps
-    k.box(0.9, FH * f - 0.035, D / 2 + 0.6 + (steps - i) * run, 0.95, 0.07, run + 0.02, 'wornwood')
-ang2 = math.degrees(math.atan2(FH, steps * run))
+    # i=0 is the lowest step, furthest from the house
+    y = rise * (i + 1) - 0.035
+    z = top_z + (steps - 1 - i) * run + run / 2
+    k.box(0.9, y, z, 0.98, 0.07, run + 0.06, 'wornwood' if i % 2 else 'teak')
+total_run = (steps - 1) * run + run
+ang2 = math.degrees(math.atan2(FH, total_run))
+slen = math.hypot(FH, total_run) + 0.15
+mid_z = top_z + total_run / 2
 for x in [0.44, 1.36]:
-    k.box(x, FH / 2, D / 2 + 0.6 + steps * run / 2 + 0.1, 0.07, 0.13, math.hypot(FH, steps * run) / 2 + 0.1, 'darkwood', rx=-ang2 + 90 - 90)
-# porch railing
+    # stringer: one continuous diagonal beam ground-to-porch, rotated about x
+    k.box(x, FH / 2 - 0.06, mid_z, 0.08, 0.16, slen, 'darkwood', rx=-ang2)
+    # handrail posts at bottom, middle, top of the run
+    for f in [0.08, 0.5, 0.92]:
+        pz = top_z + total_run * (1 - f)
+        py = FH * f
+        k.box(x, py + 0.42, pz, 0.055, 0.84, 0.055, 'teak')
+    # handrail following the slope, parallel above the stringer
+    k.box(x, FH / 2 + 0.78, mid_z, 0.06, 0.09, slen * 0.96, 'teak', rx=-ang2)
+# porch railing across the front edge, both sides of the stair opening
 for sx in [-1, 1]:
-    k.box(sx * (W / 2 + 0.2), FH + 0.5, D / 2 + 0.62, 0.05, 0.06, 0.6, 'teak')
-    k.box(sx * (W / 2 + 0.2), FH + 0.25, D / 2 + 0.32, 0.045, 0.5, 0.045, 'teak')
-    k.box(sx * (W / 2 + 0.2), FH + 0.25, D / 2 + 0.92, 0.045, 0.5, 0.045, 'teak')
+    px = sx * (W / 2 + 0.2)
+    k.box(px, FH + 0.52, D / 2 + 0.62, 0.05, 0.06, 1.15, 'teak')
+    for pz2 in [D / 2 + 0.12, D / 2 + 0.62, D / 2 + 1.12]:
+        k.box(px, FH + 0.26, pz2, 0.045, 0.52, 0.045, 'teak')
 
 # ---- under-deck clutter: water jars + firewood stack
 k.group = 'UnderDeck'
