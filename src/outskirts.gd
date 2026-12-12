@@ -214,6 +214,8 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#7d6a4a", "wrap": "#39464f"},
 		{"shirt": "#5f5a6e", "wrap": "#4a3f33"},
 	]
+	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
+	var display := {"npc_fon":"ฟน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
 	for i in routes.size():
 		var v := _make_villager(outfits[i], i)
 		v.position = routes[i][0]
@@ -221,7 +223,19 @@ func _villagers(world: Node3D) -> void:
 		v.set_meta("leg", 0)
 		v.set_meta("t", _rng.randf())
 		v.set_meta("speed", 0.55 + _rng.randf() * 0.35)
-		v.name = "Villager_%d" % i
+		var tag: String = names[i] if i < names.size() else ""
+		v.name = tag if tag != "" else "Villager_%d" % i
+		if tag != "":
+			v.set_meta("npc_tag", tag)
+			var label := Label3D.new()
+			label.text = display[tag]
+			label.font_size = 42
+			label.pixel_size = 0.012
+			label.position = Vector3(0, 1.95, 0)
+			label.modulate = Color(0.95, 0.9, 0.75, 0.85)
+			label.outline_size = 6
+			label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
+			v.add_child(label)
 		world.add_child(v)
 		villagers.append(v)
 	_animals(world)

@@ -102,6 +102,9 @@ func _ready():
 	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.2,37.3)
 	add_child(shrine_mark);marks["shrine"]=shrine_mark
 	setup_examine()
+	if world:
+		for v in world.find_children("npc_*","Node3D",true,false):
+			marks[v.name]=v
 	if ambience:
 		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
 		ambience.add_positional("res://assets/audio/market_ambience.ogg",Vector3(0,1.5,0),-16.0,self)
@@ -282,6 +285,8 @@ func item_name(k:String)->String:
 	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
+	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"]}
+	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
 func targets()->Array:
 	var stage_targets:Array=[]
@@ -293,6 +298,9 @@ func targets()->Array:
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
+	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
+		for k in marks:
+			if k.begins_with("npc_"): stage_targets.append(k)
 	return stage_targets
 
 # Shop interactions require a reachable counter position, the correct floor, and an
@@ -329,7 +337,7 @@ func nearest_to_player()->String:
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
 		var value:=flat.length()-facing*0.65
-		if k.begins_with("x_"): value+=1.4
+		if k.begins_with("x_") or k.begins_with("npc_"): value+=1.4
 		if value<score: best=k;score=value
 	return best
 
@@ -809,13 +817,15 @@ func canon_kicker()->String:
 var banter_lines:Array=[]
 var banter_line_clock:=0.0
 
-func play_banter(idx:int):
+func play_banter(idx:int): play_scene_barks("PARTY-%02d"%(idx+1),true)
+
+func play_scene_barks(sid:String,count_progress:bool=false):
 	var db:=DBScript.new()
 	if db.load_from(DBScript.PATH)!=OK:return
-	banter_lines=db.get_lines("PARTY-%02d"%(idx+1)).duplicate()
+	banter_lines=db.get_lines(sid).duplicate()
 	if banter_lines.size()>4: banter_lines=banter_lines.slice(0,4)
 	if banter_lines.is_empty():return
-	set_meta("banter_idx",idx+1)
+	if count_progress: set_meta("banter_idx",int(get_meta("banter_idx",0))+1)
 	banter_line_clock=0.0
 
 func tick_banter(dt:float):
@@ -1183,6 +1193,16 @@ func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
 	nearest=nearest_to_player()
+	if nearest.begins_with("npc_"):
+		var npc_scene:="NPC-"+nearest.trim_prefix("npc_").to_upper()
+		var idx:int={"entry":0,"meet":0,"investigate":1,"compare":1,"decide":1,"listen":2,"rally":2}.get(inv.stage,0)
+		var try_scene:="%s-%d"%[npc_scene,idx]
+		var db:=DBScript.new()
+		db.load_from(DBScript.PATH)
+		if db.get_lines(try_scene).is_empty(): try_scene=npc_scene+"-0"
+		if db.get_lines(try_scene).is_empty(): try_scene=npc_scene
+		play_scene_barks(try_scene)
+		return
 	if nearest.begins_with("x_") and examine_defs.has(nearest):
 		var ex=examine_defs[nearest]
 		ui.say(t(ex[1],ex[2]))
