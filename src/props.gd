@@ -126,6 +126,40 @@ static func make_item(id: String) -> Node3D:
 			cap.material_override = _mat("#b8b8b8", 0.35, 0.6)
 			cap.position.y = 0.12
 			root.add_child(cap)
+		"item_flaregun":
+			# boatman's flare pistol: fat barrel, wooden grip
+			var barrel := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.024; bm.bottom_radius = 0.028; bm.height = 0.22
+			barrel.mesh = bm
+			barrel.material_override = _mat("#7a6a55", 0.55, 0.6)
+			barrel.position = Vector3(0, 0.16, 0)
+			barrel.rotation.x = PI / 2
+			root.add_child(barrel)
+			var grip2 := MeshInstance3D.new()
+			var gm2 := BoxMesh.new()
+			gm2.size = Vector3(0.03, 0.11, 0.045)
+			grip2.mesh = gm2
+			grip2.material_override = _mat("#4a3626", 0.85, 0.0)
+			grip2.position = Vector3(0, 0.07, 0.05)
+			grip2.rotation.x = 0.28
+			root.add_child(grip2)
+		"item_flare_a", "item_flare_b":
+			# red flare shell: stubby cardboard tube with brass base
+			var shell := MeshInstance3D.new()
+			var sm := CylinderMesh.new()
+			sm.top_radius = 0.018; sm.bottom_radius = 0.018; sm.height = 0.12
+			shell.mesh = sm
+			shell.material_override = _mat("#a03028", 0.7, 0.1)
+			shell.position = Vector3(0, 0.06, 0)
+			root.add_child(shell)
+			var base := MeshInstance3D.new()
+			var bbm := CylinderMesh.new()
+			bbm.top_radius = 0.019; bbm.bottom_radius = 0.019; bbm.height = 0.02
+			base.mesh = bbm
+			base.material_override = _mat("#c8a850", 0.35, 0.8)
+			base.position = Vector3(0, 0.01, 0)
+			root.add_child(base)
 		"item_pipe":
 			# heavy bamboo-yard pipe: rusted iron tube with tape grip
 			var tube := MeshInstance3D.new()
