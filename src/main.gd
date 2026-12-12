@@ -409,6 +409,9 @@ func _process(dt):
 		if water:
 			var target_y:float={"entry":-0.36,"meet":-0.35,"investigate":-0.33,"compare":-0.29,"decide":-0.27,"listen":-0.22,"rally":-0.16,"fight":-0.12,"rope":-0.12}.get(inv.stage,-0.30)
 			water.position.y=lerpf(water.position.y,target_y,minf(1.0,dt*0.08))
+		if inv.stage!=_last_saved_stage and inv.stage not in ["","entry"]:
+			_last_saved_stage=inv.stage
+			save_game()
 		if inv.stage in ["rally","fight"]: spawn_dock_crowd()
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
@@ -703,6 +706,7 @@ func sheet(id:String,feedback:String=""):
 				get_tree().root.remove_meta("monsoon_online_lost")
 				body=t("การเชื่อมต่อห้องขาด กลับเข้าห้องได้จากเมนูออนไลน์","Room connection lost. Return through Online.")
 			opts=[["begin",t("เล่นคนเดียว","Solo")],["online",t("เล่นออนไลน์","Online")],["settings",t("ตั้งค่า","Settings")]]
+			if has_save():opts.insert(0,["continue",t("เล่นต่อจากที่บันทึก","Continue")])
 		"online":
 			tag=t("มรสุม  /  ออนไลน์","MONSOON  /  ONLINE")
 			title=t("เล่นกับเพื่อน","Play with friends")
@@ -1038,7 +1042,11 @@ func act(code:String):
 				ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if code=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
 			return
 		"begin":
+			if FileAccess.file_exists(SAVE_PATH): DirAccess.remove_absolute(SAVE_PATH)
 			opening=Opening.new();add_child(opening);opening.setup(self)
+			return
+		"continue":
+			restore_save()
 			return
 		"p00_next":
 			if opening.next():
@@ -1419,6 +1427,76 @@ func spawn_dock_crowd():
 		v.set_meta("pause_left",9999.0)
 		world.add_child(v)
 	ui.say(t("ชาวบ้านที่เราช่วยไว้มาส่งที่ท่าน้ำ ลุงฤทธิ์โหยหาพวกเรา","The villagers you helped come to see you off at the pier."))
+
+const SAVE_PATH:="user://monsoon_save.json"
+var _last_saved_stage:=""
+
+func save_game():
+	if page in ["cover","online"] or inv.stage in ["","entry"]:return
+	var data:Dictionary={
+		"stage":inv.stage,"facts":inv.facts,"trust":inv.trust,"choice":inv.choice,
+		"pulse_index":inv.pulse_index,"items":ui.inv_items.keys(),
+		"offerings":int(get_meta("offerings_placed",0)),
+		"flags":[],
+	}
+	var flags:Array=[]
+	for f in ["sq_kites_done","sq_pots_done","sq_antenna_done","sq_battery_done","sluice_fixed"]:
+		if has_meta(f): flags.append(f)
+	data["flags"]=flags
+	var file:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+		file.close()
+
+func has_save()->bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+func restore_save()->bool:
+	if not has_save():return false
+	var file:=FileAccess.open(SAVE_PATH,FileAccess.READ)
+	if file==null:return false
+	var data:Variant=JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(data)!=TYPE_DICTIONARY or not data.has("stage"):return false
+	# start the world fresh through the opening shell, then skip straight to the checkpoint
+	opening=Opening.new();add_child(opening);opening.setup(self)
+	opening.finish();opening=null
+	await get_tree().process_frame
+	await get_tree().process_frame
+	reopen_world()
+	inv.stage=str(data["stage"])
+	inv.facts=data.get("facts",{})
+	inv.trust=int(data.get("trust",0))
+	inv.choice=str(data.get("choice",""))
+	inv.pulse_index=int(data.get("pulse_index",0))
+	for f in data.get("flags",[]):
+		set_meta(str(f),true)
+	set_meta("offerings_placed",int(data.get("offerings",0)))
+	# rebuild inventory, hide already-taken world props
+	for id in data.get("items",[]):
+		var label:String=item_name(str(id)) if item_name(str(id))!="" else str(id)
+		ui.add_inventory(str(id),label)
+	# hide props for items that are carried or already delivered
+	for id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
+		var carried:bool=ui.inv_items.has(id)
+		var delivered:bool=(id=="item_kite" and has_meta("sq_kites_done")) or (id=="item_trap" and has_meta("sq_pots_done")) or (id=="item_tape_small" and has_meta("sq_antenna_done")) or (id=="item_battery" and has_meta("sq_battery_done")) or (id in ["item_flowers","item_incense","item_candle"] and int(get_meta("offerings_placed",0))>=3)
+		if (carried or delivered) and marks.has(id):
+			(marks[id] as Node3D).visible=false
+			marks.erase(id)
+	# combined greased gear state
+	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
+		ui.add_inventory("greased_gear",t("เฟืองหยอดน้ำมันแล้ว","Greased gear"))
+	# park the player at the stage-appropriate spot
+	var spawns:Dictionary={
+		"meet":Vector3(0,0.1,8.5),"investigate":Vector3(0,0.1,6.0),"compare":Vector3(0,0.1,4.0),
+		"decide":Vector3(0,0.1,4.0),"listen":Vector3(-4.0,0.1,-12.0),"rally":Vector3(-3.0,0.1,-12.5),
+		"fight":Vector3(-3.0,0.1,-12.5),"rope":Vector3(-3.0,0.1,-12.5),
+	}
+	if spawns.has(inv.stage):
+		p.global_position=spawns[inv.stage]
+		p.face(Vector3(0,0,-13.5))
+	ui.say(t("กลับมาที่บ้านคลองตาลแล้ว ความคืบหน้าถูกบันทึกไว้","Back at Ban Khlong Tan — your progress was restored."))
+	return true
 
 func open_fight():
 	reopen_world();boatman_view.show()

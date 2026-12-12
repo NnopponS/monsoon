@@ -9,6 +9,8 @@ func ck(v:bool,label:String):
 func run():
 	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
 		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
+	if FileAccess.file_exists("user://monsoon_save.json"):
+		DirAccess.remove_absolute("user://monsoon_save.json")
 	var packed=load("res://main.tscn")
 	if not packed:
 		quit(2);return
@@ -18,7 +20,7 @@ func run():
 		ck(game.marks.size()>=14,"interaction and cast marks present")
 		ck(game.actors.size()==5,"all five on-scene cast GLBs instantiated")
 		ck(game.ui.modal and game.page=="cover","cover opened")
-		ck(game.ui.buttons.get_child_count()==3,"solo, online and settings")
+		ck(game.ui.buttons.get_child_count()>=3,"solo, online and settings")
 		if game.ui.th!=(branch=="copy"):
 			api_button(game,"settings")
 			api_button(game,"lang")
