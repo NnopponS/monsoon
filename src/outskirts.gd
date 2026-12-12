@@ -331,7 +331,21 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		root.add_child(canopy)
 	return root
 
-func _flat(hex: String) -> StandardMaterial3D:
+var _detail_shader: Shader = null
+func _flat(hex: String) -> Material:
+	# cloth/props get woven-grain and wear detail instead of flat plastic colour
+	if ResourceLoader.exists("res://assets/shaders/detail_surface.gdshader"):
+		if _detail_shader == null:
+			_detail_shader = load("res://assets/shaders/detail_surface.gdshader")
+		if _detail_shader != null:
+			var sm := ShaderMaterial.new()
+			sm.shader = _detail_shader
+			sm.set_shader_parameter("base_color", Color(hex))
+			sm.set_shader_parameter("plank_width", 0.0)
+			sm.set_shader_parameter("grain_strength", 0.4)
+			sm.set_shader_parameter("weathering", 0.3)
+			sm.set_shader_parameter("rough", 0.9)
+			return sm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(hex)
 	m.roughness = 0.9
