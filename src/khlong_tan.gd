@@ -64,6 +64,7 @@ func setup() -> void:
 			_solid(at+basis*Vector3(0,.37,.12),Vector3(halfw*1.55,.74,.67),basis)
 	_landing()
 	_pier_dressing()
+	_market_dressing()
 	_village()
 	_sluice_structure()
 	_mark("notice",Vector3(1.94,1.25,-10.45))
@@ -216,6 +217,23 @@ func _pier_dressing() -> void:
 	# a lamp on the hire-boat post so the travel interactable reads at night
 	_block(Vector3(2.6,.95,-7.9),Vector3(.1,1.9,.1),"teak")
 	_block(Vector3(2.6,1.95,-7.9),Vector3(.22,.3,.22),"paper")
+
+func _market_dressing() -> void:
+	# hanging produce + lamps under the stall awnings along the inner aisle
+	for i in range(6):
+		var rec:Array=STALLS[i]
+		if i==1: continue
+		var at:=Vector3(rec[0],0,rec[1])
+		var basis:=Basis(Vector3.UP,deg_to_rad(rec[2]))
+		# hanging goods cluster: woven bags + dried herbs at the awning edge
+		for j in range(3):
+			var lx:=-.8+float(j)*.75
+			var pos:=at+basis*Vector3(lx,1.62,-1.15)
+			_block(pos,Vector3(.16,.3,.16),"sand" if j%2 else "reed")
+			_beam(pos+Vector3(0,.15,0),pos+Vector3(0,.34,0),.012,"rope")
+		# small warm lamp at every other stall mouth
+		if i%2==0:
+			_block(at+basis*Vector3(.9,1.5,-1.2),Vector3(.14,.2,.14),"paper")
 
 func _landing() -> void:
 	# North wharf wraps east along the canal; a west loading passage connects through two stalls.
