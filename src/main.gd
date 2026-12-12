@@ -94,6 +94,7 @@ func _ready():
 	add_child(cinematics)
 	cinematics.setup(ui.root)
 	p.host_game=self
+	setup_examine()
 	if ambience:
 		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
 		ambience.add_positional("res://assets/audio/market_ambience.ogg",Vector3(0,1.5,0),-16.0,self)
@@ -274,13 +275,16 @@ func item_name(k:String)->String:
 	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"]}
 	return t(names[k][0],names[k][1]) if names.has(k) else ""
 func targets()->Array:
+	var stage_targets:Array=[]
 	match inv.stage:
-		"entry": return ["barrier"]
-		"meet","compare","decide": return ["mali"]
-		"investigate": return ["ledger","notice","crate","weighhouse","item_gear","item_oil"]
-		"listen": return ["ghost","sluice","item_gear","item_oil"]
-		"rally": return ["dock","sluice","item_gear","item_oil"]
-	return []
+		"entry": stage_targets=["barrier"]
+		"meet","compare","decide": stage_targets=["mali"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","item_gear","item_oil"]
+		"listen": stage_targets=["ghost","sluice","item_gear","item_oil"]
+		"rally": stage_targets=["dock","sluice","item_gear","item_oil"]
+	for id in examine_defs:
+		stage_targets.append(id)
+	return stage_targets
 
 # Shop interactions require a reachable counter position, the correct floor, and an
 # unobstructed sightline from the actual play camera. A ray from the actor origin
@@ -316,6 +320,7 @@ func nearest_to_player()->String:
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
 		var value:=flat.length()-facing*0.65
+		if k.begins_with("x_"): value+=1.4
 		if value<score: best=k;score=value
 	return best
 
@@ -821,6 +826,28 @@ func play_banter_voice(lid:String):
 	vo_player.stream=load(path)
 	vo_player.play()
 
+var examine_defs:={}
+
+func setup_examine():
+	# id: [position, thai, english] — small lore beats that reward wandering.
+	examine_defs={
+		"x_shrine":[Vector3(0,.6,37.2),"ศาลพระภูมิใต้ต้นมะขาม มีธูปเปียกฝนและดอกไม้สดวางไว้ทุกวัน ใครกันแวะมาตอนเช้าตรู่","A spirit shrine under the tamarind tree. Rain-soaked incense, fresh flowers. Someone comes at dawn, every day."],
+		"x_house1":[Vector3(-4.0,.4,16.6),"ใต้ถุนบ้านมีแจกันน้ำฝนใบใหญ่ ข้างๆมีรอยแกะสลักเป็นรูปปลา","Under the stilt house: a big rain jar. Someone carved a fish into the post."],
+		"x_house2":[Vector3(3.9,.4,23.6),"เสื้อยามเก่าห้อยอยู่หน้าบันได ปลายแขนขาดเป็นรูปเหมือนถูกดึง","An old guard shirt hangs by the steps. The sleeve is torn, like it was pulled."],
+		"x_house3":[Vector3(-4.2,.4,27.9),"หน้าต่างบานนี้ปิดสนิทตลอด แต่เชือกพลาสติกที่ผูกม่านยังไม่เก่า","This window never opens. But the plastic string on the curtain is brand new."],
+		"x_cart":[Vector3(3.95,.5,25.9),"รถเข็นขายของเก่า ล้อล็อกไว้ด้วยโซ่ ใต้ถังน้ำมันมีรอยน้ำมันยังไม่แห้ง","An old vendor cart, wheels chained. The oil stain beneath is still wet."],
+		"x_bridge":[Vector3(-2.9,.1,24.4),"สะพานไม้ข้ามคูเล็กๆ ไม้แผ่นกลางเปลี่ยนใหม่กว่าแผ่นอื่น","A small plank bridge. The middle plank is newer than the rest — someone replaced it recently."],
+		"x_canalwater":[Vector3(-2.0,.3,-13.4),"น้ำในคลองไหลเชี่ยวผิดฤดู มีกลิ่นคาวปนสาหร่ายเน่า","The canal runs too fast for the season. A smell of rot under the algae."],
+		"x_stall1":[Vector3(3.0,1.0,-4.0),"ตะกร้าผักเหลือเต็มใบ คนขายไปไหนก่อนฝนจะมา","A basket of greens left full. The vendor left before the rain — in a hurry."],
+		"x_stall2":[Vector3(-3.2,1.0,-6.2),"ตราชั่งสปริงเส้นเล็กพับเก็บในกล่องไม้ เข็มยังค้างไว้ที่เลขสาม","A small spring scale folded in a wooden box. The needle stuck at three."],
+		"x_gateview":[Vector3(1.2,.5,12.9),"รอยเท้าโคลนเดินเข้าออกตลาดหลายรอบ บางรอยกลับด้านตลอดทางเดียวกัน","Muddy footprints in and out of the market. Some of them turn back on the same path."],
+		"x_lamp":[Vector3(-5.8,1.4,11.9),"ตะเกียงก๊าดนี้ยังอุ่น ใครเพิ่งเป่าดับไปไม่นาน","This pressure lantern is still warm. It was blown out moments ago."],
+	}
+	for id in examine_defs:
+		var pos:Vector3=examine_defs[id][0]
+		var m:=Node3D.new();m.name=id;m.position=pos
+		add_child(m);marks[id]=m
+
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
 	canon_after=after
@@ -1116,6 +1143,11 @@ func interact():
 	if coop_play and coop_play.intercept_interact():return
 	if ui.modal:return
 	nearest=nearest_to_player()
+	if nearest.begins_with("x_") and examine_defs.has(nearest):
+		var ex=examine_defs[nearest]
+		ui.say(t(ex[1],ex[2]))
+		if banter_lines.is_empty()==false: pass
+		return
 	match nearest:
 		"barrier":sheet("shutter")
 		"mali":
