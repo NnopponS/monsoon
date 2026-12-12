@@ -12,6 +12,7 @@ const C := {
 const STALLS := [[-4.42,3.27,42.0],[-5.0,-1.93,62.0],[-4.25,-7.22,34.0],[4.43,2.45,-50.0],[4.48,-2.54,-58.0],[4.09,-7.63,-34.0]]
 const MaliHouse=preload("res://src/ch1_mali_house.gd")
 const StiltHouse=preload("res://assets/models/props/stilt_house.glb")
+const SpiritShrine=preload("res://assets/models/props/spirit_house.glb")
 const GateHardware=preload("res://src/ch1_market_gate.gd")
 const MarketArrival=preload("res://src/ch1_market_arrival.gd")
 var _gate_hardware
@@ -392,12 +393,14 @@ func _approach_village() -> void:
 		var v:Array=rows[i]
 		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i+2)
 		_solid(Vector3(v[0]+v[4]*(v[2]-.2),-.5,v[1]),Vector3(.5,3.2,v[3]*2.1))
-	# road narrows east at the end: spirit shrine under the big rain tree
-	_block(Vector3(0,.15,37.8),Vector3(1.1,.5,.9),"tile")
-	_block(Vector3(0,.75,37.8),Vector3(.66,.72,.58),"red")
-	_block(Vector3(0,1.28,37.8),Vector3(.94,.10,.82),"tile")
+	# road narrows east at the end: detailed spirit shrine (tiered roof, chofa
+	# finials, gold trim, offering figurines) replacing the stacked-box version
+	var sh:Node3D=SpiritShrine.instantiate()
+	sh.scale=Vector3(0.62,0.62,0.62)
+	sh.position=Vector3(0,-.42,37.8)
+	add_child(sh)
 	for side in [-1,1]:
-		_beam(Vector3(side*.4,.35,38.35),Vector3(side*.4,1.0,38.35),.022,"teak")
+		_beam(Vector3(side*.4,-.1,38.35),Vector3(side*.4,.55,38.35),.022,"teak")
 	_solid(Vector3(0,.6,37.8),Vector3(1.2,1.5,1.0))
 	# boundary scrub wall and far fencing beyond the shrine
 	for i in 26:
