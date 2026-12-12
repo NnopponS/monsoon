@@ -74,7 +74,10 @@ func _loop(path: String, vol: float) -> AudioStreamPlayer:
 		pl.play()
 	return pl
 
+var rain_level := 0.45
+
 func set_rain_intensity(f: float) -> void:
+	rain_level = clampf(f, 0.0, 1.0)
 	# f in 0..1 — heavier storm phases raise the bed and gusts.
 	if rain: rain.volume_db = lerpf(-24.0, -10.0, clampf(f, 0.0, 1.0))
 	if wind: wind.volume_db = lerpf(-27.0, -15.0, clampf(f, 0.0, 1.0))

@@ -93,6 +93,11 @@ func _ready():
 	cinematics.name="Cinematics"
 	add_child(cinematics)
 	cinematics.setup(ui.root)
+	var rain=load("res://src/rain_fall.gd").new()
+	rain.name="RainFall"
+	rain.host=p
+	add_child(rain)
+	set_meta("rain_fall",rain)
 	p.host_game=self
 	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.2,37.3)
 	add_child(shrine_mark);marks["shrine"]=shrine_mark
@@ -374,6 +379,9 @@ func _process(dt):
 			if idx<16: play_banter(idx)
 	if ambience and ambience.has_method("set_mood"):
 		var mood_now:="calm"
+		if has_meta("rain_fall") and ambience:
+			var rf=get_meta("rain_fall")
+			if rf: rf.intensity=ambience.rain_level
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
 		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
