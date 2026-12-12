@@ -1,0 +1,167 @@
+extends Node
+## Horror layer: jumpscare flashes, camera shake, pressure vignette, heartbeat and
+## breathing that scale with dread, lamp flicker, ambient scare events. The goal is
+## pressure — the player should feel watched long before anything actually happens.
+
+var g = null
+var layer: CanvasLayer
+var flash_rect: ColorRect
+var vig_rect: ColorRect
+var shake := 0.0
+var dread := 0.0          # 0 calm .. 1 terrified — drives vignette/heartbeat/breath
+var heartbeat: AudioStreamPlayer
+var breath_player: AudioStreamPlayer
+var scare_player: AudioStreamPlayer
+var flicker_left := 0.0
+var ambient_clock := 0.0
+var whisper_count := 0
+
+const SFX := {
+	"sting": "res://assets/audio/scare_sting.ogg",
+	"sting2": "res://assets/audio/scare_sting2.ogg",
+	"shriek": "res://assets/audio/ghost_shriek.ogg",
+	"whisper": "res://assets/audio/whisper_close.ogg",
+	"steps": "res://assets/audio/footsteps_behind.ogg",
+	"slam": "res://assets/audio/door_slam.ogg",
+	"grab": "res://assets/audio/water_grab.ogg",
+}
+
+func setup(game) -> void:
+	g = game
+	layer = CanvasLayer.new()
+	layer.layer = 20
+	g.add_child(layer)
+	# pressure vignette: edges of vision close in as dread rises
+	vig_rect = ColorRect.new()
+	vig_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vig_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vshader := Shader.new()
+	vshader.code = """
+shader_type canvas_item;
+uniform float strength : hint_range(0.0, 1.0) = 0.0;
+uniform float pulse = 0.0;
+void fragment(){
+	vec2 uv = UV - 0.5;
+	float d = length(uv) * (1.55 - strength * 0.5 - pulse * 0.1);
+	float dark = smoothstep(0.32, 0.85, d) * (0.35 + strength * 0.6);
+	COLOR = vec4(0.01, 0.0, 0.02, dark);
+}
+"""
+	var vmat := ShaderMaterial.new()
+	vmat.shader = vshader
+	vig_rect.material = vmat
+	layer.add_child(vig_rect)
+	# full-screen flash for jumpscares
+	flash_rect = ColorRect.new()
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash_rect.color = Color(1, 1, 1, 0)
+	layer.add_child(flash_rect)
+	# audio channels
+	heartbeat = _player("res://assets/audio/heartbeat.ogg", true)
+	breath_player = _player("res://assets/audio/breath_fear.ogg", true)
+	scare_player = AudioStreamPlayer.new()
+	scare_player.bus = "Master"
+	add_child(scare_player)
+
+func _player(path: String, loop: bool) -> AudioStreamPlayer:
+	var pl := AudioStreamPlayer.new()
+	if ResourceLoader.exists(path):
+		var st = load(path)
+		if st is AudioStreamOggVorbis:
+			st.loop = loop
+		pl.stream = st
+	pl.volume_db = -80.0
+	add_child(pl)
+	return pl
+
+func _play_scare(key: String, db: float = 0.0) -> void:
+	var path: String = SFX.get(key, "")
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	scare_player.stream = load(path)
+	scare_player.volume_db = db
+	scare_player.play()
+
+## full jumpscare: flash + shake + sting. intensity 0..1 scales everything.
+func jumpscare(intensity: float = 0.7, key: String = "sting") -> void:
+	flash_rect.color = Color(0.92, 0.88, 0.95, 0.35 + intensity * 0.5)
+	shake = maxf(shake, 0.35 + intensity * 0.65)
+	_play_scare(key, -6.0 + intensity * 6.0)
+	dread = minf(1.0, dread + 0.45 * intensity)
+	flicker_left = maxf(flicker_left, 0.7)
+
+## red-tinged flash for violent/ghost-contact scares
+func blood_flash(intensity: float = 0.8) -> void:
+	flash_rect.color = Color(0.45, 0.02, 0.02, 0.3 + intensity * 0.45)
+	shake = maxf(shake, 0.5 + intensity * 0.5)
+	dread = minf(1.0, dread + 0.5 * intensity)
+
+func shriek_far(db: float = -8.0) -> void:
+	_play_scare("shriek", db)
+	dread = minf(1.0, dread + 0.2)
+
+func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
+	# dread targets by situation
+	var target := 0.0
+	if stage == "listen":
+		target = 0.55
+	elif stage in ["rally", "fight"]:
+		target = 0.7
+	elif stage in ["investigate", "compare", "decide"]:
+		target = 0.22
+	if ghost_visible:
+		target = maxf(target, 0.65)
+	if ghost_dist < 7.0:
+		target = maxf(target, 0.85 - ghost_dist * 0.05)
+	dread = lerpf(dread, target, minf(1.0, dt * 0.7))
+	# vignette + pulse with heartbeat cadence
+	if vig_rect and vig_rect.material:
+		var pulse := 0.5 + 0.5 * sin(g.elapsed * (2.0 + dread * 4.0))
+		vig_rect.material.set_shader_parameter("strength", dread)
+		vig_rect.material.set_shader_parameter("pulse", pulse * dread)
+	# flash decay
+	if flash_rect.color.a > 0.001:
+		var c := flash_rect.color
+		c.a = maxf(0.0, c.a - dt * 2.8)
+		flash_rect.color = c
+	# camera shake decay — small rotational noise so shots stay readable
+	if g.view_cam and is_instance_valid(g.view_cam):
+		if shake > 0.001:
+			var s := shake * shake * 0.03
+			g.view_cam.rotation.x += randf_range(-s, s) * dt * 60
+			g.view_cam.rotation.z += randf_range(-s, s) * 0.6 * dt * 60
+			shake = maxf(0.0, shake - dt * 1.9)
+	# heartbeat volume follows dread; audible from 0.4 up
+	if heartbeat.stream:
+		if dread > 0.4:
+			if not heartbeat.playing:
+				heartbeat.play()
+			heartbeat.volume_db = -26.0 + (dread - 0.4) * 30.0
+			heartbeat.pitch_scale = 0.9 + dread * 0.45
+		else:
+			heartbeat.volume_db = -80.0
+	# fearful breathing close to terror
+	if breath_player.stream:
+		if dread > 0.72:
+			if not breath_player.playing:
+				breath_player.play()
+			breath_player.volume_db = -24.0 + (dread - 0.72) * 38.0
+		else:
+			breath_player.volume_db = -80.0
+	# lamp flicker events while scared
+	if flicker_left > 0.0:
+		flicker_left -= dt
+		if g.field_effect:
+			g.field_effect.light_energy = maxf(0.05, g.field_effect.light_energy * (0.4 + randf() * 0.9))
+	# ambient scares during listen: whispers behind the shoulder, steps in empty rooms
+	ambient_clock -= dt
+	if ambient_clock <= 0.0:
+		ambient_clock = randf_range(24.0, 50.0)
+		if stage == "listen" and whisper_count < 6:
+			whisper_count += 1
+			_play_scare("whisper" if randf() < 0.6 else "steps", -14.0)
+			dread = minf(1.0, dread + 0.12)
+		elif stage in ["investigate", "compare"] and randf() < 0.35:
+			_play_scare("slam" if randf() < 0.4 else "whisper", -18.0)
+			dread = minf(1.0, dread + 0.06)

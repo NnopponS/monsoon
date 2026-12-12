@@ -20,12 +20,14 @@ const MarketVerdict = preload("res://src/ch1_market_verdict.gd")
 const BoatmanVisual = preload("res://src/ch1_boatman_visual.gd")
 const BOATMAN_ORIGIN := Vector3(0,-.02,-13.35)
 const Case = preload("res://src/investigation.gd")
+const Horror = preload("res://src/horror.gd")
 const Player = preload("res://src/player.gd")
 const Display = preload("res://src/ui.gd")
 const ACTORS = {"mali":"characters/mali","party_khim":"characters/party_khim","party_aom":"characters/party_aom","party_ek":"characters/party_ek","ghost":"enemies/ghosts/g01_phrai_nam"}
 var inv=Case.new()
 var boatman=inv.boatman
 var boatman_view:Node3D
+var horror=null
 var combat_pad:=false
 var p=Player.new()
 var ui=Display.new()
@@ -195,6 +197,8 @@ func _ready():
 	field_effect=OmniLight3D.new()
 	field_effect.light_color=Color("#92d1bd");field_effect.omni_range=4.0;field_effect.light_energy=0.0
 	if marks.has("ghost"): marks.ghost.add_child(field_effect);field_effect.position.y=1.3
+	horror=Horror.new()
+	horror.setup(self)
 	setup_knock_sound()
 	load_options()
 	if ResourceLoader.exists(ROOM_CLIENT_PATH):
@@ -448,11 +452,22 @@ func _process(dt):
 		if inv.stage!=_last_saved_stage and inv.stage not in ["","entry"]:
 			_last_saved_stage=inv.stage
 			save_game()
+			if horror:
+				if inv.stage=="listen": horror.jumpscare(0.8,"sting")
+				elif inv.stage=="fight": horror.jumpscare(0.9,"sting2")
+				elif inv.stage=="rally": horror.shriek_far(-10.0)
 		if inv.stage in ["rally","fight"]: spawn_dock_crowd()
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
 		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
 	update_party_followers(dt)
+	if horror:
+		var gd:float=99.0
+		var gv:=false
+		if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree():
+			gv=actors.ghost.visible
+			if gv: gd=actors.ghost.global_position.distance_to(p.global_position)
+		horror.tick(dt,inv.stage,gv,gd)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
