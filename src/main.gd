@@ -1240,7 +1240,10 @@ func show_canon_line():
 	if cinematics:
 		if not cinematics.is_active(): cinematics.enter()
 		var cid:=str(DBScript.new().character_of(canon.lines[canon.index])) if canon and canon.index<canon.lines.size() else ""
-		cinematics.frame_line(view_cam,cid,actors,p,canon.index if canon else 0)
+		var npc_nodes:={}
+		for nn in world.find_children("npc_*","Node3D",true,false):
+			npc_nodes[nn.name]=nn
+		cinematics.frame_line(view_cam,cid,actors,p,canon.index if canon else 0,npc_nodes)
 	allowed_choices.clear()
 	allowed_choices["canon_next"]=true
 	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])

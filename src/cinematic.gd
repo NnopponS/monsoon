@@ -13,7 +13,10 @@ var _push := 0.0
 
 const ACTOR_KEYS := {
 	"khim": "party_khim", "aom": "party_aom", "ek": "party_ek",
-	"mali": "mali", "ton": "", "fon": "party_khim", "kla": "party_ek",
+	"mali": "mali", "ton": "", "ghost": "ghost",
+	"fon": "npc_fon", "chuen": "npc_chuen", "rit": "npc_rit",
+	"yaem": "npc_yaem", "kwan": "npc_khwan", "ot": "npc_oat",
+	"kla": "party_ek",
 }
 
 func setup(ui_root: Control, frame: Control = null) -> void:
@@ -73,17 +76,32 @@ func is_active() -> bool:
 	return _active
 
 # pick a shot for the current speaker. alternates angles for filmic variety.
-func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Node3D, line_index: int) -> void:
+func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Node3D, line_index: int, npcs: Dictionary = {}) -> void:
 	var target: Node3D = null
 	var key: String = ACTOR_KEYS.get(canon_id, "")
 	if canon_id == "ton":
-		# the player is first-person: frame the usual listener instead
-		for alt in ["mali", "party_khim"]:
+		# the player is first-person: frame whoever they are talking to — nearest party member or npc
+		var best_d := 1e9
+		for alt in ["party_khim", "party_aom", "party_ek", "mali"]:
 			if actors.has(alt) and is_instance_valid(actors[alt]):
-				target = actors[alt]
-				break
-	elif key != "" and actors.has(key):
-		target = actors[key]
+				var d: float = actors[alt].global_position.distance_squared_to(player.global_position)
+				if d < best_d:
+					best_d = d
+					target = actors[alt]
+	elif key != "":
+		if actors.has(key) and is_instance_valid(actors[key]):
+			target = actors[key]
+		elif npcs.has(key) and is_instance_valid(npcs[key]):
+			target = npcs[key]
+	if target == null or not is_instance_valid(target):
+		# off-screen / radio voices: reaction shot of the nearest companion, never an empty first-person frame
+		var best_d2 := 1e9
+		for alt2 in ["party_khim", "party_aom", "party_ek"]:
+			if actors.has(alt2) and is_instance_valid(actors[alt2]):
+				var d2: float = actors[alt2].global_position.distance_squared_to(player.global_position)
+				if d2 < best_d2:
+					best_d2 = d2
+					target = actors[alt2]
 	if target == null or not is_instance_valid(target):
 		target = player
 	var tp: Vector3 = target.global_position + Vector3(0, 1.38, 0)
