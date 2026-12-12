@@ -141,7 +141,7 @@ func _ready():
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(-5.8,0.15,-13.2)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -963,6 +963,12 @@ func setup_examine():
 		"x_stall2":[Vector3(-3.2,1.0,-6.2),"ตราชั่งสปริงเส้นเล็กพับเก็บในกล่องไม้ เข็มยังค้างไว้ที่เลขสาม","A small spring scale folded in a wooden box. The needle stuck at three."],
 		"x_gateview":[Vector3(1.2,.5,12.9),"รอยเท้าโคลนเดินเข้าออกตลาดหลายรอบ บางรอยกลับด้านตลอดทางเดียวกัน","Muddy footprints in and out of the market. Some of them turn back on the same path."],
 		"x_lamp":[Vector3(-5.8,1.4,11.9),"ตะเกียงก๊าดนี้ยังอุ่น ใครเพิ่งเป่าดับไปไม่นาน","This pressure lantern is still warm. It was blown out moments ago."],
+		"x_school":[Vector3(15.2,.6,52.6),"โรงเรียนร้างสิบปี กระดานยังเขียนบทเรียนค้างไว้ ชั้นวางหนังสือมีรอยมือเล็กๆเป็นฝุ่น","The abandoned school. A half-written lesson still on the board. Small dusty handprints on the shelf."],
+		"x_temple":[Vector3(6.6,.6,44.6),"วัดริมทุ่งเงียบผิดปกติ พระไม่มีสักรูป ของถวายยังเรียงอยู่แต่ไม่มีใครแตะ","The temple is too quiet. No monks anywhere. Offerings still laid out, untouched."],
+		"x_chedi":[Vector3(11.3,.6,46.5),"ฐานเจดีย์มีรอยแตกลึก มีคนเอาดอกไม้มาวางไว้ใหม่ๆทุกวัน","A deep crack in the stupa base. Fresh flowers appear here every day."],
+		"x_pump":[Vector3(-11.9,.5,-5.6),"เครื่องสูบน้ำเก่า ใครบางคนเพิ่งออกแรงหมุนวาล์ว รอยมือสนิมยังเปียก","The old pump. Someone forced the valve recently — the rust smears are still wet."],
+		"x_tower":[Vector3(13.2,1.4,-20.5),"หอส่งเสียงสูงเงียบ สายไฟถูกตัดขาดกลาง ลำโพงเอนลงเหมือนหัวคนฟัง","The relay tower stands silent. Its power line cut mid-span. The horns tilt down like listening heads."],
+		"x_paddyfar":[Vector3(9.0,.2,34.0),"ทุ่งนาออกไปไกลสุดหมอก มีทางเดินเล็กๆที่ไม่มีในแผนที่ ต้นไม้ใหญ่ปิดทางตอนใต้","Paddies stretch into the mist. A footpath that is on no map. Big trees close off the southern end."],
 	}
 	for id in examine_defs:
 		var pos:Vector3=examine_defs[id][0]

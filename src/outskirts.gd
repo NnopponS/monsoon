@@ -1,5 +1,9 @@
 extends Node3D
 const VillagerBody = preload("res://assets/models/characters/player.glb")
+const SchoolGlb = preload("res://assets/models/props/school.glb")
+const TempleGlb = preload("res://assets/models/props/temple.glb")
+const PumpGlb = preload("res://assets/models/props/pump_house.glb")
+const TowerGlb = preload("res://assets/models/props/loudspeaker_tower.glb")
 ## Outskirts: distant mountain ridges, dense treelines hiding the world edge,
 ## extended vegetation and ambient villager NPCs. Purely visual/atmospheric —
 ## no gameplay collision beyond what the market already has.
@@ -13,6 +17,56 @@ func build(world: Node3D) -> void:
 	_treeline(world)
 	_paddy_and_scrub(world)
 	_villagers(world)
+	_districts(world)
+
+# ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
+func _districts(world: Node3D) -> void:
+	# temple ground just past the shrine grove — the road bends east into it
+	var temple: Node3D = TempleGlb.instantiate()
+	temple.position = Vector3(7.5, -0.42, 46.0)
+	temple.rotation.y = -PI / 2 - 0.2
+	world.add_child(temple)
+	# school further east along the paddy dike
+	var school: Node3D = SchoolGlb.instantiate()
+	school.position = Vector3(16.5, -0.42, 55.0)
+	school.rotation.y = PI + 0.15
+	world.add_child(school)
+	# pump house west of the sluice, its pipe reaching the canal
+	var pump: Node3D = PumpGlb.instantiate()
+	pump.position = Vector3(-12.5, -0.35, -6.0)
+	pump.rotation.y = PI / 2
+	world.add_child(pump)
+	# loudspeaker tower on the far bank silhouetted against the rice sky
+	var tower: Node3D = TowerGlb.instantiate()
+	tower.position = Vector3(14.0, -0.3, -22.0)
+	world.add_child(tower)
+	# dirt spurs connecting them: pale worn paths, no fences so the player feels the openness
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paths := [
+		[Vector3(0, -0.40, 38), Vector3(7.0, -0.40, 45.5), 1.6],
+		[Vector3(7.0, -0.40, 45.5), Vector3(15.5, -0.40, 53.5), 1.4],
+		[Vector3(-6.5, -0.32, -5.5), Vector3(-11.5, -0.33, -6.0), 1.3],
+	]
+	for seg in paths:
+		var a: Vector3 = seg[0]
+		var b: Vector3 = seg[1]
+		var wdt: float = seg[2]
+		var dir := (b - a).normalized()
+		var side := Vector3(-dir.z, 0, dir.x) * wdt / 2
+		st.set_color(Color("#8a7a58"))
+		for pt in [a - side, a + side, b + side]:
+			st.add_vertex(pt)
+		for pt in [a - side, b + side, b - side]:
+			st.add_vertex(pt)
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	mi.material_override = mat
+	world.add_child(mi)
 
 # ---------- distant mountains: two layered silhouette rings ----------
 func _mountains(world: Node3D) -> void:

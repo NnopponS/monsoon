@@ -416,7 +416,13 @@ func _approach_village() -> void:
 		var z:float=14.2+i*1.5
 		_beam(Vector3(-8.8,-.3,z),Vector3(-8.7,1.1+i%3*.3,z+.2),.085,"rail")
 		_beam(Vector3(8.8,-.3,z),Vector3(8.7,1.15+i%4*.28,z-.15),.085,"rail")
-	_solid(Vector3(0,.8,41.2),Vector3(20,3.4,1.2))
+	# boundary wall splits for the temple path: semi-open continuation south-east
+	_solid(Vector3(-6.0,.8,41.2),Vector3(8.0,3.4,1.2))
+	_solid(Vector3(6.8,.8,41.2),Vector3(6.4,3.4,1.2))
+	# ground collision for the new districts so nothing falls through the world
+	_solid(Vector3(8,-.56,48),Vector3(22,.28,18))
+	_solid(Vector3(-11,-.50,-6),Vector3(12,.3,8))
+	_solid(Vector3(12,-.48,-20),Vector3(14,.3,10))
 	_solid(Vector3(-9.2,.8,27.5),Vector3(1.2,3.4,28))
 	_solid(Vector3(9.2,.8,27.5),Vector3(1.2,3.4,28))
 	# lamp posts flank the village road entrance and midpoint — warm glow marks the path
