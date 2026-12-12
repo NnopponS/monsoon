@@ -405,6 +405,10 @@ func _process(dt):
 		if has_meta("rain_fall") and ambience:
 			var rf=get_meta("rain_fall")
 			if rf: rf.intensity=ambience.rain_level
+		var water=world.find_child("Khlong_current",true,false) if world else null
+		if water:
+			var target_y:float={"entry":-0.36,"meet":-0.35,"investigate":-0.33,"compare":-0.29,"decide":-0.27,"listen":-0.22,"rally":-0.16,"fight":-0.12,"rope":-0.12}.get(inv.stage,-0.30)
+			water.position.y=lerpf(water.position.y,target_y,minf(1.0,dt*0.08))
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
 		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
