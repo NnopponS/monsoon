@@ -195,7 +195,7 @@ func _ready():
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2),"item_knife":Vector3(2.9,0.35,5.9)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -382,7 +382,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -393,10 +393,10 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","shrine"]
-		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
+		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 		"act3": stage_targets=["chamber_hatch","chamber_valve","chamber_bundles","chamber_tapes","chamber_exit","item_flare_a","item_flare_b","item_pipe","shrine"]
-		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","shrine"]
+		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_knife","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
 	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
@@ -1573,7 +1573,7 @@ func take_world_item(id:String):
 	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():node.visible=false)
 	marks.erase(id)
-	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs.")}[id]
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_knife":t("มีดหมอเล่มเดิมของร้าน คมยังอยู่","The shop’s old kitchen knife. Still sharp.")}[id]
 	ui.add_inventory(id,label)
 	save_game()
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
@@ -1935,7 +1935,7 @@ func interact():
 			var heard:int=int(get_meta("radio_heard",0))
 			play_scene_barks(rs[heard%rs.size()])
 			set_meta("radio_heard",heard+1)
-		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_knife":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
 			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
@@ -2185,12 +2185,16 @@ func can_reach_post()->bool:
 
 
 func melee_cooldown()->float:
-	var cd:=0.62
-	if inv.trust>=3: cd*=0.75
+	var cd:=0.72
+	if ui.inv_items.has("item_knife") and not ui.inv_items.has("item_pipe"): cd=0.42
+	elif not ui.inv_items.has("item_pipe"): cd=0.55
+	if inv.trust>=3: cd*=0.78
 	return cd
 
 func combat_input_key(keycode:int)->bool:
 	if ui.modal: return false
+	# never steal the boatman brace/bell keys during the fight encounter
+	if inv.stage=="fight": return false
 	match keycode:
 		KEY_H:
 			try_heal(); return true
@@ -2420,10 +2424,13 @@ func tick_melee(dt:float):
 			resolve_melee_hit()
 
 func melee_power()->float:
-	var base:=1.0 if ui.inv_items.has("item_pipe") else 0.45
-	if inv.trust>=5: base*=1.5
-	elif inv.trust>=3: base*=1.25
-	return base
+	# pipe heaviest, knife light but fast, unarmed weakest; trust sharpens impact
+	var pw:=0.45
+	if ui.inv_items.has("item_pipe"): pw=1.0
+	elif ui.inv_items.has("item_knife"): pw=0.6
+	if inv.trust>=5: pw*=1.5
+	elif inv.trust>=3: pw*=1.25
+	return pw
 
 func resolve_melee_hit():
 	# cone check against visible hostile figures — the prowling ghost repels
@@ -2443,6 +2450,10 @@ func resolve_melee_hit():
 				melee_player.volume_db=-6.0
 				melee_player.play()
 			# repel: the figure recoils away from the player
+			if not has_meta("ghost_struck_once"):
+				set_meta("ghost_struck_once",true)
+				if canon_scene_exists("GHOST-GUARDIAN-01"): play_scene_barks("GHOST-GUARDIAN-01")
+				if canon_scene_exists("SYS-GHOST-IMMUNE"): play_scene_barks("SYS-GHOST-IMMUNE")
 			var mult:=1.6
 			if rush_state==2:
 				mult=5.0
@@ -2455,6 +2466,8 @@ func resolve_melee_hit():
 			actors.ghost.global_position+=push
 			if ui.inv_items.has("item_pipe"):
 				ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))
+			elif ui.inv_items.has("item_knife"):
+				ui.say(t("คมมีดฟันผ่านเนื้อเย็นเหมือนตัดน้ำ แต่มันสะดุ้งถอย","The blade passes through cold flesh like cutting water — yet it flinches back."))
 			else:
 				ui.say(t("หมัดเปล่าๆ ผ่านเนื้อเย็นฉ่ำน้ำ มันสั่นแล้วถอยนิดหน่อย","Your bare fist passes through cold waterlogged flesh — it shudders back a step."))
 	if not hit and swing_anim>0.0:
