@@ -46,6 +46,8 @@ func _bar(top: bool) -> ColorRect:
 
 func enter() -> void:
 	_active = true
+	# dialogue must never lose to the letterbox: the frame draws above the bars
+	if _frame: _frame.z_index = 31
 	var vp := _ui_root.get_viewport_rect().size
 	var h := vp.y * 0.11
 	var tw := top_bar.create_tween()
@@ -58,6 +60,7 @@ func enter() -> void:
 
 func exit() -> void:
 	_active = false
+	if _frame: _frame.z_index = 0
 	var tw: Tween = top_bar.create_tween()
 	tw.tween_property(top_bar, "offset_bottom", 0.0, 0.4)
 	var tw2: Tween = bottom_bar.create_tween()

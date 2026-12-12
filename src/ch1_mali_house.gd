@@ -95,6 +95,20 @@ func _print_ledger(model:Node)->void:
 			printed.set_shader_parameter("spread",preload("res://assets/ch1_polish_world/mali_dispatch_spread.jpg"))
 			counter.set_surface_override_material(i,printed)
 			break
+func hide_ledger()->void:
+	# The ledger is printed onto the counter mesh itself: blank the paper surface
+	# back to bare counter wood so the book is genuinely gone after pickup.
+	for model in get_children():
+		var counter:=model.find_child("Counter_and_ledger",true,false) as MeshInstance3D
+		if not counter or not counter.mesh:continue
+		for i in counter.mesh.get_surface_count():
+			var original:=counter.get_active_material(i)
+			if original and (original.resource_name=="paper" or original is ShaderMaterial):
+				var wood:=StandardMaterial3D.new()
+				wood.albedo_color=Color("#6b5138");wood.roughness=.86
+				counter.set_surface_override_material(i,wood)
+				return
+
 func allows_counter(feet_world:Vector3)->bool:
 	var p:=to_local(feet_world)
 	return absf(p.x)<2.53 and absf(p.y)<.40 and p.z>.27 and p.z<5.3

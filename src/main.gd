@@ -103,7 +103,7 @@ func _ready():
 	add_child(splash)
 	set_meta("rain_fall",rain)
 	p.host_game=self
-	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.2,37.3)
+	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.45,36.95)
 	add_child(shrine_mark);marks["shrine"]=shrine_mark
 	setup_examine()
 	if world:
@@ -125,7 +125,7 @@ func _ready():
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-8.2,0.06,-4.6),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -289,7 +289,7 @@ func item_name(k:String)->String:
 	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
-	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"]}
+	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
 func targets()->Array:
@@ -340,6 +340,13 @@ func nearest_to_player()->String:
 		var ahead:Vector3=-p.global_transform.basis.z
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
+		# no interactions through walls: the sightline from the camera to the target must be clear
+		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_")):
+			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
+			q.hit_from_inside=true
+			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
+			# a hit right at the target is the target's own fixture — only earlier blockage occludes
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.55:continue
 		var value:=flat.length()-facing*0.65
 		if k.begins_with("x_") or k.begins_with("npc_"): value+=1.4
 		if value<score: best=k;score=value
@@ -717,7 +724,7 @@ func sheet(id:String,feedback:String=""):
 			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=""
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")]]
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
@@ -1064,6 +1071,10 @@ func act(code:String):
 			else:reopen_world()
 			return
 		"restart":get_tree().reload_current_scene();return
+		"quit_title":
+			save_game()
+			get_tree().reload_current_scene()
+			return
 		"lift":
 			if ambience: ambience.play_event("res://assets/audio/gate_metal.ogg",-9.0)
 			if inv.enter_market():
@@ -1161,15 +1172,21 @@ func animate_evidence_pickup(id:String):
 
 func _hide_evidence_visual(id:String):
 	if id=="ledger":
-		# the ledger is part of the shop GLB counter: cover the spot with bare wood
-		var cover:=MeshInstance3D.new()
-		var b:=BoxMesh.new()
-		b.size=Vector3(0.34,0.012,0.26)
-		var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#5a4632");mat.roughness=.8
-		b.material=mat
-		cover.mesh=b
-		add_child(cover)
-		if marks.has("ledger"): cover.global_position=(marks["ledger"] as Node3D).global_position+Vector3(0,0.004,0)
+		# the ledger is printed into the shop counter mesh: blank it to bare wood
+		var house=world.find_child("MaliHouse",true,false) if world else null
+		if house==null:
+			for c in world.get_children() if world else []:
+				if c.has_method("hide_ledger"): house=c;break
+		if house and house.has_method("hide_ledger"): house.hide_ledger()
+		else:
+			var cover:=MeshInstance3D.new()
+			var b:=BoxMesh.new()
+			b.size=Vector3(0.34,0.03,0.26)
+			var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#6b5138");mat.roughness=.86
+			b.material=mat
+			cover.mesh=b
+			add_child(cover)
+			if marks.has("ledger"): cover.global_position=(marks["ledger"] as Node3D).global_position+Vector3(0,0.018,0)
 		return
 	if world==null:return
 	for n in world.find_children("EvidenceVisual_"+id,"MeshInstance3D",true,false):
@@ -1206,6 +1223,7 @@ func take_world_item(id:String):
 	marks.erase(id)
 	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery")}[id]
 	ui.add_inventory(id,label)
+	save_game()
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
 	# physical combine: oil + gear = greased gear
 	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
@@ -1215,6 +1233,8 @@ func take_world_item(id:String):
 
 func place_greased_gear():
 	set_meta("sluice_fixed",true)
+	for cid in ["greased_gear","item_gear","item_oil"]:
+		ui.remove_inventory(cid)
 	# mount the gear visibly on the sluice post
 	var gear=load("res://src/props.gd").make_item("item_gear")
 	gear.name="sluice_mounted_gear"
@@ -1233,6 +1253,7 @@ func place_greased_gear():
 		flush.volume_db=-8.0
 		add_child(flush)
 		flush.play()
+	save_game()
 	ui.say(t("เฟืองเข้าที่ หมุนได้ทีละนิด น้ำในคลองเริ่มไหลผ่านทางระบายรอง","The gear seats, turns little by little. Canal water starts moving through the backup sluice."))
 	start_canon(["SQ-sluice"],"plain")
 
@@ -1248,12 +1269,14 @@ func interact():
 			play_scene_barks("SQ-antenna")
 			if marks.has(nearest) and is_instance_valid(marks[nearest]):
 				marks[nearest].set_meta("pause_left",16.0)
+			save_game()
 			return
 	if nearest=="npc_khwan":
 		if ui.inv_items.has("item_trap") and not has_meta("sq_pots_done"):
 			set_meta("sq_pots_done",true)
 			ui.remove_inventory("item_trap")
 			inv.trust+=1
+			save_game()
 			play_scene_barks("SQ-pots")
 			if marks.has(nearest) and is_instance_valid(marks[nearest]):
 				marks[nearest].set_meta("pause_left",16.0)
@@ -1269,6 +1292,7 @@ func interact():
 			set_meta("sq_kites_done",true)
 			ui.remove_inventory("item_kite")
 			inv.trust+=1
+			save_game()
 			play_scene_barks("SQ-kites")
 			if marks.has(nearest) and is_instance_valid(marks[nearest]):
 				marks[nearest].set_meta("pause_left",16.0)
@@ -1319,6 +1343,7 @@ func interact():
 				set_meta("sq_battery_done",true)
 				ui.remove_inventory("item_battery")
 				inv.trust+=1
+				save_game()
 				play_scene_barks("SQ-battery")
 			elif ui.inv_items.has("greased_gear") and not has_meta("sluice_fixed"):
 				place_greased_gear()

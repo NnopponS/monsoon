@@ -62,6 +62,7 @@ func setup() -> void:
 			_solid(at+basis*Vector3(0,.37,.12),Vector3(halfw*1.55,.74,.67),basis)
 	_landing()
 	_village()
+	_sluice_structure()
 	_mark("notice",Vector3(1.94,1.25,-10.45))
 	_mark("crate",Vector3(-5.45,.94,-12.74))
 	_mark("ghost",Vector3(-7.05,.06,-14.24))
@@ -129,15 +130,43 @@ func _grain() -> Texture2D:
 	_grain_tex=t
 	return t
 
-func _mat(k:String) -> StandardMaterial3D:
+var _detail_shader:Shader=null
+func _mat(k:String) -> Material:
 	if _mats.has(k): return _mats[k]
 	var m:=StandardMaterial3D.new(); m.albedo_color=Color.from_string(C.get(k,"666666"),Color.WHITE)
 	# Wet exposed iron, washed varnish, and absorbent rope/rice paper do not shine alike.
 	m.roughness={"tin":.38,"rail":.61,"faded":.53,"wood":.71,"teak":.68,"rope":.97,"paper":.95}.get(k,.84)
 	m.metallic=.22 if k=="tin" else 0.0
-	# weathered grain on organics keeps procedural timber close to the GLB shop textures
-	if k in ["wood","teak","rail","soil","mud","reed","faded","paint","honey","sand"]:
-		m.albedo_texture=_grain()
+	# procedural surface detail in world space: planks, grain, seams, weathering.
+	# shader params per material family; falls back to flat colour if the shader is missing.
+	if k in ["wood","teak","rail","soil","mud","reed","faded","paint","honey","sand","tile","tin","moss","ink","red"]:
+		if _detail_shader==null and ResourceLoader.exists("res://assets/shaders/detail_surface.gdshader"):
+			_detail_shader=load("res://assets/shaders/detail_surface.gdshader")
+		if _detail_shader!=null:
+			var sm:=ShaderMaterial.new()
+			sm.shader=_detail_shader
+			sm.set_shader_parameter("base_color",Color.from_string(C.get(k,"666666"),Color.WHITE))
+			# plank width / axis / grain / weathering tuned per material
+			var cfg:Dictionary={
+				"teak":[0.20,1.0,0.42,0.28,0.68], "wood":[0.24,1.0,0.5,0.3,0.74],
+				"rail":[0.16,0.0,0.46,0.4,0.66], "honey":[0.22,1.0,0.4,0.2,0.72],
+				"soil":[0.0,1.0,0.34,0.5,0.95], "mud":[0.0,1.0,0.3,0.44,0.97],
+				"sand":[0.0,1.0,0.26,0.3,0.92], "reed":[0.09,0.0,0.55,0.35,0.86],
+				"faded":[0.26,2.0,0.4,0.55,0.62], "paint":[0.26,2.0,0.35,0.5,0.6],
+				"tile":[0.34,1.0,0.22,0.42,0.58], "tin":[0.42,2.0,0.18,0.5,0.42],
+				"moss":[0.0,1.0,0.3,0.42,0.9], "ink":[0.2,1.0,0.3,0.45,0.7],
+				"red":[0.2,1.0,0.35,0.35,0.66],
+			}
+			if cfg.has(k):
+				var c:Array=cfg[k]
+				sm.set_shader_parameter("plank_width",c[0])
+				sm.set_shader_parameter("plank_axis",c[1])
+				sm.set_shader_parameter("grain_strength",c[2])
+				sm.set_shader_parameter("weathering",c[3])
+				sm.set_shader_parameter("rough",c[4])
+			sm.set_shader_parameter("rough",{"tin":.38,"rail":.61,"faded":.53,"wood":.71,"teak":.68}.get(k,cfg.get(k,[0,0,0,0,.84])[4]) if cfg.has(k) else .84)
+			_mats[k]=sm
+			return sm
 	_mats[k]=m; return m
 
 func _group(geo:String,mat:String,t:Transform3D) -> void:
@@ -188,8 +217,8 @@ func _landing() -> void:
 			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
 	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-14.93),11)
 	# the south strip opens onto the village road: fences stop at the road edges
-	_fence(Vector3(-7.75,0,13.64),Vector3(-2.75,0,13.64),3)
-	_fence(Vector3(2.75,0,13.64),Vector3(7.73,0,13.64),3)
+	_fence(Vector3(-7.75,0,13.64),Vector3(-3.4,0,13.64),3)
+	_fence(Vector3(3.4,0,13.64),Vector3(7.73,0,13.64),3)
 	_fence(Vector3(-8.04,0,-12.50),Vector3(-8.04,0,-15.06),1)
 	_fence(Vector3(-8.04,0,-15.03),Vector3(7.72,0,-15.03),7)
 	# Notice is attached to a sloping wooden display, with slips for upper / lower pier.
@@ -344,6 +373,11 @@ func _approach_village() -> void:
 	# through the stilt-house row. The road bends east at the shrine and ends
 	# in dense scrub: a natural boundary instead of a visible wall.
 	_solid(Vector3(0,-.28,26.5),Vector3(5.6,.30,26.0))
+	# entry ramp: smoothes the step down from the market strip so walking in never snags
+	for step_i in 5:
+		var rz:float=13.35+step_i*.34
+		var ry:float=-.02-step_i*.055
+		_solid(Vector3(0,ry,rz),Vector3(6.2,.12,.36))
 	for i in 44:
 		var z:float=13.9+i*.60
 		_block(Vector3(0,-.125,z),Vector3(4.6,.10,.55),["soil","mud","soil","sand"][i%4])
@@ -376,7 +410,7 @@ func _approach_village() -> void:
 	_solid(Vector3(-9.2,.8,27.5),Vector3(1.2,3.4,28))
 	_solid(Vector3(9.2,.8,27.5),Vector3(1.2,3.4,28))
 	# lamp posts flank the village road entrance and midpoint — warm glow marks the path
-	for lamp in [Vector3(-2.55,0,14.2),Vector3(2.55,0,14.2),Vector3(-2.5,0,25.0),Vector3(2.5,0,34.0)]:
+	for lamp in [Vector3(-3.05,0,14.4),Vector3(3.05,0,14.4),Vector3(-2.9,0,25.0),Vector3(2.9,0,34.0)]:
 		_beam(lamp,lamp+Vector3(0,2.45,0),.045,"teak")
 		_beam(lamp+Vector3(0,2.45,0),lamp+Vector3((1 if lamp.x<0 else -1)*.5,2.42,0),.03,"teak")
 		var lx:float=lamp.x+(1 if lamp.x<0 else -1)*.5
@@ -458,8 +492,29 @@ void fragment(){
  NORMAL=normalize(NORMAL+vec3(.019*cos(phase),.0,.028*sin(p.y*4.3+TIME)));
 }"""
 	water.shader=shader
-	var p:=MeshInstance3D.new(); var plane:=PlaneMesh.new(); plane.size=Vector2(160,150); p.mesh=plane
-	p.material_override=water; p.name="Khlong_current"; add_child(p); p.position=Vector3(0,-.36,-15)
+	var p:=MeshInstance3D.new(); var plane:=PlaneMesh.new(); plane.size=Vector2(160,100); p.mesh=plane
+	p.material_override=water; p.name="Khlong_current"; add_child(p); p.position=Vector3(0,-.36,-39)
+
+func _sluice_structure() -> void:
+	# Backup sluice at the canal edge west of the pier: a timber gate frame with a
+	# half-raised wooden gate plate. The greased gear mounts on its windlass post.
+	var cx:float=-3.6; var cz:float=-14.8
+	for sx in [-1,1]:
+		_beam(Vector3(cx+sx*.42,-.5,cz),Vector3(cx+sx*.42,1.15,cz),.06,"teak")
+	_beam(Vector3(cx-.5,1.1,cz),Vector3(cx+.5,1.1,cz),.05,"teak")
+	_block(Vector3(cx,-.28,cz+.12),Vector3(.72,.7,.09),"wood")
+	for i in 4:
+		_block(Vector3(cx,-.52+i*.19,cz+.17),Vector3(.78,.05,.05),"rail")
+	# windlass drum across the posts at hand height
+	var drum:=MeshInstance3D.new()
+	var dm:=CylinderMesh.new()
+	dm.top_radius=.07;dm.bottom_radius=.07;dm.height=.62;dm.radial_segments=10
+	drum.mesh=dm
+	drum.material_override=_mat("teak")
+	add_child(drum)
+	drum.position=Vector3(cx,.78,cz)
+	drum.rotation.z=PI/2
+	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
 func _shelter(p:Vector3,w:float,d:float,variant:int) -> void:
 	# Far-bank raised homes: a wash platform, belted cladding, hinges, bowing
