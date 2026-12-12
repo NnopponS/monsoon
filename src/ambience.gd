@@ -13,6 +13,12 @@ var _flash := 0.0
 var _mood := "calm"
 var whisper: AudioStreamPlayer = null
 var positional: Dictionary = {}
+var ambient_events := [
+	["res://assets/audio/temple_bell.ogg", -14.0, 45.0, 90.0],
+	["res://assets/audio/village_dogs.ogg", -17.0, 35.0, 80.0],
+	["res://assets/audio/wood_creak.ogg", -16.0, 25.0, 60.0],
+]
+var event_clocks: Array = []
 
 func add_positional(path: String, pos: Vector3, vol: float, host: Node) -> void:
 	if not ResourceLoader.exists(path):
@@ -52,6 +58,8 @@ func setup() -> void:
 	lightning.rotation_degrees = Vector3(-55, -20, 0)
 	add_child(lightning)
 	_next_thunder = randf_range(18.0, 40.0)
+	for ev in ambient_events:
+		event_clocks.append(randf_range(8.0, ev[3] * 0.5))
 
 func _loop(path: String, vol: float) -> AudioStreamPlayer:
 	var pl := AudioStreamPlayer.new()
@@ -90,6 +98,16 @@ func tick(dt: float) -> void:
 		lightning.light_energy = strobe * 2.2
 	else:
 		lightning.light_energy = 0.0
+
+func tick_events(dt: float) -> void:
+	for i in ambient_events.size():
+		if i >= event_clocks.size():
+			break
+		event_clocks[i] -= dt
+		if event_clocks[i] <= 0.0:
+			var ev = ambient_events[i]
+			event_clocks[i] = randf_range(ev[2], ev[3])
+			play_event(ev[0], ev[1])
 
 func set_mood(mood: String) -> void:
 	_mood = mood

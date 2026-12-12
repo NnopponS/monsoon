@@ -351,7 +351,9 @@ func _process(dt):
 		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
-	if ambience and ambience.has_method("tick"): ambience.tick(dt)
+	if ambience and ambience.has_method("tick"):
+		ambience.tick(dt)
+		if ambience.has_method("tick_events"): ambience.tick_events(dt)
 	tick_banter(dt)
 	if canon!=null or ui.modal: banter_lines.clear()
 	banter_clock-=dt
