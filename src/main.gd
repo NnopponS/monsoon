@@ -71,6 +71,7 @@ var field_effect:OmniLight3D
 var busy:=false
 var ambience=null
 var guide=null
+var banter_clock:=40.0
 var cinematics=null
 
 func _ready():
@@ -347,6 +348,14 @@ func _process(dt):
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"): ambience.tick(dt)
+	tick_banter(dt)
+	if canon!=null or ui.modal: banter_lines.clear()
+	banter_clock-=dt
+	if banter_clock<=0.0:
+		banter_clock=randf_range(55.0,95.0)
+		if canon==null and not ui.modal and inv.stage in ["investigate","listen","compare","decide"]:
+			var idx:=int(get_meta("banter_idx",0))
+			if idx<16: play_banter(idx)
 	if ambience and ambience.has_method("set_mood"):
 		var mood_now:="calm"
 		if inv.stage in ["listen"]: mood_now="dread"
@@ -773,6 +782,39 @@ func canon_kicker()->String:
 	if sid.begins_with("END"): return t("ท่าน้ำคลองตาล  /  ฟ้าใกล้สาง","KHLONG TAN PIER  /  NEAR DAWN")
 	if sid.begins_with("SQ-"): return t("รอบตลาดคลองตาล","AROUND KHLONG TAN MARKET")
 	return ""
+var banter_lines:Array=[]
+var banter_line_clock:=0.0
+
+func play_banter(idx:int):
+	var db:=DBScript.new()
+	if db.load_from(DBScript.PATH)!=OK:return
+	banter_lines=db.get_lines("PARTY-%02d"%(idx+1)).duplicate()
+	if banter_lines.size()>4: banter_lines=banter_lines.slice(0,4)
+	if banter_lines.is_empty():return
+	set_meta("banter_idx",idx+1)
+	banter_line_clock=0.0
+
+func tick_banter(dt:float):
+	if banter_lines.is_empty():return
+	banter_line_clock-=dt
+	if banter_line_clock>0.0:return
+	var ln=banter_lines.pop_front()
+	if ln==null:return
+	var sp:=str(ln.get("speaker","")).strip_edges()
+	var txt:=str(ln.get("th" if ui.th else "en",""))
+	ui.say((sp+": " if sp!="" else "")+txt)
+	play_banter_voice(str(ln.get("id","")))
+	banter_line_clock=clampf(txt.length()*0.07,2.2,5.5)
+
+func play_banter_voice(lid:String):
+	if lid=="":return
+	var path:="res://vo/%s/%s.ogg"%["th" if ui.th else "en",lid]
+	if not ResourceLoader.exists(path):return
+	if vo_player==null:
+		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	vo_player.stream=load(path)
+	vo_player.play()
+
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
 	canon_after=after
