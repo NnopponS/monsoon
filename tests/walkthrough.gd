@@ -301,7 +301,13 @@ func run():
 		if failed:return
 		await route_boatman(choice)
 		if failed:return
-		await inspect("dock","done")
+		await turn(xz(marker("dock")))
+		check(not g.ui.modal and g.nearest_to_player()=="dock","facing dock for the final checkpoint")
+		interact()
+		check(g.page=="ending_pick","final checkpoint offers the five endings")
+		await click(0 if choice=="publish" else 1)
+		await drain_canon()
+		check(g.page=="done","chosen ending plays out")
 		check(g.cast_rallied and not g.actors.ghost.visible,"companions rallied and ghost departed")
 		await hold_frames(36)
 		await still("06-done")

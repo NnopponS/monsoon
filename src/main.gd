@@ -341,7 +341,7 @@ func targets()->Array:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
-		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_weighhouse","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
+		"listen": stage_targets=["ghost","sluice","hide_under1","hide_under2","hide_under3","hide_jars","hide_school","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
@@ -820,6 +820,19 @@ func sheet(id:String,feedback:String=""):
 				rows.append("%s  —  %s  [%s]"%[sk[0],sk[1],state])
 			body="\n".join(rows)
 			opts=[["back_pause",t("กลับ","Back")]]
+		"ending_pick":
+			# canon final checkpoint: all five endings on the table; E5 gated by spirit care
+			title=t("จะเอาความจริงไปไว้ที่ไหน","Where does the truth go")
+			body=t("หลักฐานครบอยู่ในมือ ชาวบ้านรอฟังที่ศาลา ฟ้าใกล้สาง — เลือกทางของคืนนี้","The evidence is in your hands. The village waits at the pavilion. Dawn is close — choose how this night ends.")
+			opts=[]
+			opts.append(["end_E1",t("ประกาศผ่านหอกระจายข่าว","Broadcast it over the tower speakers")])
+			opts.append(["end_E2",t("ส่งสำเนาหลักฐานให้คนนอก","Send copies to outsiders")])
+			opts.append(["end_E3",t("คืนของให้คนตายก่อน","Return the dead their belongings first")])
+			opts.append(["end_E4",t("ปิดห้องพิธี ช่วยคนเป็นก่อน","Seal the ritual room, save the living first")])
+			if spirit_care_ready():
+				opts.append(["end_E5",t("คืนชื่อให้ทุกคน","Give every name back")])
+			else:
+				body+=t("\n\n(ทางเลือกสุดท้ายยังปิด — ต้องไหว้ศาลให้ครบและช่วยชาวบ้านมากกว่านี้)","\n\n(The last choice is still closed — the shrine wants its rites, and the village needs more of your help.)")
 		"pause":
 			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
 			title=t("พักที่ชายคา","Under the Eaves")
@@ -895,7 +908,8 @@ func sheet(id:String,feedback:String=""):
 		"done":
 			boatman_view.release_bell_audio()
 			tag=t("จบบททดลอง    /    คลองตาล","CHAPTER COMPLETE    /    KHLONG TAN")
-			title=t("สำเนาที่ไม่มีชื่อ","The unsigned copy") if inv.choice=="copy" else t("ข่าวจากท่าล่าง","News from the lower pier")
+			var ending_titles:={"E1":t("เสียงที่ทุกบ้านได้ยิน","The voice every house heard"),"E2":t("หลักฐานที่ไม่หายไปอีก","Evidence that will not vanish again"),"E3":t("คนตายไม่ใช่เครื่องมือ","The dead are not tools"),"E4":t("ปิดห้องไว้ก่อนฟ้าสาง","Sealed before dawn"),"E5":t("คืนชื่อให้ทุกคน","Every name returned")}
+			title=ending_titles.get(str(get_meta("ending_id","")),t("สำเนาที่ไม่มีชื่อ","The unsigned copy") if inv.choice=="copy" else t("ข่าวจากท่าล่าง","News from the lower pier"))
 			body=MarketVerdict.recapitulation(ui.th,inv.choice=="copy")
 			opts=[["restart",t("เล่นใหม่ ลองอีกทาง","Replay the crossing")],["lang",t("English","ภาษาไทย")]]
 	if feedback!="": body+="\n\n"+feedback
@@ -1075,6 +1089,11 @@ func try_offer_at_shrine():
 		ui.say(t("ออม: ...เทียนติดแล้ว ดูสิ ควันธูปลอยตรงขึ้นเลย ทางนี้ยังมีคนดูแลอยู่นะ","Aom: ...the candle is lit. Look — the smoke rises straight. Someone still tends this path."))
 		inv.trust+=1
 		ui.add_inventory("blessing",t("ศาลที่ได้รับไหว้","Tended shrine"))
+		# canon MID01: binding ritual objects draws attention — the team notices the pattern
+		if not has_meta("canon_MID01") and canon_scene_exists("SCN-MID01"):
+			set_meta("canon_MID01",true)
+			await get_tree().create_timer(2.2).timeout
+			start_canon(["SCN-MID01"],"plain")
 	else:
 		ui.say(t("วางของไหว้ลงบนศาล (%d/3)"%placed,"You rest the offering on the shrine (%d/3)."%placed))
 
@@ -1265,6 +1284,12 @@ func act(code:String):
 		"continue_slot3":
 			save_slot=3
 			restore_save()
+			return
+		"end_E1","end_E2","end_E3","end_E4","end_E5":
+			var eid:String=code.trim_prefix("end_")
+			set_meta("ending_id",eid)
+			reopen_world()
+			play_ending(eid)
 			return
 		"skills":
 			sheet("skills")
@@ -1561,6 +1586,12 @@ func interact():
 		else:
 			ui.say(t("โอ๊ต: พี่ๆ เห็นว่าวผมไหม มันติดอยู่แถวพุ่มไม้ข้างทางน่ะ ผมเอาลงไม่ได้","Oat: Have you seen my kite? It's tangled in the shrubs by the road. I can't reach it."))
 			return
+	if nearest=="npc_chuen" and has_meta("canon_MID01") and not has_meta("canon_MID02") and inv.stage in ["listen","rally","compare","decide"] and canon_scene_exists("SCN-MID02"):
+		set_meta("canon_MID02",true)
+		start_canon(["SCN-MID02"],"plain")
+		if marks.has(nearest) and is_instance_valid(marks[nearest]):
+			marks[nearest].set_meta("pause_left",20.0)
+		return
 	if nearest.begins_with("npc_"):
 		var npc_scene:="NPC-"+nearest.trim_prefix("npc_").to_upper()
 		var idx:int={"entry":0,"meet":0,"investigate":1,"compare":1,"decide":1,"listen":2,"rally":2}.get(inv.stage,0)
@@ -1579,6 +1610,15 @@ func interact():
 		if banter_lines.is_empty()==false: pass
 		return
 	match nearest:
+		"radio":
+			# canon MID03: Sek's voice comes over the wireless once the team has the tapes
+			if not has_meta("canon_MID03") and inv.stage in ["compare","decide","listen"] and canon_scene_exists("SCN-MID03"):
+				set_meta("canon_MID03",true)
+				start_canon(["SCN-MID03"],"plain")
+			elif inv.stage=="rally":
+				sheet("tune")
+			else:
+				ui.say(t("วิทยุส่งสัญญาณเงียบๆ มีแต่เสียงซ่าฝน","The wireless hisses with rain-static. Nothing yet."))
 		"barrier":sheet("shutter")
 		"mali":
 			if inv.stage=="meet":
@@ -1624,9 +1664,7 @@ func interact():
 					start_canon(["SCN-M05"],"fight")
 				else:open_fight()
 			elif inv.finish():
-				# canon: the final checkpoint lets the player choose among all five endings;
-				# E5 asks for spirit-care prerequisites (shrine rite + enough side quests)
-				play_ending("E5" if inv.choice=="publish" and spirit_care_ready() else ("E1" if inv.choice=="publish" else "E2"))
+				sheet("ending_pick")
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
@@ -1635,7 +1673,7 @@ func _input(ev):
 		KEY_F1:[Vector3(0,0.2,14.0),Vector3(0,0.2,30.0)],
 		KEY_F2:[Vector3(0,0.2,28.0),Vector3(0,0.2,38.0)],
 		KEY_F3:[Vector3(1.5,0.2,38.0),Vector3(7.5,0.2,46.0)],
-		KEY_F4:[Vector3(4.5,0.2,43.0),Vector3(7.5,0.2,46.0)],
+		KEY_F4:[Vector3(8.0,0.2,43.7),Vector3(8.7,0.8,44.9)],
 		KEY_F5:[Vector3(11.5,0.2,49.5),Vector3(16.5,0.2,55.0)],
 		KEY_F6:[Vector3(-7.5,0.2,-6.0),Vector3(-12.5,0.2,-6.0)],
 		KEY_F7:[Vector3(-9.5,0.2,-8.5),Vector3(14.0,0.2,-22.0)],
