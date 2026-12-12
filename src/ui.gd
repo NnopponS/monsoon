@@ -221,6 +221,11 @@ func add_inventory(id:String,label:String):
 	inv_box.add_child(row)
 	inv_items[id]=row
 
+func remove_inventory(id:String):
+	if not inv_items.has(id):return
+	inv_items[id].queue_free()
+	inv_items.erase(id)
+
 func label_style(l:Label,n:int,c:Color):
 	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size",n)

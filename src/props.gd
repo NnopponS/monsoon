@@ -93,6 +93,32 @@ static func make_item(id: String) -> Node3D:
 			wrap.material_override = _mat("#d8c99b", 0.9, 0.1)
 			wrap.position.y = 0.03
 			root.add_child(wrap)
+		"item_kite":
+			# kid's diamond kite — red/yellow paper with a tail
+			var paper := MeshInstance3D.new()
+			var tri := PrismMesh.new()
+			tri.size = Vector3(0.34, 0.02, 0.42)
+			paper.mesh = tri
+			paper.material_override = _mat("#c8452f", 0.7, 0.2)
+			paper.position.y = 0.05
+			paper.rotation.z = 0.35
+			root.add_child(paper)
+			var spar := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = Vector3(0.02, 0.015, 0.46)
+			spar.mesh = sb
+			spar.material_override = _mat("#8a6d3f", 0.8, 0.1)
+			spar.position.y = 0.065
+			spar.rotation.z = 0.35
+			root.add_child(spar)
+			for ti in range(3):
+				var tail := MeshInstance3D.new()
+				var tb := BoxMesh.new()
+				tb.size = Vector3(0.03, 0.01, 0.09)
+				tail.mesh = tb
+				tail.material_override = _mat("#e8d35a", 0.7, 0.2)
+				tail.position = Vector3(0.02 * ti, 0.04, 0.24 + 0.1 * ti)
+				root.add_child(tail)
 		"item_candle":
 			# squat yellow votive candle with a wick
 			var body := MeshInstance3D.new()

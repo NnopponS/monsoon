@@ -502,6 +502,22 @@ func build_atmosphere(world: Node3D) -> void:
 		b.visible = false
 		world.add_child(b)
 		fish.append({"n": b, "t": _rng.randf_range(2.0, 9.0), "phase": 0.0, "x": _rng.randf_range(-4.5, -0.5), "z": _rng.randf_range(-14.8, -13.0)})
+	var oat := _make_villager({"shirt": "#c9852f", "wrap": "#37424e"}, 1)
+	oat.name = "npc_oat"
+	oat.scale = Vector3(0.72, 0.72, 0.72)
+	oat.position = Vector3(1.7, -0.42, 24.5)
+	oat.rotation.y = -0.8
+	oat.set_meta("npc_tag", "npc_oat")
+	var oat_label := Label3D.new()
+	oat_label.text = "โอ๊ต"
+	oat_label.font_size = 42
+	oat_label.pixel_size = 0.012
+	oat_label.position = Vector3(0, 2.6, 0)
+	oat_label.modulate = Color(0.95, 0.9, 0.75, 0.85)
+	oat_label.outline_size = 6
+	oat_label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
+	oat.add_child(oat_label)
+	world.add_child(oat)
 	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3)
 	pray_npc.position = Vector3(0.0, -0.42, 36.4)
 	pray_npc.rotation.y = PI
