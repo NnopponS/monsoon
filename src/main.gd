@@ -748,6 +748,20 @@ func finish_canon():
 		reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."));return
 	if canon_after=="rally":
 		reopen_world();ui.say(t("ขิม: เสียงมาจากท่าล่างจริง ๆ ต้น เก็บเทปไว้นะ","Khim: It came from the lower pier. Keep that tape, Ton."));return
+	if canon_after=="plain":
+		reopen_world();return
+	if canon_after=="ask":
+		sheet("ask");return
+	if canon_after=="tune":
+		sheet("tune");return
+	if canon_after=="compare":
+		sheet("compare");return
+	if canon_after=="fight":
+		open_fight();return
+	if canon_after=="rope_done":
+		reopen_world()
+		ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if inv.rope_choice=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
+		return
 	if canon_after.begins_with("clue_"):
 		reopen_world()
 		match canon_after:
@@ -794,6 +808,10 @@ func act(code:String):
 		"take_rope","copy_rope":
 			if inv.choose_rope(code):
 				boatman_view.present_fixture(code=="copy_rope")
+				if not has_meta("canon_M06"):
+					set_meta("canon_M06",true)
+					start_canon(["SCN-M06"],"rope_done")
+					return
 				reopen_world()
 				ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if code=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
 			return
@@ -821,9 +839,19 @@ func act(code:String):
 				for method in ["open_shutter","open_barrier","lift_shutter"]:
 					if world.has_method(method):world.call(method);break
 				reopen_world();keep_latch_in_frame();return
-		"ask":sheet("ask");return
+		"ask":
+			if not has_meta("canon_M01"):
+				set_meta("canon_M01",true)
+				start_canon(["SCN-M01"],"ask")
+			else:sheet("ask")
+			return
 		"meet":
-			if inv.meet():reopen_world();return
+			if inv.meet():
+				if not has_meta("canon_M02"):
+					set_meta("canon_M02",true)
+					start_canon(["SCN-M02"],"plain")
+				else:reopen_world()
+				return
 	if page in ["ledger","notice","crate"]:
 		var source:=page
 		if inv.mark_fact(page,code):
@@ -887,13 +915,25 @@ func interact():
 					set_meta("canon_p02_done",true)
 					start_canon(["SCN-P02"],"talk")
 				else:sheet("talk")
-			elif inv.stage=="compare":sheet("compare")
+			elif inv.stage=="compare":
+				if not has_meta("canon_M04"):
+					set_meta("canon_M04",true)
+					start_canon(["SCN-M04"],"compare")
+				else:sheet("compare")
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"ghost":
-			wave_clock=0.0;last_bell=-1;sheet("tune")
+			wave_clock=0.0;last_bell=-1
+			if not has_meta("canon_M03"):
+				set_meta("canon_M03",true)
+				start_canon(["SCN-M03"],"tune")
+			else:sheet("tune")
 		"dock":
-			if inv.start_boatman():open_fight()
+			if inv.start_boatman():
+				if not has_meta("canon_M05"):
+					set_meta("canon_M05",true)
+					start_canon(["SCN-M05"],"fight")
+				else:open_fight()
 			elif inv.finish():
 				var end_id:= "END-E1" if inv.choice=="publish" else "END-E2"
 				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2"],"done")

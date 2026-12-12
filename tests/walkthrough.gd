@@ -129,7 +129,7 @@ func click(n:int):
 	if failed:return
 	var b:Button=g.ui.buttons.get_child(n)
 	check(b.is_visible_in_tree() and not b.disabled,"choice enabled: "+b.text)
-	for i in g.ui.buttons.get_child_count()+2:
+	for i in g.ui.buttons.get_child_count()*3:
 		if b.has_focus():break
 		key(KEY_TAB,true);key(KEY_TAB,false)
 		await process_frame
