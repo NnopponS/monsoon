@@ -1188,6 +1188,25 @@ func has_skill(idx:int)->bool:
 	var l:=skill_list()
 	return idx<l.size() and l[idx][3]
 
+func canon_scene_exists(sid:String)->bool:
+	var db=DBScript.new()
+	if db.load_from(DBScript.PATH)!=OK:return false
+	return not db.get_lines(sid).is_empty()
+
+func spirit_care_ready()->bool:
+	# canon E5 prerequisite: the shrine rite done and the village's small wrongs mostly righted
+	return int(get_meta("offerings_placed",0))>=3 and side_quest_count()>=6
+
+func play_ending(end_id:String):
+	var scenes:Array=["END-SHARED"]
+	for c in ["C1","C2","C3","C4","C5"]:
+		var sid:="END-%s-%s"%[end_id,c]
+		if canon_scene_exists(sid): scenes.append(sid)
+	for i in range(1,6):
+		var pid:="POST-TRUTH-0%d"%i
+		if canon_scene_exists(pid): scenes.append(pid)
+	start_canon(scenes,"done")
+
 func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
 	if not ui.modal or not allowed_choices.has(code):return
@@ -1605,11 +1624,30 @@ func interact():
 					start_canon(["SCN-M05"],"fight")
 				else:open_fight()
 			elif inv.finish():
-				var end_id:= "END-E1" if inv.choice=="publish" else "END-E2"
-				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2","POST-TRUTH-01","POST-TRUTH-02","POST-TRUTH-03","POST-TRUTH-04","POST-TRUTH-05"],"done")
+				# canon: the final checkpoint lets the player choose among all five endings;
+				# E5 asks for spirit-care prerequisites (shrine rite + enough side quests)
+				play_ending("E5" if inv.choice=="publish" and spirit_care_ready() else ("E1" if inv.choice=="publish" else "E2"))
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
+	# TEMP-QA-ONLY: keyboard teleports for round-4 visual inspection; revert after test.
+	var qa_spots:={
+		KEY_F1:[Vector3(0,0.2,14.0),Vector3(0,0.2,30.0)],
+		KEY_F2:[Vector3(0,0.2,28.0),Vector3(0,0.2,38.0)],
+		KEY_F3:[Vector3(1.5,0.2,38.0),Vector3(7.5,0.2,46.0)],
+		KEY_F4:[Vector3(4.5,0.2,43.0),Vector3(7.5,0.2,46.0)],
+		KEY_F5:[Vector3(11.5,0.2,49.5),Vector3(16.5,0.2,55.0)],
+		KEY_F6:[Vector3(-7.5,0.2,-6.0),Vector3(-12.5,0.2,-6.0)],
+		KEY_F7:[Vector3(-9.5,0.2,-8.5),Vector3(14.0,0.2,-22.0)],
+		KEY_F8:[Vector3(-4.6,0.2,16.7),Vector3(-4.6,0.2,18.0)],
+		KEY_F9:[Vector3(-4.0,0.2,-10.5),Vector3(-4.0,0.2,-13.5)],
+	}
+	if ev is InputEventKey and ev.pressed and not ev.echo and qa_spots.has(ev.keycode) and canon==null and not ui.modal:
+		var spec:Array=qa_spots[ev.keycode]
+		p.global_position=spec[0]
+		p.face(spec[1])
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_SPACE and tune_sheet_open():
 		register_tap()
 		get_viewport().set_input_as_handled()
