@@ -274,8 +274,10 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"]}
-	return t(names[k][0],names[k][1]) if names.has(k) else ""
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
+	if names.has(k): return t(names[k][0],names[k][1])
+	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
+	return ""
 func targets()->Array:
 	var stage_targets:Array=[]
 	match inv.stage:
