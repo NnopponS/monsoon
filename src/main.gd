@@ -603,6 +603,7 @@ func _process(dt):
 	tick_ghost_rush(dt)
 	tick_swim()
 	tick_ambient_sys()
+	tick_ghost_safehouse()
 	district_tick()
 	mimic_tick(dt)
 	ghost_extras_tick(dt)
@@ -2418,6 +2419,14 @@ func tick_ghost_rush(dt:float):
 
 var swim_barked:={"shallow":false,"deep":false}
 var ambient_sys_barked:={"water":false,"farm":false}
+func tick_ghost_safehouse():
+	if has_meta("barked_safehouse") or inv.stage!="listen" or canon!=null: return
+	if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible:
+		var shop:=Vector3(0.9,0.0,4.2)
+		if actors.ghost.global_position.distance_to(shop)<7.5 and canon_scene_exists("SYS-GHOST-AT-SAFEHOUSE"):
+			set_meta("barked_safehouse",true)
+			play_scene_barks("SYS-GHOST-AT-SAFEHOUSE")
+
 func tick_ambient_sys():
 	if canon!=null or ui.modal: return
 	var zp2:Vector3=p.global_position
