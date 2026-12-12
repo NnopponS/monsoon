@@ -73,6 +73,10 @@ func setup() -> void:
 	_mark("party_khim",Vector3(-2.36,.01,11.40))
 	_mark("party_aom",Vector3(2.37,.01,10.08))
 	_mark("party_ek",Vector3(2.05,.01,12.52))
+	var outskirts=load("res://src/outskirts.gd").new()
+	outskirts.name="Outskirts"
+	add_child(outskirts)
+	outskirts.build(self)
 	_flush()
 
 func can_use_shop_counter(player_feet:Vector3)->bool:
@@ -517,7 +521,7 @@ void sky(){
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin=16.;env.fog_depth_end=68.;env.fog_depth_curve=1.25
+	env.fog_depth_begin=22.;env.fog_depth_end=150.;env.fog_depth_curve=1.6
 	env.fog_density=.66;env.fog_light_color=Color("#485a70");env.fog_sky_affect=0.0
 	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
 	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
