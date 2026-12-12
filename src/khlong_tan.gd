@@ -73,6 +73,7 @@ func setup() -> void:
 	_mark("party_khim",Vector3(-2.36,.01,11.40))
 	_mark("party_aom",Vector3(2.37,.01,10.08))
 	_mark("party_ek",Vector3(2.05,.01,12.52))
+	_approach_village()
 	var outskirts=load("res://src/outskirts.gd").new()
 	outskirts.name="Outskirts"
 	add_child(outskirts)
@@ -168,7 +169,9 @@ func _landing() -> void:
 			if a.z> -1.85:_fence(a,Vector3(-7.75,0,-1.85),1)
 			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
 	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-14.93),11)
-	_fence(Vector3(-7.75,0,13.64),Vector3(7.73,0,13.64),7)
+	# the south strip opens onto the village road: fences stop at the road edges
+	_fence(Vector3(-7.75,0,13.64),Vector3(-2.20,0,13.64),3)
+	_fence(Vector3(2.20,0,13.64),Vector3(7.73,0,13.64),3)
 	_fence(Vector3(-8.04,0,-12.50),Vector3(-8.04,0,-15.06),1)
 	_fence(Vector3(-8.04,0,-15.03),Vector3(7.72,0,-15.03),7)
 	# Notice is attached to a sloping wooden display, with slips for upper / lower pier.
@@ -316,6 +319,53 @@ func _entrance_shutter() -> void:
 	_shutter_collision.add_child(cs); add_child(_shutter_collision); _shutter_collision.position=Vector3(0,1.37,z)
 	_gate_hardware=GateHardware.new();_gate_hardware.name="MarketLatchAssembly";add_child(_gate_hardware)
 	_gate_hardware.build(self,_shutter)
+
+
+func _approach_village() -> void:
+	# Raised market strip steps down onto packed-earth road running south
+	# through the stilt-house row. The road bends east at the shrine and ends
+	# in dense scrub: a natural boundary instead of a visible wall.
+	_solid(Vector3(0,-.28,26.5),Vector3(5.6,.30,26.0))
+	for i in 44:
+		var z:float=13.9+i*.60
+		_block(Vector3(0,-.125,z),Vector3(4.6,.10,.55),["soil","mud","soil","sand"][i%4])
+	# scattered flat stones and plank patches
+	for i in 16:
+		var z:float=14.6+i*1.45
+		_block(Vector3((-1.0+float(i%3)*1.05),-.065,z),Vector3(.62,.045,.44),"rail" if i%4==0 else "moss")
+	# stilt houses flank the road, fronts facing inward
+	var rows:=[[-4.7,16.6,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,21.8,2.7,1.9,-1],[4.8,23.6,2.2,1.6,1],[-4.6,27.9,2.4,1.7,-1],[4.7,30.2,2.6,2.0,1],[-4.8,33.5,2.2,1.6,-1]]
+	for i in rows.size():
+		var v:Array=rows[i]
+		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i+2)
+		_solid(Vector3(v[0]+v[4]*(v[2]-.2),-.5,v[1]),Vector3(.5,3.2,v[3]*2.1))
+	# road narrows east at the end: spirit shrine under the big rain tree
+	_block(Vector3(0,.15,37.8),Vector3(1.1,.5,.9),"tile")
+	_block(Vector3(0,.75,37.8),Vector3(.66,.72,.58),"red")
+	_block(Vector3(0,1.28,37.8),Vector3(.94,.10,.82),"tile")
+	for side in [-1,1]:
+		_beam(Vector3(side*.4,.35,38.35),Vector3(side*.4,1.0,38.35),.022,"teak")
+	_solid(Vector3(0,.6,37.8),Vector3(1.2,1.5,1.0))
+	# boundary scrub wall and far fencing beyond the shrine
+	for i in 26:
+		var x:float=-9.0+i*.72
+		_beam(Vector3(x,-.3,40.6+i%3*.21),Vector3(x+.12,1.3+i%4*.35,40.7),.09,"rail")
+	for i in 18:
+		var z:float=14.2+i*1.5
+		_beam(Vector3(-8.8,-.3,z),Vector3(-8.7,1.1+i%3*.3,z+.2),.085,"rail")
+		_beam(Vector3(8.8,-.3,z),Vector3(8.7,1.15+i%4*.28,z-.15),.085,"rail")
+	_solid(Vector3(0,.8,41.2),Vector3(20,3.4,1.2))
+	_solid(Vector3(-9.2,.8,27.5),Vector3(1.2,3.4,28))
+	_solid(Vector3(9.2,.8,27.5),Vector3(1.2,3.4,28))
+	# simple plank bridge over the roadside ditch at mid-road
+	for i in 7:
+		_block(Vector3(-2.9+i*.16,-.02,24.4),Vector3(.15,.05,1.7),"wood")
+	# a couple of road-side props: baskets, pots, a lean-to cart
+	_crate(Vector3(2.9,-.30,18.9),.62,.44,.55)
+	_crate(Vector3(-2.7,-.30,29.6),.54,.38,.49)
+	_beam(Vector3(3.4,-.28,25.9),Vector3(3.4,.72,25.9),.05,"teak")
+	_beam(Vector3(4.5,-.28,25.9),Vector3(4.5,.72,25.9),.05,"teak")
+	_block(Vector3(3.95,.74,25.9),Vector3(1.5,.07,1.2),"reed")
 
 func gate_is_passable()->bool:
 	return is_instance_valid(_shutter_collision) and _shutter_collision.collision_layer==0
