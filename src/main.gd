@@ -585,6 +585,7 @@ func _process(dt):
 	mimic_tick(dt)
 	ghost_extras_tick(dt)
 	rally_tick()
+	prologue_beats_tick()
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -1245,7 +1246,7 @@ func finish_canon():
 			save_game()
 			reopen_world()
 			var chain:Array=[]
-			for aid in ["SCN-A301","SCN-A302","SCN-A303","SCN-A304"]:
+			for aid in ["SCN-PM06","SCN-A301","SCN-A302","SCN-A303","SCN-A304"]:
 				if canon_scene_exists(aid): chain.append(aid)
 			ui.say(t("เอก: บาน A มันยังไม่เปิด! ต้องไปที่โรงสูบก่อน","Ek: Gate A still isn't open! We have to get to the pump station first."))
 			start_canon(chain,"plain")
@@ -1663,6 +1664,19 @@ const RALLY_BEATS:={
 	"SCN-R05":Vector3(1.35,0.0,3.4),
 	"SCN-R06":Vector3(2.8,0.0,32.0),
 }
+var p03_done:=false
+func prologue_beats_tick():
+	if canon!=null or ui.modal: return
+	# P03: the first deep step into the village lanes — the smell of home after a year away
+	if not p03_done and inv.stage in ["investigate","listen"] and p.global_position.z>16.0 and absf(p.global_position.x)<5.5:
+		p03_done=true
+		if canon_scene_exists("SCN-P03"): start_canon(["SCN-P03"],"plain")
+		return
+	# P04: the fuse-box sting — first time the player enters the market dark at night listen
+	if not has_meta("canon_P04") and inv.stage=="listen" and p.global_position.z<4.0 and p.global_position.z>-6.0 and absf(p.global_position.x)<4.0:
+		set_meta("canon_P04",true)
+		if canon_scene_exists("SCN-P04"): start_canon(["SCN-P04"],"plain")
+
 func rally_tick():
 	if inv.stage!="rally" or canon!=null or ui.modal: return
 	for rid in RALLY_BEATS:
