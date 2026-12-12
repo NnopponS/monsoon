@@ -57,6 +57,58 @@ static func make_item(id: String) -> Node3D:
 			cap.material_override = _mat("#c9b96a", 0.45, 0.5)
 			cap.position.y = 0.135
 			root.add_child(cap)
+		"item_flowers":
+			# jasmine garland: a ring of small pale spheres on a string
+			for i in 10:
+				var bud := MeshInstance3D.new()
+				var bs := SphereMesh.new()
+				bs.radius = 0.022; bs.height = 0.04
+				bud.mesh = bs
+				bud.material_override = _mat("#e8e4cf", 0.9, 0.2)
+				var ang := TAU * i / 10.0
+				bud.position = Vector3(cos(ang) * 0.055, 0.03, sin(ang) * 0.055)
+				root.add_child(bud)
+			var center := MeshInstance3D.new()
+			var cs := SphereMesh.new()
+			cs.radius = 0.02; cs.height = 0.035
+			center.mesh = cs
+			center.material_override = _mat("#c94f42", 0.8, 0.25)
+			center.position.y = 0.03
+			root.add_child(center)
+		"item_incense":
+			# bundle of thin sticks in a paper wrap
+			for i in 5:
+				var stick := MeshInstance3D.new()
+				var st := CylinderMesh.new()
+				st.top_radius = 0.004; st.bottom_radius = 0.004; st.height = 0.18
+				stick.mesh = st
+				stick.material_override = _mat("#8a5b3c", 0.85, 0.15)
+				stick.position = Vector3((i - 2) * 0.012, 0.09, (i % 2) * 0.01)
+				stick.rotation.z = (i - 2) * 0.04
+				root.add_child(stick)
+			var wrap := MeshInstance3D.new()
+			var wb := BoxMesh.new()
+			wb.size = Vector3(0.07, 0.05, 0.03)
+			wrap.mesh = wb
+			wrap.material_override = _mat("#d8c99b", 0.9, 0.1)
+			wrap.position.y = 0.03
+			root.add_child(wrap)
+		"item_candle":
+			# squat yellow votive candle with a wick
+			var body := MeshInstance3D.new()
+			var bc := CylinderMesh.new()
+			bc.top_radius = 0.028; bc.bottom_radius = 0.03; bc.height = 0.09
+			body.mesh = bc
+			body.material_override = _mat("#e3c96f", 0.7, 0.3)
+			body.position.y = 0.045
+			root.add_child(body)
+			var wick := MeshInstance3D.new()
+			var wc := CylinderMesh.new()
+			wc.top_radius = 0.002; wc.bottom_radius = 0.002; wc.height = 0.02
+			wick.mesh = wc
+			wick.material_override = _mat("#2c2418", 0.9, 0.1)
+			wick.position.y = 0.1
+			root.add_child(wick)
 	# gentle attention glint: a small emissive disc beneath
 	var glow := MeshInstance3D.new()
 	var disc := CylinderMesh.new()

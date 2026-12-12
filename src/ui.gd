@@ -215,11 +215,11 @@ func add_inventory(id:String,label:String):
 		inv_box.offset_left=14;inv_box.offset_bottom=-16;inv_box.offset_top=-150
 		inv_box.add_theme_constant_override("separation",3)
 		root.add_child(inv_box)
-	inv_items[id]=true
 	var row:=Label.new()
 	row.text="◈ "+label
 	label_style(row,13,Color("#d8c99b"))
 	inv_box.add_child(row)
+	inv_items[id]=row
 
 func label_style(l:Label,n:int,c:Color):
 	l.mouse_filter=Control.MOUSE_FILTER_IGNORE

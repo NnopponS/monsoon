@@ -94,6 +94,8 @@ func _ready():
 	add_child(cinematics)
 	cinematics.setup(ui.root)
 	p.host_game=self
+	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.2,37.3)
+	add_child(shrine_mark);marks["shrine"]=shrine_mark
 	setup_examine()
 	if ambience:
 		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
@@ -279,9 +281,9 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","item_gear","item_oil"]
-		"listen": stage_targets=["ghost","sluice","item_gear","item_oil"]
-		"rally": stage_targets=["dock","sluice","item_gear","item_oil"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
+		"listen": stage_targets=["ghost","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
+		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
 	return stage_targets
@@ -849,6 +851,33 @@ func setup_examine():
 		var m:=Node3D.new();m.name=id;m.position=pos
 		add_child(m);marks[id]=m
 
+func try_offer_at_shrine():
+	var placed:int=int(get_meta("offerings_placed",0))
+	var todo:Array=[]
+	for oid in ["item_flowers","item_incense","item_candle"]:
+		if ui.inv_items.has(oid): todo.append(oid)
+	if todo.is_empty():
+		ui.say(t("ศาลเงียบๆ ถ้ามีของไหว้คงดี ชาวบ้านยังแวะมาทุกเช้า","The shrine is quiet. It misses its offerings — the villagers still come every dawn."))
+		return
+	for oid in todo:
+		var row=ui.inv_items.get(oid)
+		ui.inv_items.erase(oid)
+		if row is Control: row.queue_free()
+		placed+=1
+		# visually rest the offering on the shrine step
+		var rest=load("res://src/props.gd").make_item(oid)
+		rest.scale=Vector3.ONE*0.8
+		rest.position=Vector3(-0.35+0.35*placed,0.42,37.45)
+		add_child(rest)
+	set_meta("offerings_placed",placed)
+	if ambience: ambience.play_event("res://assets/audio/temple_bell.ogg",-13.0)
+	if placed>=3:
+		ui.say(t("ออม: ...เทียนติดแล้ว ดูสิ ควันธูปลอยตรงขึ้นเลย ทางนี้ยังมีคนดูแลอยู่นะ","Aom: ...the candle is lit. Look — the smoke rises straight. Someone still tends this path."))
+		inv.trust+=1
+		ui.add_inventory("blessing",t("ศาลที่ได้รับไหว้","Tended shrine"))
+	else:
+		ui.say(t("วางของไหว้ลงบนศาล (%d/3)"%placed,"You rest the offering on the shrine (%d/3)."%placed))
+
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
 	canon_after=after
@@ -1108,7 +1137,7 @@ func take_world_item(id:String):
 	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():node.visible=false)
 	marks.erase(id)
-	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can")}[id]
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle")}[id]
 	ui.add_inventory(id,label)
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
 	# physical combine: oil + gear = greased gear
@@ -1165,7 +1194,8 @@ func interact():
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
-		"item_gear","item_oil":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle":take_world_item(nearest)
+		"shrine":try_offer_at_shrine()
 		"sluice":
 			if ui.inv_items.has("greased_gear") and not has_meta("sluice_fixed"):
 				place_greased_gear()
