@@ -1209,6 +1209,13 @@ func district_tick():
 		"z_tower":["SCN-S04",Rect2(Vector2(9.0,-25.0),Vector2(10.0,8.0))],
 	}
 	var pp:=Vector2(p.global_position.x,p.global_position.z)
+	# school second visit: the teacher's hidden register (canon S05)
+	if has_meta("zdone_z_school") and not has_meta("zdone2_school") and canon_scene_exists("SCN-S05"):
+		var sr:=Rect2(Vector2(11.0,48.0),Vector2(12.0,10.0))
+		if sr.has_point(pp):
+			set_meta("zdone2_school",true)
+			start_canon(["SCN-S05"],"plain")
+			return
 	for zid in zones:
 		if has_meta("zdone_"+zid):continue
 		var rect:Rect2=zones[zid][1]
@@ -1549,6 +1556,9 @@ func is_player_hidden()->bool:
 
 func enter_chamber():
 	ui.say(t("บันไดเหล็กลื่น กลิ่นน้ำเน่าและเทียนลอยขึ้นมา","The iron ladder is slick. A smell of stagnant water and candle wax rises."))
+	if not has_meta("canon_S06") and canon_scene_exists("SCN-S06"):
+		set_meta("canon_S06",true)
+		start_canon(["SCN-S06"],"plain")
 	p.global_position=Vector3(-10.0,-5.9,-4.2)
 	p.face(Vector3(-12.5,-6.2,-8.5))
 	if horror: horror.jumpscare(0.45,"sting")
@@ -1712,8 +1722,20 @@ func interact():
 			if not has_meta("canon_MID03") and inv.stage in ["compare","decide","listen"] and canon_scene_exists("SCN-MID03"):
 				set_meta("canon_MID03",true)
 				start_canon(["SCN-MID03"],"plain")
-			elif inv.stage=="rally":
-				sheet("tune")
+			elif inv.stage in ["rally","act3"]:
+				# after Sek makes contact the wireless keeps carrying live traffic
+				var radio_seq:Array=["RADIO-LIVE-01","RADIO-LIVE-02","RADIO-LIVE-03","RADIO-BOUND-01","RADIO-BOUND-02","RADIO-BOUND-03","RADIO-EDIT-01","RADIO-EDIT-02","RADIO-NOP-01"]
+				var ridx:int=int(get_meta("radio_idx",0))
+				var played:=false
+				while ridx<radio_seq.size():
+					if canon_scene_exists(radio_seq[ridx]):
+						set_meta("radio_idx",ridx+1)
+						start_canon([radio_seq[ridx]],"plain")
+						played=true
+						break
+					ridx+=1
+				if not played:
+					ui.say(t("วิทยุส่งสัญญาณเงียบๆ มีแต่เสียงซ่าฝน","The wireless hisses with rain-static. Nothing more tonight."))
 			else:
 				ui.say(t("วิทยุส่งสัญญาณเงียบๆ มีแต่เสียงซ่าฝน","The wireless hisses with rain-static. Nothing yet."))
 		"barrier":sheet("shutter")

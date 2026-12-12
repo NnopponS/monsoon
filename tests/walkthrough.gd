@@ -309,6 +309,7 @@ func run():
 		await turn(xz(marker("chamber_hatch")))
 		check(g.nearest_to_player()=="chamber_hatch","facing the service hatch; actual "+str(g.nearest_to_player()))
 		interact()
+		await drain_canon()
 		await hold_frames(4)
 		check(g.p.global_position.y<-4.0,"the hatch descent puts the player below grade")
 		await turn(xz(marker("chamber_bundles")))
