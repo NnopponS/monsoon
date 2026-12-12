@@ -706,6 +706,22 @@ func _village() -> void:
 		var psc:=0.75+0.3*((i*37)%10)/10.0
 		palm.scale=Vector3.ONE*psc
 		add_child(palm)
+	# broadleaf shade trees inside the village rows — real CC0 broadleafs placed
+	# between houses and at lane ends; before this the lane read bare.
+	var tree_paths:=["res://assets/models/flora/tree_v0.glb","res://assets/models/flora/tree_v1.glb","res://assets/models/flora/tree_v2.glb"]
+	var vtrees:Array=[]
+	for tp2 in tree_paths:
+		if ResourceLoader.exists(tp2): vtrees.append(load(tp2))
+	var tree_spots:=[[-7.6,13.2],[7.4,16.8],[-7.9,21.5],[7.8,27.5],[-7.5,33.0],[6.9,36.4],[-3.2,38.9],[3.6,39.4],[-7.2,17.9],[7.5,31.2]]
+	for ti in tree_spots.size():
+		if vtrees.is_empty(): break
+		var v=tree_spots[ti]
+		var tr:Node3D=(vtrees[ti%vtrees.size()] as PackedScene).instantiate()
+		tr.position=Vector3(v[0],-.42,v[1])
+		tr.rotation.y=ti*1.13
+		var tsc:=0.55+0.35*((ti*29)%10)/10.0
+		tr.scale=Vector3.ONE*tsc
+		add_child(tr)
 	# Catchment gutters and a hand-operated water-level board on the pier.
 	for side in [-1,1]:
 		for i in 9:
