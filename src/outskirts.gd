@@ -194,6 +194,11 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(6.6, 0.02, 8.9), Vector3(6.9, 0.02, -2.5), Vector3(6.1, 0.02, -3.3), Vector3(6.0, 0.02, 8.2)],
 		[Vector3(-0.8, 0.02, 3.2), Vector3(2.9, 0.02, -5.6), Vector3(3.6, 0.02, -4.4), Vector3(0.4, 0.02, 3.9)],
 		[Vector3(-3.4, 0.08, -13.5), Vector3(-6.8, 0.08, -13.8), Vector3(-7.1, 0.08, -13.1), Vector3(-3.8, 0.08, -12.9)],
+		# village road routes — y=-0.42 ground level south of the market strip
+		[Vector3(-1.2, -0.42, 15.0), Vector3(1.0, -0.42, 22.5), Vector3(0.6, -0.42, 30.5), Vector3(-1.0, -0.42, 21.0)],
+		[Vector3(1.5, -0.42, 33.5), Vector3(-0.8, -0.42, 27.0), Vector3(-1.3, -0.42, 18.0), Vector3(0.9, -0.42, 28.5)],
+		[Vector3(0.2, -0.42, 36.0), Vector3(-1.5, -0.42, 31.0), Vector3(1.2, -0.42, 24.0), Vector3(1.4, -0.42, 34.0)],
+		[Vector3(-0.5, -0.42, 17.5), Vector3(1.3, -0.42, 20.0), Vector3(0.2, -0.42, 15.5), Vector3(-1.4, -0.42, 19.5)],
 	]
 	var outfits := [
 		{"shirt": "#7a5b74", "wrap": "#41435c"},
@@ -204,6 +209,10 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#a08c5a", "wrap": "#3f4a3a"},
 		{"shirt": "#74624e", "wrap": "#513f4e"},
 		{"shirt": "#5e5544", "wrap": "#2f3e46"},
+		{"shirt": "#6d4f5e", "wrap": "#45423a"},
+		{"shirt": "#54676b", "wrap": "#594a38"},
+		{"shirt": "#7d6a4a", "wrap": "#39464f"},
+		{"shirt": "#5f5a6e", "wrap": "#4a3f33"},
 	]
 	for i in routes.size():
 		var v := _make_villager(outfits[i], i)
