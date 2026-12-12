@@ -27,7 +27,7 @@ func run():
 	tap_key(KEY_ESCAPE);ck(g.page=="pause","Esc pauses P00")
 	tap_key(KEY_ESCAPE);ck(g.page=="p00" and g.opening.beat=="phone","Esc returns to current P00 beat")
 	tap_key(KEY_E);ck(g.opening.beat=="fon","landline answered; signed tape")
-	ck("รื้อประตูน้ำวันมะรืน" in g.ui.body.text or "day after tomorrow" in g.ui.body.text,"specific demolition motive")
+	ck("รื้อประตูน้ำ" in g.ui.body.text or "floodgate" in g.ui.body.text,"specific demolition motive")
 	tap_key(KEY_E);ck(g.opening.beat=="unsigned","unsigned cassette")
 	ck(not ("เทปปลอม" in g.ui.body.text or "fake" in g.ui.body.text.to_lower()),"no source reveal")
 	tap_key(KEY_E);ck(g.opening.beat=="unsigned","cannot skip the knock clue")

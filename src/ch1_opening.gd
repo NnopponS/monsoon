@@ -46,19 +46,44 @@ func setup(owner_game):
 	show_beat()
 
 func tr_line(th:String,en:String)->String:return host.t(th,en)
+
+const DBScript = preload("res://src/dialogue_db.gd")
+var _db=null
+func db():
+	if _db==null:
+		_db=DBScript.new()
+		_db.load_from(DBScript.PATH)
+	return _db
+
+## Spoken line from redesign canon ("SCN-P00-00X") formatted as "speaker: text"
+## in the active language. Falls back to the legacy hardcoded string when the
+## database is unavailable (e.g. stripped export) so the scene never breaks.
+func canon(line_id:String,legacy_th:String,legacy_en:String)->String:
+	var d=db()
+	if d==null or not d.line_index.has(line_id):return tr_line(legacy_th,legacy_en)
+	var line:Dictionary=d.line_index[line_id]
+	var speaker_th:String=str(line.get("speaker",""))
+	var canon_id:String=str(d.character_of(line))
+	var en_name:=canon_id.capitalize().replace(" ","") if canon_id!="narrator" else ""
+	if host.ui.th:
+		var pre:String=(speaker_th+": ") if speaker_th!="" else ""
+		return pre+str(line.get("th",""))
+	var pre_en:=(en_name+": ") if en_name!="" else ""
+	return pre_en+str(line.get("en",""))
+
 func line_set()->Array:
 	match beat:
 		"package":
-			return [tr_line("ห้องเช่าต้น  ·  พลบค่ำ ตุลาคม ๒๕๔๗","Ton’s rented room  ·  Dusk, October 2004"),tr_line("ต้น: ใครวะ... ส่งมาตอนนี้","Ton: Who’d send me something now?"),tr_line("เปิดซองเปียกฝน","Open the rain-soaked envelope")]
+			return [tr_line("ห้องเช่าต้น  ·  พลบค่ำ ตุลาคม ๒๕๔๗","Ton’s rented room  ·  Dusk, October 2004"),canon("SCN-P00-001","ต้น: ใครวะ... ส่งมาตอนนี้","Ton: Who’d send me something now?"),tr_line("เปิดซองเปียกฝน","Open the rain-soaked envelope")]
 		"phone":
 			return [tr_line("ซองของต้น","Inside the envelope"),tr_line("ม้วนหนึ่งเป็นลายมือฝน อีกม้วนไม่มีชื่อ\n[โทรศัพท์บ้านดัง]","One cassette bears Fon’s handwriting. The other has no name.\n[The landline rings.]"),tr_line("รับสาย แล้วเปิดม้วนของฝน","Answer, then play Fon’s tape")]
 		"fon":
-			return [tr_line("ม้วนที่เขียนว่า “ฝน”","The cassette marked “Fon”"),tr_line("[ปลายสายเงียบ]\nฝน: ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้ว โทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว... เขาจะรื้อประตูน้ำวันมะรืน","[The line is dead.]\nFon: Ton, it’s me. Call me back. Don’t come to Khlong Tan alone… They’re tearing down the floodgate the day after tomorrow."),tr_line("เปิดม้วนที่ไม่มีชื่อ","Play the unsigned tape")]
+			return [tr_line("ม้วนที่เขียนว่า “ฝน”","The cassette marked “Fon”"),tr_line("[ปลายสายเงียบ]\n","[The line is dead.]\n")+canon("SCN-P00-002","ฝน: ต้น กูฝนเองนะ ถ้ามึงได้ฟังแล้ว โทรกลับด้วย อย่าเพิ่งลงมาคลองตาลคนเดียว... เขาจะรื้อประตูน้ำวันมะรืน","Fon: Ton, it’s me. Call me back. Don’t come to Khlong Tan alone… They’re tearing down the floodgate the day after tomorrow."),tr_line("เปิดม้วนที่ไม่มีชื่อ","Play the unsigned tape")]
 		"unsigned":
-			return [tr_line("ม้วนไม่มีชื่อ","Unsigned cassette"),tr_line("“พี่... ถ้าพี่ยังอยากเจอผม มาที่ท่าน้ำล่างก่อนฟ้าสางนะ”\nต้น: กล้า?\n“อย่าบอกใครว่าพี่จะมา”","“If you still want to see me, come to the lower pier before dawn.”\nTon: Kla?\n“Don’t tell anyone you’re coming.”"),tr_line("หยุดเทป","Stop the tape")]
+			return [tr_line("ม้วนไม่มีชื่อ","Unsigned cassette"),canon("SCN-P00-003","“พี่... ถ้าพี่ยังอยากเจอผม มาที่ท่าน้ำล่างก่อนฟ้าสางนะ”","“If you still want to see me, come to the lower pier before dawn.”")+"\n"+canon("SCN-P00-004","ต้น: กล้า?","Ton: Kla?")+"\n"+canon("SCN-P00-005","“อย่าบอกใครว่าพี่จะมา”","“Don’t tell anyone you’re coming.”"),tr_line("หยุดเทป","Stop the tape")]
 		"doubt":
-			return [tr_line("รอยสลักบนเครื่องอัดเทป","Engraved on the recorder"),tr_line("ต้น: มึงจะให้กูเชื่อยังไงวะ...\nที่ตัวเครื่องมีชื่อ “สมพร”","Ton: How am I supposed to believe you?\nThe engraving reads “Somphon.”"),tr_line("หยิบเครื่องอัดเทปของพ่อ","Take Dad’s recorder")]
-	return [tr_line("คืนก่อนเดินทาง","The night before the journey"),tr_line("ต้น: ถ้ายังอยู่จริง... พี่จะไป","Ton: If you’re really still there… I’ll go."),tr_line("ออกเดินทางไปคลองตาล","Leave for Khlong Tan")]
+			return [tr_line("รอยสลักบนเครื่องอัดเทป","Engraved on the recorder"),canon("SCN-P00-006","ต้น: มึงจะให้กูเชื่อยังไงวะ...","Ton: How am I supposed to believe you?")+"\n"+tr_line("ที่ตัวเครื่องมีชื่อ “สมพร”","The engraving reads “Somphon.”"),tr_line("หยิบเครื่องอัดเทปของพ่อ","Take Dad’s recorder")]
+	return [tr_line("คืนก่อนเดินทาง","The night before the journey"),canon("SCN-P00-007","ต้น: ถ้ายังอยู่จริง... พี่จะไป","Ton: If you’re really still there… I’ll go."),tr_line("ออกเดินทางไปคลองตาล","Leave for Khlong Tan")]
 
 func show_beat():
 	active=true
