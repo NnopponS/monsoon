@@ -101,7 +101,57 @@ func shriek_far(db: float = -8.0) -> void:
 	_play_scare("shriek", db)
 	dread = minf(1.0, dread + 0.2)
 
+var stalk_anchor := Vector3.ZERO
+var stalk_ready := false
+
+func stalk_tick(dt: float, stage: String) -> void:
+	# only during free-roam listen — scripted canon moments own the ghost transform
+	if g == null or not g.actors.has("ghost"):
+		return
+	if stage != "listen" or g.canon != null or g.ui.modal:
+		stalk_ready = false
+		return
+	var ghost: Node3D = g.actors.ghost
+	if not ghost.is_inside_tree() or not ghost.visible:
+		return
+	if not stalk_ready:
+		stalk_anchor = ghost.global_position
+		stalk_ready = true
+	var gp: Vector3 = ghost.global_position
+	var pp: Vector3 = g.p.global_position
+	var to_player := Vector3(pp.x - gp.x, 0, pp.z - gp.z)
+	var dist := to_player.length()
+	if dist < 0.05:
+		return
+	# does the player face the figure? being watched freezes it
+	var fwd := Vector3(sin(g.p.yaw), 0, cos(g.p.yaw)) * -1.0
+	var watched: bool = fwd.dot((gp - pp).normalized()) > 0.45
+	# hard cover between them also hides the player — raycast at chest height
+	var covered := false
+	if dist < 14.0:
+		var a: Vector3 = pp + Vector3(0, 1.1, 0)
+		var b: Vector3 = gp + Vector3(0, 1.1, 0)
+		var query := PhysicsRayQueryParameters3D.create(a, b, 1, [g.p.get_rid()])
+		query.hit_from_inside = true
+		covered = not g.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	if not watched and not covered:
+		var speed := 0.42 + dread * 0.5
+		ghost.global_position += to_player.normalized() * speed * dt
+		# face the player as it drifts
+		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 3.0))
+	elif watched:
+		dread = minf(1.0, dread + dt * 0.05)
+	# contact: violent flash, shriek, and the figure is simply gone — back at the water
+	var ndist: float = Vector3(ghost.global_position.x - pp.x, 0, ghost.global_position.z - pp.z).length()
+	if ndist < 1.15:
+		jumpscare(1.0, "grab")
+		blood_flash(1.0)
+		ghost.global_position = stalk_anchor
+		g.inv.trust = maxi(0, g.inv.trust - 1)
+		g.ui.say(g.t("เย็นแฉะแตะไหล่—หันไปทันแค่น้ำกระเพื่อม ความไว้ใจ -1","A wet cold touches your shoulder—you spin around to ripples only. Trust -1"))
+
 func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
+	stalk_tick(dt, stage)
 	# dread targets by situation
 	var target := 0.0
 	if stage == "listen":

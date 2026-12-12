@@ -375,6 +375,10 @@ func _approach_village() -> void:
 	# through the stilt-house row. The road bends east at the shrine and ends
 	# in dense scrub: a natural boundary instead of a visible wall.
 	_solid(Vector3(0,-.28,26.5),Vector3(5.6,.30,26.0))
+	# safety ground under the whole village bowl: wandering off the road must never
+	# become a rectangular pit you cannot climb out of
+	_solid(Vector3(0,-.56,27.0),Vector3(24.0,.28,32.0))
+	_solid(Vector3(0,-.56,15.0),Vector3(24.0,.28,8.0))
 	# entry ramp: smoothes the step down from the market strip so walking in never snags
 	for step_i in 5:
 		var rz:float=13.35+step_i*.34

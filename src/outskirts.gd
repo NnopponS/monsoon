@@ -294,7 +294,9 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		gear.mesh = cap
 		gear.position = Vector3(0, 1.68, 0)
 	gear.material_override = _flat(outfit["wrap"])
-	root.add_child(gear)
+	# accessory must ride the scaled body, not float beside it: positions above are
+	# model-space, so parent into the body which carries the scale
+	body.add_child(gear)
 	if variant % 2 == 0:
 		var basket := MeshInstance3D.new()
 		var bm := CylinderMesh.new()
@@ -305,7 +307,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		basket.mesh = bm
 		basket.material_override = _flat("#9c8a5a")
 		basket.position = Vector3(0.24, 1.15, -0.12)
-		root.add_child(basket)
+		body.add_child(basket)
 	return root
 var _detail_shader: Shader = null
 

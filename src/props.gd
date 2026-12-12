@@ -126,6 +126,24 @@ static func make_item(id: String) -> Node3D:
 			cap.material_override = _mat("#b8b8b8", 0.35, 0.6)
 			cap.position.y = 0.12
 			root.add_child(cap)
+		"item_pipe":
+			# heavy bamboo-yard pipe: rusted iron tube with tape grip
+			var tube := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.022; tm.bottom_radius = 0.022; tm.height = 0.78
+			tube.mesh = tm
+			tube.material_override = _mat("#6a5f52", 0.5, 0.55)
+			tube.position = Vector3(0, 0.06, 0)
+			tube.rotation.z = PI / 2.1
+			root.add_child(tube)
+			var grip := MeshInstance3D.new()
+			var gm := CylinderMesh.new()
+			gm.top_radius = 0.026; gm.bottom_radius = 0.026; gm.height = 0.16
+			grip.mesh = gm
+			grip.material_override = _mat("#3d3a33", 0.8, 0.05)
+			grip.position = Vector3(0.22, 0.06, 0.02)
+			grip.rotation.z = PI / 2.1
+			root.add_child(grip)
 		"item_trap":
 			# bamboo fish trap (lob) with ominous black thread bound around the neck
 			var cage := MeshInstance3D.new()

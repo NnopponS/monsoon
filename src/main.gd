@@ -28,6 +28,10 @@ var inv=Case.new()
 var boatman=inv.boatman
 var boatman_view:Node3D
 var horror=null
+var swing_cd:=0.0
+var swing_anim:=0.0
+var swing_hit_pending:=false
+var melee_player:AudioStreamPlayer=null
 var combat_pad:=false
 var p=Player.new()
 var ui=Display.new()
@@ -134,10 +138,10 @@ func _ready():
 	radio_box.mesh=rb
 	world.add_child(radio_box)
 	radio_box.position=Vector3(1.35,0.98,3.4)
-	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
+	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(-5.8,0.15,-13.2)}[item_id]
 		marks[item_id]=prop
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
@@ -198,7 +202,10 @@ func _ready():
 	field_effect.light_color=Color("#92d1bd");field_effect.omni_range=4.0;field_effect.light_energy=0.0
 	if marks.has("ghost"): marks.ghost.add_child(field_effect);field_effect.position.y=1.3
 	horror=Horror.new()
+	add_child(horror)
 	horror.setup(self)
+	melee_player=AudioStreamPlayer.new()
+	add_child(melee_player)
 	setup_knock_sound()
 	load_options()
 	if ResourceLoader.exists(ROOM_CLIENT_PATH):
@@ -300,7 +307,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -311,9 +318,9 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
-		"listen": stage_targets=["ghost","sluice","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
-		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
+		"listen": stage_targets=["ghost","sluice","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
+		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
 	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
@@ -410,6 +417,20 @@ func update_party_followers(dt:float):
 			var dist:float=flat.length()
 			if dist<0.04:continue
 			var dir:Vector3=flat/dist
+			# separation steering: never overlap siblings — push sideways, not just slow
+			for k2 in gaps:
+				if k2==k or not actors.has(k2):continue
+				var o:Node3D=actors[k2]
+				if not o.is_inside_tree():continue
+				var away:=Vector3(a.global_position.x-o.global_position.x,0,a.global_position.z-o.global_position.z)
+				var od:float=away.length()
+				if od<0.72 and od>0.001:
+					dir=(dir+away.normalized()*(0.72-od)*2.2).normalized()
+			# keep clear of the player's own space too
+			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
+			var pad:float=pa.length()
+			if pad<0.62 and pad>0.001:
+				dir=(dir+pa.normalized()*(0.62-pad)*2.4).normalized()
 			var speed:float=clampf(dist*3.0,1.2,5.6)
 			a.global_position+=dir*speed*dt
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*10.0))
@@ -468,6 +489,7 @@ func _process(dt):
 			gv=actors.ghost.visible
 			if gv: gd=actors.ghost.global_position.distance_to(p.global_position)
 		horror.tick(dt,inv.stage,gv,gd)
+	tick_melee(dt)
 	# A relocation/save restore must not leave the player watching a distant gate.
 	if latch_return and p.global_position.distance_squared_to(latch_feet)>.36:
 		cancel_latch_view()
@@ -757,7 +779,9 @@ func sheet(id:String,feedback:String=""):
 				get_tree().root.remove_meta("monsoon_online_lost")
 				body=t("การเชื่อมต่อห้องขาด กลับเข้าห้องได้จากเมนูออนไลน์","Room connection lost. Return through Online.")
 			opts=[["begin",t("เล่นคนเดียว","Solo")],["online",t("เล่นออนไลน์","Online")],["settings",t("ตั้งค่า","Settings")]]
-			if has_save():opts.append(["continue",t("เล่นต่อจากที่บันทึก","Continue")])
+			if has_save_slot(1):opts.append(["continue",t("เล่นต่อจากที่บันทึก","Continue")])
+			for sn in [2,3]:
+				if has_save_slot(sn):opts.append(["continue_slot%d"%sn,t("เล่นต่อช่อง %d","Continue slot %d")%sn])
 		"online":
 			tag=t("มรสุม  /  ออนไลน์","MONSOON  /  ONLINE")
 			title=t("เล่นกับเพื่อน","Play with friends")
@@ -767,8 +791,8 @@ func sheet(id:String,feedback:String=""):
 		"pause":
 			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
 			title=t("พักที่ชายคา","Under the Eaves")
-			body=""
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")]]
+			body=feedback
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
@@ -1097,7 +1121,26 @@ func act(code:String):
 			opening=Opening.new();add_child(opening);opening.setup(self)
 			return
 		"continue":
+			save_slot=1
 			restore_save()
+			return
+		"continue_slot2":
+			save_slot=2
+			restore_save()
+			return
+		"continue_slot3":
+			save_slot=3
+			restore_save()
+			return
+		"save2":
+			save_slot=2
+			save_game()
+			sheet("pause",t("บันทึกลงช่อง 2 แล้ว","Saved to slot 2."))
+			return
+		"save3":
+			save_slot=3
+			save_game()
+			sheet("pause",t("บันทึกลงช่อง 3 แล้ว","Saved to slot 3."))
 			return
 		"p00_next":
 			if opening.next():
@@ -1265,7 +1308,7 @@ func take_world_item(id:String):
 	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():node.visible=false)
 	marks.erase(id)
-	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery")}[id]
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip.")}[id]
 	ui.add_inventory(id,label)
 	save_game()
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
@@ -1385,7 +1428,7 @@ func interact():
 			var heard:int=int(get_meta("radio_heard",0))
 			play_scene_barks(rs[heard%rs.size()])
 			set_meta("radio_heard",heard+1)
-		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
 			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
@@ -1433,6 +1476,10 @@ func _input(ev):
 		if (ev is InputEventScreenTouch or (ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT)) and ev.pressed:
 			if opening.hit(ev.position):
 				act("p00_next");get_viewport().set_input_as_handled();return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT and canon==null and not ui.modal and inv.stage not in ["fight","entry",""] and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		try_melee_swing()
+		get_viewport().set_input_as_handled()
+		return
 	if inv.stage=="fight" and not ui.modal:
 		var button:=""
 		if ev is InputEventMouseButton and ev.pressed and not DisplayServer.is_touchscreen_available():
@@ -1503,7 +1550,10 @@ func spawn_dock_crowd():
 	ui.say(t("ชาวบ้านที่เราช่วยไว้มาส่งที่ท่าน้ำ ลุงฤทธิ์โหยหาพวกเรา","The villagers you helped come to see you off at the pier."))
 
 const SAVE_PATH:="user://monsoon_save.json"
+static func slot_path(n:int)->String:
+	return "user://monsoon_save.json" if n==1 else "user://monsoon_save_slot%d.json"%n
 var _last_saved_stage:=""
+var save_slot:=1
 
 func save_game():
 	if page in ["cover","online"] or inv.stage in ["","entry"]:return
@@ -1517,17 +1567,20 @@ func save_game():
 	for f in ["sq_kites_done","sq_pots_done","sq_antenna_done","sq_battery_done","sluice_fixed"]:
 		if has_meta(f): flags.append(f)
 	data["flags"]=flags
-	var file:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	var file:=FileAccess.open(slot_path(save_slot),FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
 		file.close()
 
 func has_save()->bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(slot_path(save_slot))
+
+func has_save_slot(n:int)->bool:
+	return FileAccess.file_exists(slot_path(n))
 
 func restore_save()->bool:
 	if not has_save():return false
-	var file:=FileAccess.open(SAVE_PATH,FileAccess.READ)
+	var file:=FileAccess.open(slot_path(save_slot),FileAccess.READ)
 	if file==null:return false
 	var data:Variant=JSON.parse_string(file.get_as_text())
 	file.close()
@@ -1551,7 +1604,7 @@ func restore_save()->bool:
 		var label:String=item_name(str(id)) if item_name(str(id))!="" else str(id)
 		ui.add_inventory(str(id),label)
 	# hide props for items that are carried or already delivered
-	for id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
+	for id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe"]:
 		var carried:bool=ui.inv_items.has(id)
 		var delivered:bool=(id=="item_kite" and has_meta("sq_kites_done")) or (id=="item_trap" and has_meta("sq_pots_done")) or (id=="item_tape_small" and has_meta("sq_antenna_done")) or (id=="item_battery" and has_meta("sq_battery_done")) or (id in ["item_flowers","item_incense","item_candle"] and int(get_meta("offerings_placed",0))>=3)
 		if (carried or delivered) and marks.has(id):
@@ -1569,6 +1622,13 @@ func restore_save()->bool:
 	if spawns.has(inv.stage):
 		p.global_position=spawns[inv.stage]
 		p.face(Vector3(0,0,-13.5))
+	# fan the party out around the player — restoring must never overlap bodies
+	var fan:Array=[Vector3(-1.4,0,1.7),Vector3(1.4,0,1.8),Vector3(0.1,0,2.6)]
+	var fi:=0
+	for member in ["party_khim","party_aom","party_ek"]:
+		if actors.has(member) and is_instance_valid(actors[member]) and actors[member].is_inside_tree():
+			actors[member].global_position=p.global_position+(fan[fi] as Vector3)
+		fi+=1
 	ui.say(t("กลับมาที่บ้านคลองตาลแล้ว ความคืบหน้าถูกบันทึกไว้","Back at Ban Khlong Tan — your progress was restored."))
 	return true
 
@@ -1593,6 +1653,66 @@ func can_reach_post()->bool:
 	var query:=PhysicsRayQueryParameters3D.create(p.cam.global_position,post,1,[p.get_rid()])
 	query.hit_from_inside=true
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func melee_power()->float:
+	# weapons and trust-driven skills: pipe doubles impact, trust sharpens timing
+	var pw:=1.0
+	if ui.inv_items.has("item_pipe"): pw*=2.0
+	if inv.trust>=3: pw*=1.3
+	if inv.trust>=5: pw*=1.3
+	return pw
+
+func melee_cooldown()->float:
+	var cd:=0.62
+	if inv.trust>=3: cd*=0.75
+	return cd
+
+func try_melee_swing():
+	if swing_cd>0.0:return
+	swing_cd=melee_cooldown()
+	swing_anim=0.30
+	swing_hit_pending=true
+	if melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
+		melee_player.stream=load("res://assets/audio/swing_whoosh.ogg")
+		melee_player.volume_db=-8.0
+		melee_player.pitch_scale=randf_range(0.92,1.1)
+		melee_player.play()
+
+func tick_melee(dt:float):
+	if swing_cd>0.0: swing_cd-=dt
+	if swing_anim>0.0:
+		swing_anim-=dt
+		# camera dip-and-twist sells the swing without any rigged arm asset
+		if view_cam:
+			var f:float=sin((0.30-swing_anim)/0.30*PI)
+			view_cam.rotation.x+=f*0.05*dt*30
+			view_cam.rotation.z+=f*0.02*dt*30
+		if swing_hit_pending and swing_anim<0.18:
+			swing_hit_pending=false
+			resolve_melee_hit()
+
+func resolve_melee_hit():
+	# cone check against visible hostile figures — the prowling ghost repels
+	var fwd:Vector3=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
+	var hit:=false
+	if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
+		var to:Vector3=actors.ghost.global_position-p.global_position
+		to.y=0
+		var dist:float=to.length()
+		var rng:float=2.0+(0.4 if inv.trust>=5 else 0.0)
+		if dist<rng and fwd.dot(to.normalized())>0.65:
+			hit=true
+			if horror: horror.blood_flash(0.35*melee_power())
+			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
+				melee_player.stream=load("res://assets/audio/melee_hit.ogg")
+				melee_player.volume_db=-6.0
+				melee_player.play()
+			# repel: the figure recoils away from the player
+			var push:Vector3=to.normalized()*1.6*melee_power()
+			actors.ghost.global_position+=push
+			ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))
+	if not hit and swing_anim>0.0:
+		pass
 
 func combat_action(action:String):
 	if coop_play and coop_play.intercept_combat(action):return
