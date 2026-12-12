@@ -39,7 +39,7 @@ func run():
 		if str(b.get_meta("choice","")).begins_with("end_E"): offers+=1
 	ck(offers==4,"ending pick offers four endings without spirit care (%d)"%offers)
 	game2.set_meta("offerings_placed",3)
-	for q in ["q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory"]: game2.set_meta(q,true)
+	for q in ["sq_kites_done","sq_pots_done","sq_antenna_done","sq_battery_done","sluice_fixed"]: game2.set_meta(q,true)
 	game2.sheet("ending_pick")
 	offers=0
 	for b in game2.ui.buttons.get_children():
