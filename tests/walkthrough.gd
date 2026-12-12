@@ -210,7 +210,9 @@ func run():
 		check(g.ui.modal and g.page=="cover","starts at the real chapter cover")
 		check(not g.recorder_view.drawn,"no recorder at cover")
 		if choice=="publish":
-			await click(2);await click(3);await click(5)
+			await click(2);print("DBG after settings-click page=",g.page)
+			await click(3);print("DBG after lang-click th=",g.ui.th)
+			await click(5);print("DBG after back-click page=",g.page," th=",g.ui.th)
 			check(not g.ui.th and g.page=="cover","second new game changes language in Settings")
 		# Use the same settings affordance as a player. Off persists into the second route.
 		check(g.ui.th==(choice=="copy"),"correct language for route")

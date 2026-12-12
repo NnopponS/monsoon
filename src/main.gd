@@ -80,6 +80,11 @@ func _ready():
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
 		else: push_error("World missing marker: "+k)
+	# Side-quest hotspots: canon examine points placed in the market/pier world space.
+	for sq in {"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}:
+		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
+		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
+		marks[sq]=nd
 	for target in ["mali","ledger","ledger_talk"]:
 		for suffix in ["_approach","_sight","_camera","_camera_look"]:
 			var key:String=target+suffix
@@ -239,15 +244,15 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"]}
 	return t(names[k][0],names[k][1]) if names.has(k) else ""
 func targets()->Array:
 	match inv.stage:
 		"entry": return ["barrier"]
 		"meet","compare","decide": return ["mali"]
-		"investigate": return ["ledger","notice","crate"]
-		"listen": return ["ghost"]
-		"rally": return ["dock"]
+		"investigate": return ["ledger","notice","crate","weighhouse"]
+		"listen": return ["ghost","sluice"]
+		"rally": return ["dock","sluice"]
 	return []
 
 # Shop interactions require a reachable counter position, the correct floor, and an
@@ -922,6 +927,8 @@ func interact():
 				else:sheet("compare")
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
+		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
+		"sluice":start_canon(["SQ-sluice"],"plain")
 		"ghost":
 			wave_clock=0.0;last_bell=-1
 			if not has_meta("canon_M03"):
