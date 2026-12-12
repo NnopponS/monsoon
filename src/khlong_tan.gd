@@ -136,7 +136,7 @@ func _mat(k:String) -> StandardMaterial3D:
 	m.roughness={"tin":.38,"rail":.61,"faded":.53,"wood":.71,"teak":.68,"rope":.97,"paper":.95}.get(k,.84)
 	m.metallic=.22 if k=="tin" else 0.0
 	# weathered grain on organics keeps procedural timber close to the GLB shop textures
-	if k in ["wood","teak","rail","soil","mud","reed"]:
+	if k in ["wood","teak","rail","soil","mud","reed","faded","paint","honey","sand"]:
 		m.albedo_texture=_grain()
 	_mats[k]=m; return m
 
