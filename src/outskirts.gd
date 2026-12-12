@@ -107,11 +107,16 @@ func _treeline(world: Node3D) -> void:
 	world.add_child(trunks)
 	var canopies := MultiMeshInstance3D.new()
 	canopies.multimesh = canopy_mm
-	var cm := StandardMaterial3D.new()
-	cm.albedo_color = Color("#ffffff")
-	cm.vertex_color_use_as_albedo = true
-	cm.roughness = 0.9
-	canopies.material_override = cm
+	if ResourceLoader.exists("res://assets/shaders/foliage.gdshader"):
+		var cm := ShaderMaterial.new()
+		cm.shader = load("res://assets/shaders/foliage.gdshader")
+		canopies.material_override = cm
+	else:
+		var cm2 := StandardMaterial3D.new()
+		cm2.albedo_color = Color("#ffffff")
+		cm2.vertex_color_use_as_albedo = true
+		cm2.roughness = 0.9
+		canopies.material_override = cm2
 	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	canopies.name = "Outskirts_canopies"
 	world.add_child(canopies)

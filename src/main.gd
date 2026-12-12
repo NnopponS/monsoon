@@ -122,6 +122,16 @@ func _ready():
 		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
 		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
 		marks[sq]=nd
+	# the shop radio: crackling receiver near Mali's counter plays ghost broadcasts
+	var radio_mark:=Node3D.new();radio_mark.name="radio";radio_mark.position=Vector3(1.35,0.95,3.4)
+	world.add_child(radio_mark);marks["radio"]=radio_mark
+	var radio_box:=MeshInstance3D.new()
+	var rb:=BoxMesh.new();rb.size=Vector3(0.24,0.15,0.1)
+	var rm:=StandardMaterial3D.new();rm.albedo_color=Color("#3a2e24");rm.roughness=.6
+	rb.material=rm
+	radio_box.mesh=rb
+	world.add_child(radio_box)
+	radio_box.position=Vector3(1.35,0.98,3.4)
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
@@ -286,7 +296,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"shrine":["ศาลพระภูมิ","Spirit shrine"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -297,8 +307,8 @@ func targets()->Array:
 	match inv.stage:
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
-		"investigate": stage_targets=["ledger","notice","crate","weighhouse","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
-		"listen": stage_targets=["ghost","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
+		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
+		"listen": stage_targets=["ghost","sluice","radio","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
 		"rally": stage_targets=["dock","sluice","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
@@ -348,7 +358,7 @@ func nearest_to_player()->String:
 			# a hit right at the target is the target's own fixture — only earlier blockage occludes
 			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.55:continue
 		var value:=flat.length()-facing*0.65
-		if k.begins_with("x_") or k.begins_with("npc_"): value+=1.4
+		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
 		if value<score: best=k;score=value
 	return best
 
@@ -1336,6 +1346,11 @@ func interact():
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
+		"radio":
+			var rs:Array=["RADIO-BOUND-01","RADIO-BOUND-02","RADIO-BOUND-03","RADIO-EDIT-01","RADIO-EDIT-02","RADIO-LIVE-01","RADIO-LIVE-02","RADIO-LIVE-03","RADIO-NOP-01"]
+			var heard:int=int(get_meta("radio_heard",0))
+			play_scene_barks(rs[heard%rs.size()])
+			set_meta("radio_heard",heard+1)
 		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
@@ -1362,7 +1377,7 @@ func interact():
 				else:open_fight()
 			elif inv.finish():
 				var end_id:= "END-E1" if inv.choice=="publish" else "END-E2"
-				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2"],"done")
+				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2","POST-TRUTH-01","POST-TRUTH-02","POST-TRUTH-03","POST-TRUTH-04","POST-TRUTH-05"],"done")
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
