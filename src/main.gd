@@ -1320,6 +1320,12 @@ func play_ending(end_id:String):
 	for i in range(1,6):
 		var pid:="POST-TRUTH-0%d"%i
 		if canon_scene_exists(pid): scenes.append(pid)
+	# relationship epilogues — reconciled when the bonds held, strained when they frayed
+	var rel_pairs:={"REL-TON-KHIM":6,"REL-AOM-EK":4,"REL-FON-TON":5}
+	for rel in rel_pairs:
+		var variant:="RECONCILED" if inv.trust>=rel_pairs[rel] else "STRAINED"
+		var rid:="%s-%s"%[rel,variant]
+		if canon_scene_exists(rid): scenes.append(rid)
 	start_canon(scenes,"done")
 
 func act(code:String):
@@ -1634,11 +1640,14 @@ func exit_chamber():
 	ui.say(t("ขึ้นมารอดแล้ว แสงจ้าของฝนรู้สึกแปลกตา","Back topside. Even the rain-light feels strange now."))
 
 func turn_main_valve():
+	if not has_meta("canon_FB02") and canon_scene_exists("SCN-FB02"):
+		set_meta("canon_FB02",true)
 	ui.say(t("คุณออกแรงหมุนวาล์วบานหลัก มันขยับทีละน้อย เสียงน้ำดังขึ้นในท่อ","You heave the main valve. It gives, little by little — the pipes answer with moving water."))
 	set_meta("canon_A4_done",true)
 	inv.trust+=1
 	if canon_scene_exists("SCN-A401"):
 		var chain:Array=[]
+		if canon_scene_exists("SCN-FB02"): chain.append("SCN-FB02")
 		for aid in ["SCN-A401","SCN-A402","SCN-A403","SCN-A404","SCN-A405","SCN-A406"]:
 			if canon_scene_exists(aid): chain.append(aid)
 		set_meta("canon_A3_done",true)
@@ -1845,7 +1854,11 @@ func interact():
 			else:
 				ui.say(t("ผ้าของคนตายผูกด้ายดำเรียงเป็นชั้น บางมัดมีชื่อเขียนไว้ บางมัดไม่มี","Cloth bundles bound in black thread, row on row. Some carry written names. Some don't."))
 		"chamber_tapes":
-			ui.say(t("เทปบันทึกเสียงพวกเขาไว้หมด ใครเอามารวมกันที่นี่ — และทำไม","Every voice recorded. Who gathered them down here — and why?"))
+			if not has_meta("canon_FB01") and canon_scene_exists("SCN-FB01"):
+				set_meta("canon_FB01",true)
+				start_canon(["SCN-FB01"],"plain")
+			else:
+				ui.say(t("เทปบันทึกเสียงพวกเขาไว้หมด ใครเอามารวมกันที่นี่ — และทำไม","Every voice recorded. Who gathered them down here — and why?"))
 		"chamber_valve":
 			if not has_meta("canon_A305"):
 				ui.say(t("วาล์วหนักเกินจะหมุนคนเดียว ควรสำรวจห้องนี้ให้เข้าใจก่อน","The valve is too heavy to turn carelessly. Understand this room first."))
@@ -2312,7 +2325,7 @@ func tick_combat(dt:float):
 	# stamina regen
 	stamina=minf(stamina_max,stamina+9.0*dt)
 	# ghost contact hurts — canon SYS-HP-LOW / downed / revive; never a softlock
-	if not downed and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible and not is_player_hidden():
+	if not downed and inv.stage in ["listen","act3","rally"] and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible and not is_player_hidden():
 		var gd:float=actors.ghost.global_position.distance_to(p.global_position)
 		var ward_safe:=false
 		for w in ward_positions:
