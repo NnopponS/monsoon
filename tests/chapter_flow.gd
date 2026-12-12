@@ -97,7 +97,9 @@ func api_button(game,code:String):
 	var options:Array=game.ui.buttons.get_children()
 	for b in options:
 		if str(b.get_meta("choice",""))==code:
-			b.pressed.emit();return
+			b.pressed.emit()
+			drain_canon(game)
+			return
 	ck(false,"button missing "+code)
 
 func key_event(k:Key,down:bool):

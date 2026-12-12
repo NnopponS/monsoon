@@ -728,6 +728,17 @@ func finish_canon():
 		sheet("talk");return
 	if canon_after=="done":
 		sheet("done");return
+	if canon_after=="decide":
+		sheet("decide");return
+	if canon_after=="knock":
+		reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."));return
+	if canon_after.begins_with("clue_"):
+		reopen_world()
+		match canon_after:
+			"clue_ledger":ui.say(t("ขิม: รถออกไปแล้วจริง แต่ในบัญชีไม่ได้ลงยอดคนขึ้นรถ อย่าเพิ่งเชื่อกระดาษที่เย็บทับเลยนะต้น","Khim: That truck left, yes. We have no head count in this ledger. Don't take that stapled slip at its word, Ton."))
+			"clue_notice":ui.say(t("เอก: เขางดเรือโดยสารที่ท่าบน ไม่ได้สั่งปิดท่าล่างเสียหน่อย","Ek: They suspended the upper ferry. Nothing here says the lower pier closed."))
+			"clue_crate":ui.say(t("อ้อม: ตรารับยังอยู่ แต่น้ำลบชื่อคนเซ็นไปแล้ว","Aom: The stamp is still here. The water took the name."))
+		return
 	reopen_world()
 	ui.say(t("เอก: ต้น มาช่วยกูยกบานที","Ek: Ton, give me a hand with the shutter."))
 
@@ -800,6 +811,11 @@ func act(code:String):
 	if page in ["ledger","notice","crate"]:
 		var source:=page
 		if inv.mark_fact(page,code):
+			var scn:String={"ledger":"SCN-PM03","notice":"SCN-PM01","crate":"SCN-PM02"}[source]
+			if not has_meta("canon_"+scn.replace("-","_")):
+				set_meta("canon_"+scn.replace("-","_"),true)
+				start_canon([scn],"clue_"+source)
+				return
 			reopen_world()
 			match source:
 				"ledger":ui.say(t("ขิม: รถออกไปแล้วจริง แต่ในบัญชีไม่ได้ลงยอดคนขึ้นรถ อย่าเพิ่งเชื่อกระดาษที่เย็บทับเลยนะต้น","Khim: That truck left, yes. We have no head count in this ledger. Don't take that stapled slip at its word, Ton."))
@@ -809,11 +825,19 @@ func act(code:String):
 			sheet(page,t("ต้น: ตัวหนังสือตรงไหนยืนยันข้อสรุปนั้น?","Ton: Which words actually support that reading?"))
 		return
 	if page=="compare":
-		if inv.deduce(code):sheet("decide")
+		if inv.deduce(code):
+			if not has_meta("canon_PM04"):
+				set_meta("canon_PM04",true)
+				start_canon(["SCN-PM04"],"decide")
+			else:sheet("decide")
 		else:sheet("compare",MarketVerdict.retry(ui.th))
 		return
 	if page=="decide":
 		if inv.decide(code):
+			if not has_meta("canon_PM05"):
+				set_meta("canon_PM05",true)
+				start_canon(["SCN-PM05"],"knock")
+				return
 			reopen_world();ui.say(t("มีเสียงเคาะดังมาจากหลังร้าน","Knocking carries from the landing behind the shop."))
 		return
 	if page=="tune" and code in ["band1","band2","band3"]:
@@ -851,7 +875,7 @@ func interact():
 		"dock":
 			if inv.start_boatman():open_fight()
 			elif inv.finish():
-				var end_id:= "END-E1" if inv.choice=="broadcast" else "END-E2"
+				var end_id:= "END-E1" if inv.choice=="publish" else "END-E2"
 				start_canon(["END-SHARED",end_id+"-C1",end_id+"-C2"],"done")
 
 func _input(ev):
