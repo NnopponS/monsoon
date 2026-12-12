@@ -115,12 +115,29 @@ func _asset(path:String,p:Vector3,yaw:float=0.,s:float=1.) -> Node3D:
 	add_child(item); item.position=p; item.rotation.y=yaw; item.scale*=s
 	return item
 
+var _grain_tex:Texture2D=null
+
+func _grain() -> Texture2D:
+	if _grain_tex:return _grain_tex
+	var n:=FastNoiseLite.new()
+	n.noise_type=FastNoiseLite.TYPE_SIMPLEX
+	n.frequency=0.35
+	n.fractal_octaves=3
+	var t:=NoiseTexture2D.new()
+	t.width=256;t.height=256
+	t.noise=n
+	_grain_tex=t
+	return t
+
 func _mat(k:String) -> StandardMaterial3D:
 	if _mats.has(k): return _mats[k]
 	var m:=StandardMaterial3D.new(); m.albedo_color=Color.from_string(C.get(k,"666666"),Color.WHITE)
 	# Wet exposed iron, washed varnish, and absorbent rope/rice paper do not shine alike.
 	m.roughness={"tin":.38,"rail":.61,"faded":.53,"wood":.71,"teak":.68,"rope":.97,"paper":.95}.get(k,.84)
 	m.metallic=.22 if k=="tin" else 0.0
+	# weathered grain on organics keeps procedural timber close to the GLB shop textures
+	if k in ["wood","teak","rail","soil","mud","reed"]:
+		m.albedo_texture=_grain()
 	_mats[k]=m; return m
 
 func _group(geo:String,mat:String,t:Transform3D) -> void:
