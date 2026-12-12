@@ -273,7 +273,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 	# whole game reads as one cast; faces/builds differ by tint, scale and gear.
 	var root := Node3D.new()
 	var body: Node3D = VillagerBody.instantiate()
-	var sc := 0.90 + (variant % 5) * 0.03
+	var sc := 0.84 + (variant % 6) * 0.045
 	body.scale = Vector3(sc, sc * (0.96 + (variant % 3) * 0.03), sc)
 	root.add_child(body)
 	var tint := Color(outfit["shirt"])
@@ -284,7 +284,10 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 			if m:
 				var dup: Material = m.duplicate()
 				if dup is StandardMaterial3D:
-					dup.albedo_color = dup.albedo_color.lerp(tint, 0.28 + (variant % 4) * 0.06)
+					# strong per-villager dye: outfits must not read as clones of the player
+					var depth:float=0.55 + (variant % 4) * 0.12
+					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.22 * ((variant % 3)))
+					dup.albedo_color = dup.albedo_color.lerp(c2, depth)
 				mats.append(dup)
 		for si in mats.size():
 			mi.set_surface_override_material(si, mats[si])
