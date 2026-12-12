@@ -29,6 +29,7 @@ var boatman=inv.boatman
 var boatman_view:Node3D
 var horror=null
 var ghost_extras:Dictionary={}
+var zone_active:=false
 var hands_clock:=0.0
 const QUEST_SCENES:={"q_icehouse":"SQ-icehouse","q_looms":"SQ-looms","q_kiln":"SQ-kiln","q_shadow":"SQ-shadow","q_rainlab":"SQ-rainlab","q_observatory":"SQ-observatory","q_botany":"SQ-botany","q_typeset":"SQ-typeset","q_masks":"SQ-masks","q_paddy":"SQ-paddy","q_mill":"SQ-mill","q_boatyard":"SQ-boatyard","q_gong":"SQ-gong","q_relay":"SQ-relay"}
 var swing_cd:=0.0
@@ -554,6 +555,18 @@ func _process(dt):
 		if canon==null and not ui.modal and inv.stage in ["investigate","listen","compare","decide"]:
 			var idx:=int(get_meta("banter_idx",0))
 			if idx<16: play_banter(idx)
+	zone_active=false
+	if ambience and ambience.has_method("set_mood") and inv.stage not in ["fight","entry"]:
+		var zone_mood:=""
+		var zp:Vector3=p.global_position
+		if zp.y<-3.0: zone_mood="chamber"
+		elif zp.z>38.0 and zp.x>4.0 and zp.x<14.0: zone_mood="temple"
+		elif zp.z>44.0 and zp.x>11.0: zone_mood="school"
+		elif zp.x<-7.5 and zp.z>-11.0 and zp.z<-1.0: zone_mood="pump"
+		elif zp.z>-13.0 and zp.z<6.0 and absf(zp.x)<7.0: zone_mood="market"
+		if zone_mood!="":
+			if ambience._mood!=zone_mood: ambience.set_mood(zone_mood)
+			zone_active=true
 	if ambience and ambience.has_method("set_mood"):
 		var mood_now:="calm"
 		if has_meta("rain_fall") and ambience:
@@ -573,7 +586,7 @@ func _process(dt):
 		if inv.stage in ["rally","fight"]: spawn_dock_crowd()
 		if inv.stage in ["listen"]: mood_now="dread"
 		elif inv.stage in ["fight","rally"]: mood_now="tense"
-		if ambience._mood!=mood_now: ambience.set_mood(mood_now)
+		if not zone_active and ambience._mood!=mood_now: ambience.set_mood(mood_now)
 	update_party_followers(dt)
 	if horror:
 		var gd:float=99.0

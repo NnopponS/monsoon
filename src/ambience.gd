@@ -15,6 +15,12 @@ var mood_tracks := {
 	"calm": ["res://assets/audio/bgm_calm.ogg", "res://assets/audio/bgm_calm2.ogg"],
 	"tense": ["res://assets/audio/bgm_tense.ogg", "res://assets/audio/bgm_tense2.ogg"],
 	"dread": ["res://assets/audio/bgm_main.ogg", "res://assets/audio/bgm_main2.ogg"],
+	"temple": ["res://assets/audio/music_temple.ogg"],
+	"school": ["res://assets/audio/music_school.ogg"],
+	"pump": ["res://assets/audio/music_pump.ogg"],
+	"market": ["res://assets/audio/music_market_night.ogg"],
+	"chamber": ["res://assets/audio/music_chamber.ogg"],
+	"dawn": ["res://assets/audio/music_ending_dawn.ogg"],
 }
 var _track_idx := 0
 var whisper: AudioStreamPlayer = null
@@ -143,7 +149,10 @@ func set_mood(mood: String) -> void:
 			set_rain_intensity(0.45)
 			if whisper != null and whisper.playing:
 				whisper.stop()
-	track = mood_tracks.get(mood, mood_tracks["calm"])[0]
+	var variants2: Array = mood_tracks.get(mood, mood_tracks["calm"])
+	track = variants2[0]
+	if not ResourceLoader.exists(track):
+		track = mood_tracks["calm"][0]
 	_track_idx = 0
 	if ResourceLoader.exists(track) and (bgm.stream==null or bgm.stream.resource_path!=track):
 		bgm.stream=load(track)
