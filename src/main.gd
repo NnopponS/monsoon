@@ -1847,6 +1847,19 @@ func mimic_tick(dt:float):
 		wp.unit_size=6.0
 		world.add_child(wp)
 		wp.play()
+	# the mimic is not only a voice: Belle's ghost stands in the lane dark for a
+	# few seconds, then is gone when you look again or dare closer
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/belle.glb"):
+		var bg:Node3D=load("res://assets/models/enemies/ghosts/belle.glb").instantiate()
+		bg.name="mimic_belle"
+		bg.position=at-Vector3(0,1.1,0)
+		world.add_child(bg)
+		if is_instance_valid(p): bg.rotation.y=(p.global_position-bg.global_position).signed_angle_to(Vector3.FORWARD)*-1
+		var tw:=create_tween()
+		tw.tween_interval(4.5)
+		tw.tween_callback(func():
+			if is_instance_valid(bg):
+				bg.queue_free())
 
 func interact():
 	if coop_play and coop_play.intercept_interact():return
