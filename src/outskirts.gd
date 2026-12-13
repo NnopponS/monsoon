@@ -23,17 +23,42 @@ func build(world: Node3D) -> void:
 	_districts(world)
 
 # ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
+func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	sb.add_child(cs)
+	sb.position = local_pos
+	parent.add_child(sb)
+
 func _districts(world: Node3D) -> void:
 	# temple ground just past the shrine grove — the road bends east into it
 	var temple: Node3D = TempleGlb.instantiate()
 	temple.position = Vector3(7.5, -0.42, 46.0)
 	temple.rotation.y = -PI / 2 - 0.2
 	world.add_child(temple)
+	# viharn walls (local space): back+two sides, front segments leave the door open
+	_colbox(temple, Vector3(-2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
+	_colbox(temple, Vector3(2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
+	_colbox(temple, Vector3(0, 2.0, -3.0), Vector3(4.2, 3.6, 0.3))
+	_colbox(temple, Vector3(-1.75, 2.0, 3.0), Vector3(1.0, 3.6, 0.3))
+	_colbox(temple, Vector3(1.75, 2.0, 3.0), Vector3(1.0, 3.6, 0.3))
+	_colbox(temple, Vector3(0, 0.15, 0), Vector3(5.8, 0.34, 7.6))  # platform edge
+	# chedi solid
+	_colbox(temple, Vector3(4.2, 1.2, -1.0), Vector3(1.0, 2.4, 1.0))
 	# school further east along the paddy dike
 	var school: Node3D = SchoolGlb.instantiate()
 	school.position = Vector3(16.5, -0.42, 55.0)
 	school.rotation.y = PI + 0.15
 	world.add_child(school)
+	# school walls: solid back+sides, front segments leave door/windows as walls too
+	_colbox(school, Vector3(-4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
+	_colbox(school, Vector3(4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
+	_colbox(school, Vector3(0, 2.55, -2.5), Vector3(9.0, 3.0, 0.25))
+	_colbox(school, Vector3(-2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
+	_colbox(school, Vector3(2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
 	# pump house west of the sluice, its pipe reaching the canal
 	var pump: Node3D = PumpGlb.instantiate()
 	pump.position = Vector3(-12.5, -0.35, -6.0)
