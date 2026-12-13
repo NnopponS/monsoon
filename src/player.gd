@@ -26,6 +26,28 @@ func _ready():
 	cam.near = 0.07
 	add_child(cam)
 	cam.current = true
+	# Aom's storm lantern rides with the party — warm focused cone, small ambient fill.
+	# without it the night village reads as flat black; horror needs visible shadows.
+	var lamp := SpotLight3D.new()
+	lamp.name = "party_lantern"
+	lamp.light_color = Color(1.0, 0.82, 0.6)
+	lamp.light_energy = 1.6
+	lamp.spot_range = 11.0
+	lamp.spot_angle = 42.0
+	lamp.spot_attenuation = 1.1
+	lamp.shadow_enabled = false
+	lamp.position = Vector3(0.22, -0.08, 0.05)
+	cam.add_child(lamp)
+	var fill := OmniLight3D.new()
+	fill.name = "lantern_fill"
+	fill.light_color = Color(1.0, 0.75, 0.5)
+	fill.light_energy = 0.28
+	fill.omni_range = 4.5
+	fill.omni_attenuation = 1.2
+	fill.shadow_enabled = false
+	fill.position = Vector3(0, -0.15, 0.3)
+	cam.add_child(fill)
+	_lantern = lamp
 
 func look_delta(delta:Vector2):
 	yaw -= delta.x * 0.0026 * look_scale
@@ -58,6 +80,8 @@ func _unhandled_input(ev):
 		if touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
 
 var step_player:AudioStreamPlayer=null
+var _lantern:SpotLight3D=null
+var _flicker_t:=0.0
 var step_clock:=0.0
 var host_game=null
 
@@ -108,3 +132,8 @@ func _physics_process(dt):
 	else: velocity.y = -0.15
 	_step_audio(dt,d.length()>0.1)
 	move_and_slide()
+
+func _process(dt):
+	if _lantern:
+		_flicker_t+=dt*9.0
+		_lantern.light_energy=1.6+sin(_flicker_t)*0.08+sin(_flicker_t*2.7)*0.05
