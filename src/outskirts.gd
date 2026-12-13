@@ -85,19 +85,26 @@ func _mountains(world: Node3D) -> void:
 			var cx := cos((a0 + a1) * 0.5) * radius
 			var cz := sin((a0 + a1) * 0.5) * radius - 15.0
 			var w := radius * (a1 - a0) * 1.35
-			var h := (26.0 + 22.0 * _rng.randf()) * (1.0 - ring * 0.25)
-			var skew := (_rng.randf() - 0.5) * w * 0.4
 			var tangent := Vector3(-sin((a0 + a1) * 0.5), 0, cos((a0 + a1) * 0.5))
-			var p0 := Vector3(cx, -4.0, cz) - tangent * w * 0.5
-			var p1 := Vector3(cx, -4.0, cz) + tangent * w * 0.5
-			var top := Vector3(cx, -4.0, cz) + tangent * skew + Vector3.UP * h
-			# shoulder ridges: two tris per peak give a faceted silhouette
-			var midl := p0.lerp(top, 0.55) + Vector3.UP * h * 0.06
-			var midr := p1.lerp(top, 0.55) - Vector3.UP * h * 0.02
-			_tri(st, p0, midl, top, base_col.lightened(0.06))
-			_tri(st, midl, midr, top, base_col)
-			_tri(st, midl, p0, p1, base_col.darkened(0.05))
-			_tri(st, midl, p1, midr, base_col.darkened(0.02))
+			var bc := Vector3(cx, -4.0, cz)
+			# rolling range: 3 overlapping sub-peaks per segment, varied low heights —
+			# reads as a distant ridge line, never a single pyramid
+			for sub in 3:
+				var off := (sub - 1) * 0.28 + (_rng.randf() - 0.5) * 0.12
+				var h := (9.0 + 15.0 * _rng.randf()) * (1.0 - ring * 0.25)
+				if sub == 1:
+					h *= 1.35
+				var hw := w * (0.42 + _rng.randf() * 0.18)
+				var cc := bc + tangent * (off * w)
+				var p0 := cc - tangent * hw
+				var p1 := cc + tangent * hw
+				var top := cc + tangent * ((_rng.randf() - 0.5) * hw * 0.5) + Vector3.UP * h
+				var midl := p0.lerp(top, 0.55) + Vector3.UP * h * 0.06
+				var midr := p1.lerp(top, 0.55) - Vector3.UP * h * 0.02
+				_tri(st, p0, midl, top, base_col.lightened(0.06))
+				_tri(st, midl, midr, top, base_col)
+				_tri(st, midl, p0, p1, base_col.darkened(0.05))
+				_tri(st, midl, p1, midr, base_col.darkened(0.02))
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = st.commit()
 		var mat := StandardMaterial3D.new()
