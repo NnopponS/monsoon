@@ -512,7 +512,7 @@ func _approach_village() -> void:
 	# CC0 prop dressing: real crates/barrels/cart replace procedural boxes; bamboo
 	# clusters root the canal edge in Thai wetland
 	var cc0:={}
-	for cp in [["crate","res://assets/models/props/cc0_crate.glb"],["barrel","res://assets/models/props/cc0_barrel.glb"],["bamboo","res://assets/models/props/cc0_bamboo.glb"],["cart","res://assets/models/props/cc0_cart.glb"]]:
+	for cp in [["crate","res://assets/models/props/cc0_crate.glb"],["barrel","res://assets/models/props/cc0_barrel.glb"],["bamboo","res://assets/models/props/cc0_bamboo.glb"],["cart","res://assets/models/props/cc0_cart.glb"],["bleaf","res://assets/models/props/cc0_bambooleaf.glb"]]:
 		if ResourceLoader.exists(cp[1]): cc0[cp[0]]=load(cp[1])
 	if cc0.has("crate"):
 		for cr in [[Vector3(-7.5,0.02,-13.0),0.4],[Vector3(-6.9,0.02,-13.5),1.1],[Vector3(6.2,0.02,-12.8),2.2],[Vector3(2.9,-0.30,18.9),0.7],[Vector3(-6.2,0.02,-13.9),1.9]]:
@@ -544,6 +544,15 @@ func _approach_village() -> void:
 				var bsc:=brng.randf_range(0.65,1.1)
 				bb.scale=Vector3.ONE*bsc
 				add_child(bb)
+			# foliage crowns: CC0 leaf clusters hovering at clump tops
+			if cc0.has("bleaf"):
+				for lj in 3:
+					var lf:Node3D=cc0.bleaf.instantiate()
+					var la:=brng.randf()*TAU
+					lf.position=bm[0]+Vector3(cos(la)*0.3,brng.randf_range(2.6,3.9),sin(la)*0.3)
+					lf.rotation.y=brng.randf()*TAU
+					lf.scale=Vector3.ONE*brng.randf_range(0.9,1.4)
+					add_child(lf)
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
 		_block(Vector3(-2.9+i*.16,-.02,24.4),Vector3(.15,.05,1.7),"wood")
