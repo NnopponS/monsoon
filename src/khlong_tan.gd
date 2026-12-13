@@ -529,12 +529,21 @@ func _approach_village() -> void:
 		cart.position=Vector3(5.9,0.0,7.8); cart.rotation.y=-0.5
 		add_child(cart)
 	if cc0.has("bamboo"):
+		# each cluster is a clump of 4-5 leaning culms, not one bare pole
+		var brng:=RandomNumberGenerator.new()
+		brng.seed=119
 		for bm in [[Vector3(-8.5,-0.2,15.5),0.3],[Vector3(8.6,-0.2,20.5),1.7],[Vector3(-8.4,-0.2,28.5),2.9],[Vector3(8.5,-0.2,35.5),0.9],[Vector3(-8.6,-0.2,36.8),2.1]]:
-			var bb:Node3D=cc0.bamboo.instantiate()
-			bb.position=bm[0]; bb.rotation.y=bm[1]
-			var bsc:=0.8+0.4*((int(bm[1]*10))%5)/5.0
-			bb.scale=Vector3.ONE*bsc
-			add_child(bb)
+			for ci in 5:
+				var bb:Node3D=cc0.bamboo.instantiate()
+				var offa:=brng.randf()*TAU
+				var offr:=brng.randf()*0.45
+				bb.position=bm[0]+Vector3(cos(offa)*offr,0,sin(offa)*offr)
+				bb.rotation.y=brng.randf()*TAU
+				bb.rotation.x=brng.randf_range(-0.06,0.06)
+				bb.rotation.z=brng.randf_range(0.02,0.12)*(1 if ci%2 else -1)
+				var bsc:=brng.randf_range(0.65,1.1)
+				bb.scale=Vector3.ONE*bsc
+				add_child(bb)
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
 		_block(Vector3(-2.9+i*.16,-.02,24.4),Vector3(.15,.05,1.7),"wood")
