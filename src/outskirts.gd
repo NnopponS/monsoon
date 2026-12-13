@@ -1,5 +1,8 @@
 extends Node3D
 const VillagerBody = preload("res://assets/models/characters/player.glb")
+const VillagerA = preload("res://assets/models/characters/villager_a.glb")
+const VillagerB = preload("res://assets/models/characters/villager_b.glb")
+const VillagerC = preload("res://assets/models/characters/villager_c.glb")
 const SchoolGlb = preload("res://assets/models/props/school.glb")
 const TempleGlb = preload("res://assets/models/props/temple.glb")
 const PumpGlb = preload("res://assets/models/props/pump_house.glb")
@@ -272,7 +275,8 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 	# Villagers share the main-cast body (rigged player.glb with Walk/Idle) so the
 	# whole game reads as one cast; faces/builds differ by tint, scale and gear.
 	var root := Node3D.new()
-	var body: Node3D = VillagerBody.instantiate()
+	var bodies := [VillagerBody, VillagerA, VillagerB, VillagerC]
+	var body: Node3D = (bodies[variant % bodies.size()] as PackedScene).instantiate()
 	var sc := 0.84 + (variant % 6) * 0.045
 	body.scale = Vector3(sc, sc * (0.96 + (variant % 3) * 0.03), sc)
 	root.add_child(body)
