@@ -1499,10 +1499,7 @@ func act(code:String):
 			sheet("pause",t("บันทึกลงช่อง 3 แล้ว","Saved to slot 3."))
 			return
 		"p00_next":
-			# repeat-play pacing: each skip press jumps two opening lines; the
-			# opening is pure narration, nothing triggers off single line indexes
-			var exhausted:=opening.next()
-			if not exhausted: exhausted=opening.next()
+			var exhausted:bool=opening.next()
 			if exhausted:
 				opening.finish();opening=null
 				start_canon(["SCN-P01"],"market")
