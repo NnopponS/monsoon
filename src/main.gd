@@ -550,15 +550,17 @@ func update_party_followers(dt:float):
 		fwd.y=0
 		if fwd.length()>0.01:
 			fwd=fwd.normalized()
-			var rel:Vector3=target-p.global_position
+			# test the FOLLOWER's own position, not the target: a standing follower
+			# inside the cone must get a target yanked out from under them so they move
+			var rel:Vector3=a.global_position-p.global_position
 			rel.y=0
 			var rl:float=rel.length()
-			if rl>0.5 and rl<4.5:
+			if rl>0.3 and rl<4.5:
 				var ahead:float=fwd.dot(rel/rl)
 				if ahead>0.22:
 					var side:=Vector3(-fwd.z,0,fwd.x)
 					var ssign:float=1.0 if side.dot(rel)>=0 else -1.0
-					target+=side*ssign*(ahead*2.6+0.9)
+					target=a.global_position+side*ssign*(ahead*2.6+1.1)
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
 		if d>9.0:
