@@ -83,7 +83,7 @@ func run():
 	await drain_canon()
 	# west lane house at (-17, 1.6): cross the marsh edge, mount the ramped walkway,
 	# climb the stairs, stand inside the interior.
-	for wp in [Vector2(0,4.5),Vector2(2.0,4.5),Vector2(2.0,2.5),Vector2(2.5,1.0),Vector2(3.5,0.0),Vector2(5.0,-0.5),Vector2(7.0,-0.5),Vector2(7.0,-1.5),Vector2(8.5,-2.0),Vector2(10.5,-2.0),Vector2(10.5,0.0),Vector2(10.5,1.5)]:
+	for wp in [Vector2(1.0,4.5),Vector2(2.0,4.5),Vector2(3.0,4.5),Vector2(4.0,4.5),Vector2(4.5,5.0),Vector2(5.5,5.0),Vector2(6.5,5.0),Vector2(7.0,4.5),Vector2(7.0,3.5),Vector2(7.0,2.5),Vector2(7.5,2.0),Vector2(8.5,2.0),Vector2(10.5,2.0),Vector2(10.5,1.5)]:
 		await walk(wp)
 		if failed:return
 	# up the stairs toward the interior of the east lane house at (13.9, 1.25)
@@ -96,7 +96,7 @@ func run():
 	var d:=xz(g.p.global_position).distance_to(Vector2(13.9,1.25))
 	check(d<2.6,"standing inside the east lane house d="+str(snappedf(d,0.01)))
 	# no softlock: the way back out of the marsh onto the lane must exist
-	for wp in [Vector2(10.5,-2.0),Vector2(8.5,-2.0),Vector2(7.0,-1.5),Vector2(7.0,-0.5),Vector2(5.0,-0.5),Vector2(3.5,0.0),Vector2(2.5,1.0),Vector2(2.0,2.5),Vector2(0,4.5)]:
+	for wp in [Vector2(10.5,2.0),Vector2(8.5,2.0),Vector2(7.5,2.0),Vector2(7.0,2.5),Vector2(7.0,3.5),Vector2(7.0,4.5),Vector2(6.5,5.0),Vector2(5.5,5.0),Vector2(3.0,4.5),Vector2(0,4.5)]:
 		await walk(wp)
 		if failed:return
 	print("HOUSE ENTRY: ",checks," checks, 0 failed; interior reached and returned.")

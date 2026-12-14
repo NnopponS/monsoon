@@ -295,8 +295,8 @@ func _landing() -> void:
 		else:
 			if a.z> -1.85:_fence(a,Vector3(-7.75,0,-1.85),1)
 			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
-	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-1.85),8)
-	_fence(Vector3(7.73,0,-3.95),Vector3(7.73,0,-14.93),6)
+	for seg in [[13.70,11.70],[9.90,2.20],[0.30,-1.85],[-3.95,-7.40],[-9.80,-14.93]]:
+		_fence(Vector3(7.73,0,seg[0]),Vector3(7.73,0,seg[1]),maxi(1,int(absf(seg[0]-seg[1])/2.6)))
 	# the south strip opens onto the village road: fences stop at the road edges
 	_fence(Vector3(-7.75,0,13.64),Vector3(-3.4,0,13.64),3)
 	_fence(Vector3(3.4,0,13.64),Vector3(7.73,0,13.64),3)
