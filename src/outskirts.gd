@@ -191,14 +191,14 @@ func _mountains(world: Node3D) -> void:
 			var a1 := TAU * (i + 1) / peaks
 			var cx := cos((a0 + a1) * 0.5) * radius
 			var cz := sin((a0 + a1) * 0.5) * radius - 15.0
-			var w := radius * (a1 - a0) * 1.35
+			var w := radius * (a1 - a0) * 2.1
 			var tangent := Vector3(-sin((a0 + a1) * 0.5), 0, cos((a0 + a1) * 0.5))
 			var bc := Vector3(cx, -4.0, cz)
 			# rolling range: 3 overlapping sub-peaks per segment, varied low heights —
 			# reads as a distant ridge line, never a single pyramid
 			for sub in 3:
 				var off := (sub - 1) * 0.28 + (_rng.randf() - 0.5) * 0.12
-				var h := (9.0 + 15.0 * _rng.randf()) * (1.0 - ring * 0.25)
+				var h := (11.0 + 9.0 * _rng.randf()) * (1.0 - ring * 0.25)
 				if sub == 1:
 					h *= 1.35
 				var hw := w * (0.42 + _rng.randf() * 0.18)
