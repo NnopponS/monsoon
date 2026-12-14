@@ -778,11 +778,12 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 		var lit:bool=(seed+int(wx*10))%4==1
 		if lit:
 			var wm:=StandardMaterial3D.new()
-			wm.albedo_color=Color("#7a4a20")
+			wm.albedo_color=Color("#5a3416")
 			wm.emission_enabled=true
-			wm.emission=Color("#e8a34c")
-			wm.emission_energy_multiplier=1.6
-			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),wm)
+			wm.emission=Color("#c07a2e")
+			wm.emission_energy_multiplier=0.72
+			# the flame sits deep in the room: glow brightest at the pane heart, dim at edges
+			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.44,0.56,0.05),wm)
 		else:
 			_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
 		for fx in [-0.33,0.33]: _lbox(h,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),"teak")
