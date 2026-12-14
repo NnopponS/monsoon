@@ -606,6 +606,13 @@ func _approach_village() -> void:
 		for bm in [[Vector3(-8.5,-0.2,15.5),0.3],[Vector3(8.6,-0.2,20.5),1.7],[Vector3(-8.4,-0.2,28.5),2.9],[Vector3(8.5,-0.2,35.5),0.9],[Vector3(-8.6,-0.2,36.8),2.1]]:
 			for ci in 5:
 				var bb:Node3D=cc0.bamboo.instantiate()
+				# neon-green culms read plastic at night — knock them toward rain-olive
+				for bmi in bb.find_children("*","MeshInstance3D",true,false):
+					var bm2:Material=(bmi as MeshInstance3D).get_active_material(0)
+					if bm2 is StandardMaterial3D:
+						var bd:StandardMaterial3D=bm2.duplicate()
+						bd.albedo_color=Color(0.45,0.5,0.36)
+						(bmi as MeshInstance3D).set_surface_override_material(0,bd)
 				var offa:=brng.randf()*TAU
 				var offr:=brng.randf()*0.45
 				bb.position=bm[0]+Vector3(cos(offa)*offr,0,sin(offa)*offr)

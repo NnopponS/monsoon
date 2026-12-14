@@ -2785,7 +2785,7 @@ func resolve_melee_hit():
 		to.y=0
 		var dist:float=to.length()
 		var rng:float=2.0+(0.4 if inv.trust>=5 else 0.0)
-		if dist<rng and fwd.dot(to.normalized())>0.65:
+		if dist<rng and fwd.dot(to.normalized())>0.48:
 			hit=true
 			if horror: horror.blood_flash(0.35*melee_power())
 			# impact shake: brief violent rotational kick on the active camera
