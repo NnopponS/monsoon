@@ -735,6 +735,18 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	else: h.rotation.y=face
 	add_child(h)
 	_house_dressing(h,vw,vd,vfh,vwh,variant)
+	# weather the roof: night-bright zinc reads as fresh steel; dull it toward
+	# rain-dark grey-brown with per-house variance so rows do not share one tone.
+	var dim:float=0.52+float((variant*23)%5)*0.07
+	for mi3 in h.find_children("*","MeshInstance3D",true,false):
+		var hm:=mi3 as MeshInstance3D
+		for si3 in hm.get_surface_override_material_count():
+			var rm:=hm.get_surface_override_material(si3)
+			if rm==null: rm=hm.mesh.surface_get_material(si3) if hm.mesh else null
+			if rm is StandardMaterial3D and rm.resource_name in ["zinc_roof","zinc_rust"]:
+				var dm3:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
+				dm3.albedo_color=dm3.albedo_color.lerp(Color("#4a4440"),dim)
+				hm.set_surface_override_material(si3,dm3)
 	# --- collision in the instance's local space (inherits scale/rotation):
 	# floor slab at stilt height, wall band with front door gap, stairs ramp.
 	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
