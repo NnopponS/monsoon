@@ -21,6 +21,7 @@ func build(world: Node3D) -> void:
 	_paddy_and_scrub(world)
 	_villagers(world)
 	_districts(world)
+	fireflies(world)
 
 # ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
 func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
@@ -683,3 +684,34 @@ func tick_atmosphere(dt:float):
 				n2.rotation.x=lerpf(-1.1,1.1,ph)
 	if pray_npc:
 		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045
+
+# ---------- fireflies over the night fields: cheap emissive drift, pure mood ----------
+func fireflies(world: Node3D) -> void:
+	for area in [Vector3(10,1.2,48), Vector3(-14,1.0,-8), Vector3(4,1.4,30)]:
+		var pp := GPUParticles3D.new()
+		pp.amount = 42
+		pp.lifetime = 5.0
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(7.0, 1.2, 7.0)
+		pm.gravity = Vector3.ZERO
+		pm.initial_velocity_min = 0.08
+		pm.initial_velocity_max = 0.35
+		pm.direction = Vector3(0, 0.25, 0)
+		pm.spread = 180.0
+		pm.scale_min = 0.02
+		pm.scale_max = 0.045
+		pp.process_material = pm
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1, 1)
+		var fm := StandardMaterial3D.new()
+		fm.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+		fm.albedo_color = Color("#cfff7a")
+		fm.emission_enabled = true
+		fm.emission = Color("#b8ff5e")
+		fm.emission_energy_multiplier = 1.6
+		fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		quad.material = fm
+		pp.draw_pass_1 = quad
+		pp.position = area
+		world.add_child(pp)

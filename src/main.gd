@@ -133,6 +133,10 @@ func _ready():
 		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
 		ambience.add_positional("res://assets/audio/market_ambience.ogg",Vector3(0,1.5,0),-16.0,self)
 		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(0,0.6,26.0),-14.0,self)
+		# the outskirts were dead-quiet: insect beds carry the empty fields at night
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(10.0,0.4,48.0),-12.0,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(-14.0,0.4,-8.0),-12.5,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(15.0,0.4,-20.0),-13.0,self)
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
