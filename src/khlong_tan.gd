@@ -682,6 +682,40 @@ func _sluice_structure() -> void:
 	drum.rotation.z=PI/2
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
+func _lbox(parent:Node3D,p:Vector3,size:Vector3,mat:String,ry:float=0.0,rx:float=0.0) -> MeshInstance3D:
+	var mi:=MeshInstance3D.new(); var bm:=BoxMesh.new(); bm.size=size; mi.mesh=bm
+	mi.material_override=_mat(mat); mi.position=p; mi.rotation.y=ry; mi.rotation.x=rx
+	parent.add_child(mi); return mi
+
+func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int) -> void:
+	# shuttered windows + repair patch boards, in house-local space (-z is the front)
+	var hw:float=vw/2.0; var hd:float=vd/2.0
+	var wy:float=vfh+vwh*0.58
+	var seed:int=variant*17+3
+	# front windows flanking the door — some shuttered closed, some open dark
+	for wx in [-hw*0.52, hw*0.78]:
+		if absf(wx-0.9)<0.75: continue
+		_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
+		for fx in [-0.33,0.33]: _lbox(h,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),"teak")
+		_lbox(h,Vector3(wx,wy+0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
+		_lbox(h,Vector3(wx,wy-0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
+		if (seed+int(wx*10))%3==0:
+			# open shutter hinged outward — catches light, breaks the flat plane
+			_lbox(h,Vector3(wx+0.44,wy,-hd-0.16),Vector3(0.5,0.72,0.03),"faded",0.5)
+		else:
+			_lbox(h,Vector3(wx,wy,-hd-0.03),Vector3(0.5,0.66,0.02),"wood")
+	# one side window per house, alternating sides
+	var sx:float=hw if variant%2==0 else -hw
+	_lbox(h,Vector3(sx+ (0.01 if variant%2==0 else -0.01),wy,0.2),Vector3(0.05,0.62,0.5),"ink")
+	_lbox(h,Vector3(sx,wy,0.2),Vector3(0.04,0.56,0.44),"wood")
+	# repair patches: replacement planks nailed over the walls, mismatched timber
+	var pmats:Array=["faded","rail","wood"]
+	for pi2 in range(2+variant%2):
+		var px:float=-hw+0.6+float((seed+pi2*41)%int(vw*10))/10.0*0.8
+		var pz:float=hd+0.02
+		var pw:float=0.16+float((seed+pi2*13)%3)*0.05
+		_lbox(h,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
+
 func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
 	# with interior furniture, enterable via staircase through the front door gap.
@@ -700,6 +734,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	if face>900.0: h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
 	else: h.rotation.y=face
 	add_child(h)
+	_house_dressing(h,vw,vd,vfh,vwh,variant)
 	# --- collision in the instance's local space (inherits scale/rotation):
 	# floor slab at stilt height, wall band with front door gap, stairs ramp.
 	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
