@@ -480,6 +480,43 @@ func _approach_village() -> void:
 		pz+=0.9+float((pi*37)%11)*0.14
 		_block(Vector3((-1.2+float((pi*13)%5)*0.55),-.065,pz),Vector3(.5+float(pi%3)*0.14,.045,.4),"rail" if pi%4==0 else "moss")
 		pi+=1
+	# reed/grass tufts fringe the marsh bowl — breaks the flat shader plane up close.
+	# deterministic layout, keeps the road (|x|<3.2 z 13..40) and walkways clear.
+	var tuft:=MeshInstance3D.new()
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tuft_count:=0
+	for ti in range(170):
+		var tx:float=-19.0+float((ti*37)%38)+float((ti*13)%7)*0.13
+		var tz:float=-26.0+float((ti*53)%66)+float((ti*7)%5)*0.17
+		if absf(tx)<3.4 and tz>12.0: continue
+		if absf(tx)>7.0 and tz>-10.0 and tz<15.0: pass
+		var th:float=0.28+float((ti*11)%5)*0.09
+		var tw:float=0.16+float((ti*5)%4)*0.05
+		var lean:float=float((ti*3)%5-2)*0.05
+		for blade in range(3):
+			var bx:float=tx+float((ti+blade*7)%5-2)*0.06
+			var bz:float=tz+float((ti+blade*11)%5-2)*0.06
+			var ang:float=float((ti+blade*29)%8)*0.785
+			var dx:float=cos(ang)*tw; var dz:float=sin(ang)*tw
+			var gcol:=Color(0.16+float((ti+blade)%4)*0.02,0.22+float((ti+blade*3)%4)*0.025,0.11,1.0)
+			var y0:float=-0.40; var y1:float=y0+th+float(blade%2)*0.07
+			st.set_color(gcol)
+			st.add_vertex(Vector3(bx-dx,y0,bz-dz))
+			st.set_color(gcol)
+			st.add_vertex(Vector3(bx+dx,y0,bz+dz))
+			st.set_color(gcol*0.7)
+			st.add_vertex(Vector3(bx+lean,y1,bz+lean*0.6))
+		tuft_count+=1
+	st.generate_normals()
+	tuft.mesh=st.commit()
+	var tmat:=StandardMaterial3D.new()
+	tmat.vertex_color_use_as_albedo=true
+	tmat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	tmat.roughness=0.95
+	tuft.material_override=tmat
+	tuft.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tuft)
 	# stilt houses flank the road, fronts facing inward
 	var rows:=[[-4.7,15.8,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,22.6,2.7,1.9,-1],[4.8,24.4,2.2,1.6,1],[-4.6,29.4,2.4,1.7,-1],[4.7,31.0,2.6,2.0,1],[-4.8,35.6,2.2,1.6,-1]]
 	for i in rows.size():
