@@ -33,12 +33,12 @@ func _weather_whites(node: Node) -> void:
 				var sm: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
 				var a:=sm.albedo_color
 				if a.r>0.75 and a.g>0.72 and a.b>0.65 and absf(a.r-a.g)<0.1:
-					sm.albedo_color = a.lerp(Color("#6f6a5c"), 0.42)
+					sm.albedo_color = a.lerp(Color("#565244"), 0.62)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 				elif a.r>0.45 and a.g<0.35 and a.b<0.25:
 					# fresh terracotta reads plastic-bright even at night — monsoon-season
 					# roof tiles are rain-darkened toward old rust-brown
-					sm.albedo_color = a.lerp(Color("#3a2420"), 0.5)
+					sm.albedo_color = a.lerp(Color("#302018"), 0.68)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 
 func _bbox_mesh(parent:Node3D,mesh_name:String)->AABB:
