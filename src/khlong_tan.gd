@@ -295,7 +295,8 @@ func _landing() -> void:
 		else:
 			if a.z> -1.85:_fence(a,Vector3(-7.75,0,-1.85),1)
 			if b.z< -3.95:_fence(Vector3(-7.75,0,-3.95),b,1)
-	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-14.93),11)
+	_fence(Vector3(7.73,0,13.70),Vector3(7.73,0,-1.85),8)
+	_fence(Vector3(7.73,0,-3.95),Vector3(7.73,0,-14.93),6)
 	# the south strip opens onto the village road: fences stop at the road edges
 	_fence(Vector3(-7.75,0,13.64),Vector3(-3.4,0,13.64),3)
 	_fence(Vector3(3.4,0,13.64),Vector3(7.73,0,13.64),3)
@@ -455,7 +456,7 @@ func _approach_village() -> void:
 	_solid(Vector3(0,-.28,26.5),Vector3(5.6,.30,26.0))
 	# safety ground under the whole village bowl: wandering off the road must never
 	# become a rectangular pit you cannot climb out of
-	_solid(Vector3(0,-.56,14.5),Vector3(40.0,.28,57.0))
+	_solid(Vector3(0,-.56,9.0),Vector3(40.0,.28,70.0))
 	# entry ramp: smoothes the step down from the market strip so walking in never snags
 	for step_i in 5:
 		var rz:float=13.35+step_i*.34
@@ -714,32 +715,36 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	h.add_child(cab)
 
 func _walkway(a:Vector3,b:Vector3) -> void:
-	# stilted plank path across the marsh: slat run + posts, collision strip on top.
+	# stilted plank RAMP across the marsh: the controller has no auto-step, so the deck
+	# slopes from lane height (b end, top -0.02) down to the marsh at the stair base
+	# (a end, top -0.40) — walkable both ways; this is also the way back out of the marsh.
 	var dir:=b-a; dir.y=0.0
 	var len:=dir.length()
 	if len<0.8: return
 	dir/=len
 	var theta:=atan2(-dir.z,dir.x)
-	var basis:=Basis(Vector3.UP,theta)
+	var rise:=0.38  # -0.40 at a -> -0.02 at b
+	var pitch:=atan2(rise,len)
+	var yaw:=Basis(Vector3.UP,theta)
+	var basis:=yaw*Basis(Vector3.FORWARD,pitch)
 	var mid:=(a+b)*0.5
-	# collision deck just above the marsh floor, meeting the stair base
-	_solid(Vector3(mid.x,-0.18,mid.z),Vector3(len,0.1,1.25),basis)
-	# slat visuals: crosswise planks every .34m, two stringers beneath, posts into the mud
+	var midy:=-0.21  # deck top at midpoint averages the two ends
+	_solid(Vector3(mid.x,midy-0.05,mid.z),Vector3(len+0.6,0.1,1.25),basis)
+	# slat visuals follow the slope
 	var n:=int(len/0.34)
 	for k in n:
 		var t:=(k+0.5)/n
 		var pos:=a.lerp(b,t)
-		_block(Vector3(pos.x,-0.155,pos.z),Vector3(0.24,0.045,1.18),"reed" if k%3 else "teak",basis)
-	for side in [-0.42,0.42]:
-		var off:Vector3=Vector3(-dir.z,0.0,dir.x)*side
-		_block(Vector3(mid.x+off.x,-0.21,mid.z+off.z),Vector3(len,0.05,0.09),"teak",basis)
+		var sy:=-0.40+rise*t+0.022
+		_block(Vector3(pos.x,sy,pos.z),Vector3(0.24,0.045,1.18),"reed" if k%3 else "teak",yaw*Basis(Vector3.FORWARD,pitch))
 	var npost:=int(len/1.6)+1
 	for k in npost+1:
 		var t2:=float(k)/npost
 		var p2:=a.lerp(b,t2)
+		var sy2:=-0.40+rise*t2
 		for side2 in [-0.5,0.5]:
 			var off2:Vector3=Vector3(-dir.z,0.0,dir.x)*side2
-			_block(Vector3(p2.x+off2.x,-0.42,p2.z+off2.z),Vector3(0.09,0.62,0.09),"teak",basis)
+			_block(Vector3(p2.x+off2.x,sy2-0.25,p2.z+off2.z),Vector3(0.09,0.62,0.09),"teak")
 
 func _hcol(body:StaticBody3D,local_pos:Vector3,size:Vector3) -> void:
 	var cs:=CollisionShape3D.new()
@@ -770,7 +775,7 @@ func _village() -> void:
 		if abs(v[1])>20.0:
 			lane_pt=Vector3(clampf(v[0],-6.5,6.5),0.0,-12.6*signf(v[1]))
 		else:
-			lane_pt=Vector3(7.0*signf(v[0]),0.0,v[1])
+			lane_pt=Vector3(8.6*signf(v[0]),0.0,v[1])
 		_walkway(stair_base,lane_pt)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
