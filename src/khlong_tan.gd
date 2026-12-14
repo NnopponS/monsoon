@@ -862,7 +862,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var mid_w:Vector3=(lip_w+foot_w)*0.5
 	var span:Vector3=lip_w-foot_w; span.y=0
 	var yaw_r:float=atan2(span.x,span.z)
-	var inward:Vector3=(h.global_transform*Vector3(door_x,vfh,0.0))-lip_w
+	var inward:Vector3=lip_w-foot_w
 	inward.y=0
 	var cp:Array=get_meta("climb_points",[]) 
 	cp.append({"foot":foot_w+Vector3(0,0.15,0),"lip":lip_w+Vector3(0,0.1,0),"in":lip_w+inward.normalized()*2.0})
