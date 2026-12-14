@@ -36,6 +36,66 @@ func _weather_whites(node: Node) -> void:
 					sm.albedo_color = a.lerp(Color("#6f6a5c"), 0.42)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 
+func _bbox_mesh(parent:Node3D,mesh_name:String)->AABB:
+	for mi in parent.find_children("*","MeshInstance3D",true,false):
+		if mesh_name in String((mi as MeshInstance3D).name):
+			return (mi as MeshInstance3D).get_aabb()
+	return AABB()
+
+func _dbox(parent:Node3D,p:Vector3,size:Vector3,hex:String)->MeshInstance3D:
+	var mi:=MeshInstance3D.new()
+	var bm:=BoxMesh.new(); bm.size=size; mi.mesh=bm
+	mi.material_override=_flat(hex)
+	mi.position=p
+	parent.add_child(mi)
+	return mi
+
+func _dress_hall(node:Node3D,seed:int)->void:
+	var bb:=_bbox_mesh(node,"Walls")
+	if bb.size==Vector3.ZERO: return
+	var c:Vector3=bb.get_center()
+	var sx:float=bb.size.x; var sy:float=bb.size.y; var sz:float=bb.size.z
+	var wy:float=bb.position.y+sy*0.55
+	# shuttered windows spaced along both long faces, louvered like Thai halls
+	var long_x:bool=sx>=sz
+	var span:float=(sx if long_x else sz)-2.0
+	var count:int=maxi(2,int(span/1.9))
+	for side in [-1,1]:
+		for wi in range(count):
+			var t:float=(float(wi)+0.5)/float(count)-0.5
+			var off:float=t*span
+			var wp:Vector3
+			var wsize:Vector3
+			if long_x:
+				wp=Vector3(c.x+off,wy,c.z+side*sz*0.5)
+				wsize=Vector3(0.62,0.95,0.10)
+			else:
+				wp=Vector3(c.x+side*sx*0.5,wy,c.z+off)
+				wsize=Vector3(0.10,0.95,0.62)
+			_dbox(node,wp,wsize,"#26343a")
+			# louvers — three angled slats per window catch light differently
+			for li in range(3):
+				var ly:float=wy-0.28+float(li)*0.28
+				var lp:Vector3=wp; lp.y=ly
+				if long_x:
+					lp.z+=side*0.04
+					_dbox(node,lp,Vector3(0.54,0.07,0.05),"#7a6a52")
+				else:
+					lp.x+=side*0.04
+					_dbox(node,lp,Vector3(0.05,0.07,0.54),"#7a6a52")
+			# sill
+			var sp:Vector3=wp; sp.y=wy-0.55
+			if long_x: sp.z+=side*0.05; _dbox(node,sp,Vector3(0.72,0.08,0.09),"#8a7a5e")
+			else: sp.x+=side*0.05; _dbox(node,sp,Vector3(0.09,0.08,0.72),"#8a7a5e")
+	# corner trim boards — break the box silhouette edges
+	for cx2 in [-1,1]:
+		for cz2 in [-1,1]:
+			_dbox(node,Vector3(c.x+cx2*sx*0.5,bb.position.y+sy*0.5,c.z+cz2*sz*0.5),Vector3(0.14,sy*0.96,0.14),"#6a5a44")
+	# grimed rain streaks bleeding down from the roof line
+	for gi in range(3+seed%3):
+		var gx:float=c.x-sx*0.3+float((seed*7+gi*13)%int(maxf(sx*10.0,10.0)))*0.1*0.6
+		_dbox(node,Vector3(gx-sx*0.1,bb.position.y+sy*0.85,c.z+sz*0.5+0.02),Vector3(0.06+float(gi%2)*0.05,sy*0.5,0.03),"#4a4640")
+
 func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -53,6 +113,7 @@ func _districts(world: Node3D) -> void:
 	temple.position = Vector3(7.5, -0.42, 46.0)
 	temple.rotation.y = -PI / 2 - 0.2
 	world.add_child(temple)
+	_dress_hall(temple,3)
 	# viharn walls (local space): back+two sides, front segments leave the door open
 	_colbox(temple, Vector3(-2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
 	_colbox(temple, Vector3(2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
@@ -66,6 +127,7 @@ func _districts(world: Node3D) -> void:
 	var school: Node3D = SchoolGlb.instantiate()
 	school.position = Vector3(16.5, -0.42, 55.0)
 	school.rotation.y = PI + 0.15
+	_dress_hall(school,7)
 	_weather_whites(school)
 	world.add_child(school)
 	# school walls: solid back+sides, front segments leave door/windows as walls too
