@@ -461,6 +461,9 @@ func _approach_village() -> void:
 	# safety ground under the whole village bowl: wandering off the road must never
 	# become a rectangular pit you cannot climb out of
 	_solid(Vector3(0,-.56,9.0),Vector3(40.0,.28,70.0))
+	# temple/school/paddy outskirts: the bowl slab stops at z44 but the districts
+	# run to z60 — orbiting the temple stepped straight into the void
+	_solid(Vector3(8.0,-.56,52.0),Vector3(36.0,.28,20.0))
 	# entry ramp: smoothes the step down from the market strip so walking in never snags
 	for step_i in 5:
 		var rz:float=13.35+step_i*.34
@@ -636,7 +639,7 @@ func _approach_village() -> void:
 					var la:=brng.randf()*TAU
 					lf.position=bm[0]+Vector3(cos(la)*0.3,brng.randf_range(2.6,3.9),sin(la)*0.3)
 					lf.rotation.y=brng.randf()*TAU
-					lf.scale=Vector3.ONE*brng.randf_range(0.9,1.4)
+					lf.scale=Vector3.ONE*brng.randf_range(0.55,0.9)
 					add_child(lf)
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
