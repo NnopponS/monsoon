@@ -641,7 +641,7 @@ func _process(dt):
 		outskirts_node.tick(dt)
 		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
 		if outskirts_node.has_method("tick_atmosphere"): outskirts_node.tick_atmosphere(dt)
-	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt)
+	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt,not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"))
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
 		ambience.tick(dt)
@@ -1845,15 +1845,30 @@ func place_greased_gear():
 	start_canon(["SQ-sluice"],"plain")
 
 var hidden_in:String=""
+func _hide_open_dir(spot:Vector3)->Vector3:
+	# the lane centerline runs near x=0 — the open side of any hide spot is the
+	# direction back toward it
+	var d:=Vector3(-spot.x,0,0)
+	if d.length()<0.1:d=Vector3(1,0,0)
+	return d.normalized()
+
 func enter_hide(id:String):
 	if not marks.has(id):return
 	hidden_in=id
 	p.locked=true
 	var spot:Vector3=(marks[id] as Node3D).global_position
-	p.global_position=spot+Vector3(0,0.02,0)
+	var out:=_hide_open_dir(spot)
+	# sit at the edge, facing out: the player can watch the streetlight sweep past
+	p.global_position=spot+out*0.55+Vector3(0,0.02,0)
+	p.face(p.global_position+out*3.0)
 	ui.say(t("คุณหลบซ่อนอยู่ที่นี่ ห้ามขยับ กด E เพื่อออก","You squeeze into hiding. Don't move. Press E to slip out."))
 
 func exit_hide():
+	if marks.has(hidden_in):
+		var spot:Vector3=(marks[hidden_in] as Node3D).global_position
+		var out:=_hide_open_dir(spot)
+		p.global_position=spot+out*1.9+Vector3(0,0.02,0)
+		p.face(p.global_position+out*3.0)
 	hidden_in=""
 	p.locked=false
 	ui.say(t("คุณค่อยๆไถลออกจากที่ซ่อน","You slip back out of hiding."))

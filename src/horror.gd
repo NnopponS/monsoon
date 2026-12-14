@@ -8,6 +8,7 @@ var layer: CanvasLayer
 var flash_rect: ColorRect
 var vig_rect: ColorRect
 var shake := 0.0
+var _znoise:=0.0
 var dread := 0.0          # 0 calm .. 1 terrified — drives vignette/heartbeat/breath
 var heartbeat: AudioStreamPlayer
 var breath_player: AudioStreamPlayer
@@ -246,10 +247,16 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		flash_rect.color = c
 	# camera shake decay — small rotational noise so shots stay readable
 	if g.view_cam and is_instance_valid(g.view_cam):
+		# z-roll noise must be net-zero: the player controller resets rotation.x
+		# every frame but never z, so unmanaged += noise random-walks into a
+		# permanent tilt. restore last frame's offset before applying a new one.
+		g.view_cam.rotation.z -= _znoise
+		_znoise = 0.0
 		if shake > 0.001:
 			var s := shake * shake * 0.03
 			g.view_cam.rotation.x += randf_range(-s, s) * dt * 60
-			g.view_cam.rotation.z += randf_range(-s, s) * 0.6 * dt * 60
+			_znoise = randf_range(-s, s) * 0.6
+			g.view_cam.rotation.z += _znoise
 			shake = maxf(0.0, shake - dt * 1.9)
 	# heartbeat volume follows dread; audible from 0.4 up
 	if heartbeat.stream:

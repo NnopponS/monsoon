@@ -76,8 +76,12 @@ func pick_target(stage: String, inv, marks: Dictionary) -> String:
 		"rally": return "dock"
 	return ""
 
-func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks: Dictionary, modal: bool, dt: float) -> void:
+func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks: Dictionary, modal: bool, dt: float, unarmed: bool = false) -> void:
 	var key := pick_target(stage, inv, marks)
+	# unarmed at listen: the guide points at the dockyard pipe first — the hunt is
+	# unfair if the player never learns weapons exist, and the pipe is a small prop
+	if unarmed and stage == "listen" and marks.has("item_pipe"):
+		key = "item_pipe"
 	if key == "" or not marks.has(key) or modal:
 		_active = false
 		visible = false
