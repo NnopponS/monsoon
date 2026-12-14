@@ -138,13 +138,27 @@ func stalk_tick(dt: float, stage: String) -> void:
 	# a hidden player is invisible to it — it loses the scent and drifts back
 	if g.has_method("is_player_hidden") and g.is_player_hidden():
 		covered = true
-	if not watched and not covered:
+	if g.has_method("is_player_hidden") and g.is_player_hidden() and dist < 9.0:
+		# searching: it knows roughly where the scent vanished and sweeps slow arcs
+		# around the hiding spot — the light grazing past the slats is the scare
+		search_clock += dt
+		var sweep: float = sin(search_clock * 0.7) * 1.1
+		var tangent := Vector3(-to_player.z, 0, to_player.x).normalized()
+		ghost.global_position += tangent * sweep * dt * 0.6
+		# face the hiding spot while sweeping — the player watches it scan for them
+		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
+		if not scare_player.playing and whisper_cd <= 0.0:
+			_play_scare("whisper", -9.0)
+			whisper_cd = 5.0
+	elif not watched and not covered:
+		search_clock = 0.0
 		var speed := 0.42 + dread * 0.5
 		ghost.global_position += to_player.normalized() * speed * dt
 		# face the player as it drifts
 		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 3.0))
 	elif watched:
 		dread = minf(1.0, dread + dt * 0.05)
+	whisper_cd = maxf(0.0, whisper_cd - dt)
 	# contact: violent flash, shriek, and the figure is simply gone — back at the water
 	var ndist: float = Vector3(ghost.global_position.x - pp.x, 0, ghost.global_position.z - pp.z).length()
 	var hidden: bool = g.has_method("is_player_hidden") and g.is_player_hidden()
@@ -170,6 +184,7 @@ func stalk_tick(dt: float, stage: String) -> void:
 
 var whisper_cd := 0.0
 var loom := 0.0
+var search_clock := 0.0
 
 func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
 	stalk_tick(dt, stage)
