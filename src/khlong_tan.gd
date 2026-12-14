@@ -467,10 +467,12 @@ func _approach_village() -> void:
 		# organic road: the centerline wanders, width breathes, mud gaps break the runway
 		var wx:float=sin(z*0.31)*0.55+sin(z*0.83+1.7)*0.3
 		var ww:float=3.9+sin(z*0.47+0.6)*0.7
-		if i%11!=5:  # every 11th segment is a worn mud gap
-			_block(Vector3(wx,-.125,z),Vector3(ww,.10,.55),["soil","mud","soil","sand"][i%4])
-		else:
+		if i%11==5:  # every 11th segment is a worn mud gap
 			_block(Vector3(wx,-.135,z),Vector3(ww*0.75,.07,.5),"mud")
+		elif i%7==2:  # sparse plank crossings only where feet actually need them
+			_block(Vector3(wx,-.125,z),Vector3(ww*(0.55+0.2*sin(z*1.3)),.10,.55),"soil")
+		else:  # wet mud lane base dominates — rain country
+			_block(Vector3(wx,-.13,z),Vector3(ww,.085,.55),"mud" if i%3 else "soil")
 	# scattered flat stones and plank patches — irregular spacing, no metronome
 	var pz:float=14.4
 	var pi:=0

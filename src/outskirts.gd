@@ -23,6 +23,19 @@ func build(world: Node3D) -> void:
 	_districts(world)
 
 # ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
+func _weather_whites(node: Node) -> void:
+	# knock the paper-white whitewash down to rain-grimed stucco; pure 0.9 albedo under
+	# night lighting reads as unlit flat plastic — the biggest remaining slop tell.
+	for mi in node.find_children("*","MeshInstance3D",true,false):
+		for si in (mi as MeshInstance3D).get_surface_override_material_count():
+			var m: Material = (mi as MeshInstance3D).get_active_material(si)
+			if m is StandardMaterial3D:
+				var sm: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
+				var a:=sm.albedo_color
+				if a.r>0.75 and a.g>0.72 and a.b>0.65 and absf(a.r-a.g)<0.1:
+					sm.albedo_color = a.lerp(Color("#6f6a5c"), 0.42)
+					(mi as MeshInstance3D).set_surface_override_material(si, sm)
+
 func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -36,6 +49,7 @@ func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
 func _districts(world: Node3D) -> void:
 	# temple ground just past the shrine grove — the road bends east into it
 	var temple: Node3D = TempleGlb.instantiate()
+	_weather_whites(temple)
 	temple.position = Vector3(7.5, -0.42, 46.0)
 	temple.rotation.y = -PI / 2 - 0.2
 	world.add_child(temple)
@@ -52,6 +66,7 @@ func _districts(world: Node3D) -> void:
 	var school: Node3D = SchoolGlb.instantiate()
 	school.position = Vector3(16.5, -0.42, 55.0)
 	school.rotation.y = PI + 0.15
+	_weather_whites(school)
 	world.add_child(school)
 	# school walls: solid back+sides, front segments leave door/windows as walls too
 	_colbox(school, Vector3(-4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
