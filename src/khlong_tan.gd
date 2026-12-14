@@ -490,7 +490,8 @@ func _approach_village() -> void:
 		var tx:float=-19.0+float((ti*37)%38)+float((ti*13)%7)*0.13
 		var tz:float=-26.0+float((ti*53)%66)+float((ti*7)%5)*0.17
 		if absf(tx)<3.4 and tz>12.0: continue
-		if absf(tx)>7.0 and tz>-10.0 and tz<15.0: pass
+		# market strip and lane corridor must stay clear — reeds in a walked market read as noise
+		if tz>-15.0 and tz<15.0 and absf(tx)<9.5: continue
 		var th:float=0.48+float((ti*11)%5)*0.14
 		var tw:float=0.22+float((ti*5)%4)*0.07
 		var lean:float=float((ti*3)%5-2)*0.05

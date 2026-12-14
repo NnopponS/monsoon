@@ -536,6 +536,14 @@ func update_party_followers(dt:float):
 				break
 		if not found and trail.size()>0:
 			target=trail[0]
+		# flank the trail instead of standing on it: the breadcrumb line is the
+		# camera corridor — dead-center followers photobomb every stop
+		var flank:Dictionary={"party_khim":0.62,"party_aom":-0.62,"party_ek":1.05}
+		var tdir:Vector3=p.global_position-target
+		tdir.y=0
+		if tdir.length()>0.1:
+			var perp:Vector3=Vector3(-tdir.z,0,tdir.x).normalized()
+			target+=perp*flank.get(k,0.6)
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
 		if d>9.0:
@@ -555,6 +563,14 @@ func update_party_followers(dt:float):
 				var od:float=away.length()
 				if od<0.72 and od>0.001:
 					dir=(dir+away.normalized()*(0.72-od)*2.2).normalized()
+			# never occupy the camera volume itself — the viewer must never see
+			# the world through a follower's skull
+			var cam3d:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
+			if cam3d:
+				var ca:=Vector3(a.global_position.x-cam3d.global_position.x,0,a.global_position.z-cam3d.global_position.z)
+				var cad:float=ca.length()
+				if cad<2.1 and cad>0.001:
+					dir=(dir+ca.normalized()*(2.1-cad)*3.4).normalized()
 			# keep clear of the player's own space too
 			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
 			var pad:float=pa.length()
