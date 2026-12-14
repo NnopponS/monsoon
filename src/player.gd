@@ -16,7 +16,7 @@ func _ready():
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.74
-	capsule.radius = 0.31
+	capsule.radius = 0.28
 	shape.shape = capsule
 	shape.position.y = 0.87
 	add_child(shape)

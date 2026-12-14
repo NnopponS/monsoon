@@ -252,13 +252,13 @@ func _ready():
 						var gd:StandardMaterial3D=gmat.duplicate()
 						gd.emission_enabled=true
 						gd.emission=Color("#5a7a8a")
-						gd.emission_energy_multiplier=0.55
+						gd.emission_energy_multiplier=0.75
 						gm.set_surface_override_material(gsi,gd)
 			var glight:=OmniLight3D.new()
 			glight.name="ghost_corpse_light"
 			glight.light_color=Color("#86b8c9")
-			glight.light_energy=0.85
-			glight.omni_range=5.5
+			glight.light_energy=1.35
+			glight.omni_range=7.0
 			glight.omni_attenuation=1.4
 			glight.position=Vector3(0,1.4,0)
 			actor.add_child(glight)
@@ -1996,7 +1996,9 @@ func mimic_tick(dt:float):
 		bg.name="mimic_belle"
 		bg.position=at-Vector3(0,1.1,0)
 		world.add_child(bg)
-		if is_instance_valid(p): bg.rotation.y=(p.global_position-bg.global_position).signed_angle_to(Vector3.FORWARD)*-1
+		if is_instance_valid(p):
+			var to_p:Vector3=p.global_position-bg.global_position
+			bg.rotation.y=atan2(to_p.x,to_p.z)
 		var tw:=create_tween()
 		tw.tween_interval(4.5)
 		tw.tween_callback(func():

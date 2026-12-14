@@ -63,6 +63,13 @@ void fragment(){
 	scare_player = AudioStreamPlayer.new()
 	scare_player.bus = "Master"
 	add_child(scare_player)
+	# positional whisper channel: the stalking figure must be audible IN SPACE —
+	# a flat 2D hiss gives no direction and the grab reads as cheating
+	ghost_voice = AudioStreamPlayer3D.new()
+	ghost_voice.bus = "Master"
+	ghost_voice.unit_size = 5.0
+	ghost_voice.max_distance = 30.0
+	add_child(ghost_voice)
 
 func _player(path: String, loop: bool) -> AudioStreamPlayer:
 	var pl := AudioStreamPlayer.new()
@@ -96,6 +103,15 @@ func blood_flash(intensity: float = 0.8) -> void:
 	flash_rect.color = Color(0.45, 0.02, 0.02, 0.3 + intensity * 0.45)
 	shake = maxf(shake, 0.5 + intensity * 0.5)
 	dread = minf(1.0, dread + 0.5 * intensity)
+
+func _ghost_whisper(db: float = -8.0) -> void:
+	var path: String = SFX.get("whisper", "")
+	if path == "" or not ResourceLoader.exists(path) or ghost_voice == null:
+		return
+	ghost_voice.stream = load(path)
+	ghost_voice.volume_db = db
+	ghost_voice.pitch_scale = randf_range(0.85, 1.0)
+	ghost_voice.play()
 
 func shriek_far(db: float = -8.0) -> void:
 	_play_scare("shriek", db)
@@ -138,18 +154,26 @@ func stalk_tick(dt: float, stage: String) -> void:
 	# a hidden player is invisible to it — it loses the scent and drifts back
 	if g.has_method("is_player_hidden") and g.is_player_hidden():
 		covered = true
-	if g.has_method("is_player_hidden") and g.is_player_hidden() and dist < 9.0:
-		# searching: it knows roughly where the scent vanished and sweeps slow arcs
-		# around the hiding spot — the light grazing past the slats is the scare
-		search_clock += dt
-		var sweep: float = sin(search_clock * 0.7) * 1.1
-		var tangent := Vector3(-to_player.z, 0, to_player.x).normalized()
-		ghost.global_position += tangent * sweep * dt * 0.6
-		# face the hiding spot while sweeping — the player watches it scan for them
-		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
-		if not scare_player.playing and whisper_cd <= 0.0:
-			_play_scare("whisper", -9.0)
-			whisper_cd = 5.0
+	if ghost_voice and ghost.is_inside_tree():
+		ghost_voice.global_position = ghost.global_position + Vector3(0, 1.4, 0)
+	if g.has_method("is_player_hidden") and g.is_player_hidden():
+		if dist > 7.5:
+			# it knows roughly where the scent vanished — it keeps coming, slower,
+			# and the whispering closes in: the hiding loop only exists if it hunts
+			search_clock = 0.0
+			ghost.global_position += to_player.normalized() * (0.30 + dread * 0.3) * dt
+			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
+		else:
+			# searching: sweeping arcs around the hiding spot — the light grazing
+			# past the slats is the scare
+			search_clock += dt
+			var sweep: float = sin(search_clock * 0.7) * 1.1
+			var tangent := Vector3(-to_player.z, 0, to_player.x).normalized()
+			ghost.global_position += tangent * sweep * dt * 0.6
+			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
+		if whisper_cd <= 0.0:
+			_ghost_whisper(-6.0)
+			whisper_cd = 4.0
 	elif not watched and not covered:
 		search_clock = 0.0
 		var speed := 0.42 + dread * 0.5
@@ -168,8 +192,8 @@ func stalk_tick(dt: float, stage: String) -> void:
 	if ndist < 2.6 and not hidden:
 		loom += dt
 		# swelling whisper loop for the whole loom — a one-shot hiss is too easy to miss
-		if not scare_player.playing:
-			_play_scare("whisper", -5.0 + minf(1.0, loom / 1.4) * 5.0)
+		if not ghost_voice.playing:
+			_ghost_whisper(-4.0 + minf(1.0, loom / 1.4) * 4.0)
 		# it never becomes a screen-filling blob: keeps outside ~2.1m while looming
 		if ndist < 2.1:
 			ghost.global_position -= to_player.normalized() * dt * 0.55
@@ -182,6 +206,7 @@ func stalk_tick(dt: float, stage: String) -> void:
 		g.inv.trust = maxi(0, g.inv.trust - 1)
 		g.ui.say(g.t("เย็นแฉะแตะไหล่—หันไปทันแค่น้ำกระเพื่อม ความไว้ใจ -1","A wet cold touches your shoulder—you spin around to ripples only. Trust -1"))
 
+var ghost_voice: AudioStreamPlayer3D = null
 var whisper_cd := 0.0
 var loom := 0.0
 var search_clock := 0.0
