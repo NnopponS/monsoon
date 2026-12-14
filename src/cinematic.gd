@@ -154,9 +154,15 @@ func tick(cam: Camera3D, dt: float) -> void:
 	if _push > 6.0:
 		return
 	var dir := (_shot_look - _shot_origin).normalized()
-	cam.global_position += dir * dt * 0.030
-	# slow lateral drift + faint vertical bob: handheld breathing, keeps long lines alive
+	# wall-aware drift: never breathe the camera into geometry — probe before moving
+	var next_pos: Vector3 = cam.global_position + dir * dt * 0.030
 	var side_dir := dir.cross(Vector3.UP).normalized()
-	cam.global_position += side_dir * sin(_push * 0.45) * dt * 0.022
-	cam.global_position.y += sin(_push * 0.8) * dt * 0.006
+	next_pos += side_dir * sin(_push * 0.45) * dt * 0.022
+	next_pos.y += sin(_push * 0.8) * dt * 0.006
+	var space := cam.get_world_3d().direct_space_state
+	var probe: Vector3 = next_pos + (next_pos - _shot_look).normalized() * 0.35
+	var query := PhysicsRayQueryParameters3D.create(_shot_look, probe, 1)
+	query.hit_from_inside = true
+	if space.intersect_ray(query).is_empty():
+		cam.global_position = next_pos
 	cam.look_at(_shot_look, Vector3.UP)
