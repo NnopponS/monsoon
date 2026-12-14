@@ -555,10 +555,10 @@ func update_party_followers(dt:float):
 			var rl:float=rel.length()
 			if rl>0.5 and rl<4.5:
 				var ahead:float=fwd.dot(rel/rl)
-				if ahead>0.35:
+				if ahead>0.22:
 					var side:=Vector3(-fwd.z,0,fwd.x)
 					var ssign:float=1.0 if side.dot(rel)>=0 else -1.0
-					target+=side*ssign*(ahead*2.6)
+					target+=side*ssign*(ahead*2.6+0.9)
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
 		if d>9.0:

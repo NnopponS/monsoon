@@ -281,9 +281,9 @@ void fragment(){
  vec2 wp = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xz;
  float n = noise2(wp*0.08)*0.6 + noise2(wp*0.31)*0.3 + noise2(wp*1.7)*0.1;
  // flooded paddy mosaic: dark water-sucked soil, mossy green, pale stubble
- vec3 wet = vec3(0.085,0.105,0.075);
- vec3 moss = vec3(0.155,0.205,0.115);
- vec3 stubble = vec3(0.24,0.23,0.135);
+ vec3 wet = vec3(0.075,0.09,0.068);
+ vec3 moss = vec3(0.115,0.14,0.092);
+ vec3 stubble = vec3(0.19,0.175,0.11);
  vec3 c = mix(wet,moss,smoothstep(0.22,0.66,n));
  c = mix(c,stubble,smoothstep(0.70,0.92,n)*0.75);
  // standing rainwater sheets in the lowest noise pockets — monsoon-flooded field
