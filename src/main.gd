@@ -132,11 +132,11 @@ func _ready():
 	if ambience:
 		ambience.add_positional("res://assets/audio/canal_water.ogg",Vector3(-2.0,0.2,-14.6),-13.0,self)
 		ambience.add_positional("res://assets/audio/market_ambience.ogg",Vector3(0,1.5,0),-16.0,self)
-		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(0,0.6,26.0),-14.0,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(0,0.6,26.0),-11.5,self)
 		# the outskirts were dead-quiet: insect beds carry the empty fields at night
-		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(10.0,0.4,48.0),-12.0,self)
-		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(-14.0,0.4,-8.0),-12.5,self)
-		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(15.0,0.4,-20.0),-13.0,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(10.0,0.4,48.0),-10.5,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(-14.0,0.4,-8.0),-11.0,self)
+		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(15.0,0.4,-20.0),-11.5,self)
 	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
@@ -474,6 +474,10 @@ func nearest_to_player()->String:
 			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.55:continue
 		var value:=flat.length()-facing*0.65
 		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
+		# story-critical interactions outrank flavor loot when both are in reach:
+		# the figure/ledger/boat/hatch must never lose the prompt to an oil can
+		if k in ["ghost","mali","ledger","dock","chamber_hatch","chamber_valve","barrier","sluice_gate"]: value-=1.1
+		elif k.begins_with("item_") or k.begins_with("q_"): value+=0.5
 		if value<score: best=k;score=value
 	return best
 
@@ -538,13 +542,13 @@ func update_party_followers(dt:float):
 			# keep clear of the player's own space too
 			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
 			var pad:float=pa.length()
-			if pad<1.05 and pad>0.001:
-				dir=(dir+pa.normalized()*(1.05-pad)*2.6).normalized()
+			if pad<1.3 and pad>0.001:
+				dir=(dir+pa.normalized()*(1.3-pad)*2.6).normalized()
 			# never loiter in the player's forward view cone — drift to the rear hemisphere
 			var pfwd:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
 			var tof:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
-			var clear_r:float=1.9 if inv.stage not in ["listen","act3"] else 2.6
-			var cone_dot:float=0.35 if inv.stage not in ["listen","act3"] else 0.15
+			var clear_r:float=2.4 if inv.stage not in ["listen","act3"] else 3.0
+			var cone_dot:float=0.25 if inv.stage not in ["listen","act3"] else 0.05
 			if tof.length()<clear_r and pfwd.dot(tof.normalized())>cone_dot:
 				var side:=Vector3(-pfwd.z,0,pfwd.x)
 				if side.dot(tof)<0.0: side=-side
@@ -1107,6 +1111,11 @@ func tick_banter(dt:float):
 	var ln=banter_lines.pop_front()
 	if ln==null:return
 	var sp:=str(ln.get("speaker","")).strip_edges()
+	if not ui.th:
+		# english mode must not carry raw thai speaker names — map to canon ids
+		var cid:=str(DBScript.new().character_of(ln))
+		sp=cid.replace("_"," ").capitalize() if cid not in ["","narrator","bot"] else ""
+	elif sp=="Bot": sp=""
 	var txt:=str(ln.get("th" if ui.th else "en",""))
 	ui.say((sp+": " if sp!="" else "")+txt)
 	play_banter_voice(str(ln.get("id","")))

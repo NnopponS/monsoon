@@ -701,7 +701,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var rb:=StaticBody3D.new()
 	h.add_child(rb)
 	var rcs:=CollisionShape3D.new()
-	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.3,0.1,slen)
+	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.65,0.1,slen+0.35)
 	rcs.shape=rbox
 	rb.add_child(rcs)
 	rcs.position=Vector3(door_x,vfh/2-0.02,midz)
@@ -727,7 +727,13 @@ func _village() -> void:
 	# frame the main gate and leave its entrance distinguishable.
 	var houses := [[-16,-9,2.6,1.9],[-17,1.6,2.,1.6],[-14.5,10.7,2.4,1.5],[-10.8,-24.4,3.25,2.1],[.0,-27.0,2.6,1.85],[10.3,-24.2,2.1,1.55],[13.8,-8.6,2.7,2.1],[13.9,1.25,2.1,1.75],[12.6,10.8,3.,1.70]]
 	for i in houses.size():
-		var v:Array=houses[i]; _shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i)
+		var v:Array=houses[i]
+		# face the front/stairs toward the village lane: players must SEE the way in.
+		# local front is -z; rotation.y theta puts it along (-sin t, -cos t).
+		var to_lane:Vector3=Vector3(0,0,v[1])-Vector3(v[0],0,v[1])
+		if abs(v[1])>20.0: to_lane=Vector3(v[0],0,0)-Vector3(v[0],0,v[1])  # southern rows face the village heart
+		var face_ang:float=atan2(-to_lane.x,-to_lane.z)+((i*13)%7-3)*0.02
+		_shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i,face_ang)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
 	# Blender-built coconut palms (pinnate fronds, ringed trunks) replacing ribbon cutouts.

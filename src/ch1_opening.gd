@@ -85,6 +85,34 @@ func line_set()->Array:
 			return [tr_line("รอยสลักบนเครื่องอัดเทป","Engraved on the recorder"),canon("SCN-P00-006","ต้น: มึงจะให้กูเชื่อยังไงวะ...","Ton: How am I supposed to believe you?")+"\n"+tr_line("ที่ตัวเครื่องมีชื่อ “สมพร”","The engraving reads “Somphon.”"),tr_line("หยิบเครื่องอัดเทปของพ่อ","Take Dad’s recorder")]
 	return [tr_line("คืนก่อนเดินทาง","The night before the journey"),canon("SCN-P00-007","ต้น: ถ้ายังอยู่จริง... พี่จะไป","Ton: If you’re really still there… I’ll go."),tr_line("ออกเดินทางไปคลองตาล","Leave for Khlong Tan")]
 
+const BEAT_VO := {
+	"letter": ["SCN-P00-001"],
+	"phone": ["SCN-P00-002"],
+	"unsigned": ["SCN-P00-003","SCN-P00-004","SCN-P00-005"],
+	"doubt": ["SCN-P00-006"],
+	"departure": ["SCN-P00-007"],
+}
+var vo_queue: Array = []
+var vo_pl: AudioStreamPlayer = null
+
+func _play_beat_vo(b: String) -> void:
+	vo_queue = BEAT_VO.get(b, []).duplicate()
+	_vo_step()
+
+func _vo_step() -> void:
+	if vo_queue.is_empty(): return
+	var lid: String = vo_queue.pop_front()
+	var path := "res://vo/%s/%s.ogg" % ["th" if host.ui.th else "en", lid]
+	if not ResourceLoader.exists(path):
+		_vo_step()
+		return
+	if vo_pl == null:
+		vo_pl = AudioStreamPlayer.new()
+		add_child(vo_pl)
+		vo_pl.finished.connect(_vo_step)
+	vo_pl.stream = load(path)
+	vo_pl.play()
+
 func show_beat():
 	active=true
 	host.p.locked=true;host.page="p00"
@@ -107,6 +135,7 @@ func show_beat():
 	host.allowed_choices.clear()
 	for option in opts:host.allowed_choices[option[0]]=true
 	host.ui.show_sheet("",copy[0],copy[1],opts);host.ui.visual_mode("p00")
+	_play_beat_vo(beat)
 	# A real 44px pause target outside the reading rail. Avoid swallowing GUI clicks.
 	host.ui.pause_button.show()
 	host.ui.pause_button.z_index=3
@@ -165,7 +194,10 @@ func resume():
 	if pickup_tween:pickup_tween.play()
 	show_beat()
 func finish():
-	active=false;host.world.show();host.ui.pause_button.z_index=0
+	active=false
+	vo_queue=[]
+	if vo_pl: vo_pl.stop()
+	host.world.show();host.ui.pause_button.z_index=0
 	host.ui.root.move_child(host.ui.pause_button,pause_index)
 	if pickup_tween:pickup_tween.kill()
 	meter.hide();meter.queue_free()
