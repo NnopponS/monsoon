@@ -101,6 +101,9 @@ func show_beat():
 	var copy:=line_set()
 	var opts:Array=[["p00_next",copy[2]]]
 	if beat=="unsigned":opts.append(["p00_replay",tr_line("ฟังอีกครั้ง","Play again")])
+	# impatient players can bail on the whole prologue from any beat — the
+	# recorder and the letter both end up in the bag either way
+	opts.append(["p00_skipall",tr_line("ข้ามฉากเปิด","Skip the prologue")])
 	host.allowed_choices.clear()
 	for option in opts:host.allowed_choices[option[0]]=true
 	host.ui.show_sheet("",copy[0],copy[1],opts);host.ui.visual_mode("p00")

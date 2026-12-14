@@ -1498,6 +1498,11 @@ func act(code:String):
 			save_game()
 			sheet("pause",t("บันทึกลงช่อง 3 แล้ว","Saved to slot 3."))
 			return
+		"p00_skipall":
+			if opening:
+				opening.finish();opening=null
+				start_canon(["SCN-P01"],"market")
+			return
 		"p00_next":
 			var exhausted:bool=opening.next()
 			if exhausted:
