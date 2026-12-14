@@ -322,7 +322,7 @@ void fragment(){
 	var sc := MultiMeshInstance3D.new()
 	sc.multimesh = mm
 	var scm := StandardMaterial3D.new()
-	scm.albedo_color = Color("#42543a")
+	scm.albedo_color = Color("#2a3626")
 	scm.roughness = 1.0
 	sc.material_override = scm
 	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

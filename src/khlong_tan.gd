@@ -626,6 +626,13 @@ func _approach_village() -> void:
 			if cc0.has("bleaf"):
 				for lj in 3:
 					var lf:Node3D=cc0.bleaf.instantiate()
+					# leaves neon like the culms did — rain-olive multiply, darker still
+					for lmi in lf.find_children("*","MeshInstance3D",true,false):
+						var lm:Material=(lmi as MeshInstance3D).get_active_material(0)
+						if lm is StandardMaterial3D:
+							var ld:StandardMaterial3D=lm.duplicate()
+							ld.albedo_color=Color(0.34,0.4,0.28)
+							(lmi as MeshInstance3D).set_surface_override_material(0,ld)
 					var la:=brng.randf()*TAU
 					lf.position=bm[0]+Vector3(cos(la)*0.3,brng.randf_range(2.6,3.9),sin(la)*0.3)
 					lf.rotation.y=brng.randf()*TAU
