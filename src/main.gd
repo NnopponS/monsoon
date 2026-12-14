@@ -240,6 +240,19 @@ func _ready():
 		if k=="mali" and shop_marks.has("mali_approach"):
 			var approach:Vector3=shop_marks.mali_approach.global_position
 			actor.look_at(Vector3(approach.x,actor.global_position.y,approach.z),Vector3.UP)
+		if k in ["party_khim","party_aom","party_ek"]:
+			var canon_dye:Dictionary={"party_khim":"#c9b8a8","party_aom":"#8a4a52","party_ek":"#4a7a9c"}
+			var tint:Color=Color(canon_dye[k])
+			for mi2 in actor.find_children("*","MeshInstance3D",true,false):
+				var pmi:=mi2 as MeshInstance3D
+				for si2 in pmi.get_surface_override_material_count():
+					var bm2:=pmi.get_surface_override_material(si2)
+					if bm2==null:
+						bm2=pmi.mesh.surface_get_material(si2) if pmi.mesh else null
+					if bm2 is StandardMaterial3D:
+						var dm2:StandardMaterial3D=(bm2 as StandardMaterial3D).duplicate()
+						dm2.albedo_color=dm2.albedo_color.lerp(tint,0.5)
+						pmi.set_surface_override_material(si2,dm2)
 		if k=="ghost":
 			actor.hide()
 			# G01's asset faces -Z; the dock and the authored tune shot are on +Z.
