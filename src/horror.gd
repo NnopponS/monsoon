@@ -154,8 +154,8 @@ func stalk_tick(dt: float, stage: String) -> void:
 	if ndist < 2.6 and not hidden:
 		loom += dt
 		# swelling whisper loop for the whole loom — a one-shot hiss is too easy to miss
-		if loom < dt * 2.0 or fmod(loom, 0.85) < dt:
-			_play_scare("whisper", -9.0 + minf(1.0, loom / 1.4) * 7.0)
+		if not scare_player.playing:
+			_play_scare("whisper", -5.0 + minf(1.0, loom / 1.4) * 5.0)
 		# it never becomes a screen-filling blob: keeps outside ~2.1m while looming
 		if ndist < 2.1:
 			ghost.global_position -= to_player.normalized() * dt * 0.55

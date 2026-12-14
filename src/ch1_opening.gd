@@ -86,8 +86,8 @@ func line_set()->Array:
 	return [tr_line("คืนก่อนเดินทาง","The night before the journey"),canon("SCN-P00-007","ต้น: ถ้ายังอยู่จริง... พี่จะไป","Ton: If you’re really still there… I’ll go."),tr_line("ออกเดินทางไปคลองตาล","Leave for Khlong Tan")]
 
 const BEAT_VO := {
-	"letter": ["SCN-P00-001"],
-	"phone": ["SCN-P00-002"],
+	"package": ["SCN-P00-001"],
+	"fon": ["SCN-P00-002"],
 	"unsigned": ["SCN-P00-003","SCN-P00-004","SCN-P00-005"],
 	"doubt": ["SCN-P00-006"],
 	"departure": ["SCN-P00-007"],

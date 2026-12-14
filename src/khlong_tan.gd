@@ -455,8 +455,7 @@ func _approach_village() -> void:
 	_solid(Vector3(0,-.28,26.5),Vector3(5.6,.30,26.0))
 	# safety ground under the whole village bowl: wandering off the road must never
 	# become a rectangular pit you cannot climb out of
-	_solid(Vector3(0,-.56,27.0),Vector3(24.0,.28,32.0))
-	_solid(Vector3(0,-.56,15.0),Vector3(24.0,.28,8.0))
+	_solid(Vector3(0,-.56,14.5),Vector3(40.0,.28,57.0))
 	# entry ramp: smoothes the step down from the market strip so walking in never snags
 	for step_i in 5:
 		var rz:float=13.35+step_i*.34
@@ -714,6 +713,34 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	cab.position=Vector3(hw-0.55,vfh+1.18,hd-0.42)
 	h.add_child(cab)
 
+func _walkway(a:Vector3,b:Vector3) -> void:
+	# stilted plank path across the marsh: slat run + posts, collision strip on top.
+	var dir:=b-a; dir.y=0.0
+	var len:=dir.length()
+	if len<0.8: return
+	dir/=len
+	var theta:=atan2(-dir.z,dir.x)
+	var basis:=Basis(Vector3.UP,theta)
+	var mid:=(a+b)*0.5
+	# collision deck just above the marsh floor, meeting the stair base
+	_solid(Vector3(mid.x,-0.18,mid.z),Vector3(len,0.1,1.25),basis)
+	# slat visuals: crosswise planks every .34m, two stringers beneath, posts into the mud
+	var n:=int(len/0.34)
+	for k in n:
+		var t:=(k+0.5)/n
+		var pos:=a.lerp(b,t)
+		_block(Vector3(pos.x,-0.155,pos.z),Vector3(0.24,0.045,1.18),"reed" if k%3 else "teak",basis)
+	for side in [-0.42,0.42]:
+		var off:Vector3=Vector3(-dir.z,0.0,dir.x)*side
+		_block(Vector3(mid.x+off.x,-0.21,mid.z+off.z),Vector3(len,0.05,0.09),"teak",basis)
+	var npost:=int(len/1.6)+1
+	for k in npost+1:
+		var t2:=float(k)/npost
+		var p2:=a.lerp(b,t2)
+		for side2 in [-0.5,0.5]:
+			var off2:Vector3=Vector3(-dir.z,0.0,dir.x)*side2
+			_block(Vector3(p2.x+off2.x,-0.42,p2.z+off2.z),Vector3(0.09,0.62,0.09),"teak",basis)
+
 func _hcol(body:StaticBody3D,local_pos:Vector3,size:Vector3) -> void:
 	var cs:=CollisionShape3D.new()
 	var sh:=BoxShape3D.new(); sh.size=size
@@ -734,6 +761,17 @@ func _village() -> void:
 		if abs(v[1])>20.0: to_lane=Vector3(v[0],0,0)-Vector3(v[0],0,v[1])  # southern rows face the village heart
 		var face_ang:float=atan2(-to_lane.x,-to_lane.z)+((i*13)%7-3)*0.02
 		_shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i,face_ang)
+		# raised plank walkway from the lane edge to the stair base — the flooded-lane
+		# vernacular; without it the houses read as decoration across water.
+		var front:=Vector3(-sin(face_ang),0,-cos(face_ang))
+		var hpos:=Vector3(v[0],0.0,v[1])
+		var stair_base:=hpos+front*3.4
+		var lane_pt:Vector3
+		if abs(v[1])>20.0:
+			lane_pt=Vector3(clampf(v[0],-6.5,6.5),0.0,-12.6*signf(v[1]))
+		else:
+			lane_pt=Vector3(7.0*signf(v[0]),0.0,v[1])
+		_walkway(stair_base,lane_pt)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
 	# Blender-built coconut palms (pinnate fronds, ringed trunks) replacing ribbon cutouts.
