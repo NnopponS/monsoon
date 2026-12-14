@@ -131,6 +131,31 @@ func _physics_process(dt):
 	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)
 	else: velocity.y = -0.15
 	_step_audio(dt,d.length()>0.1)
+	# auto-step: stairs and thresholds are part of daily village life — the walker
+	# must rise onto steps up to shin height instead of treating them as walls
+	if is_on_floor() and d.length()>0.1:
+		var space:=get_world_3d().direct_space_state
+		var fwd:Vector3=(transform.basis*Vector3(d.x,0,d.y)).normalized()
+		var feet:Vector3=global_position+Vector3(0,0.06,0)
+		var ankle_q:=PhysicsRayQueryParameters3D.create(feet,feet+fwd*0.5)
+		var ankle_hit:Dictionary=space.intersect_ray(ankle_q)
+		if not ankle_hit.is_empty():
+			var knee:=global_position+Vector3(0,0.52,0)
+			var knee_q:=PhysicsRayQueryParameters3D.create(knee,knee+fwd*0.5)
+			if space.intersect_ray(knee_q).is_empty():
+				var atop:=feet+fwd*0.45+Vector3(0,0.5,0)
+				var down_q:=PhysicsRayQueryParameters3D.create(atop,atop+Vector3(0,-0.9,0))
+				var step_hit:Dictionary=space.intersect_ray(down_q)
+				if not step_hit.is_empty():
+					# measure against the actual floor underfoot, not the body origin —
+					# the capsule origin floats above the feet and skews small rises
+					var floor_q:=PhysicsRayQueryParameters3D.create(global_position+Vector3(0,0.3,0),global_position+Vector3(0,-0.6,0))
+					var floor_hit:Dictionary=space.intersect_ray(floor_q)
+					var base_y:float=global_position.y
+					if not floor_hit.is_empty(): base_y=(floor_hit["position"] as Vector3).y
+					var rise:float=(step_hit["position"] as Vector3).y-base_y
+					if rise>0.04 and rise<0.46:
+						global_position.y+=rise+0.03
 	move_and_slide()
 
 func _process(dt):

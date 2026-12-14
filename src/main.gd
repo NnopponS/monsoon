@@ -738,11 +738,48 @@ func _process(dt):
 	if inv.stage=="fight":
 		combat_hud();return
 	nearest=nearest_to_player()
-	ui.prompt.visible=nearest!=""
-	if nearest!="":
+	var cp=climb_near()
+	if cp!=null and nearest=="":
+		ui.prompt.visible=true
+		ui.prompt.text=("[ E ]   "+t("ปีนขึ้นบ้าน","Climb up"))
+	elif nearest!="":
+		ui.prompt.visible=true
 		var cue:String=t("แตะสำรวจ · ","Tap · ") if DisplayServer.is_touchscreen_available() else "[ E ]   "
 		ui.prompt.text=cue+item_name(nearest)
+	else:
+		ui.prompt.visible=false
 	update_objective()
+
+func climb_near():
+	if ui.modal: return null
+	if not is_instance_valid(world): return null
+	if not world.has_meta("climb_points"): return null
+	for cp in world.get_meta("climb_points"):
+		var foot:Vector3=cp["foot"]
+		var d:Vector3=foot-p.global_position
+		if Vector2(d.x,d.z).length()<1.35 and absf(d.y)<1.4:
+			return cp
+	return null
+
+func climb_house(cp:Dictionary):
+	p.locked=true
+	ui.prompt.visible=false
+	var from:Vector3=p.global_position
+	var lip:Vector3=cp["lip"]
+	p.face(lip)
+	var t0:=0.0
+	while t0<0.9:
+		await get_tree().physics_frame
+		t0+=get_physics_process_delta_time()
+		var k:float=clampf(t0/0.9,0,1)
+		var pos:Vector3=from.lerp(lip,k)
+		pos.y=lerpf(from.y,lip.y,k)+sin(k*PI)*0.22
+		p.global_position=pos
+		p.velocity=Vector3.ZERO
+	p.global_position=lip
+	p.velocity=Vector3.ZERO
+	await get_tree().physics_frame
+	p.locked=false
 
 func update_objective():
 	ui.chapter.text=t("คลองตาล    /    ตุลาคม ๒๕๔๗","KHLONG TAN    /    OCTOBER 2004")
@@ -1920,6 +1957,10 @@ func interact():
 		exit_hide()
 		return
 	nearest=nearest_to_player()
+	var cpn=climb_near()
+	if cpn!=null and nearest=="":
+		climb_house(cpn)
+		return
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
 		return

@@ -798,33 +798,44 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	h.add_child(body)
 	var door_x:float=0.9
 	var hw:float=vw/2; var hd:float=vd/2
-	# floor: covers interior + porch
-	_hcol(body,Vector3(0,vfh-0.04,-vporch/2+0.2),Vector3(vw+0.4,0.09,vd+vporch+0.4))
-	# back wall (+z local since front is -z)
-	_hcol(body,Vector3(0,vfh+vwh/2,hd),Vector3(vw,vwh,0.1))
+	# floor: covers interior + porch (front is +z local — scan-proven)
+	_hcol(body,Vector3(0,vfh-0.04,vporch/2-0.2),Vector3(vw+0.4,0.09,vd+vporch+0.4))
+	# back wall (-z local since front is +z)
+	_hcol(body,Vector3(0,vfh+vwh/2,-hd),Vector3(vw,vwh,0.1))
 	# side walls
 	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
-	# front wall (-z): two segments leaving the door gap at door_x width .84
-	var fx0:float=-hw; var fx1:float=door_x-0.58; var fx2:float=door_x+0.58; var fx3:float=hw
-	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,-hd),Vector3(fx1-fx0,vwh,0.1))
-	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,-hd),Vector3(fx3-fx2,vwh,0.1))
+	# front wall (+z): two segments leaving the door gap at door_x width .84
+	var fx0:float=-hw; var fx1:float=door_x-0.85; var fx2:float=door_x+0.85; var fx3:float=hw
+	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,hd),Vector3(fx1-fx0,vwh,0.1))
+	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,hd),Vector3(fx3-fx2,vwh,0.1))
 	# front wall lintel above door
-	_hcol(body,Vector3(door_x,vfh+vwh-0.1,-hd),Vector3(1.16,0.2,0.1))
-	# stairs ramp: 7 steps run .28 descending from porch edge outward (-z)
-	var steps:int=7; var run:float=0.28
-	var total_run:float=(steps-1)*run+run
-	var ang2:float=atan2(vfh,total_run)
-	var slen:float=sqrt(vfh*vfh+total_run*total_run)+0.15
-	var midz:float=-(hd+vporch+0.12+total_run/2)
+	_hcol(body,Vector3(door_x,vfh+vwh-0.1,hd),Vector3(1.16,0.2,0.1))
+	# world-space climb ramp — probe-verified climbable; spans ground to porch lip.
+	var sc2:float=h.scale.x
+	var floor_h:float=vfh*sc2
+	var run_len:float=floor_h/0.62
+	var slope_len:float=sqrt(floor_h*floor_h+run_len*run_len)+0.3
+	var pitch:float=atan2(floor_h,run_len)
+	var lip_local:=Vector3(door_x,vfh+0.06,(hd*0.4))
+	var foot_local:=Vector3(door_x,0.02,(hd+vporch+run_len/sc2*0.9))
+	var lip_w:Vector3=h.global_transform*lip_local
+	var foot_w:Vector3=h.global_transform*foot_local
+	var mid_w:Vector3=(lip_w+foot_w)*0.5
+	var span:Vector3=lip_w-foot_w; span.y=0
+	var yaw_r:float=atan2(span.x,span.z)
+	var cp:Array=get_meta("climb_points",[]) 
+	cp.append({"foot":foot_w+Vector3(0,0.15,0),"lip":lip_w+Vector3(0,0.1,0)})
+	set_meta("climb_points",cp)
 	var rb:=StaticBody3D.new()
-	h.add_child(rb)
+	add_child(rb)
+	rb.global_position=Vector3(mid_w.x,(lip_w.y+foot_w.y)*0.5-0.06,mid_w.z)
 	var rcs:=CollisionShape3D.new()
-	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.65,0.1,slen+0.35)
+	var rbox:=BoxShape3D.new(); rbox.size=Vector3(2.1,0.1,slope_len+0.5)
 	rcs.shape=rbox
 	rb.add_child(rcs)
-	rcs.position=Vector3(door_x,vfh/2-0.02,midz)
-	rcs.rotation.x=-ang2  # low end toward -z (outward); verified against Blender yup conversion
+	rb.rotation.y=yaw_r
+	rcs.rotation.x=-pitch
 	# interior loot anchors: table top + cabinet top in world space for main.gd
 	var tbl:=Node3D.new(); tbl.name="loot_table_"+str(variant)+"_"+str(h.get_instance_id()%97)
 	tbl.position=Vector3(-1.2,vfh+0.82,-0.3)
