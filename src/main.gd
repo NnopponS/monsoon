@@ -778,7 +778,13 @@ func _process(dt):
 		combat_hud();return
 	nearest=nearest_to_player()
 	var cp=climb_near()
-	var climb_wins:bool=cp!=null and (nearest=="" or nearest.begins_with("x_"))
+	var climb_wins:bool=false
+	if cp!=null:
+		var cf2:Vector3=cp["foot"]
+		var fd2:float=Vector2(cf2.x-p.global_position.x,cf2.z-p.global_position.z).length()
+		var soft2:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
+		if (fd2<1.05 or soft2) and not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch"]):
+			climb_wins=true
 	if climb_wins:
 		ui.prompt.visible=true
 		ui.prompt.text=("[ E ]   "+(t("ปีนลง","Climb down") if cp.get("down",false) else t("ปีนขึ้นบ้าน","Climb up")))
@@ -790,7 +796,7 @@ func _process(dt):
 		ui.prompt.visible=false
 	update_objective()
 
-func climb_near():
+func climb_near() -> Variant:
 	if ui.modal: return null
 	if not is_instance_valid(world): return null
 	if not world.has_meta("climb_points"): return null
@@ -2005,9 +2011,14 @@ func interact():
 		return
 	nearest=nearest_to_player()
 	var cpn=climb_near()
-	if cpn!=null and (nearest=="" or nearest.begins_with("x_")):
-		climb_house(cpn)
-		return
+	if cpn!=null:
+		var cfoot:Vector3=cpn["foot"]
+		var fdist:float=Vector2(cfoot.x-p.global_position.x,cfoot.z-p.global_position.z).length()
+		var soft:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
+		if fdist<1.05 or soft:
+			if not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch"]):
+				climb_house(cpn)
+				return
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
 		return
