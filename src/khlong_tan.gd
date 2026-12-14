@@ -664,7 +664,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var vfh:float=1.7
 	var vwh:float=[1.9,2.05,1.8,1.9][variant%4]
 	var vporch:float=[1.3,1.6,0.9,1.4][variant%4]
-	var sc:float=(1.72*w)/4.6
+	var sc:float=maxf(1.0,(1.72*w)/4.6)
 	h.scale=Vector3(sc,sc,sc)
 	var jit:float=1.0+((variant*37)%5-2)*0.02
 	h.scale*=jit
@@ -687,11 +687,11 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	# front wall (-z): two segments leaving the door gap at door_x width .84
-	var fx0:float=-hw; var fx1:float=door_x-0.45; var fx2:float=door_x+0.45; var fx3:float=hw
+	var fx0:float=-hw; var fx1:float=door_x-0.58; var fx2:float=door_x+0.58; var fx3:float=hw
 	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,-hd),Vector3(fx1-fx0,vwh,0.1))
 	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,-hd),Vector3(fx3-fx2,vwh,0.1))
 	# front wall lintel above door
-	_hcol(body,Vector3(door_x,vfh+vwh-0.15,-hd),Vector3(0.9,0.3,0.1))
+	_hcol(body,Vector3(door_x,vfh+vwh-0.1,-hd),Vector3(1.16,0.2,0.1))
 	# stairs ramp: 7 steps run .28 descending from porch edge outward (-z)
 	var steps:int=7; var run:float=0.28
 	var total_run:float=(steps-1)*run+run
@@ -701,7 +701,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var rb:=StaticBody3D.new()
 	h.add_child(rb)
 	var rcs:=CollisionShape3D.new()
-	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.05,0.1,slen)
+	var rbox:=BoxShape3D.new(); rbox.size=Vector3(1.3,0.1,slen)
 	rcs.shape=rbox
 	rb.add_child(rcs)
 	rcs.position=Vector3(door_x,vfh/2-0.02,midz)

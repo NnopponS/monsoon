@@ -251,15 +251,16 @@ func _ready():
 						base_mat=mesh_inst.mesh.surface_get_material(si) if mesh_inst.mesh else null
 					if base_mat is StandardMaterial3D:
 						var dm:StandardMaterial3D=(base_mat as StandardMaterial3D).duplicate()
-						dm.albedo_color=dm.albedo_color.lerp(Color("#5e7078"),0.45)
+						# she must READ at a glance in rain-dark: drowned-pale, faintly self-lit
+						dm.albedo_color=dm.albedo_color.lerp(Color("#93a8ab"),0.62)
 						dm.emission_enabled=true
-						dm.emission=Color("#1a2e2a")
-						dm.emission_energy_multiplier=0.55
+						dm.emission=Color("#3d5c52")
+						dm.emission_energy_multiplier=1.1
 						mesh_inst.set_surface_override_material(si,dm)
 			var aura:=OmniLight3D.new()
 			aura.light_color=Color("#4a7a6e")
-			aura.light_energy=0.6
-			aura.omni_range=3.4
+			aura.light_energy=1.5
+			aura.omni_range=5.5
 			aura.position=Vector3(0,1.3,0)
 			actor.add_child(aura)
 		var ap=actor.find_children("*","AnimationPlayer",true,false)
@@ -1498,7 +1499,11 @@ func act(code:String):
 			sheet("pause",t("บันทึกลงช่อง 3 แล้ว","Saved to slot 3."))
 			return
 		"p00_next":
-			if opening.next():
+			# repeat-play pacing: each skip press jumps two opening lines; the
+			# opening is pure narration, nothing triggers off single line indexes
+			var exhausted:=opening.next()
+			if not exhausted: exhausted=opening.next()
+			if exhausted:
 				opening.finish();opening=null
 				start_canon(["SCN-P01"],"market")
 			return
@@ -2571,11 +2576,13 @@ func tick_melee(dt:float):
 	if swing_cd>0.0: swing_cd-=dt
 	if swing_anim>0.0:
 		swing_anim-=dt
-		# camera dip-and-twist sells the swing without any rigged arm asset
-		if view_cam:
+		# camera dip-and-twist sells the swing without any rigged arm asset.
+		# apply to whichever camera the player is actually looking through
+		var active_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
+		if active_cam:
 			var f:float=sin((0.30-swing_anim)/0.30*PI)
-			view_cam.rotation.x+=f*0.05*dt*30
-			view_cam.rotation.z+=f*0.02*dt*30
+			active_cam.rotation.x+=f*0.05*dt*30
+			active_cam.rotation.z+=f*0.02*dt*30
 		if swing_hit_pending and swing_anim<0.18:
 			swing_hit_pending=false
 			resolve_melee_hit()

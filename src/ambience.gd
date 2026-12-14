@@ -57,8 +57,8 @@ func play_event(path: String, vol: float = -8.0) -> void:
 	pl.finished.connect(pl.queue_free)
 
 func setup() -> void:
-	rain = _loop("res://assets/audio/rain.ogg", -13.0)
-	wind = _loop("res://assets/audio/wind.ogg", -20.0)
+	rain = _loop("res://assets/audio/rain.ogg", -9.0)
+	wind = _loop("res://assets/audio/wind.ogg", -15.0)
 	bgm = AudioStreamPlayer.new()
 	bgm.bus = "Master"
 	bgm.stream = load("res://assets/audio/bgm_main.ogg")
@@ -96,8 +96,8 @@ var rain_level := 0.45
 func set_rain_intensity(f: float) -> void:
 	rain_level = clampf(f, 0.0, 1.0)
 	# f in 0..1 — heavier storm phases raise the bed and gusts.
-	if rain: rain.volume_db = lerpf(-24.0, -10.0, clampf(f, 0.0, 1.0))
-	if wind: wind.volume_db = lerpf(-27.0, -15.0, clampf(f, 0.0, 1.0))
+	if rain: rain.volume_db = lerpf(-15.0, -6.5, clampf(f, 0.0, 1.0))
+	if wind: wind.volume_db = lerpf(-20.0, -11.0, clampf(f, 0.0, 1.0))
 
 func tick(dt: float) -> void:
 	if thunder_player == null:
