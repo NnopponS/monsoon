@@ -232,15 +232,19 @@ func _market_dressing() -> void:
 		# hanging produce at the awning edge: Blender-authored thai market goods
 		var produce:=["res://assets/models/props/bananas.glb","res://assets/models/props/chilis.glb","res://assets/models/props/driedfish.glb","res://assets/models/props/goods_bag.glb"]
 		for j in range(3):
-			var lx:=-.8+float(j)*.75
+			# organic vendor rows: uneven spacing, mixed heights, random tilt —
+			# identical evenly-spaced discs facing one way was a procedural tell
+			var lx:=-.85+float(j)*.72+float((i*5+j*11)%5-2)*0.06
 			var pos:=at+basis*Vector3(lx,1.62,-1.15)
 			var pp3:String=produce[(i+j)%produce.size()]
 			if ResourceLoader.exists(pp3):
 				var gscene:PackedScene=load(pp3)
 				var g:=gscene.instantiate()
 				add_child(g)
-				g.position=pos+Vector3(0,-.28,0)
-				g.rotation.y=(i*7+j*13)%6*0.5
+				g.position=pos+Vector3(0,-.20-float((i+j*3)%4)*0.07,0)
+				g.rotation.y=float((i*7+j*13)%12)*0.52
+				g.rotation.x=float((i*3+j*7)%5-2)*0.10
+				g.rotation.z=float((i*2+j*5)%5-2)*0.08
 				var drop:=Vector3(0,.28,0)
 				_beam(pos+drop,pos+Vector3(0,.34,0),.012,"rope")
 			else:
