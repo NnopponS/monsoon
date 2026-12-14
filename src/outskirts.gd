@@ -397,6 +397,13 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 	body.scale = Vector3(sc, sc * (0.96 + (variant % 3) * 0.03), sc)
 	root.add_child(body)
 	var tint := Color(outfit["shirt"])
+	# real wardrobe variety: the atlas lays garment swatches beside the face, and
+	# pre-shifted cloth variants repaint only those swatches — skin stays skin.
+	var cloth_keys:=["","rust","indigo","ochre","plum","olive"]
+	var ck:String=cloth_keys[(variant*3+1)%cloth_keys.size()]
+	var cloth_tex:Texture2D=null
+	if ck!="":
+		cloth_tex=load("res://assets/models/characters/cloth/"+ck+".png")
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		var mats := []
 		for si in mi.get_surface_override_material_count():
@@ -404,6 +411,9 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 			if m:
 				var dup: Material = m.duplicate()
 				if dup is StandardMaterial3D:
+					if cloth_tex!=null:
+						dup.albedo_texture=cloth_tex
+						dup.albedo_color=Color(1,1,1)
 					# gentle per-villager dye: the multiply albedo tints skin as much as
 					# cloth, so a strong lerp repaints skin into cloth tones and the shirt
 					# reads as bare chest with patches. keep it subtle — texture dominates.

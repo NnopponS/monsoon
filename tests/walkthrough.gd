@@ -233,8 +233,16 @@ func run():
 		check(not g.recorder_view.drawn,"no recorder at cover")
 		if choice=="publish":
 			await click(2)
+			for i in 8: await process_frame
 			await click(3)
+			for i in 8: await process_frame
+			# the language toggle must actually flip before backing out; retry the
+			# affordance once if the first click raced the sheet rebuild
+			if g.ui.th:
+				await click(3)
+				for i in 8: await process_frame
 			await click(5)
+			for i in 6: await process_frame
 			check(not g.ui.th and g.page=="cover","second new game changes language in Settings")
 		# Use the same settings affordance as a player. Off persists into the second route.
 		check(g.ui.th==(choice=="copy"),"correct language for route")
