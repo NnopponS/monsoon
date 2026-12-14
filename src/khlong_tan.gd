@@ -540,10 +540,16 @@ func _approach_village() -> void:
 	for i in 26:
 		var x:float=-9.0+i*.72
 		_beam(Vector3(x,-.3,40.6+i%3*.21),Vector3(x+.12,1.3+i%4*.35,40.7),.09,"rail")
+	# rails tie the shrine-back fence into one barrier
+	for ry in [0.45,0.95]:
+		_beam(Vector3(-9.05,ry,40.62),Vector3(9.4,ry+0.06,40.7),.035,"teak")
 	for i in 18:
 		var z:float=14.2+i*1.5
 		_beam(Vector3(-8.8,-.3,z),Vector3(-8.7,1.1+i%3*.3,z+.2),.085,"rail")
 		_beam(Vector3(8.8,-.3,z),Vector3(8.7,1.15+i%4*.28,z-.15),.085,"rail")
+	for ry2 in [0.42,0.9]:
+		_beam(Vector3(-8.78,ry2,14.0),Vector3(-8.72,ry2+0.05,40.4),.033,"teak")
+		_beam(Vector3(8.78,ry2,14.0),Vector3(8.72,ry2+0.04,40.4),.033,"teak")
 	# boundary wall splits for the temple path: semi-open continuation south-east
 	_solid(Vector3(-6.0,.8,41.2),Vector3(8.0,3.4,1.2))
 	_solid(Vector3(6.8,.8,41.2),Vector3(6.4,3.4,1.2))
