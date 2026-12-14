@@ -351,6 +351,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 	if ap and ap.has_animation("Walk"):
 		ap.play("Walk")
 		ap.speed_scale = 0.9 + (variant % 3) * 0.1
+	root.set_meta("ap", ap)
 	var gear := MeshInstance3D.new()
 	if variant % 3 == 0:
 		var torus := TorusMesh.new()
@@ -654,7 +655,10 @@ func tick(dt: float) -> void:
 		var speed: float = v.get_meta("speed")
 		if v.has_meta("pause_left"):
 			var pl: float = v.get_meta("pause_left") - dt
-			if pl <= 0.0: v.remove_meta("pause_left")
+			if pl <= 0.0:
+				v.remove_meta("pause_left")
+				var ap2=v.get_meta("ap")
+				if ap2 and (ap2 as AnimationPlayer).has_animation("Walk"): (ap2 as AnimationPlayer).play("Walk")
 			else:
 				v.set_meta("pause_left", pl)
 				continue
@@ -666,6 +670,13 @@ func tick(dt: float) -> void:
 			t = 0.0
 			leg = (leg + 1) % route.size()
 			v.set_meta("leg", leg)
+			# organic rhythm: villagers stop at points of interest — haggling, resting,
+			# watching the rain. the longer pauses read as errands, not patrol loops.
+			var ph: float = float((leg * 7 + int(v.get_meta("speed") * 100)) % 13) / 13.0
+			if ph < 0.45:
+				v.set_meta("pause_left", 1.2 + ph * 9.0)
+				var ap3=v.get_meta("ap")
+				if ap3 and (ap3 as AnimationPlayer).has_animation("Idle"): (ap3 as AnimationPlayer).play("Idle")
 		v.set_meta("t", t)
 		var pos := a.lerp(b, t)
 		pos.y += absf(sin(Time.get_ticks_msec() * 0.006 * speed + leg)) * 0.035
