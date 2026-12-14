@@ -320,8 +320,10 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 			if m:
 				var dup: Material = m.duplicate()
 				if dup is StandardMaterial3D:
-					# strong per-villager dye: outfits must not read as clones of the player
-					var depth:float=0.55 + (variant % 4) * 0.12
+					# gentle per-villager dye: the multiply albedo tints skin as much as
+					# cloth, so a strong lerp repaints skin into cloth tones and the shirt
+					# reads as bare chest with patches. keep it subtle — texture dominates.
+					var depth:float=0.18 + (variant % 4) * 0.05
 					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.22 * ((variant % 3)))
 					dup.albedo_color = dup.albedo_color.lerp(c2, depth)
 				mats.append(dup)
