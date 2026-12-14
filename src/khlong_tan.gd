@@ -903,13 +903,17 @@ void sky(){
  vec3 d=EYEDIR;
  float alt=clamp(d.y,0.,1.);
  vec2 uv=d.xz/(.18+alt)*.74;
- float n=.56*noise2(uv*1.5+vec2(.3,1.7))+.29*noise2(uv*3.9)+.15*noise2(uv*8.3);
- // Rain has moved east: one lighter gap above the northern canal. Sky
- // shader colors are expressed for each renderer's output transfer curve.
+ vec2 drift=vec2(TIME*.008,TIME*.0025);
+ float n=.56*noise2(uv*1.5+vec2(.3,1.7)+drift)+.29*noise2(uv*3.9+drift*2.2)+.15*noise2(uv*8.3-drift*1.4);
+ // fast low scud racing inland off the storm — the moving shadow-layer that makes
+ // static nights read as dead renders when it is missing.
+ vec2 scud_uv=uv*vec2(2.6,4.8)+vec2(TIME*.045,TIME*.006);
+ float scud=smoothstep(.45,.9,noise2(scud_uv))*(1.-smoothstep(.03,.3,d.y));
  float bank = smoothstep(.30,.74,n);
  float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),8.);
  vec3 horizon=vec3(.225,.292,.364)+west*vec3(.064,.058,.042);
  vec3 cloud=mix(vec3(.079,.116,.185),vec3(.193,.258,.338),bank);
+ cloud=mix(cloud,vec3(.042,.058,.082),scud*.72);
  vec3 c=mix(horizon,cloud,smoothstep(-.025,.42,d.y));
  COLOR=c;
 }
