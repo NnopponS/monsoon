@@ -464,19 +464,30 @@ func _approach_village() -> void:
 		_solid(Vector3(0,ry,rz),Vector3(6.2,.12,.36))
 	for i in 44:
 		var z:float=13.9+i*.60
-		_block(Vector3(0,-.125,z),Vector3(4.6,.10,.55),["soil","mud","soil","sand"][i%4])
-	# scattered flat stones and plank patches
-	for i in 16:
-		var z:float=14.6+i*1.45
-		_block(Vector3((-1.0+float(i%3)*1.05),-.065,z),Vector3(.62,.045,.44),"rail" if i%4==0 else "moss")
+		# organic road: the centerline wanders, width breathes, mud gaps break the runway
+		var wx:float=sin(z*0.31)*0.55+sin(z*0.83+1.7)*0.3
+		var ww:float=3.9+sin(z*0.47+0.6)*0.7
+		if i%11!=5:  # every 11th segment is a worn mud gap
+			_block(Vector3(wx,-.125,z),Vector3(ww,.10,.55),["soil","mud","soil","sand"][i%4])
+		else:
+			_block(Vector3(wx,-.135,z),Vector3(ww*0.75,.07,.5),"mud")
+	# scattered flat stones and plank patches — irregular spacing, no metronome
+	var pz:float=14.4
+	var pi:=0
+	while pz<37.0:
+		pz+=0.9+float((pi*37)%11)*0.14
+		_block(Vector3((-1.2+float((pi*13)%5)*0.55),-.065,pz),Vector3(.5+float(pi%3)*0.14,.045,.4),"rail" if pi%4==0 else "moss")
+		pi+=1
 	# stilt houses flank the road, fronts facing inward
 	var rows:=[[-4.7,15.8,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,22.6,2.7,1.9,-1],[4.8,24.4,2.2,1.6,1],[-4.6,29.4,2.4,1.7,-1],[4.7,31.0,2.6,2.0,1],[-4.8,35.6,2.2,1.6,-1]]
 	for i in rows.size():
 		var v:Array=rows[i]
 		# house fronts face the road: west-side houses face +x, east-side face -x
-		var face_ang:float=PI/2 if v[0]<0 else -PI/2
-		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i+2,face_ang)
-		_solid(Vector3(v[0]+v[4]*(v[2]-.2),-.5,v[1]),Vector3(.5,3.2,v[3]*2.1))
+		var face_ang:float=(PI/2 if v[0]<0 else -PI/2)+((i*29)%7-3)*0.045
+		var jx:float=v[0]+((i*17)%5-2)*0.45*(1 if v[0]<0 else -1)
+		var jz:float=v[1]+((i*23)%5-2)*0.55
+		_shelter(Vector3(jx,-.42,jz),v[2],v[3],i+2,face_ang)
+		_solid(Vector3(jx+v[4]*(v[2]-.2),-.5,jz),Vector3(.5,3.2,v[3]*2.1))
 	# road narrows east at the end: detailed spirit shrine (tiered roof, chofa
 	# finials, gold trim, offering figurines) replacing the stacked-box version
 	var sh:Node3D=SpiritShrine.instantiate()
@@ -559,6 +570,21 @@ func _approach_village() -> void:
 	# a couple of road-side props: baskets, pots, a lean-to cart
 	_crate(Vector3(2.9,-.30,18.9),.62,.44,.55)
 	_crate(Vector3(-2.7,-.30,29.6),.54,.38,.49)
+	# lived-in scatter: clutter drifts toward the stair feet and road edges — the lane
+	# read as swept-empty brochure space before.
+	var clutter:=[[-3.3,16.6],[3.1,20.3],[-3.6,24.1],[3.4,27.2],[-3.2,31.8],[2.9,34.4],[-3.7,36.1],[3.2,15.4],[-2.9,21.7],[3.6,30.1]]
+	for ci in clutter.size():
+		var c=clutter[ci]
+		var ox:float=c[0]+((ci*19)%5-2)*0.22
+		var oz:float=c[1]+((ci*31)%5-2)*0.3
+		if ci%3==0:
+			_crate(Vector3(ox,-.31,oz),.44+0.1*(ci%2),.32,.4+0.08*(ci%3))
+		elif ci%3==1:
+			_block(Vector3(ox,-.28,oz),Vector3(.34,.5,.34),"sand")  # water jar
+			_block(Vector3(ox,-.01,oz),Vector3(.38,.05,.38),"moss")
+		else:
+			_block(Vector3(ox,-.33,oz),Vector3(.5,.22,.4),"reed")  # basket
+			_block(Vector3(ox+0.28,-.35,oz+0.2),Vector3(.3,.14,.3),"reed")
 	_beam(Vector3(3.4,-.28,25.9),Vector3(3.4,.72,25.9),.05,"teak")
 	_beam(Vector3(4.5,-.28,25.9),Vector3(4.5,.72,25.9),.05,"teak")
 	_block(Vector3(3.95,.74,25.9),Vector3(1.5,.07,1.2),"reed")
