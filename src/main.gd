@@ -1911,6 +1911,11 @@ func prologue_beats_tick():
 	if not has_meta("canon_P04") and inv.stage=="listen" and p.global_position.z<4.0 and p.global_position.z>-6.0 and absf(p.global_position.x)<4.0:
 		set_meta("canon_P04",true)
 		if canon_scene_exists("SCN-P04"): start_canon(["SCN-P04"],"plain")
+	# unarmed at listen: the party notices — the hunt is unfair if the player never
+	# learns weapons exist, and the pipe/knife are small props in a dark lane
+	if inv.stage=="listen" and not has_meta("weapon_hinted") and not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"):
+		set_meta("weapon_hinted",true)
+		ui.say(t("ขิม: ต้น—ถ้ามันเข้ามาอีก เราต้องมีอะไรในมือ ในสนามเคยเห็นท่อนข่อยอยู่แถวร้าน มีดในครัวพวกบ้านก็ยังพอใช้ได้","Khim: Ton—if it comes at you again, you need something in your hands. There is a dockyard pipe lying by the shop lane, and the houses still have kitchen knives."))
 
 func rally_tick():
 	if inv.stage!="rally" or canon!=null or ui.modal: return
@@ -2585,7 +2590,7 @@ func tick_ghost_rush(dt:float):
 				if not rush_telegraphed and canon_scene_exists("SYS-BOSS-TELEGRAPH"):
 					play_scene_barks("SYS-BOSS-TELEGRAPH")
 				rush_telegraphed=true
-				ui.say(t("เงามันแข็งทื่อไปครู่หนึ่ง—ไอเย็นพุ่งออกจากปากมัน","The figure goes rigid a beat — cold breath pours from its mouth."))
+				ui.say(t("เงามันแข็งทื่อ ไอเย็นพุ่งจากปาก—มันกำลังจะพุ่ง! หันหน้าเข้าหาแล้วเตรียมฟาดสวน","The figure goes rigid, breath pouring cold — it is about to RUSH. Face it and time your swing!"))
 				if horror: horror.dread=minf(1.0,horror.dread+0.18)
 	elif rush_state==1:
 		if rush_clock<=0.0:
