@@ -240,6 +240,28 @@ func _ready():
 		if k=="mali" and shop_marks.has("mali_approach"):
 			var approach:Vector3=shop_marks.mali_approach.global_position
 			actor.look_at(Vector3(approach.x,actor.global_position.y,approach.z),Vector3.UP)
+		if k=="ghost":
+			# the drowned girl must READ at night or the weeping-angel hunt has no
+			# target: faint cold emission on her surfaces + a dim corpse-light that
+			# travels with her — pale figure in the rain, not invisible ripples
+			for gmi in actor.find_children("*","MeshInstance3D",true,false):
+				var gm:=gmi as MeshInstance3D
+				for gsi in gm.get_surface_override_material_count():
+					var gmat:=gm.get_active_material(gsi)
+					if gmat is StandardMaterial3D:
+						var gd:StandardMaterial3D=gmat.duplicate()
+						gd.emission_enabled=true
+						gd.emission=Color("#5a7a8a")
+						gd.emission_energy_multiplier=0.55
+						gm.set_surface_override_material(gsi,gd)
+			var glight:=OmniLight3D.new()
+			glight.name="ghost_corpse_light"
+			glight.light_color=Color("#86b8c9")
+			glight.light_energy=0.85
+			glight.omni_range=5.5
+			glight.omni_attenuation=1.4
+			glight.position=Vector3(0,1.4,0)
+			actor.add_child(glight)
 		if k in ["party_khim","party_aom","party_ek"]:
 			var canon_dye:Dictionary={"party_khim":"#c9b8a8","party_aom":"#8a4a52","party_ek":"#4a7a9c"}
 			var tint:Color=Color(canon_dye[k])
@@ -2693,16 +2715,37 @@ func tick_melee(dt:float):
 		else:
 			set_meta("hitstop_t",ht)
 			return
+	if has_meta("cam_kick_x") or has_meta("cam_kick_z"):
+		var kcx:float=float(get_meta("cam_kick_x",0.0))
+		var kcz:float=float(get_meta("cam_kick_z",0.0))
+		var decay:float=minf(1.0,dt*7.0)
+		var kcam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
+		if kcam:
+			kcam.rotation.x-=kcx*decay
+			kcam.rotation.z-=kcz*decay
+		kcx*=(1.0-decay); kcz*=(1.0-decay)
+		if absf(kcx)<0.0006 and absf(kcz)<0.0006:
+			remove_meta("cam_kick_x"); remove_meta("cam_kick_z")
+		else:
+			set_meta("cam_kick_x",kcx); set_meta("cam_kick_z",kcz)
 	if swing_cd>0.0: swing_cd-=dt
 	if swing_anim>0.0:
 		swing_anim-=dt
-		# camera dip-and-twist sells the swing without any rigged arm asset.
-		# apply to whichever camera the player is actually looking through
+		# camera dip-and-twist: inject only the envelope DELTA per frame, so the
+		# total tilt sums to zero across the swing — the horizon never stays rolled
 		var active_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 		if active_cam:
-			var f:float=sin((0.30-swing_anim)/0.30*PI)
-			active_cam.rotation.x+=f*0.05*dt*30
-			active_cam.rotation.z+=f*0.02*dt*30
+			var f:float=sin(clampf((0.30-swing_anim)/0.30,0.0,1.0)*PI)
+			var df:float=f-float(get_meta("swing_f_prev",0.0))
+			set_meta("swing_f_prev",f)
+			if swing_anim<=dt*1.5:
+				# closing frame: whatever residual remains gets removed exactly
+				active_cam.rotation.x-=float(get_meta("swing_f_prev",0.0))*0.05
+				active_cam.rotation.z-=float(get_meta("swing_f_prev",0.0))*0.02
+				remove_meta("swing_f_prev")
+			else:
+				active_cam.rotation.x+=df*0.05
+				active_cam.rotation.z+=df*0.02
 		if swing_hit_pending and swing_anim<0.18:
 			swing_hit_pending=false
 			resolve_melee_hit()
@@ -2737,8 +2780,12 @@ func resolve_melee_hit():
 			# impact shake: brief violent rotational kick on the active camera
 			var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 			if shake_cam:
-				shake_cam.rotation.x+=0.035*melee_power()
-				shake_cam.rotation.z+=(randf()-0.5)*0.05
+				var kx:float=0.035*melee_power()
+				var kz:float=(randf()-0.5)*0.05
+				shake_cam.rotation.x+=kx
+				shake_cam.rotation.z+=kz
+				set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
+				set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
 			set_meta("hitstop_t",0.07)
 			stamina=maxf(0.0,stamina-14.0)
 			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
