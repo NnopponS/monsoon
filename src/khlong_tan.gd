@@ -740,6 +740,14 @@ func _sluice_structure() -> void:
 	drum.rotation.z=PI/2
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
 
+func _lboxm(parent:Node3D,p:Vector3,size:Vector3,mat:Material,ry:float=0.0,rx:float=0.0) -> void:
+	var mi:=MeshInstance3D.new()
+	var bm:=BoxMesh.new(); bm.size=size; mi.mesh=bm
+	mi.material_override=mat
+	parent.add_child(mi)
+	mi.position=p
+	mi.rotation.y=ry; mi.rotation.x=rx
+
 func _lbox(parent:Node3D,p:Vector3,size:Vector3,mat:String,ry:float=0.0,rx:float=0.0) -> MeshInstance3D:
 	var mi:=MeshInstance3D.new(); var bm:=BoxMesh.new(); bm.size=size; mi.mesh=bm
 	mi.material_override=_mat(mat); mi.position=p; mi.rotation.y=ry; mi.rotation.x=rx
@@ -753,7 +761,16 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 	# front windows flanking the door — some shuttered closed, some open dark
 	for wx in [-hw*0.52, hw*0.78]:
 		if absf(wx-0.9)<0.75: continue
-		_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
+		var lit:bool=(seed+int(wx*10))%4==1
+		if lit:
+			var wm:=StandardMaterial3D.new()
+			wm.albedo_color=Color("#7a4a20")
+			wm.emission_enabled=true
+			wm.emission=Color("#e8a34c")
+			wm.emission_energy_multiplier=1.6
+			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),wm)
+		else:
+			_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
 		for fx in [-0.33,0.33]: _lbox(h,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),"teak")
 		_lbox(h,Vector3(wx,wy+0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
 		_lbox(h,Vector3(wx,wy-0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
@@ -968,7 +985,7 @@ func _village() -> void:
 			_block(Vector3(side*2.26,-.012,z),Vector3(.22,.035,.31),"mud")
 	for j in 12:
 		_block(Vector3(-7.97,.05+j*.112,-14.61),Vector3(.148 if j%3==0 else .09,.023,.026),"cream")
-	_block(Vector3(-7.99,.51,-14.64),Vector3(.20,2.12,.064),"red")
+	_block(Vector3(-7.99,.51,-14.64),Vector3(.20,2.12,.064),"faded")
 	# Narrow pools at the two pier cues, never a camera-attached fill. World
 	# layer only: these fixtures cannot wash out the hand-held recorder.
 	_pier_spill("Notice_paper_bounce", Vector3(2.87,2.17,-9.82),Vector3(1.87,1.12,-10.60),Color("#d2c69d"),1.24,3.6,52.)
