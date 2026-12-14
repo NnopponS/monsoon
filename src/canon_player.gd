@@ -36,7 +36,7 @@ func speaker_prefix(line: Dictionary) -> String:
 	var canon_id := str(DBScript.new().character_of(line))
 	if canon_id == "" or canon_id == "narrator" or canon_id == "bot":
 		return ""
-	return canon_id.capitalize().replace(" ", "") + ": "
+	return canon_id.replace("_"," ").capitalize() + ": "
 
 func line_text(line: Dictionary) -> String:
 	var key := "th" if host.ui.th else "en"
