@@ -21,7 +21,6 @@ func build(world: Node3D) -> void:
 	_paddy_and_scrub(world)
 	_villagers(world)
 	_districts(world)
-	fireflies(world)
 
 # ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
 func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
@@ -540,7 +539,18 @@ var fish: Array = []
 var pray_npc: Node3D = null
 
 func build_atmosphere(world: Node3D) -> void:
-	for i in 14:
+	# clusters: canal lane + temple/school fields + west pump paddies — the empty
+	# outskirts read alive at night instead of dead black
+	var clusters := [
+		[Vector3(-2.8, 0.5, 27.0), Vector3(0.9, 0.6, 9.0), 14],
+		[Vector3(10.0, 0.7, 48.0), Vector3(6.0, 0.8, 6.0), 16],
+		[Vector3(-13.0, 0.6, -7.0), Vector3(4.5, 0.7, 4.0), 10],
+	]
+	var total:int=0
+	for cl in clusters: total+=cl[2]
+	for i in total:
+		var cl:Array=clusters[i%clusters.size()]
+		var ctr:Vector3=cl[0]; var ext:Vector3=cl[1]
 		var f := MeshInstance3D.new()
 		var sm := SphereMesh.new(); sm.radius = 0.025; sm.height = 0.05
 		var mat := StandardMaterial3D.new()
@@ -549,7 +559,7 @@ func build_atmosphere(world: Node3D) -> void:
 		mat.emission = Color(0.75, 0.95, 0.25)
 		mat.emission_energy_multiplier = 2.2
 		sm.material = mat; f.mesh = sm
-		f.position = Vector3(_rng.randf_range(-3.4, -2.2), _rng.randf_range(0.15, 0.9), _rng.randf_range(18.0, 37.0))
+		f.position = ctr+Vector3(_rng.randf_range(-ext.x,ext.x),_rng.randf_range(-ext.y*0.5,ext.y),_rng.randf_range(-ext.z,ext.z))
 		world.add_child(f)
 		fireflies.append({"n": f, "seed": _rng.randf() * 100.0, "base": f.position})
 	for i in 3:
@@ -685,33 +695,3 @@ func tick_atmosphere(dt:float):
 	if pray_npc:
 		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045
 
-# ---------- fireflies over the night fields: cheap emissive drift, pure mood ----------
-func fireflies(world: Node3D) -> void:
-	for area in [Vector3(10,1.2,48), Vector3(-14,1.0,-8), Vector3(4,1.4,30)]:
-		var pp := GPUParticles3D.new()
-		pp.amount = 42
-		pp.lifetime = 5.0
-		var pm := ParticleProcessMaterial.new()
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		pm.emission_box_extents = Vector3(7.0, 1.2, 7.0)
-		pm.gravity = Vector3.ZERO
-		pm.initial_velocity_min = 0.08
-		pm.initial_velocity_max = 0.35
-		pm.direction = Vector3(0, 0.25, 0)
-		pm.spread = 180.0
-		pm.scale_min = 0.02
-		pm.scale_max = 0.045
-		pp.process_material = pm
-		var quad := QuadMesh.new()
-		quad.size = Vector2(1, 1)
-		var fm := StandardMaterial3D.new()
-		fm.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
-		fm.albedo_color = Color("#cfff7a")
-		fm.emission_enabled = true
-		fm.emission = Color("#b8ff5e")
-		fm.emission_energy_multiplier = 1.6
-		fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		quad.material = fm
-		pp.draw_pass_1 = quad
-		pp.position = area
-		world.add_child(pp)
