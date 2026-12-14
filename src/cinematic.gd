@@ -10,6 +10,7 @@ var _active := false
 var _shot_origin := Vector3.ZERO
 var _shot_look := Vector3.ZERO
 var _push := 0.0
+var _hidden_photobombers: Array = []
 
 const ACTOR_KEYS := {
 	"khim": "party_khim", "aom": "party_aom", "ek": "party_ek",
@@ -63,6 +64,9 @@ func enter() -> void:
 
 func exit() -> void:
 	_active = false
+	for a in _hidden_photobombers:
+		if is_instance_valid(a): a.visible = true
+	_hidden_photobombers.clear()
 	if _frame: _frame.z_index = 0
 	var tw: Tween = top_bar.create_tween()
 	tw.tween_property(top_bar, "offset_bottom", 0.0, 0.4)
@@ -145,6 +149,18 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 	cam.look_at(_shot_look, Vector3.UP)
 	cam.current = true
 	_push = 0.0
+	# photobomb guard: hide party actors pressed against the lens (they are never
+	# the intended subject — the camera keeps 1.4m+ from its target by design)
+	for k in ["party_khim","party_aom","party_ek"]:
+		if not actors.has(k) or not is_instance_valid(actors[k]): continue
+		var a: Node3D = actors[k]
+		if a == target: continue
+		if a.global_position.distance_to(cam.global_position) < 1.0:
+			if a.visible: _hidden_photobombers.append(a)
+			a.visible = false
+		elif a in _hidden_photobombers:
+			a.visible = true
+			_hidden_photobombers.erase(a)
 
 func tick(cam: Camera3D, dt: float) -> void:
 	# slow push-in during the line: 4% closer over time, stops at 6s
