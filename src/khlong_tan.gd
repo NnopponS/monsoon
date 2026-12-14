@@ -973,6 +973,12 @@ func _village() -> void:
 		if vtrees.is_empty(): break
 		var v=tree_spots[ti]
 		var tr:Node3D=(vtrees[ti%vtrees.size()] as PackedScene).instantiate()
+		for tmi in tr.find_children("*","MeshInstance3D",true,false):
+			var tm:Material=(tmi as MeshInstance3D).get_active_material(0)
+			if tm is StandardMaterial3D:
+				var td:StandardMaterial3D=tm.duplicate()
+				td.albedo_color=Color(0.42,0.46,0.38)
+				(tmi as MeshInstance3D).set_surface_override_material(0,td)
 		tr.position=Vector3(v[0],-.42,v[1])
 		tr.rotation.y=ti*1.13
 		var tsc:=0.55+0.35*((ti*29)%10)/10.0
