@@ -129,13 +129,16 @@ func frame_line(cam: Camera3D, canon_id: String, actors: Dictionary, player: Nod
 	_shot_look = tp - Vector3(0, 0.16, 0)
 	# never shoot through walls/stalls: pull the camera in until the sightline clears
 	var space := target.get_world_3d().direct_space_state
-	for step in 8:
-		var query := PhysicsRayQueryParameters3D.create(_shot_look, _shot_origin, 1)
+	for step in 12:
+		# extend the probe 0.45m PAST the camera so thin walls/floor the near
+		# plane would sit inside still count as blocking
+		var probe_end: Vector3 = _shot_origin + (_shot_origin - _shot_look).normalized() * 0.45
+		var query := PhysicsRayQueryParameters3D.create(_shot_look, probe_end, 1)
 		query.hit_from_inside = true
 		var hit := space.intersect_ray(query)
 		if hit.is_empty():
 			break
-		_shot_origin = _shot_origin.lerp(_shot_look, 0.22)
+		_shot_origin = _shot_origin.lerp(_shot_look, 0.3)
 		if _shot_origin.distance_to(_shot_look) < 1.4:
 			_shot_origin = _shot_look + (_shot_origin - _shot_look).normalized() * 1.4
 	cam.global_position = _shot_origin
