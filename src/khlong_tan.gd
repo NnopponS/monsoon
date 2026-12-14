@@ -1008,12 +1008,13 @@ func _village() -> void:
 			var z:float=11.9-i*.32
 			_block(Vector3(side*2.26,-.012,z),Vector3(.22,.035,.31),"mud")
 	for j in 12:
-		_block(Vector3(-7.97,.05+j*.112,-14.61),Vector3(.148 if j%3==0 else .09,.023,.026),"cream")
-	_block(Vector3(-7.99,.51,-14.64),Vector3(.20,2.12,.064),"faded")
+		_block(Vector3(-7.97,.05+j*.112,-14.61),Vector3(.148 if j%3==0 else .09,.023,.026),"ink")
+	_block(Vector3(-7.99,.51,-14.64),Vector3(.20,2.12,.064),"paper")
+	_block(Vector3(-8.01,.44,-14.68),Vector3(.24,2.3,.05),"teak")
 	# Narrow pools at the two pier cues, never a camera-attached fill. World
 	# layer only: these fixtures cannot wash out the hand-held recorder.
 	_pier_spill("Notice_paper_bounce", Vector3(2.87,2.17,-9.82),Vector3(1.87,1.12,-10.60),Color("#d2c69d"),1.24,3.6,52.)
-	_pier_spill("Canal_silver_edge",Vector3(-8.56,2.75,-15.75),Vector3(-7.02,1.14,-14.22),Color("#a7cfe0"),2.05,4.4,39.)
+	_pier_spill("Canal_silver_edge",Vector3(-8.56,2.75,-15.75),Vector3(-7.02,1.14,-14.22),Color("#8fa9b8"),1.05,4.4,39.)
 
 func _pier_spill(label:String,source:Vector3,fall:Vector3,tint:Color,energy:float,reach:float,spread:float)->void:
 	var l:=SpotLight3D.new();l.name=label;add_child(l)
