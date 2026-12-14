@@ -264,18 +264,18 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(-0.5, -0.42, 17.5), Vector3(1.3, -0.42, 20.0), Vector3(0.2, -0.42, 15.5), Vector3(-1.4, -0.42, 19.5)],
 	]
 	var outfits := [
-		{"shirt": "#7a5b74", "wrap": "#41435c"},
-		{"shirt": "#5c6e52", "wrap": "#4d3f33"},
-		{"shirt": "#8a6d4f", "wrap": "#37424e"},
-		{"shirt": "#6b5151", "wrap": "#555f43"},
-		{"shirt": "#4e6470", "wrap": "#5e4632"},
-		{"shirt": "#a08c5a", "wrap": "#3f4a3a"},
-		{"shirt": "#74624e", "wrap": "#513f4e"},
-		{"shirt": "#5e5544", "wrap": "#2f3e46"},
-		{"shirt": "#6d4f5e", "wrap": "#45423a"},
-		{"shirt": "#54676b", "wrap": "#594a38"},
-		{"shirt": "#7d6a4a", "wrap": "#39464f"},
-		{"shirt": "#5f5a6e", "wrap": "#4a3f33"},
+		{"shirt": "#a05268", "wrap": "#41435c"},
+		{"shirt": "#5d7a45", "wrap": "#4d3f33"},
+		{"shirt": "#b08548", "wrap": "#37424e"},
+		{"shirt": "#8a4a4a", "wrap": "#555f43"},
+		{"shirt": "#46718c", "wrap": "#5e4632"},
+		{"shirt": "#b8a050", "wrap": "#3f4a3a"},
+		{"shirt": "#8a6c38", "wrap": "#513f4e"},
+		{"shirt": "#6e6030", "wrap": "#2f3e46"},
+		{"shirt": "#96587a", "wrap": "#45423a"},
+		{"shirt": "#4a7a76", "wrap": "#594a38"},
+		{"shirt": "#a88a3e", "wrap": "#39464f"},
+		{"shirt": "#6f6496", "wrap": "#4a3f33"},
 	]
 	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
 	var display := {"npc_fon":"ฟน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
@@ -323,7 +323,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 					# gentle per-villager dye: the multiply albedo tints skin as much as
 					# cloth, so a strong lerp repaints skin into cloth tones and the shirt
 					# reads as bare chest with patches. keep it subtle — texture dominates.
-					var depth:float=0.18 + (variant % 4) * 0.05
+					var depth:float=0.30 + (variant % 4) * 0.07
 					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.22 * ((variant % 3)))
 					dup.albedo_color = dup.albedo_color.lerp(c2, depth)
 				mats.append(dup)
