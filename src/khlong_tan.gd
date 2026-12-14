@@ -493,21 +493,31 @@ func _approach_village() -> void:
 		# market strip and lane corridor must stay clear — reeds in a walked market read as noise
 		if tz>-15.0 and tz<15.0 and absf(tx)<9.5: continue
 		var th:float=0.48+float((ti*11)%5)*0.14
-		var tw:float=0.22+float((ti*5)%4)*0.07
+		var tw:float=0.055+float((ti*5)%4)*0.02
 		var lean:float=float((ti*3)%5-2)*0.05
-		for blade in range(3):
-			var bx:float=tx+float((ti+blade*7)%5-2)*0.06
-			var bz:float=tz+float((ti+blade*11)%5-2)*0.06
+		# thin bending blades in a clump — wide equilateral fins read mechanical
+		for blade in range(6):
+			var bx:float=tx+float((ti+blade*7)%5-2)*0.05
+			var bz:float=tz+float((ti+blade*11)%5-2)*0.05
 			var ang:float=float((ti+blade*29)%8)*0.785
 			var dx:float=cos(ang)*tw; var dz:float=sin(ang)*tw
 			var gcol:=Color(0.22+float((ti+blade)%4)*0.03,0.32+float((ti+blade*3)%4)*0.035,0.16,1.0)
-			var y0:float=-0.40; var y1:float=y0+th+float(blade%2)*0.07
+			var y0:float=-0.40; var y1:float=y0+th+float(blade%3)*0.09
+			var bl:float=lean+float((ti+blade*5)%7-3)*0.07
+			# two-segment blade: base triangle plus a bent tip sliver for organic droop
+			var midy:float=y0+(y1-y0)*0.55
 			st.set_color(gcol)
 			st.add_vertex(Vector3(bx-dx,y0,bz-dz))
 			st.set_color(gcol)
 			st.add_vertex(Vector3(bx+dx,y0,bz+dz))
-			st.set_color(Color(0.42,0.44,0.30,1.0) if blade==0 else gcol*0.85)
-			st.add_vertex(Vector3(bx+lean,y1,bz+lean*0.6))
+			st.set_color(gcol*0.92)
+			st.add_vertex(Vector3(bx+bl*0.4,midy,bz+bl*0.24))
+			st.set_color(gcol*0.92)
+			st.add_vertex(Vector3(bx+dx*0.55,midy*0.995,bz+dz*0.55))
+			st.set_color(gcol)
+			st.add_vertex(Vector3(bx+bl*0.4,midy,bz+bl*0.24))
+			st.set_color(Color(0.42,0.44,0.30,1.0) if blade==0 else gcol*0.8)
+			st.add_vertex(Vector3(bx+bl,y1,bz+bl*0.6))
 		tuft_count+=1
 	st.generate_normals()
 	tuft.mesh=st.commit()

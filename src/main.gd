@@ -544,6 +544,21 @@ func update_party_followers(dt:float):
 		if tdir.length()>0.1:
 			var perp:Vector3=Vector3(-tdir.z,0,tdir.x).normalized()
 			target+=perp*flank.get(k,0.6)
+		# stay out of the camera's central cone: when the player turns around,
+		# followers inside the view cone sidestep hard instead of photobombing
+		var fwd:Vector3=-p.global_transform.basis.z
+		fwd.y=0
+		if fwd.length()>0.01:
+			fwd=fwd.normalized()
+			var rel:Vector3=target-p.global_position
+			rel.y=0
+			var rl:float=rel.length()
+			if rl>0.5 and rl<4.5:
+				var ahead:float=fwd.dot(rel/rl)
+				if ahead>0.35:
+					var side:=Vector3(-fwd.z,0,fwd.x)
+					var ssign:float=1.0 if side.dot(rel)>=0 else -1.0
+					target+=side*ssign*(ahead*2.6)
 		target.y=a.global_position.y
 		var d:float=a.global_position.distance_to(target)
 		if d>9.0:
