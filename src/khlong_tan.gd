@@ -806,7 +806,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	# front wall (+z): two segments leaving the door gap at door_x width .84
-	var fx0:float=-hw; var fx1:float=door_x-0.85; var fx2:float=door_x+0.85; var fx3:float=hw
+	var fx0:float=-hw; var fx1:float=door_x-1.05; var fx2:float=door_x+1.05; var fx3:float=hw
 	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,hd),Vector3(fx1-fx0,vwh,0.1))
 	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,hd),Vector3(fx3-fx2,vwh,0.1))
 	# front wall lintel above door

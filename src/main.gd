@@ -739,9 +739,10 @@ func _process(dt):
 		combat_hud();return
 	nearest=nearest_to_player()
 	var cp=climb_near()
-	if cp!=null and nearest=="":
+	var climb_wins:bool=cp!=null and (nearest=="" or nearest.begins_with("x_"))
+	if climb_wins:
 		ui.prompt.visible=true
-		ui.prompt.text=("[ E ]   "+t("ปีนขึ้นบ้าน","Climb up"))
+		ui.prompt.text=("[ E ]   "+(t("ปีนลง","Climb down") if cp.get("down",false) else t("ปีนขึ้นบ้าน","Climb up")))
 	elif nearest!="":
 		ui.prompt.visible=true
 		var cue:String=t("แตะสำรวจ · ","Tap · ") if DisplayServer.is_touchscreen_available() else "[ E ]   "
@@ -756,9 +757,14 @@ func climb_near():
 	if not world.has_meta("climb_points"): return null
 	for cp in world.get_meta("climb_points"):
 		var foot:Vector3=cp["foot"]
+		var lip:Vector3=cp["lip"]
 		var d:Vector3=foot-p.global_position
-		if Vector2(d.x,d.z).length()<1.35 and absf(d.y)<1.4:
+		if Vector2(d.x,d.z).length()<1.35 and absf(d.y)<1.4 and p.global_position.y<lip.y-0.4:
 			return cp
+		# reverse: standing up top near the lip offers the way back down
+		var d2:Vector3=lip-p.global_position
+		if Vector2(d2.x,d2.z).length()<1.45 and p.global_position.y>lip.y-0.6:
+			return {"foot":lip,"lip":foot,"down":true}
 	return null
 
 func climb_house(cp:Dictionary):
@@ -1958,7 +1964,7 @@ func interact():
 		return
 	nearest=nearest_to_player()
 	var cpn=climb_near()
-	if cpn!=null and nearest=="":
+	if cpn!=null and (nearest=="" or nearest.begins_with("x_")):
 		climb_house(cpn)
 		return
 	if nearest.begins_with("hide_"):

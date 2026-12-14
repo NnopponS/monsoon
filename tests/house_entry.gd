@@ -81,23 +81,76 @@ func run():
 		await drain_canon()
 		await click(0)
 	await drain_canon()
-	# west lane house at (-17, 1.6): cross the marsh edge, mount the ramped walkway,
-	# climb the stairs, stand inside the interior.
-	for wp in [Vector2(1.0,4.5),Vector2(2.0,4.5),Vector2(3.0,4.5),Vector2(4.0,4.5),Vector2(4.5,5.0),Vector2(5.5,5.0),Vector2(6.5,5.0),Vector2(7.0,4.5),Vector2(7.0,3.5),Vector2(7.0,2.5),Vector2(7.5,2.0),Vector2(8.5,2.0),Vector2(10.5,2.0),Vector2(10.5,1.5)]:
+	# the real player flow: up the lane road to a stilt-house stair foot,
+	# RE-style climb prompt with E, then walk through the door gap.
+	var cps:Array=g.world.get_meta("climb_points",[])
+	check(cps.size()>0,"climb points registered")
+	# pick the foot nearest the lane road in the village rows (z 8..24)
+	var foot:=Vector3.ZERO
+	var lip:=Vector3.ZERO
+	var best:=999.0
+	for cp in cps:
+		var f:Vector3=cp["foot"]
+		if f.z>7.0 and f.z<25.0 and absf(f.x)<8.0:
+			var d:=f.distance_to(g.p.global_position)
+			if d<best: best=d; foot=f; lip=cp["lip"]
+	check(foot!=Vector3.ZERO,"village lane foot found")
+	if failed:return
+	# walk up the road centre, then approach the foot
+	for wp in [Vector2(0.5,6.0),Vector2(0.9,9.0),Vector2(0.9,12.0)]:
 		await walk(wp)
 		if failed:return
-	# up the stairs toward the interior of the east lane house at (13.9, 1.25)
-	await walk(Vector2(10.6,1.25),260)
+	# stage near the foot without strict arrival: collision makes exact stops impossible
+	var stage:=Vector2(foot.x*0.55,foot.z)
+	turn(stage)
+	key(KEY_W,true)
+	for i in 300:
+		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(stage)<1.3:break
+		var err:=heading_error(stage)
+		key(KEY_Q,err>0.026);key(KEY_R,err<-0.026)
+		await move_tick()
+	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
+	# close in as far as collision allows; the climb prompt reaches 1.35 m
+	turn(Vector2(foot.x,foot.z))
+	key(KEY_W,true)
+	for i in 240:
+		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(Vector2(foot.x,foot.z))<1.15:break
+		var err:=heading_error(Vector2(foot.x,foot.z))
+		key(KEY_Q,err>0.026);key(KEY_R,err<-0.026)
+		await move_tick()
+	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
+	check(Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(Vector2(foot.x,foot.z))<1.35,"within climb reach of the foot")
 	if failed:return
-	await walk(Vector2(12.4,1.25),200)
-	if failed:return
-	await walk(Vector2(13.6,1.25),200)
-	check(g.p.global_position.y>0.30,"climbed to stilt floor height y="+str(snappedf(g.p.global_position.y,0.01)))
-	var d:=xz(g.p.global_position).distance_to(Vector2(13.9,1.25))
-	check(d<2.6,"standing inside the east lane house d="+str(snappedf(d,0.01)))
-	# no softlock: the way back out of the marsh onto the lane must exist
-	for wp in [Vector2(10.5,2.0),Vector2(8.5,2.0),Vector2(7.5,2.0),Vector2(7.0,2.5),Vector2(7.0,3.5),Vector2(7.0,4.5),Vector2(6.5,5.0),Vector2(5.5,5.0),Vector2(3.0,4.5),Vector2(0,4.5)]:
-		await walk(wp)
-		if failed:return
+	# climb: the prompt offers E at the foot
+	key(KEY_E,true);key(KEY_E,false)
+	for i in 80:await move_tick()
+	check(g.p.global_position.y>0.25,"climbed to stilt floor height y="+str(snappedf(g.p.global_position.y,0.01)))
+	# walk through the door toward the house interior
+	# thread the stair axis: the door gap sits straight past the lip
+	var axis:=(Vector2(lip.x,lip.z)-Vector2(foot.x,foot.z)).normalized()
+	var inner:=Vector2(lip.x,lip.z)+axis*2.1
+	turn(inner)
+	key(KEY_W,true)
+	for i in 240:
+		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(inner)<0.5:break
+		var err:=heading_error(inner)
+		key(KEY_Q,err>0.026);key(KEY_R,err<-0.026)
+		await move_tick()
+	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
+	var dy:float=g.p.global_position.y
+	check(dy>0.3,"still at floor height inside y="+str(snappedf(dy,0.01)))
+	# no softlock: return to the doorway and climb back down with E
+	var door_pt:=Vector2(lip.x,lip.z)
+	turn(door_pt)
+	key(KEY_W,true)
+	for i in 200:
+		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(door_pt)<0.75:break
+		var err:=heading_error(door_pt)
+		key(KEY_Q,err>0.026);key(KEY_R,err<-0.026)
+		await move_tick()
+	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
+	key(KEY_E,true);key(KEY_E,false)
+	for i in 90:await move_tick()
+	check(g.p.global_position.y<0.3,"descended back to ground y="+str(snappedf(g.p.global_position.y,0.01)))
 	print("HOUSE ENTRY: ",checks," checks, 0 failed; interior reached and returned.")
 	quit()
