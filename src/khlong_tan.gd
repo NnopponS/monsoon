@@ -824,8 +824,10 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var mid_w:Vector3=(lip_w+foot_w)*0.5
 	var span:Vector3=lip_w-foot_w; span.y=0
 	var yaw_r:float=atan2(span.x,span.z)
+	var inward:Vector3=(h.global_transform*Vector3(door_x,vfh,0.0))-lip_w
+	inward.y=0
 	var cp:Array=get_meta("climb_points",[]) 
-	cp.append({"foot":foot_w+Vector3(0,0.15,0),"lip":lip_w+Vector3(0,0.1,0)})
+	cp.append({"foot":foot_w+Vector3(0,0.15,0),"lip":lip_w+Vector3(0,0.1,0),"in":lip_w+inward.normalized()*2.0})
 	set_meta("climb_points",cp)
 	var rb:=StaticBody3D.new()
 	add_child(rb)
@@ -935,7 +937,7 @@ func _village() -> void:
 	var vtrees:Array=[]
 	for tp2 in tree_paths:
 		if ResourceLoader.exists(tp2): vtrees.append(load(tp2))
-	var tree_spots:=[[-7.6,13.2],[7.4,16.8],[-7.9,21.5],[7.8,27.5],[-7.5,33.0],[6.9,36.4],[-3.2,38.9],[3.6,39.4],[-7.2,17.9],[7.5,31.2]]
+	var tree_spots:=[[-10.6,13.2],[10.4,16.8],[-10.9,21.5],[10.8,27.5],[-10.5,33.0],[9.9,36.4],[-3.2,41.9],[3.6,42.4],[-10.2,17.9],[10.5,31.2]]
 	for ti in tree_spots.size():
 		if vtrees.is_empty(): break
 		var v=tree_spots[ti]

@@ -759,7 +759,7 @@ func climb_near():
 		var foot:Vector3=cp["foot"]
 		var lip:Vector3=cp["lip"]
 		var d:Vector3=foot-p.global_position
-		if Vector2(d.x,d.z).length()<1.35 and absf(d.y)<1.4 and p.global_position.y<lip.y-0.4:
+		if Vector2(d.x,d.z).length()<2.0 and absf(d.y)<1.6 and p.global_position.y<lip.y-0.4:
 			return cp
 		# reverse: standing up top near the lip offers the way back down
 		var d2:Vector3=lip-p.global_position
@@ -784,6 +784,8 @@ func climb_house(cp:Dictionary):
 		p.velocity=Vector3.ZERO
 	p.global_position=lip
 	p.velocity=Vector3.ZERO
+	if cp.has("in") and not cp.get("down",false):
+		p.face(cp["in"])
 	await get_tree().physics_frame
 	p.locked=false
 
