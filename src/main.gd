@@ -2579,6 +2579,13 @@ func party_order(order:String):
 			actors[pid].set_meta("order",order)
 
 func tick_melee(dt:float):
+	# hitstop: a few frames of frozen swing timing after contact sells the weight
+	if has_meta("hitstop_t"):
+		var ht:float=float(get_meta("hitstop_t"))-dt
+		if ht<=0.0: remove_meta("hitstop_t")
+		else:
+			set_meta("hitstop_t",ht)
+			return
 	if swing_cd>0.0: swing_cd-=dt
 	if swing_anim>0.0:
 		swing_anim-=dt
@@ -2620,6 +2627,12 @@ func resolve_melee_hit():
 		if dist<rng and fwd.dot(to.normalized())>0.65:
 			hit=true
 			if horror: horror.blood_flash(0.35*melee_power())
+			# impact shake: brief violent rotational kick on the active camera
+			var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
+			if shake_cam:
+				shake_cam.rotation.x+=0.035*melee_power()
+				shake_cam.rotation.z+=(randf()-0.5)*0.05
+			set_meta("hitstop_t",0.07)
 			stamina=maxf(0.0,stamina-14.0)
 			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
 				melee_player.stream=load("res://assets/audio/melee_hit.ogg")
