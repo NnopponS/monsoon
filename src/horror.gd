@@ -110,6 +110,7 @@ func stalk_tick(dt: float, stage: String) -> void:
 		return
 	if stage != "listen" or g.canon != null or g.ui.modal:
 		stalk_ready = false
+		loom = 0.0
 		return
 	var ghost: Node3D = g.actors.ghost
 	if not ghost.is_inside_tree() or not ghost.visible:
@@ -147,7 +148,18 @@ func stalk_tick(dt: float, stage: String) -> void:
 	# contact: violent flash, shriek, and the figure is simply gone — back at the water
 	var ndist: float = Vector3(ghost.global_position.x - pp.x, 0, ghost.global_position.z - pp.z).length()
 	var hidden: bool = g.has_method("is_player_hidden") and g.is_player_hidden()
-	if ndist < 1.15 and not hidden:
+	# looming telegraph: inside 2.6m the figure halts and the whisper swells for
+	# ~1.4s before contact is allowed — watched or not, the player gets a beat
+	# to spin around, back off, or brace
+	if ndist < 2.6 and not hidden:
+		loom += dt
+		if loom < dt * 2.0:
+			_play_scare("whisper", -4.0)
+		if ndist < 1.9:
+			ghost.global_position -= to_player.normalized() * dt * 0.4
+	else:
+		loom = 0.0
+	if ndist < 1.15 and not hidden and loom > 1.4:
 		jumpscare(1.0, "grab")
 		blood_flash(1.0)
 		ghost.global_position = stalk_anchor
@@ -155,6 +167,7 @@ func stalk_tick(dt: float, stage: String) -> void:
 		g.ui.say(g.t("เย็นแฉะแตะไหล่—หันไปทันแค่น้ำกระเพื่อม ความไว้ใจ -1","A wet cold touches your shoulder—you spin around to ripples only. Trust -1"))
 
 var whisper_cd := 0.0
+var loom := 0.0
 
 func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
 	stalk_tick(dt, stage)
