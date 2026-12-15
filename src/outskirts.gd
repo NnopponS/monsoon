@@ -125,9 +125,14 @@ func _grounds_dressing(world: Node3D) -> void:
 	# --- temple grounds (hall at 7.5,-0.42,46 facing roughly west) ---
 	# stone lantern pair flanking the approach
 	for lx in [5.6, 8.9]:
-		_dbox(world, Vector3(lx, 0.05, 42.6), Vector3(0.22, 0.5, 0.22), "#6e6a60")
-		_dbox(world, Vector3(lx, 0.38, 42.6), Vector3(0.34, 0.16, 0.34), "#7a7468")
-		_dbox(world, Vector3(lx, 0.56, 42.6), Vector3(0.2, 0.22, 0.2), "#5e5a50")
+		# moss-dark weathered stone, not pale clean blocks — temple yard lanterns sit
+		# in rain and shade for decades
+		_dbox(world, Vector3(lx, 0.05, 42.6), Vector3(0.22, 0.5, 0.22), "#3f4438")
+		_dbox(world, Vector3(lx, 0.38, 42.6), Vector3(0.34, 0.16, 0.34), "#4a4e42")
+		_dbox(world, Vector3(lx, 0.56, 42.6), Vector3(0.2, 0.22, 0.2), "#363a30")
+		# mossy foot stones at the base break the stacked-primitive silhouette
+		_dbox(world, Vector3(lx + 0.16, -0.02, 42.72), Vector3(0.18, 0.1, 0.16), "#41463c")
+		_dbox(world, Vector3(lx - 0.14, -0.02, 42.5), Vector3(0.14, 0.08, 0.18), "#3a3f34")
 	# incense altar: low table, sand pot, stub ends of incense
 	_dbox(world, Vector3(5.0, -0.1, 44.2), Vector3(0.9, 0.4, 0.5), "#5c4f42")
 	_dbox(world, Vector3(5.0, 0.18, 44.2), Vector3(0.34, 0.22, 0.34), "#8a4f3c")
