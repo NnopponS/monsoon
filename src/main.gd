@@ -1533,7 +1533,10 @@ func show_canon_line():
 		cinematics.frame_line(view_cam,cid,actors,p,canon.index if canon else 0,npc_nodes)
 	allowed_choices.clear()
 	allowed_choices["canon_next"]=true
-	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")]])
+	# skip-the-scene: canon density is player choice — skipping is exactly equivalent
+	# to mashing through the lines, so impatient players aren't trapped in dialogue
+	allowed_choices["canon_skip"]=true
+	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")],["canon_skip",t("ข้ามฉากนี้","Skip scene")]])
 	ui.visual_mode("p00")
 	play_canon_voice()
 
@@ -1780,6 +1783,9 @@ func act(code:String):
 			if canon!=null:
 				if canon.next():advance_canon_scene()
 				else:show_canon_line()
+			return
+		"canon_skip":
+			if canon!=null:advance_canon_scene()
 			return
 		"p00_replay":opening.replay();return
 		"leave":
