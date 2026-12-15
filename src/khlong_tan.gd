@@ -1057,7 +1057,7 @@ func _pier_spill(label:String,source:Vector3,fall:Vector3,tint:Color,energy:floa
 
 func _palm(s:SurfaceTool,base:Vector3,h:float,phase:float) -> void:
 	var a:=base;var b:=base+Vector3(.27*cos(phase),h*.45,.23*sin(phase));var c:=base+Vector3(.91*cos(phase),h,.58*sin(phase))
-	_beam_taper(a,b,.2,"rail"); _beam_taper(b,c,.17,"honey")
+	_beam_taper(a,b,.2,"rail"); _beam_taper(b,c,.17,"rail")
 	for j in 16:
 		var m:float=phase+j*TAU/16.; var d:=Vector3(cos(m),0,sin(m)); var r:=Vector3(-d.z,0,d.x)
 		# fronds at varied elevations read as a crown, not a flat cutout disc
