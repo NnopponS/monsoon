@@ -512,8 +512,10 @@ func nearest_to_player()->String:
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
 			q.hit_from_inside=true
 			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
-			# a hit right at the target is the target's own fixture — only earlier blockage occludes
-			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.55:continue
+			# a hit right at the target is the target's own fixture — only earlier blockage
+			# occludes. tolerance is generous: small props sit inside crates/table lips and
+			# a strict ray makes them impossible to pick up from any angle
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.95:continue
 		var value:=flat.length()-facing*0.65
 		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
 		# story-critical interactions outrank flavor loot when both are in reach:
