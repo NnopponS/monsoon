@@ -176,6 +176,15 @@ func _route_next(player_pos: Vector3, target: Vector3) -> Vector3:
 	if prev.get(node, -1) == -1:
 		return target
 	var wp: Vector3 = _wnodes[node]
+	# the leg from the player to the first hop is not part of any validated edge —
+	# a player inside the stall maze gets guided THROUGH the tables to reach the
+	# corridor. when that leg is blocked, fall back to the nearest spine node so
+	# the beacon at least pulls toward open walking ground.
+	if not _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), wp):
+		var spine: Vector3 = _wnodes[start]
+		if not _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), spine):
+			return target
+		return spine
 	# skip the hop when already on top of it — chain forward
 	if Vector2(wp.x - player_pos.x, wp.z - player_pos.z).length() < 1.4:
 		if node == goal:
