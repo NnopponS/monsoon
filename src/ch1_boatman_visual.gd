@@ -54,6 +54,21 @@ func _ready() -> void:
 	_material(cloth,Color("#8f8472"),.85)
 	_material(knots,Color("#6f604e"),.8)
 	_fixture()
+	# the drag-lane must be READABLE before the first sweep: years of wet rope
+	# leave a blackened wear-strip on the deck exactly where it is unsafe to stand
+	var lane := MeshInstance3D.new()
+	var lmesh := PlaneMesh.new()
+	lmesh.size = Vector2(HALF_WIDTH * 2.0, REACH - 0.2)
+	lane.mesh = lmesh
+	var lmat := StandardMaterial3D.new()
+	lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lmat.albedo_color = Color(0.05, 0.04, 0.05, 0.42)
+	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lane.material_override = lmat
+	lane.name = "RopeDragLane"
+	lane.position = Vector3(0, 0.015, (REACH + 0.28) / 2.0)
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane)
 	built=true
 	if fixture_only:
 		present_fixture(tether_left)

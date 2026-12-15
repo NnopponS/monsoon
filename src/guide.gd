@@ -96,8 +96,10 @@ var _wnodes := [
 	Vector3(0, 0.1, 26.0),   # 10 village lane far
 	Vector3(0, 0.1, 32.0),   # 11 village lane deep
 	Vector3(2.5, 0.1, 38.0), # 12 temple approach bend
+	Vector3(-10.5, 0.5, -7.2), # 13 pump house / hatch approach
+	Vector3(-9.6, 0.5, -3.4),  # 14 shop interior — the south aisle past the counter
 ]
-var _wedges := [[0,1],[1,2],[2,3],[2,4],[3,5],[4,6],[6,5],[3,7],[7,5],[6,2],[0,8],[8,9],[9,10],[10,11],[11,12],[1,8]]
+var _wedges := [[0,1],[1,2],[2,3],[2,4],[3,5],[4,6],[6,5],[3,7],[7,5],[6,2],[0,8],[8,9],[9,10],[10,11],[11,12],[1,8],[6,13],[5,13],[4,14]]
 var _wvalid := {}
 
 func _edge_clear(a: Vector3, b: Vector3) -> bool:
@@ -108,7 +110,7 @@ func _edge_clear(a: Vector3, b: Vector3) -> bool:
 		return true
 	var space := get_world_3d().direct_space_state
 	var clear := true
-	for h in [0.3, 0.9, 1.5]:
+	for h in [0.55, 1.2]:
 		var qa := Vector3(a.x, h, a.z)
 		var qb := Vector3(b.x, h, b.z)
 		var q := PhysicsRayQueryParameters3D.create(qa, qb, 1)

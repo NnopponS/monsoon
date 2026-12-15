@@ -900,6 +900,8 @@ func update_objective():
 		"listen":obj=t("ตามเสียงไปหาเงาที่ท่าน้ำ","Find the figure by the landing")
 		"act3":obj=t("ไปที่โรงสูบน้ำ เปิดฝาช่องบริการ หยุดทางเบี่ยงน้ำ","Reach the pump house, open the service hatch, stop the diversion")
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
+	if inv.stage=="act3" and p.global_position.y<-1.5:
+		obj=t("สำรวจของที่ผูกไว้ แล้วหมุนวาล์วบานหลัก","Search the bound belongings, then turn the main valve") if not has_meta("canon_A4_done") else t("ขึ้นจากช่องใต้ดิน","Climb back out of the chamber")
 	ui.quest.text=obj
 
 func title_backdrop(id:String)->bool:
@@ -2447,6 +2449,7 @@ func save_game():
 	if page in ["cover","online"] or inv.stage in ["","entry"]:return
 	var data:Dictionary={
 		"stage":inv.stage,"facts":inv.facts,"trust":inv.trust,"choice":inv.choice,
+		"rope_choice":inv.rope_choice,
 		"pulse_index":inv.pulse_index,"items":ui.inv_items.keys(),
 		"offerings":int(get_meta("offerings_placed",0)),
 		"flags":[],
@@ -2483,6 +2486,7 @@ func restore_save()->bool:
 	inv.facts=data.get("facts",{})
 	inv.trust=int(data.get("trust",0))
 	inv.choice=str(data.get("choice",""))
+	inv.rope_choice=str(data.get("rope_choice",""))
 	inv.pulse_index=int(data.get("pulse_index",0))
 	for f in data.get("flags",[]):
 		set_meta(str(f),true)
@@ -3037,6 +3041,7 @@ func _physics_process(dt:float):
 		boatman_view.present("sweep",clampf((boatman_view.to_local(p.global_position).z-boatman.FRONT_NEAR)/(boatman.FRONT_FAR-boatman.FRONT_NEAR),0,1))
 		sheet("boatman_retry");return
 	boatman_view.present(boatman.phase,boatman.progress())
+	combat_hud()
 	if not blocked and boatman.braced:ui.say(t("ต้นยันเท้าไว้ เชือกผ่านแล้ว","Ton holds his footing. The rope passes."))
 	if prev!="cleared" and inv.reveal_rope():
 		boatman_view.present_fixture(true)
