@@ -1311,7 +1311,7 @@ func setup_examine():
 		"x_canalwater":[Vector3(-2.0,.3,-13.4),"น้ำในคลองไหลเชี่ยวผิดฤดู มีกลิ่นคาวปนสาหร่ายเน่า","The canal runs too fast for the season. A smell of rot under the algae."],
 		"x_nets":[Vector3(-6.3,.4,-11.8),"แหอวนแขวนไว้แต่ไม่มีใครออกหาปลาเป็นอาทิตย์ ตาข่ายยังเปียก","The casting nets hang untouched for weeks, yet the mesh is still wet."],
 		"x_boatrepair":[Vector3(12.8,.4,-18.9),"เรือลำนี้รอซ่อมท้องแบน พังแบบค่อยๆ ทรุด ไม่ใช่แบบโดนคลื่นกระแทก","This hull waits for repair. It sagged apart slowly — no wave did this."],
-		"x_shophouse":[Vector3(-8.6,1.2,-1.6),"ผนังร้านป้ามะลิมีรอยเขียนสูตรยาเก่าๆ จางๆ ใต้ชั้นของ","Old faded medicine recipes are pencilled on Mali's shop wall under the shelf."],
+		"x_shophouse":[Vector3(-10.9,1.2,-3.3),"ผนังร้านป้ามะลิมีรอยเขียนสูตรยาเก่าๆ จางๆ ใต้ชั้นของ","Old faded medicine recipes are pencilled on Mali's shop wall under the shelf."],
 		"x_templebell":[Vector3(8.8,.9,43.2),"ระฆังวัดสึกตรงตัวกลาง คนในโคลงตาลตีมันนับพันครั้ง ไม่มีใครเล่นแรงหน้าวัดแบบนั้น","The temple bell is worn at its center from thousands of honest strikes."],
 		"x_schooldesk":[Vector3(14.6,1.1,51.4),"โต๊ะนักเรียนยังมีกระดาษฉบับหนึ่ง ตัวหนังสือเขียนชื่อนักเรียนไว้ครึ่งเดียว","A copybook still lies open on a desk. A pupil's name written only halfway."],
 		"x_ricemill":[Vector3(-13.2,.5,24.5),"โรงสีเงียบ แต่แป้งข้าวบนพื้นยังใหม่ มีคนเพิ่งสีข้าวก่อนฝนมา","The mill is silent, yet the rice dust on the floor is fresh. Someone milled just before the rain."],
