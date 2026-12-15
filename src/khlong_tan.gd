@@ -1079,7 +1079,7 @@ void sky(){
 }
 """
 	var sky_mat:=ShaderMaterial.new();sky_mat.shader=skyshader; sky.sky_material=sky_mat;sky.radiance_size=Sky.RADIANCE_SIZE_64; env.sky=sky
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#92a7bb"); env.ambient_light_energy=.51
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#7d92a8"); env.ambient_light_energy=.36
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
@@ -1087,7 +1087,7 @@ void sky(){
 	env.fog_density=.66;env.fog_light_color=Color("#485a70");env.fog_sky_affect=0.0
 	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
 	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
-	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#a3bad8"); _sun.light_energy=.33; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
+	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#93a9c4"); _sun.light_energy=.26; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
 	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=43.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
 
