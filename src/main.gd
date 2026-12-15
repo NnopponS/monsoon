@@ -493,6 +493,7 @@ func nearest_to_player()->String:
 	for k in targets():
 		if not marks.has(k):continue
 		if k in ["mali","ledger"] and not shop_visible(k):continue
+		if k=="chamber_valve" and has_meta("canon_A4_done"):continue
 		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
 		var diff:Vector3=focus.global_position-p.global_position
 		var flat:=Vector2(diff.x,diff.z)
@@ -520,7 +521,8 @@ func nearest_to_player()->String:
 		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
 		# story-critical interactions outrank flavor loot when both are in reach:
 		# the figure/ledger/boat/hatch must never lose the prompt to an oil can
-		if k in ["ghost","mali","ledger","dock","chamber_hatch","chamber_valve","barrier","sluice_gate"]: value-=1.1
+		if k in ["ghost","mali","ledger","dock","chamber_hatch","chamber_exit","barrier","sluice_gate"]: value-=1.1
+		elif k=="chamber_valve": value-=1.1
 		elif k.begins_with("item_") or k.begins_with("q_"): value+=0.5
 		if value<score: best=k;score=value
 	return best

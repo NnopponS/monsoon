@@ -77,6 +77,10 @@ func pick_target(stage: String, inv, marks: Dictionary) -> String:
 		"rally": return "dock"
 	return ""
 
+func _in_shop(pos: Vector3) -> bool:
+	# mali's grocery interior volume (world-space, measured from the authored marks)
+	return pos.x < -8.4 and pos.x > -13.4 and pos.z < -1.3 and pos.z > -6.0
+
 func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks: Dictionary, modal: bool, dt: float, unarmed: bool = false) -> void:
 	var key := pick_target(stage, inv, marks)
 	# unarmed at listen: the guide points at the dockyard pipe first — the hunt is
@@ -93,6 +97,14 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 		if dist_label: dist_label.visible = false
 		return
 	_target = marks[key].global_position
+	# door routing: a straight-line beacon through the shop walls taught players to
+	# push against the facade for minutes. when the target and the player are on
+	# opposite sides of the shop walls, the beacon belongs at the DOOR first.
+	if key in ["mali", "ledger", "radio", "camp_spot"] or _in_shop(_target):
+		var door := Vector3(-8.08, 0.0, -2.9)
+		if _in_shop(_target) != _in_shop(player_pos):
+			if player_pos.distance_to(door) > 1.6:
+				_target = door
 	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
 	var dist := flat.length()
 	if dist < 1.35:
