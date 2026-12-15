@@ -197,6 +197,19 @@ func _grounds_dressing(world: Node3D) -> void:
 	_dbox(world, Vector3(15.2, -0.16, 57.8), Vector3(1.4, 0.12, 0.4), "#6a5a48")
 	for bx in [14.7, 15.7]:
 		_dbox(world, Vector3(bx, -0.34, 57.8), Vector3(0.12, 0.28, 0.34), "#54483c")
+	# school identity on the flat front wall: the name board every rural school
+	# nails over the door, plus children's poster work pinned along the wall —
+	# bare uniform planking is the zone's last big flat surface
+	_dbox(world, Vector3(16.5, 1.55, 52.62), Vector3(1.7, 0.34, 0.06), "#274a38")
+	_dbox(world, Vector3(16.5, 1.55, 52.65), Vector3(1.6, 0.26, 0.04), "#e8e2d0")
+	# pinboard posters at kid height, unevenly spaced, rain-curled colors
+	for pi3 in range(3):
+		var posx: float = 14.6 + float(pi3) * 0.85 + float(pi3 % 2) * 0.2
+		var poster := _dbox(world, Vector3(posx, 1.05 + float(pi3 % 2) * 0.12, 52.6), Vector3(0.34, 0.44, 0.03), ["#b8543e", "#3e6a8a", "#c2a24a"][pi3])
+		poster.rotation.z = (float(pi3) - 1.0) * 0.06
+	# chalk hopscotch grid fading on the yard dirt — the human trace of a school
+	for hi in range(4):
+		_dbox(world, Vector3(15.4 + float(hi % 2) * 0.4, -0.395, 53.6 + float(hi) * 0.42), Vector3(0.36, 0.012, 0.38), "#c8c4b8")
 	# scattered sandals at the stair foot
 	for si2 in range(3):
 		_dbox(world, Vector3(16.1 + float(si2) * 0.26, -0.3, 52.75 + float(si2 % 2) * 0.1), Vector3(0.11, 0.05, 0.27), "#5a4c3e")
