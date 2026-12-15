@@ -91,8 +91,13 @@ var _wnodes := [
 	Vector3(-2.0, 0.5, -12.0),# 5 pier mid
 	Vector3(-6.0, 0.5, -6.5),# 6 west crossing
 	Vector3(1.5, 0.5, -9.0), # 7 pier north-east approach
+	Vector3(0, 0.1, 14.5),   # 8 village lane entry
+	Vector3(0, 0.1, 20.0),   # 9 village lane mid
+	Vector3(0, 0.1, 26.0),   # 10 village lane far
+	Vector3(0, 0.1, 32.0),   # 11 village lane deep
+	Vector3(2.5, 0.1, 38.0), # 12 temple approach bend
 ]
-var _wedges := [[0,1],[1,2],[2,3],[2,4],[3,5],[4,6],[6,5],[3,7],[7,5],[6,2]]
+var _wedges := [[0,1],[1,2],[2,3],[2,4],[3,5],[4,6],[6,5],[3,7],[7,5],[6,2],[0,8],[8,9],[9,10],[10,11],[11,12],[1,8]]
 var _wvalid := {}
 
 func _edge_clear(a: Vector3, b: Vector3) -> bool:
@@ -102,9 +107,15 @@ func _edge_clear(a: Vector3, b: Vector3) -> bool:
 	if not is_inside_tree():
 		return true
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
-	var hit: Dictionary = space.intersect_ray(q)
-	_wvalid[key] = hit.is_empty()
+	var clear := true
+	for h in [0.3, 0.9, 1.5]:
+		var qa := Vector3(a.x, h, a.z)
+		var qb := Vector3(b.x, h, b.z)
+		var q := PhysicsRayQueryParameters3D.create(qa, qb, 1)
+		if not space.intersect_ray(q).is_empty():
+			clear = false
+			break
+	_wvalid[key] = clear
 	return _wvalid[key]
 
 func _nearest_node(pos: Vector3) -> int:

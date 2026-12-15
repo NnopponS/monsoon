@@ -528,7 +528,8 @@ func nearest_to_player()->String:
 		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
 		# story-critical interactions outrank flavor loot when both are in reach:
 		# the figure/ledger/boat/hatch must never lose the prompt to an oil can
-		if k in ["ghost","mali","ledger","notice","crate","weighhouse","dock","chamber_hatch","chamber_exit","barrier","sluice_gate"]: value-=1.1
+		if k=="mali": value-=2.0
+		elif k in ["ghost","ledger","notice","crate","weighhouse","dock","chamber_hatch","chamber_exit","barrier","sluice_gate"]: value-=1.1
 		elif k=="chamber_valve": value-=1.1
 		elif k.begins_with("item_") or k.begins_with("q_"): value+=0.5
 		if k.begins_with("q_"): value+=1.0
@@ -2925,13 +2926,13 @@ func resolve_melee_hit():
 			candidates.append(ch)
 	var best_dist:=999.0
 	var best_to:=Vector3.ZERO
-	var rng:float=3.1+(0.4 if inv.trust>=5 else 0.0)
+	var rng:float=3.4+(0.4 if inv.trust>=5 else 0.0)
 	for cand in candidates:
 		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
 		var toc:Vector3=cand.global_position-p.global_position
 		toc.y=0
 		var dc:float=toc.length()
-		if dc<rng and dc<best_dist and fwd.dot(toc.normalized())>0.42:
+		if dc<rng and dc<best_dist and fwd.dot(toc.normalized())>0.32:
 			best_dist=dc
 			best_to=toc
 			target=cand
