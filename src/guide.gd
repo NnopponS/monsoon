@@ -10,6 +10,7 @@ var _ui_root: Control
 var _target := Vector3.ZERO
 var _active := false
 var _crumbs: Array = []
+var _path: Array = []
 var _crumb_clock := 0.0
 
 func setup(ui_root: Control) -> void:
@@ -141,6 +142,59 @@ func _nearest_node(pos: Vector3) -> int:
 			best = i
 	return best
 
+func _route_path(player_pos: Vector3, target: Vector3) -> Array:
+	# full waypoint chain from the player to the target through the validated graph —
+	# the crumbs trace this exact polyline so following them literally keeps the
+	# player on walkable ground instead of pointing through stall tables.
+	var flat_target := Vector3(target.x, 0.5, target.z)
+	var start := _nearest_node(player_pos)
+	var goal := _nearest_node(flat_target)
+	if _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), flat_target) or start == goal:
+		return [target]
+	var prev := {start: -1}
+	var queue := [start]
+	var found := false
+	while not queue.is_empty() and not found:
+		var cur: int = queue.pop_front()
+		if cur == goal:
+			found = true
+			break
+		for e in _wedges:
+			var nb := -1
+			if e[0] == cur: nb = e[1]
+			elif e[1] == cur: nb = e[0]
+			if nb >= 0 and not prev.has(nb) and _edge_clear(_wnodes[cur], _wnodes[nb]):
+				prev[nb] = cur
+				queue.append(nb)
+	if not found and not prev.has(goal):
+		return [target]
+	var chain: Array = []
+	var node := goal
+	while node != start and prev.get(node, -1) != -1:
+		chain.push_front(node)
+		node = prev[node]
+	if chain.is_empty():
+		return [target]
+	# player-leg validation mirrors _route_next: blocked first hop falls back to
+	# the nearest spine node unless the player already stands on it
+	var first: Vector3 = _wnodes[chain[0]]
+	if not _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), first):
+		var spine: Vector3 = _wnodes[start]
+		if Vector2(spine.x - player_pos.x, spine.z - player_pos.z).length() < 1.6:
+			pass
+		elif _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), spine):
+			chain.push_front(start)
+		else:
+			return [target]
+	# hop-skip: drop leading nodes the player already stands on
+	while chain.size() > 0 and Vector2(_wnodes[chain[0]].x - player_pos.x, _wnodes[chain[0]].z - player_pos.z).length() < 1.4:
+		chain.pop_front()
+	var out: Array = []
+	for n in chain:
+		out.append(_wnodes[n])
+	out.append(target)
+	return out
+
 func _route_next(player_pos: Vector3, target: Vector3) -> Vector3:
 	# BFS over validated edges; returns the next waypoint to walk toward, or the
 	# target itself when direct line is clear or no route helps
@@ -211,7 +265,7 @@ func _ensure_crumbs() -> void:
 		return
 	# wayfinding crumbs: small ground-lit markers stepping from the player toward
 	# the target — direction alone leaves first-time players guessing at fences
-	for i in 10:
+	for i in 18:
 		var c := MeshInstance3D.new()
 		var oct := SphereMesh.new()
 		oct.radius = 0.05
@@ -240,19 +294,42 @@ func _update_crumbs(player_pos: Vector3, dt: float) -> void:
 	if not _active:
 		for c in _crumbs: c.visible = false
 		return
-	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
-	var dist := flat.length()
-	var dir := flat.normalized()
-	var step := 1.7
+	# walk the routed polyline at fixed arc-length intervals: the trail bends
+	# through the validated corridor exactly as the player should walk it
+	var pts: Array = [Vector3(player_pos.x, 0, player_pos.z)]
+	if _path.is_empty():
+		pts.append(Vector3(_target.x, 0, _target.z))
+	else:
+		for w in _path:
+			pts.append(Vector3(w.x, 0, w.z))
+	var total := 0.0
+	var seglens: Array = []
+	for pi in range(pts.size() - 1):
+		var sl: float = (pts[pi + 1] - pts[pi]).length()
+		seglens.append(sl)
+		total += sl
+	var step := 1.55
 	var t := Time.get_ticks_msec() * 0.001
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	for i in _crumbs.size():
 		var c: MeshInstance3D = _crumbs[i]
 		var along := step * (i + 1)
-		if along >= dist - 0.6 or dist < 2.2:
+		if along >= total - 0.6 or total < 2.2:
 			c.visible = false
 			continue
-		var pos := Vector3(player_pos.x, 0, player_pos.z) + dir * along
+		# locate the segment at this arc length
+		var acc := 0.0
+		var pos := Vector3(pts[0].x, 0, pts[0].z)
+		for pi in range(seglens.size()):
+			var sl: float = seglens[pi]
+			if sl <= 0.001:
+				continue
+			if along <= acc + sl:
+				var frac := (along - acc) / sl
+				var p2: Vector3 = pts[pi].lerp(pts[pi + 1], frac)
+				pos = Vector3(p2.x, 0, p2.z)
+				break
+			acc += sl
 		var ground_y := player_pos.y
 		if space != null:
 			var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, player_pos.y + 1.2, pos.z), Vector3(pos.x, player_pos.y - 1.6, pos.z), 1)
@@ -298,7 +375,10 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 			if _target.x < -10.4 and player_pos.x > -9.8 and player_pos.distance_to(aisle) > 1.2:
 				_target = aisle
 	if not _in_shop(player_pos) and not _in_shop(_target):
-		_target = _route_next(player_pos, _target)
+		_path = _route_path(player_pos, _target)
+		_target = _path[0]
+	else:
+		_path = [_target]
 	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
 	var dist := flat.length()
 	if dist < 1.35:
