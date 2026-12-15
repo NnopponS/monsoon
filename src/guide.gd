@@ -320,9 +320,13 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 			host.ui.say(host.t("ตามแสงสีเขียวบนพื้นกับเข็มล่างจอไป มันชี้ทางที่เดินได้จริง","Follow the green lights on the ground and the arrow at the bottom of the screen — they mark a path you can actually walk."))
 	_update_crumbs(player_pos, dt)
 	global_position = Vector3(_target.x, 0, _target.z)
-	# gentle breathing bob on the diamond
+	# gentle breathing bob on the diamond; the beacon pillar breathes too —
+	# a static faint pillar blends into rain, a pulsing one reads as intentional
 	diamond.position.y = 1.9 + sin(Time.get_ticks_msec() * 0.0022) * 0.12
 	diamond.rotation.y += dt * 1.4
+	var bm := beacon.material_override as StandardMaterial3D
+	if bm != null:
+		bm.albedo_color.a = 0.26 + 0.12 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035))
 	# HUD arrow: rotate to face target direction relative to camera
 	var ang := atan2(flat.x, flat.z) - cam_yaw
 	# arrow zero points up(-y); convert world bearing to screen rotation
