@@ -150,6 +150,31 @@ func _grounds_dressing(world: Node3D) -> void:
 	cl.omni_attenuation = 1.6
 	cl.position = Vector3(10.9, 0.5, 45.6)
 	world.add_child(cl)
+	# temple grounds are read mostly at night — dressing invisible in darkness is
+	# dressing that doesn't exist. three low warm sources: the incense altar (a
+	# flame that never fully dies at a tended wat), the approach lanterns, and a
+	# hurricane lamp hung by the water jars.
+	var al := OmniLight3D.new()
+	al.light_color = Color("#ffab54")
+	al.light_energy = 0.9
+	al.omni_range = 3.6
+	al.omni_attenuation = 1.5
+	al.position = Vector3(5.0, 0.7, 44.2)
+	world.add_child(al)
+	var pl := OmniLight3D.new()
+	pl.light_color = Color("#ffc978")
+	pl.light_energy = 0.75
+	pl.omni_range = 4.4
+	pl.omni_attenuation = 1.5
+	pl.position = Vector3(7.2, 0.9, 42.7)
+	world.add_child(pl)
+	var jl := OmniLight3D.new()
+	jl.light_color = Color("#e8c78e")
+	jl.light_energy = 0.6
+	jl.omni_range = 3.4
+	jl.omni_attenuation = 1.6
+	jl.position = Vector3(10.3, 0.9, 47.6)
+	world.add_child(jl)
 	# --- schoolyard (school at 16.5,-0.42,55) ---
 	# flag pole with a small rain-heavy flag
 	_dbox(world, Vector3(13.2, 1.4, 51.6), Vector3(0.07, 3.6, 0.07), "#8a8578")
