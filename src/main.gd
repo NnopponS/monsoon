@@ -534,7 +534,11 @@ func update_party_followers(dt:float):
 		if trail.size()>240: trail.pop_front()
 		set_meta("party_trail",trail)
 	var gaps:Dictionary={"party_khim":1.6,"party_aom":2.6,"party_ek":3.6}
-	if order_mode=="defend":
+	if hidden_in!="":
+		# the party hangs back when you hide — three friends crowding the slats
+		# both blocks the view and breaks the fiction of hiding
+		gaps={"party_khim":4.5,"party_aom":6.0,"party_ek":7.5}
+	elif order_mode=="defend":
 		gaps={"party_khim":0.9,"party_aom":1.3,"party_ek":1.7}
 	elif order_mode=="attack":
 		gaps={"party_khim":1.1,"party_aom":1.5,"party_ek":1.9}
@@ -2868,7 +2872,7 @@ func resolve_melee_hit():
 			candidates.append(ch)
 	var best_dist:=999.0
 	var best_to:=Vector3.ZERO
-	var rng:float=2.75+(0.4 if inv.trust>=5 else 0.0)
+	var rng:float=3.1+(0.4 if inv.trust>=5 else 0.0)
 	for cand in candidates:
 		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
 		var toc:Vector3=cand.global_position-p.global_position
@@ -2897,7 +2901,8 @@ func resolve_melee_hit():
 			stamina=maxf(0.0,stamina-14.0)
 			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
 				melee_player.stream=load("res://assets/audio/melee_hit.ogg")
-				melee_player.volume_db=-6.0
+				melee_player.volume_db=-2.0
+				melee_player.pitch_scale=randf_range(0.9,1.08)
 				melee_player.play()
 			# repel: the figure recoils away from the player
 			if not has_meta("ghost_struck_once"):
@@ -2919,8 +2924,23 @@ func resolve_melee_hit():
 				ui.say(t("คมมีดฟันผ่านเนื้อเย็นเหมือนตัดน้ำ แต่มันสะดุ้งถอย","The blade passes through cold flesh like cutting water — yet it flinches back."))
 			else:
 				ui.say(t("หมัดเปล่าๆ ผ่านเนื้อเย็นฉ่ำน้ำ มันสั่นแล้วถอยนิดหน่อย","Your bare fist passes through cold waterlogged flesh — it shudders back a step."))
-	if not hit and swing_anim>0.0:
-		pass
+	if not hit:
+		# feedback on a close whiff — without it the reach is unteachable
+		var nearest_miss:=999.0
+		var facing_miss:=false
+		for cand2 in candidates:
+			if not (cand2 is Node3D) or not cand2.is_inside_tree() or not cand2.visible: continue
+			var tm:Vector3=cand2.global_position-p.global_position
+			tm.y=0
+			var dm:float=tm.length()
+			if dm<nearest_miss:
+				nearest_miss=dm
+				facing_miss=fwd.dot(tm.normalized())>0.42
+		if nearest_miss<5.0:
+			if facing_miss:
+				ui.say(t("ท่อนตัดอากาศห่างจากมันไปนิดเดียว","The swing cuts the rain a step short of it."))
+			else:
+				ui.say(t("หันไม่ทัน ท่อนฟาดผ่านข้างมันไป","You turn too slow — the swing passes wide of it."))
 
 func combat_action(action:String):
 	if coop_play and coop_play.intercept_combat(action):return

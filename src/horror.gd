@@ -188,6 +188,11 @@ func stalk_tick(dt: float, stage: String) -> void:
 		# face the player as it drifts
 		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 3.0))
 	elif watched:
+		# watched is a crawl, not a freeze: a hard stop creates a standoff where
+		# the loom-lunge sequence can only happen off-screen. it keeps coming —
+		# slowly — and the player watches the whole telegraph unfold.
+		ghost.global_position += to_player.normalized() * (0.10 + dread * 0.08) * dt
+		ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
 		dread = minf(1.0, dread + dt * 0.05)
 	whisper_cd = maxf(0.0, whisper_cd - dt)
 	# contact: violent flash, shriek, and the figure is simply gone — back at the water
