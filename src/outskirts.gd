@@ -134,6 +134,15 @@ func _districts(world: Node3D) -> void:
 	temple.position = Vector3(7.5, -0.42, 46.0)
 	temple.rotation.y = -PI / 2 - 0.2
 	world.add_child(temple)
+	# wat entrance lamp: a rural temple keeps one warm bulb burning through the
+	# night rain — without it the hall reads as a flat grey monolith after dark
+	var tlamp := OmniLight3D.new()
+	tlamp.light_color = Color("#ffc978")
+	tlamp.light_energy = 1.5
+	tlamp.omni_range = 7.0
+	tlamp.omni_attenuation = 1.4
+	tlamp.position = Vector3(0, 2.6, 3.6)
+	temple.add_child(tlamp)
 	_dress_hall(temple,3)
 	# viharn walls (local space): back+two sides, front segments leave the door open
 	_colbox(temple, Vector3(-2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
