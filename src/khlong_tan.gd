@@ -625,7 +625,7 @@ func _approach_village() -> void:
 					var bm2:Material=(bmi as MeshInstance3D).get_active_material(0)
 					if bm2 is StandardMaterial3D:
 						var bd:StandardMaterial3D=bm2.duplicate()
-						bd.albedo_color=Color(0.85,0.88,0.8)
+						bd.albedo_color=Color(0.42,0.47,0.38)
 						(bmi as MeshInstance3D).set_surface_override_material(0,bd)
 				var offa:=brng.randf()*TAU
 				var offr:=brng.randf()*0.45
@@ -645,7 +645,7 @@ func _approach_village() -> void:
 						var lm:Material=(lmi as MeshInstance3D).get_active_material(0)
 						if lm is StandardMaterial3D:
 							var ld:StandardMaterial3D=lm.duplicate()
-							ld.albedo_color=Color(0.82,0.85,0.78)
+							ld.albedo_color=Color(0.38,0.44,0.34)
 							(lmi as MeshInstance3D).set_surface_override_material(0,ld)
 					var la:=brng.randf()*TAU
 					lf.position=bm[0]+Vector3(cos(la)*0.3,brng.randf_range(2.6,3.9),sin(la)*0.3)
