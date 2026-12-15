@@ -543,6 +543,21 @@ func update_party_followers(dt:float):
 	# geometry or spreading out like noise.
 	if canon!=null or inv.stage in ["entry","fight","rally"]:return
 	if ui.modal:return
+	# camera-crowd fade: a follower inside the player's face is not a companion,
+	# it is a blindfold — melt them translucent until they step back out
+	for fk in ["party_khim","party_aom","party_ek"]:
+		if not actors.has(fk) or not is_instance_valid(actors[fk]): continue
+		var fol:Node3D=actors[fk]
+		var campos:Vector3=p.cam.global_position if is_instance_valid(p.cam) else p.global_position
+		var fd:float=fol.global_position.distance_to(campos)
+		var target_t:float=clampf(1.0-(fd-0.9)/1.1,0.0,1.0)
+		if target_t>0.0:
+			target_t=target_t*0.82
+		var cur:float=float(fol.get_meta("fade_t",0.0))
+		cur=lerpf(cur,target_t,minf(1.0,dt*6.0))
+		fol.set_meta("fade_t",cur)
+		for fmi in fol.find_children("*","MeshInstance3D",true,false):
+			(fmi as MeshInstance3D).transparency=cur
 	# record trail
 	var trail:Array=get_meta("party_trail",[])
 	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
