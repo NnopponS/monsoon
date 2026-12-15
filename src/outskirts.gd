@@ -117,6 +117,67 @@ func _dress_hall(node:Node3D,seed:int)->void:
 		var gx:float=c.x-sx*0.3+float((seed*7+gi*13)%int(maxf(sx*10.0,10.0)))*0.1*0.6
 		_dbox(node,Vector3(gx-sx*0.1,bb.position.y+sy*0.85,c.z+sz*0.5+0.02),Vector3(0.06+float(gi%2)*0.05,sy*0.5,0.03),"#4a4640")
 
+func _grounds_dressing(world: Node3D) -> void:
+	# lived-in clutter on the temple and school grounds — bare packed earth around
+	# a lone hall is the strongest "empty procedural level" tell in the mid zones.
+	# everything is small, asymmetric, slightly worn: what a tended rural wat and a
+	# Ban Khlong Tan schoolyard actually accumulate over the years.
+	# --- temple grounds (hall at 7.5,-0.42,46 facing roughly west) ---
+	# stone lantern pair flanking the approach
+	for lx in [5.6, 8.9]:
+		_dbox(world, Vector3(lx, 0.05, 42.6), Vector3(0.22, 0.5, 0.22), "#6e6a60")
+		_dbox(world, Vector3(lx, 0.38, 42.6), Vector3(0.34, 0.16, 0.34), "#7a7468")
+		_dbox(world, Vector3(lx, 0.56, 42.6), Vector3(0.2, 0.22, 0.2), "#5e5a50")
+	# incense altar: low table, sand pot, stub ends of incense
+	_dbox(world, Vector3(5.0, -0.1, 44.2), Vector3(0.9, 0.4, 0.5), "#5c4f42")
+	_dbox(world, Vector3(5.0, 0.18, 44.2), Vector3(0.34, 0.22, 0.34), "#8a4f3c")
+	for ii in range(4):
+		_dbox(world, Vector3(4.94 + float(ii) * 0.045, 0.36, 44.16 + float(ii % 2) * 0.06), Vector3(0.015, 0.14, 0.015), "#3c3228")
+	# water jars by the east wall with a dipper
+	for ji in range(3):
+		_dbox(world, Vector3(9.8 + float(ji) * 0.55, 0.0, 47.6 + float(ji % 2) * 0.2), Vector3(0.42, 0.62, 0.42), ["#4f5a5e", "#5e5648", "#4a4f42"][ji])
+	# broom leaning against the hall corner
+	_dbox(world, Vector3(9.35, 0.3, 43.3), Vector3(0.05, 0.9, 0.05), "#7a6a4e").rotation.z = 0.3
+	_dbox(world, Vector3(9.3, -0.05, 43.32), Vector3(0.14, 0.3, 0.1), "#a89058")
+	# sandals kicked off at the step base — pairs, not evenly spaced
+	for si in range(4):
+		_dbox(world, Vector3(6.3 + float(si) * 0.3 + float(si % 2) * 0.07, -0.32, 43.7 + float(si % 2) * 0.12), Vector3(0.11, 0.05, 0.28), ["#6a5a48", "#4e4438"][si % 2])
+	# candle glow at the chedi base — temples keep small flames at the reliquary
+	var cl := OmniLight3D.new()
+	cl.light_color = Color("#ffb964")
+	cl.light_energy = 0.8
+	cl.omni_range = 3.2
+	cl.omni_attenuation = 1.6
+	cl.position = Vector3(10.9, 0.5, 45.6)
+	world.add_child(cl)
+	# --- schoolyard (school at 16.5,-0.42,55) ---
+	# flag pole with a small rain-heavy flag
+	_dbox(world, Vector3(13.2, 1.4, 51.6), Vector3(0.07, 3.6, 0.07), "#8a8578")
+	var flag := _dbox(world, Vector3(13.55, 2.9, 51.6), Vector3(0.62, 0.4, 0.03), "#8a2020")
+	flag.rotation.z = 0.12
+	# planting cans with straggly shrubs along the front
+	for pi2 in range(4):
+		var px: float = 14.4 + float(pi2) * 1.1
+		_dbox(world, Vector3(px, -0.18, 52.3), Vector3(0.26, 0.34, 0.26), "#5e6258")
+		_dbox(world, Vector3(px, 0.14, 52.3), Vector3(0.2, 0.34, 0.2), "#3f5238")
+	# water jar and dipper by the stairs
+	_dbox(world, Vector3(18.6, -0.05, 52.6), Vector3(0.46, 0.66, 0.46), "#4f5a5e")
+	# low bench under the big tree side
+	_dbox(world, Vector3(15.2, -0.16, 57.8), Vector3(1.4, 0.12, 0.4), "#6a5a48")
+	for bx in [14.7, 15.7]:
+		_dbox(world, Vector3(bx, -0.34, 57.8), Vector3(0.12, 0.28, 0.34), "#54483c")
+	# scattered sandals at the stair foot
+	for si2 in range(3):
+		_dbox(world, Vector3(16.1 + float(si2) * 0.26, -0.3, 52.75 + float(si2 % 2) * 0.1), Vector3(0.11, 0.05, 0.27), "#5a4c3e")
+	# a dim bare bulb over the school door — rural schools leave one burning
+	var sl := OmniLight3D.new()
+	sl.light_color = Color("#ffd9a0")
+	sl.light_energy = 1.1
+	sl.omni_range = 4.5
+	sl.omni_attenuation = 1.5
+	sl.position = Vector3(16.5, 1.9, 52.9)
+	world.add_child(sl)
+
 func _colbox(parent: Node3D, local_pos: Vector3, size: Vector3) -> void:
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -175,6 +236,7 @@ func _districts(world: Node3D) -> void:
 	var tower: Node3D = TowerGlb.instantiate()
 	tower.position = Vector3(14.0, -0.3, -22.0)
 	world.add_child(tower)
+	_grounds_dressing(world)
 	# dirt spurs connecting them: pale worn paths, no fences so the player feels the openness
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -190,6 +190,13 @@ func _beam(a:Vector3,b:Vector3,r:float,mat:String) -> void:
 	var side:=up.cross(Vector3.RIGHT if absf(up.x)<.8 else Vector3.FORWARD).normalized()
 	_group("cylinder",mat,Transform3D(Basis(side,up,side.cross(up)).scaled_local(Vector3(r,ab.length(),r)),(a+b)*.5))
 
+func _beam_taper(a:Vector3,b:Vector3,r:float,mat:String) -> void:
+	# same beam on a tapered cylinder mesh — trunks narrow toward the tip like real
+	# palms instead of reading as uniform-width pipes (the #1 cross-zone slop tell)
+	var ab:=b-a; var up:=ab.normalized()
+	var side:=up.cross(Vector3.RIGHT if absf(up.x)<.8 else Vector3.FORWARD).normalized()
+	_group("cyltaper",mat,Transform3D(Basis(side,up,side.cross(up)).scaled_local(Vector3(r,ab.length(),r)),(a+b)*.5))
+
 func _solid(p:Vector3,size:Vector3,basis:Basis=Basis.IDENTITY) -> void:
 	var body:=StaticBody3D.new(); var cs:=CollisionShape3D.new(); var shape:=BoxShape3D.new()
 	shape.size=size; cs.shape=shape; body.add_child(cs); add_child(body); body.transform=Transform3D(basis,p)
@@ -198,7 +205,9 @@ func _flush() -> void:
 	var cube:=BoxMesh.new()
 	var stem:=CylinderMesh.new(); stem.height=1.0; stem.top_radius=.91; stem.bottom_radius=1.; stem.radial_segments=8; stem.rings=1
 	for k in _groups:
-		var parts:=str(k).split(":"); var mesh:Mesh=cube if parts[0]=="box" else stem
+		var parts:=str(k).split(":")
+		var stem_t:=CylinderMesh.new(); stem_t.height=1.0; stem_t.top_radius=.45; stem_t.bottom_radius=1.; stem_t.radial_segments=8; stem_t.rings=1
+		var mesh:Mesh=cube if parts[0]=="box" else (stem_t if parts[0]=="cyltaper" else stem)
 		var mm:=MultiMesh.new(); mm.transform_format=MultiMesh.TRANSFORM_3D; mm.mesh=mesh; mm.instance_count=_groups[k].size()
 		for i in mm.instance_count: mm.set_instance_transform(i,_groups[k][i])
 		var item:=MultiMeshInstance3D.new(); item.multimesh=mm; item.material_override=_mat(parts[1])
@@ -1046,7 +1055,7 @@ func _pier_spill(label:String,source:Vector3,fall:Vector3,tint:Color,energy:floa
 
 func _palm(s:SurfaceTool,base:Vector3,h:float,phase:float) -> void:
 	var a:=base;var b:=base+Vector3(.27*cos(phase),h*.45,.23*sin(phase));var c:=base+Vector3(.91*cos(phase),h,.58*sin(phase))
-	_beam(a,b,.15,"rail"); _beam(b,c,.13,"honey")
+	_beam_taper(a,b,.2,"rail"); _beam_taper(b,c,.17,"honey")
 	for j in 14:
 		var m:float=phase+j*TAU/14.; var d:=Vector3(cos(m),0,sin(m)); var r:=Vector3(-d.z,0,d.x)
 		# fronds at varied elevations read as a crown, not a flat cutout disc
