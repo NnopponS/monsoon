@@ -2631,9 +2631,14 @@ func tick_ghost_rush(dt:float):
 				ui.say(t("เงามันแข็งทื่อ ไอเย็นพุ่งจากปาก—มันกำลังจะพุ่ง! หันหน้าเข้าหาแล้วเตรียมฟาดสวน","The figure goes rigid, breath pouring cold — it is about to RUSH. Face it and time your swing!"))
 				if horror: horror.dread=minf(1.0,horror.dread+0.18)
 	elif rush_state==1:
+		# the corpse-light flares hard during the telegraph — a readable visual
+		# beat to match the caption, even peripheral
+		var gl2:=g.find_child("ghost_corpse_light",true,false) as OmniLight3D
+		if gl2: gl2.light_energy=1.35+sin(rush_clock*22.0)*0.5+1.2
 		if rush_clock<=0.0:
 			rush_state=2
 			rush_clock=1.8
+			if gl2: gl2.light_energy=1.35
 			if ambience and ambience.has_method("sting"):
 				ambience.sting()
 	elif rush_state==2:
@@ -2647,6 +2652,8 @@ func tick_ghost_rush(dt:float):
 			rush_state=0
 			rush_clock=randf_range(20.0,38.0)
 			rush_telegraphed=false
+			var gl3:=g.find_child("ghost_corpse_light",true,false) as OmniLight3D
+			if gl3: gl3.light_energy=1.35
 
 var swim_barked:={"shallow":false,"deep":false}
 var ambient_sys_barked:={"water":false,"farm":false}
