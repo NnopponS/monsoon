@@ -32,6 +32,13 @@ func _weather_whites(node: Node) -> void:
 			if m is StandardMaterial3D:
 				var sm: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
 				var a:=sm.albedo_color
+				# cement/stucco brightness lives in the texture pixels themselves —
+					# dim by material name since the tint multiplier is already dark
+				var mname:=sm.resource_name.to_lower()
+				if ("cement" in mname or "stucco" in mname) and sm.albedo_texture!=null:
+					sm.albedo_color=a*Color(0.55,0.54,0.5)
+					(mi as MeshInstance3D).set_surface_override_material(si, sm)
+					continue
 				if sm.albedo_texture!=null:
 					# textured surfaces keep their grain but still must not glow:
 					# multiply the tint down instead of flattening to a solid
