@@ -565,15 +565,17 @@ func _approach_village() -> void:
 	_solid(Vector3(0,.6,37.8),Vector3(1.2,1.5,1.0))
 	# boundary scrub wall and far fencing beyond the shrine
 	for i in 26:
-		var x:float=-9.0+i*.72
-		_beam(Vector3(x,-.3,40.6+i%3*.21),Vector3(x+.12,1.3+i%4*.35,40.7),.09,"rail")
+		# spacing/lean jitter: identical gaps + identical lean direction is what makes
+		# a varied-height fence still read as machine-spaced from twenty meters
+		var x:float=-9.0+i*.72+(float(i*37%11)/11.0-.5)*.22
+		_beam(Vector3(x,-.3,40.6+i%3*.21),Vector3(x+.12*(1.0 if i%2 else -0.7),1.3+i%4*.35,40.7+(float(i*13%7)/7.0-.5)*.14),.09,"rail")
 	# rails tie the shrine-back fence into one barrier
 	for ry in [0.45,0.95]:
 		_beam(Vector3(-9.05,ry,40.62),Vector3(9.4,ry+0.06,40.7),.035,"teak")
 	for i in 18:
-		var z:float=14.2+i*1.5
-		_beam(Vector3(-8.8,-.3,z),Vector3(-8.7,1.1+i%3*.3,z+.2),.085,"rail")
-		_beam(Vector3(8.8,-.3,z),Vector3(8.7,1.15+i%4*.28,z-.15),.085,"rail")
+		var z:float=14.2+i*1.5+(float(i*29%9)/9.0-.5)*.5
+		_beam(Vector3(-8.8,-.3,z),Vector3(-8.7+(float(i*17%5)/5.0-.5)*.3,1.1+i%3*.3,z+.2),.085,"rail")
+		_beam(Vector3(8.8,-.3,z),Vector3(8.7-(float(i*23%5)/5.0-.5)*.3,1.15+i%4*.28,z-.15),.085,"rail")
 	for ry2 in [0.42,0.9]:
 		_beam(Vector3(-8.78,ry2,14.0),Vector3(-8.72,ry2+0.05,40.4),.033,"teak")
 		_beam(Vector3(8.78,ry2,14.0),Vector3(8.72,ry2+0.04,40.4),.033,"teak")
