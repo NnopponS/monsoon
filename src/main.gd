@@ -666,6 +666,19 @@ func _process(dt):
 	if ambience and ambience.has_method("tick"):
 		ambience.tick(dt)
 		if ambience.has_method("tick_events"): ambience.tick_events(dt)
+	# struck-ghost flash decay: a white-cold flare on the corpse light that dies
+	# over half a second — the hit confirmation the repel alone never read as
+	var _flash_list:Array=[]
+	if actors.has("ghost"): _flash_list.append(actors.ghost)
+	for _fk in ghost_extras: _flash_list.append(ghost_extras[_fk])
+	for fl in _flash_list:
+		if fl==null or not is_instance_valid(fl): continue
+		var ft:=float(fl.get_meta("flash_t",0.0))
+		if ft>0.0:
+			ft=maxf(0.0,ft-dt)
+			fl.set_meta("flash_t",ft)
+			for li in fl.find_children("*","OmniLight3D",true,false):
+				(li as OmniLight3D).light_energy=1.35+ft*7.0
 	tick_banter(dt)
 	if canon!=null or ui.modal: banter_lines.clear()
 	banter_clock-=dt
@@ -2958,6 +2971,7 @@ func resolve_melee_hit():
 				ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
 			var push:Vector3=to.normalized()*mult*melee_power()
 			target.global_position+=push
+			target.set_meta("flash_t",0.5)
 			if ui.inv_items.has("item_pipe"):
 				ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))
 			elif ui.inv_items.has("item_knife"):
