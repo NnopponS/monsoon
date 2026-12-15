@@ -179,7 +179,7 @@ func _route_next(player_pos: Vector3, target: Vector3) -> Vector3:
 
 func _in_shop(pos: Vector3) -> bool:
 	# mali's grocery interior volume (world-space, measured from the authored marks)
-	return pos.x < -8.4 and pos.x > -13.4 and pos.z < -1.3 and pos.z > -6.0
+	return pos.x < -8.3 and pos.x > -16.5 and pos.z < -0.3 and pos.z > -5.3
 
 func _ensure_crumbs() -> void:
 	if not _crumbs.is_empty() or get_parent() == null:
@@ -265,6 +265,13 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 		if _in_shop(_target) != _in_shop(player_pos):
 			if player_pos.distance_to(door) > 1.6:
 				_target = door
+		else:
+			# both inside: the counter splits the interior — route the deep-west targets
+			# (hatch corner) through the south aisle entry instead of straight lines
+			# that drag crumbs across the counter top.
+			var aisle := Vector3(-9.5, 0.0, -4.5)
+			if _target.x < -10.4 and player_pos.x > -9.8 and player_pos.distance_to(aisle) > 1.2:
+				_target = aisle
 	if not _in_shop(player_pos) and not _in_shop(_target):
 		_target = _route_next(player_pos, _target)
 	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
