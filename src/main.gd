@@ -657,8 +657,9 @@ func _process(dt):
 	if banter_clock<=0.0:
 		banter_clock=randf_range(55.0,95.0)
 		if canon==null and not ui.modal and inv.stage in ["investigate","listen","compare","decide"]:
-			var idx:=int(get_meta("banter_idx",0))
-			if idx<16: play_banter(idx)
+			if not hunt_active():
+				var idx:=int(get_meta("banter_idx",0))
+				if idx<16: play_banter(idx)
 	zone_active=false
 	if ambience and ambience.has_method("set_mood") and inv.stage not in ["fight","entry"]:
 		var zone_mood:=""
@@ -1235,6 +1236,12 @@ func play_scene_barks(sid:String,count_progress:bool=false):
 	if banter_lines.is_empty():return
 	if count_progress: set_meta("banter_idx",int(get_meta("banter_idx",0))+1)
 	banter_line_clock=0.0
+
+func hunt_active()->bool:
+	if inv.stage!="listen" or not actors.has("ghost"): return false
+	var g2:Node3D=actors.ghost
+	if not is_instance_valid(g2) or not g2.visible: return false
+	return g2.global_position.distance_to(p.global_position)<12.0
 
 func tick_banter(dt:float):
 	if banter_lines.is_empty():return
@@ -2650,6 +2657,7 @@ func tick_ghost_safehouse():
 
 func tick_ambient_sys():
 	if canon!=null or ui.modal: return
+	if hunt_active(): return
 	var zp2:Vector3=p.global_position
 	# canal water current lore — first time close to the channel edge
 	if not ambient_sys_barked.water and absf(zp2.x)<6.5 and zp2.z>-12.0 and zp2.z<12.0 and inv.stage in ["investigate","listen"]:
