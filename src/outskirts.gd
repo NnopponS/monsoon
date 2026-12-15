@@ -257,6 +257,7 @@ func _districts(world: Node3D) -> void:
 	var pump: Node3D = PumpGlb.instantiate()
 	pump.position = Vector3(-12.5, -0.35, -6.0)
 	pump.rotation.y = PI / 2
+	_weather_whites(pump)
 	world.add_child(pump)
 	# loudspeaker tower on the far bank silhouetted against the rice sky
 	var tower: Node3D = TowerGlb.instantiate()
