@@ -110,12 +110,23 @@ func _edge_clear(a: Vector3, b: Vector3) -> bool:
 		return true
 	var space := get_world_3d().direct_space_state
 	var clear := true
+	# capsule-width validation: a zero-width ray threads BETWEEN stall posts and
+	# table corners, so the router declared beelines clear that a body cannot walk.
+	# three parallel rays at shoulder width — center plus ±0.3m perpendicular.
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z)
+	var perp := Vector3.ZERO
+	if dir.length() > 0.01:
+		var dn := dir.normalized()
+		perp = Vector3(-dn.z, 0, dn.x) * 0.3
 	for h in [0.55, 1.2]:
-		var qa := Vector3(a.x, h, a.z)
-		var qb := Vector3(b.x, h, b.z)
-		var q := PhysicsRayQueryParameters3D.create(qa, qb, 1)
-		if not space.intersect_ray(q).is_empty():
-			clear = false
+		for off in [Vector3.ZERO, perp, -perp]:
+			var qa := Vector3(a.x + off.x, h, a.z + off.z)
+			var qb := Vector3(b.x + off.x, h, b.z + off.z)
+			var q := PhysicsRayQueryParameters3D.create(qa, qb, 1)
+			if not space.intersect_ray(q).is_empty():
+				clear = false
+				break
+		if not clear:
 			break
 	_wvalid[key] = clear
 	return _wvalid[key]
