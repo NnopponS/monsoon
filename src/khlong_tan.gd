@@ -1016,7 +1016,7 @@ func _village() -> void:
 			var tm:Material=(tmi as MeshInstance3D).get_active_material(0)
 			if tm is StandardMaterial3D:
 				var td:StandardMaterial3D=tm.duplicate()
-				td.albedo_color=Color(0.42,0.46,0.38)
+				td.albedo_color=Color(0.68,0.72,0.62)
 				(tmi as MeshInstance3D).set_surface_override_material(0,td)
 		tr.position=Vector3(v[0],-.42,v[1])
 		tr.rotation.y=ti*1.13
