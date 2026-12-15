@@ -79,6 +79,91 @@ func pick_target(stage: String, inv, marks: Dictionary) -> String:
 		"rally": return "dock"
 	return ""
 
+# walkable waypoint graph: nodes on probed-clear corridors, edges validated by
+# raycast at first use — blocked edges drop out instead of misleading the player.
+# straight-line guidance through the market stalls was the #1 playtest failure.
+var _wnodes := [
+	Vector3(0, 0.5, 10.3),   # 0 market gate
+	Vector3(0, 0.5, 4.0),    # 1 lane mid
+	Vector3(0, 0.5, -2.5),   # 2 lane south — the west turn for the shop
+	Vector3(0, 0.5, -8.0),   # 3 lane far south
+	Vector3(-7.6, 0.5, -2.9),# 4 shop door
+	Vector3(-2.0, 0.5, -12.0),# 5 pier mid
+	Vector3(-6.0, 0.5, -6.5),# 6 west crossing
+	Vector3(1.5, 0.5, -9.0), # 7 pier north-east approach
+]
+var _wedges := [[0,1],[1,2],[2,3],[2,4],[3,5],[4,6],[6,5],[3,7],[7,5],[6,2]]
+var _wvalid := {}
+
+func _edge_clear(a: Vector3, b: Vector3) -> bool:
+	var key := str(a) + "|" + str(b)
+	if _wvalid.has(key):
+		return _wvalid[key]
+	if not is_inside_tree():
+		return true
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var hit: Dictionary = space.intersect_ray(q)
+	_wvalid[key] = hit.is_empty()
+	return _wvalid[key]
+
+func _nearest_node(pos: Vector3) -> int:
+	var best := 0
+	var bd := INF
+	for i in _wnodes.size():
+		var d := Vector2(_wnodes[i].x - pos.x, _wnodes[i].z - pos.z).length()
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+func _route_next(player_pos: Vector3, target: Vector3) -> Vector3:
+	# BFS over validated edges; returns the next waypoint to walk toward, or the
+	# target itself when direct line is clear or no route helps
+	var flat_target := Vector3(target.x, 0.5, target.z)
+	if _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), flat_target):
+		return target
+	var start := _nearest_node(player_pos)
+	var goal := _nearest_node(flat_target)
+	if start == goal:
+		return target
+	# BFS
+	var prev := {start: -1}
+	var queue := [start]
+	var found := false
+	while not queue.is_empty() and not found:
+		var cur: int = queue.pop_front()
+		if cur == goal:
+			found = true
+			break
+		for e in _wedges:
+			var nb := -1
+			if e[0] == cur: nb = e[1]
+			elif e[1] == cur: nb = e[0]
+			if nb >= 0 and not prev.has(nb) and _edge_clear(_wnodes[cur], _wnodes[nb]):
+				prev[nb] = cur
+				queue.append(nb)
+	if not found and not prev.has(goal):
+		return target
+	# walk back from goal to the first hop after start
+	var node := goal
+	while prev.get(node, -1) != start and prev.get(node, -1) != -1:
+		node = prev[node]
+	if prev.get(node, -1) == -1:
+		return target
+	var wp: Vector3 = _wnodes[node]
+	# skip the hop when already on top of it — chain forward
+	if Vector2(wp.x - player_pos.x, wp.z - player_pos.z).length() < 1.4:
+		if node == goal:
+			return target
+		var nxt := goal
+		while prev.get(nxt, -1) != node and prev.get(nxt, -1) != -1:
+			nxt = prev[nxt]
+		if prev.get(nxt, -1) != -1:
+			return _wnodes[nxt]
+		return target
+	return wp
+
 func _in_shop(pos: Vector3) -> bool:
 	# mali's grocery interior volume (world-space, measured from the authored marks)
 	return pos.x < -8.4 and pos.x > -13.4 and pos.z < -1.3 and pos.z > -6.0
@@ -122,6 +207,7 @@ func _update_crumbs(player_pos: Vector3, dt: float) -> void:
 	var dir := flat.normalized()
 	var step := 1.7
 	var t := Time.get_ticks_msec() * 0.001
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	for i in _crumbs.size():
 		var c: MeshInstance3D = _crumbs[i]
 		var along := step * (i + 1)
@@ -129,7 +215,15 @@ func _update_crumbs(player_pos: Vector3, dt: float) -> void:
 			c.visible = false
 			continue
 		var pos := Vector3(player_pos.x, 0, player_pos.z) + dir * along
-		c.global_position = Vector3(pos.x, player_pos.y + 0.42 + sin(t * 2.2 + i * 0.8) * 0.07, pos.z)
+		var ground_y := player_pos.y
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, player_pos.y + 1.2, pos.z), Vector3(pos.x, player_pos.y - 1.6, pos.z), 1)
+			var hit: Dictionary = space.intersect_ray(q)
+			if hit.is_empty():
+				c.visible = false
+				continue
+			ground_y = (hit["position"] as Vector3).y
+		c.global_position = Vector3(pos.x, ground_y + 0.38 + sin(t * 2.2 + i * 0.8) * 0.06, pos.z)
 		c.rotation.y = t * 1.5 + i
 		c.visible = true
 
@@ -158,6 +252,8 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 		if _in_shop(_target) != _in_shop(player_pos):
 			if player_pos.distance_to(door) > 1.6:
 				_target = door
+	if not _in_shop(player_pos) and not _in_shop(_target):
+		_target = _route_next(player_pos, _target)
 	var flat := Vector3(_target.x - player_pos.x, 0, _target.z - player_pos.z)
 	var dist := flat.length()
 	if dist < 1.35:

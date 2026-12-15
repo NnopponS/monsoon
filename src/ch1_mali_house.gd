@@ -31,7 +31,7 @@ func build(world:Node3D) -> void:
 	for s in [-1,1]:
 		solid("Wall_side_"+str(s),Vector3(s*2.66,2.86,4.3),Vector3(.105,5.73,8.60))
 	solid("Wall_back",Vector3(0,2.86,8.58),Vector3(5.4,5.73,.1))
-	for span in [[-2.70,-1.08],[.84,2.70]]:
+	for span in [[-2.70,-1.38],[1.14,2.70]]:
 		var low:float=span[0]; var high:float=span[1]
 		solid("Facade_"+str(int(low*100)),Vector3((high+low)/2,1.30,0),Vector3(high-low,2.60,.12))
 	solid("Facade_above_door",Vector3(0,4.09,0),Vector3(5.4,3.27,.12))

@@ -516,7 +516,7 @@ func nearest_to_player()->String:
 				var gg:Node3D=actors["ghost"]
 				if gg.visible and gg.global_position.distance_to(p.global_position)<3.5:continue
 		# no interactions through walls: the sightline from the camera to the target must be clear
-		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_")):
+		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_") or k.begins_with("x_")):
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
 			q.hit_from_inside=true
 			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
@@ -1304,7 +1304,6 @@ func setup_examine():
 		"x_ricemill":[Vector3(-13.2,.5,24.5),"โรงสีเงียบ แต่แป้งข้าวบนพื้นยังใหม่ มีคนเพิ่งสีข้าวก่อนฝนมา","The mill is silent, yet the rice dust on the floor is fresh. Someone milled just before the rain."],
 		"x_scarecrow":[Vector3(7.2,.6,33.8),"หุ่นไล่กาสวมเสื้อคนเก่า แขนสองข้างถูกผูกไว้กับไม้ ไม่ใช่เย็บ","The scarecrow wears an old shirt. Its arms are BOUND to the pole — not sewn."],
 		"x_waterjar":[Vector3(-4.9,.5,16.2),"ไหน้ำข้างบ้านเต็มหมด แปลก — บ้านไม่มีคนอยู่แล้วน้ำจะเต็มได้ยังไง","Every jar by this house is full. Strange — nobody lives here, so how are they full?"],
-		"x_pumpbelt":[Vector3(-11.3,.8,-4.6),"สายพานเครื่องสูบยังอุ่น มีตะกอนโคลนคล้ายเลือดติดที่มุมเพลา","The pump belt is still warm. A rust-red sediment clings to the axle corner."],
 		"x_clothesline":[Vector3(3.6,1.1,27.8),"เสื้อผ้าบนราวยังไม่มีใครเก็บ ผ้าเปียกหนักกว่าฝนควรทำให้เปียก","Laundry still hangs on the line. It is wetter than rain should make it."],
 		"x_flowerbed":[Vector3(-1.8,.2,18.9),"ดอกไม้หน้าบ้านถูกเด็ดมาวางเรียงเป็นแถว ไม่ใช่ร่วงตามลม","Cut flowers lie in a row before the house. Placed there — not fallen."],
 		"x_stall1":[Vector3(3.0,1.0,-4.0),"ตะกร้าผักเหลือเต็มใบ คนขายไปไหนก่อนฝนจะมา","A basket of greens left full. The vendor left before the rain — in a hurry."],
