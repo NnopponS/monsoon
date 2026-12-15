@@ -577,7 +577,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		bm.height = 0.2
 		bm.radial_segments = 8
 		basket.mesh = bm
-		basket.material_override = _flat("#9c8a5a")
+		basket.material_override = _flat("#5e4c34")
 		basket.position = Vector3(0.24, 1.15, -0.12)
 		body.add_child(basket)
 	return root
