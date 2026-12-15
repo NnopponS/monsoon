@@ -569,6 +569,10 @@ func update_party_followers(dt:float):
 		# the party hangs back when you hide — three friends crowding the slats
 		# both blocks the view and breaks the fiction of hiding
 		gaps={"party_khim":4.5,"party_aom":6.0,"party_ek":7.5}
+	elif p.global_position.x<-8.3 and p.global_position.x>-16.5 and p.global_position.z<-0.3 and p.global_position.z>-5.3:
+		# inside mali's shop the aisles are narrow — the party strings out toward
+		# the door instead of shoulder-crowding the counter and the hatch corner
+		gaps={"party_khim":3.4,"party_aom":5.0,"party_ek":6.6}
 	elif order_mode=="defend":
 		gaps={"party_khim":0.9,"party_aom":1.3,"party_ek":1.7}
 	elif order_mode=="attack":
