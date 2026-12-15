@@ -492,7 +492,12 @@ func shop_visible(k:String)->bool:
 	if not p.cam.is_position_in_frustum(at):return false
 	var query:=PhysicsRayQueryParameters3D.create(eye,at,1,[p.get_rid()])
 	query.hit_from_inside=true
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	# mali stands behind her own counter — a zero-tolerance ray makes her impossible
+	# to talk to across it. a hit right at her is her own fixture; only earlier
+	# blockage (a real wall) should hide the interaction.
+	var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty(): return true
+	return (hit["position"] as Vector3).distance_to(at)<=0.95
 
 func nearest_to_player()->String:
 	var best:=""

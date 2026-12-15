@@ -840,6 +840,15 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 				var dm3:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
 				dm3.albedo_color=dm3.albedo_color.lerp(Color("#4a4440"),dim)
 				hm.set_surface_override_material(si3,dm3)
+			elif rm is StandardMaterial3D and rm.resource_name in ["teak","teak_dark","teak_light","darkwood","wornwood","pale"]:
+				# rows of identical brown planks are the strongest procedural tell —
+				# weather each house toward its own tone: sun-silvered grey, damp-dark
+				# brown, or aged honey, deterministic per variant
+				var wm:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
+				var tones:Array=[Color("#8a8578"),Color("#5c4f42"),Color("#96794f"),Color("#6e6558")]
+				var wt:float=0.28+float((variant*31)%4)*0.12
+				wm.albedo_color=wm.albedo_color.lerp(tones[variant%4],wt)
+				hm.set_surface_override_material(si3,wm)
 	# --- collision in the instance's local space (inherits scale/rotation):
 	# floor slab at stilt height, wall band with front door gap, stairs ramp.
 	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
