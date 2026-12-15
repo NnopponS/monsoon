@@ -100,7 +100,7 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 	# door routing: a straight-line beacon through the shop walls taught players to
 	# push against the facade for minutes. when the target and the player are on
 	# opposite sides of the shop walls, the beacon belongs at the DOOR first.
-	if key in ["mali", "ledger", "radio", "camp_spot"] or _in_shop(_target):
+	if _in_shop(_target) or _in_shop(player_pos):
 		var door := Vector3(-8.08, 0.0, -2.9)
 		if _in_shop(_target) != _in_shop(player_pos):
 			if player_pos.distance_to(door) > 1.6:

@@ -27,7 +27,6 @@ func build(world:Node3D) -> void:
 	for id in POINTS:
 		# Keep gameplay mark positions relative to the world, like original chapter markers.
 		world._mark(id,transform*POINTS[id])
-	solid("Market_threshold",Vector3(0,-.105,-.23),Vector3(2.18,.19,.69))
 	solid("Grocery_floor",Vector3(0,-.09,4.3),Vector3(5.4,.18,8.6))
 	for s in [-1,1]:
 		solid("Wall_side_"+str(s),Vector3(s*2.66,2.86,4.3),Vector3(.105,5.73,8.60))
