@@ -182,6 +182,11 @@ func _route_next(player_pos: Vector3, target: Vector3) -> Vector3:
 	# the beacon at least pulls toward open walking ground.
 	if not _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), wp):
 		var spine: Vector3 = _wnodes[start]
+		# already standing on the spine node: falling back to it kills the beacon
+		# entirely (the guide hides inside 1.35m) — dead guidance strands the player
+		# worse than a slightly corner-cutting hop does
+		if Vector2(spine.x - player_pos.x, spine.z - player_pos.z).length() < 1.6:
+			return wp
 		if not _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), spine):
 			return target
 		return spine
@@ -305,6 +310,14 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 		return
 	_active = true
 	visible = true
+	# first activation: teach the wayfinding language once — a diamond in the air,
+	# an arrow at the screen bottom, green lights on the ground. players who had to
+	# infer all three unaided read them as decoration and wandered the pier instead.
+	var host := get_parent()
+	if host != null and not host.has_meta("guide_taught") and host.get("ui") != null:
+		host.set_meta("guide_taught", true)
+		if host.has_method("t"):
+			host.ui.say(host.t("ตามแสงสีเขียวบนพื้นกับเข็มล่างจอไป มันชี้ทางที่เดินได้จริง","Follow the green lights on the ground and the arrow at the bottom of the screen — they mark a path you can actually walk."))
 	_update_crumbs(player_pos, dt)
 	global_position = Vector3(_target.x, 0, _target.z)
 	# gentle breathing bob on the diamond
