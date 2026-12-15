@@ -202,7 +202,7 @@ func _ready():
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_knife"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
 		world.add_child(prop)
-		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(4.35,0.15,1.8),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2),"item_knife":Vector3(2.9,0.35,5.9)}[item_id]
+		prop.global_position={"item_gear":Vector3(-6.55,0.06,9.7),"item_oil":Vector3(-8.55,0.10,-11.9),"item_flowers":Vector3(-3.9,-0.32,16.0),"item_incense":Vector3(3.1,0.95,-4.1),"item_candle":Vector3(-1.4,0.15,-12.6),"item_kite":Vector3(3.2,0.12,27.0),"item_trap":Vector3(-7.05,0.04,-5.4),"item_tape_small":Vector3(6.9,0.32,-9.2),"item_battery":Vector3(6.4,0.05,3.6),"item_pipe":Vector3(0.45,0.15,2.4),"item_flaregun":Vector3(-11.9,0.42,-4.7),"item_flare_a":Vector3(-10.8,0.18,-6.3),"item_flare_b":Vector3(13.6,0.15,-21.2),"item_heal":Vector3(-6.9,0.12,30.6),"item_heal2":Vector3(9.4,0.1,44.2),"item_knife":Vector3(2.9,0.35,5.9)}[item_id]
 		marks[item_id]=prop
 	# redistribute loot into the enterable stilt houses: tables and drawer cabinets
 	# are real furniture inside; reaching them means climbing the stairs and stepping in.
@@ -788,7 +788,10 @@ func _process(dt):
 		var soft2:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
 		if (fd2<1.05 or soft2) and not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch"]):
 			climb_wins=true
-	if climb_wins:
+	if hidden_in!="":
+		# hidden: the only affordance is slipping out — no interaction noise
+		ui.prompt.visible=false
+	elif climb_wins:
 		ui.prompt.visible=true
 		ui.prompt.text=("[ E ]   "+(t("ปีนลง","Climb down") if cp.get("down",false) else t("ปีนขึ้นบ้าน","Climb up")))
 	elif nearest!="":
@@ -2008,9 +2011,9 @@ func mimic_tick(dt:float):
 	if ResourceLoader.exists("res://assets/audio/whisper_close.ogg"):
 		var wp:=AudioStreamPlayer3D.new()
 		wp.stream=load("res://assets/audio/whisper_close.ogg")
-		wp.global_position=at
 		wp.unit_size=6.0
 		world.add_child(wp)
+		wp.global_position=at
 		wp.play()
 	# the mimic is not only a voice: Belle's ghost stands in the lane dark for a
 	# few seconds, then is gone when you look again or dare closer
@@ -2768,7 +2771,14 @@ func ensure_viewmodel():
 		for m in vm_mesh.find_children("*","MeshInstance3D",true,false):
 			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		vm_mesh.rotation_degrees=Vector3(18.0,-38.0,12.0)
-		vm_mesh.scale=Vector3.ONE*(0.62 if want=="club" else 0.9)
+		vm_mesh.scale=Vector3.ONE*(0.45 if want=="club" else 0.8)
+		if want=="club":
+			for m2 in vm_mesh.find_children("*","MeshInstance3D",true,false):
+				var sm:=StandardMaterial3D.new()
+				sm.albedo_color=Color(0.30,0.32,0.33)
+				sm.metallic=0.75
+				sm.roughness=0.42
+				m2.material_override=sm
 
 func pose_viewmodel():
 	if vm_root==null: return
@@ -2843,13 +2853,31 @@ func resolve_melee_hit():
 	# cone check against visible hostile figures — the prowling ghost repels
 	var fwd:Vector3=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
 	var hit:=false
-	if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
-		var to:Vector3=actors.ghost.global_position-p.global_position
-		to.y=0
-		var dist:float=to.length()
-		var rng:float=2.75+(0.4 if inv.trust>=5 else 0.0)
-		if dist<rng and fwd.dot(to.normalized())>0.42:
+	var target:Node3D=null
+	var candidates:Array=[]
+	if actors.has("ghost") and is_instance_valid(actors.ghost): candidates.append(actors.ghost)
+	for gk in ghost_extras:
+		if is_instance_valid(ghost_extras[gk]): candidates.append(ghost_extras[gk])
+	if world:
+		for ch in world.find_children("mimic_belle*","Node3D",true,false):
+			candidates.append(ch)
+	var best_dist:=999.0
+	var best_to:=Vector3.ZERO
+	var rng:float=2.75+(0.4 if inv.trust>=5 else 0.0)
+	for cand in candidates:
+		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
+		var toc:Vector3=cand.global_position-p.global_position
+		toc.y=0
+		var dc:float=toc.length()
+		if dc<rng and dc<best_dist and fwd.dot(toc.normalized())>0.42:
+			best_dist=dc
+			best_to=toc
+			target=cand
+	if target!=null:
+		if true:
 			hit=true
+			var to:=best_to
+			var dist:=best_dist
 			if horror: horror.blood_flash(0.35*melee_power())
 			# impact shake: brief violent rotational kick on the active camera
 			var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
@@ -2879,7 +2907,7 @@ func resolve_melee_hit():
 				if canon_scene_exists("SYS-BOSS-WINDOW"): play_scene_barks("SYS-BOSS-WINDOW")
 				ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
 			var push:Vector3=to.normalized()*mult*melee_power()
-			actors.ghost.global_position+=push
+			target.global_position+=push
 			if ui.inv_items.has("item_pipe"):
 				ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))
 			elif ui.inv_items.has("item_knife"):

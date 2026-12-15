@@ -158,19 +158,20 @@ func stalk_tick(dt: float, stage: String) -> void:
 	if ghost_voice and ghost.is_inside_tree():
 		ghost_voice.global_position = ghost.global_position + Vector3(0, 1.4, 0)
 	if g.has_method("is_player_hidden") and g.is_player_hidden():
-		if dist > 7.5:
-			# it knows roughly where the scent vanished — it keeps coming, slower,
-			# and the whispering closes in: the hiding loop only exists if it hunts
+		if dist > 6.0:
+			# it knows roughly where the scent vanished — and it COMES. a slow
+			# walk from thirty meters out means the player never sees the hunt:
+			# the approach must close the gap inside ten seconds or it isn't a threat
 			search_clock = 0.0
-			ghost.global_position += to_player.normalized() * (0.30 + dread * 0.3) * dt
+			ghost.global_position += to_player.normalized() * (1.7 + dread * 1.1) * dt
 			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
 		else:
-			# searching: sweeping arcs around the hiding spot — the light grazing
-			# past the slats is the scare
+			# searching: fast sweeping arcs around the hiding spot — the light
+			# grazing past the slats is the scare
 			search_clock += dt
-			var sweep: float = sin(search_clock * 0.7) * 1.1
+			var sweep: float = sin(search_clock * 1.3) * 1.6
 			var tangent := Vector3(-to_player.z, 0, to_player.x).normalized()
-			ghost.global_position += tangent * sweep * dt * 0.6
+			ghost.global_position += tangent * sweep * dt * 1.4
 			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
 		if whisper_cd <= 0.0:
 			_ghost_whisper(-6.0)
