@@ -502,8 +502,11 @@ func nearest_to_player()->String:
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
 		if (k.begins_with("item_") or k.begins_with("q_")) and actors.has("ghost") and is_instance_valid(actors["ghost"]):
-			var gg:Node3D=actors["ghost"]
-			if gg.visible and gg.global_position.distance_to(p.global_position)<3.5:continue
+			# flavor loot locks out while the figure is on top of you — but weapons
+			# never do: the exact moment you need the pipe is when it is close
+			if k not in ["item_pipe","item_knife"]:
+				var gg:Node3D=actors["ghost"]
+				if gg.visible and gg.global_position.distance_to(p.global_position)<3.5:continue
 		# no interactions through walls: the sightline from the camera to the target must be clear
 		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_")):
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
