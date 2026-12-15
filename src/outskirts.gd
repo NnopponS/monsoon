@@ -155,11 +155,12 @@ func _grounds_dressing(world: Node3D) -> void:
 	_dbox(world, Vector3(13.2, 1.4, 51.6), Vector3(0.07, 3.6, 0.07), "#8a8578")
 	var flag := _dbox(world, Vector3(13.55, 2.9, 51.6), Vector3(0.62, 0.4, 0.03), "#8a2020")
 	flag.rotation.z = 0.12
-	# planting cans with straggly shrubs along the front
-	for pi2 in range(4):
-		var px: float = 14.4 + float(pi2) * 1.1
-		_dbox(world, Vector3(px, -0.18, 52.3), Vector3(0.26, 0.34, 0.26), "#5e6258")
-		_dbox(world, Vector3(px, 0.14, 52.3), Vector3(0.2, 0.34, 0.2), "#3f5238")
+	# planting cans with straggly shrubs flanking the front — wide of the stair line
+	# so they never block the climb, and shaded deep olive so the door bulb doesn't
+	# light them up like neon cubes
+	for px2 in [13.9, 14.7, 18.4, 19.2]:
+		_dbox(world, Vector3(px2, -0.18, 52.15), Vector3(0.24, 0.32, 0.24), "#4e5248")
+		_dbox(world, Vector3(px2, 0.1, 52.15), Vector3(0.18, 0.3, 0.18), "#2e3d2a")
 	# water jar and dipper by the stairs
 	_dbox(world, Vector3(18.6, -0.05, 52.6), Vector3(0.46, 0.66, 0.46), "#4f5a5e")
 	# low bench under the big tree side
