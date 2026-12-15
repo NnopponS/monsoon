@@ -166,12 +166,17 @@ func stalk_tick(dt: float, stage: String) -> void:
 			ghost.global_position += to_player.normalized() * (1.7 + dread * 1.1) * dt
 			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
 		else:
-			# searching: fast sweeping arcs around the hiding spot — the light
-			# grazing past the slats is the scare
+			# searching: sweep across the OPEN side of the hide spot — the side the
+			# hiding player faces. pure circles around the player put half the arc
+			# behind the house walls, where the hunt reads as nothing happening.
 			search_clock += dt
-			var sweep: float = sin(search_clock * 1.3) * 1.6
-			var tangent := Vector3(-to_player.z, 0, to_player.x).normalized()
-			ghost.global_position += tangent * sweep * dt * 1.4
+			var open_dir := Vector3(-pp.x, 0, 0).normalized()
+			if open_dir.length() < 0.1: open_dir = Vector3(1, 0, 0)
+			var tangent := Vector3(-open_dir.z, 0, open_dir.x)
+			var front: Vector3 = pp + open_dir * 3.2 + tangent * sin(search_clock * 0.9) * 2.6
+			var to_front := Vector3(front.x - gp.x, 0, front.z - gp.z)
+			if to_front.length() > 0.3:
+				ghost.global_position += to_front.normalized() * 1.9 * dt
 			ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(to_player.x, to_player.z), minf(1.0, dt * 2.0))
 		if whisper_cd <= 0.0:
 			_ghost_whisper(-6.0)
@@ -196,12 +201,20 @@ func stalk_tick(dt: float, stage: String) -> void:
 		# swelling whisper loop for the whole loom — a one-shot hiss is too easy to miss
 		if not ghost_voice.playing:
 			_ghost_whisper(-4.0 + minf(1.0, loom / 1.4) * 4.0)
-		# it never becomes a screen-filling blob: keeps outside ~2.1m while looming
+		# the freeze window is the counter chance — but once the whisper has
+		# swollen full the figure COMMITS: it lunges in, and only a landed swing
+		# (which preempts the grab) saves the shoulder. before the fix it backed
+		# off forever and the grab could only happen by the player walking in.
 		if ndist < 2.1:
-			ghost.global_position -= to_player.normalized() * dt * 0.55
+			if loom < 1.4:
+				ghost.global_position -= to_player.normalized() * dt * 0.55
+			else:
+				ghost.global_position += to_player.normalized() * dt * 1.6
 	else:
 		loom = 0.0
-	if ndist < 1.15 and not hidden and loom > 1.4:
+	# a swing already in flight preempts the grab — the pipe interrupts it;
+	# without this the counter window the telegraph promises does not exist
+	if ndist < 1.15 and not hidden and loom > 1.4 and g.get("swing_anim") != null and g.swing_anim <= 0.0:
 		jumpscare(1.0, "grab")
 		blood_flash(1.0)
 		ghost.global_position = stalk_anchor
