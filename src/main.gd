@@ -343,6 +343,7 @@ func _ready():
 	horror.setup(self)
 	melee_player=AudioStreamPlayer.new()
 	add_child(melee_player)
+	ensure_viewmodel()
 	setup_knock_sound()
 	load_options()
 	if ResourceLoader.exists(ROOM_CLIENT_PATH):
@@ -698,6 +699,8 @@ func _process(dt):
 			if gv: gd=actors.ghost.global_position.distance_to(p.global_position)
 		horror.tick(dt,inv.stage,gv,gd)
 	tick_melee(dt)
+	ensure_viewmodel()
+	pose_viewmodel()
 	tick_combat(dt)
 	tick_ghost_rush(dt)
 	tick_swim()
@@ -2740,6 +2743,44 @@ func party_order(order:String):
 		if actors.has(pid) and is_instance_valid(actors[pid]):
 			actors[pid].set_meta("order",order)
 
+var vm_root:Node3D=null
+var vm_mesh:Node3D=null
+var vm_kind:="???"
+func ensure_viewmodel():
+	if p==null or not is_instance_valid(p) or p.cam==null or ui==null: return
+	if vm_root==null:
+		vm_root=Node3D.new()
+		vm_root.name="weapon_viewmodel"
+		p.cam.add_child(vm_root)
+		vm_root.position=Vector3(0.30,-0.26,-0.52)
+	var want:=""
+	if ui.inv_items.has("item_pipe"): want="club"
+	elif ui.inv_items.has("item_knife"): want="knife"
+	if want==vm_kind: return
+	vm_kind=want
+	if vm_mesh!=null and is_instance_valid(vm_mesh): vm_mesh.queue_free()
+	vm_mesh=null
+	if want=="": return
+	var path:="res://assets/models/props/%s.glb"%want
+	if ResourceLoader.exists(path):
+		vm_mesh=(load(path) as PackedScene).instantiate()
+		vm_root.add_child(vm_mesh)
+		for m in vm_mesh.find_children("*","MeshInstance3D",true,false):
+			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vm_mesh.rotation_degrees=Vector3(18.0,-38.0,12.0)
+		vm_mesh.scale=Vector3.ONE*(0.62 if want=="club" else 0.9)
+
+func pose_viewmodel():
+	if vm_root==null: return
+	if swing_anim>0.0:
+		var t:=clampf((0.30-swing_anim)/0.30,0.0,1.0)
+		var f:=sin(t*PI)
+		vm_root.rotation_degrees=Vector3(-42.0*f,-16.0*f,10.0*f)
+		vm_root.position=Vector3(0.30-0.10*f,-0.26+0.05*f,-0.52-0.24*f)
+	else:
+		vm_root.rotation=Vector3.ZERO
+		vm_root.position=Vector3(0.30,-0.26,-0.52)
+
 func tick_melee(dt:float):
 	# hitstop: a few frames of frozen swing timing after contact sells the weight
 	if has_meta("hitstop_t"):
@@ -2806,8 +2847,8 @@ func resolve_melee_hit():
 		var to:Vector3=actors.ghost.global_position-p.global_position
 		to.y=0
 		var dist:float=to.length()
-		var rng:float=2.0+(0.4 if inv.trust>=5 else 0.0)
-		if dist<rng and fwd.dot(to.normalized())>0.48:
+		var rng:float=2.75+(0.4 if inv.trust>=5 else 0.0)
+		if dist<rng and fwd.dot(to.normalized())>0.42:
 			hit=true
 			if horror: horror.blood_flash(0.35*melee_power())
 			# impact shake: brief violent rotational kick on the active camera
