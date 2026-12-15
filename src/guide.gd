@@ -394,7 +394,7 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 	# an arrow at the screen bottom, green lights on the ground. players who had to
 	# infer all three unaided read them as decoration and wandered the pier instead.
 	var host := get_parent()
-	if host != null and not host.has_meta("guide_taught") and host.get("ui") != null:
+	if host != null and not modal and not host.has_meta("guide_taught") and host.get("ui") != null:
 		host.set_meta("guide_taught", true)
 		if host.has_method("t"):
 			host.ui.say(host.t("ตามแสงสีเขียวบนพื้นกับเข็มล่างจอไป มันชี้ทางที่เดินได้จริง","Follow the green lights on the ground and the arrow at the bottom of the screen — they mark a path you can actually walk."))
