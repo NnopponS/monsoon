@@ -907,7 +907,7 @@ func update_objective():
 		"investigate":obj=t("ตรวจสมุด ประกาศ และใบรับข้าว","Check the ledger, pier notice and rice receipt")+"   %d / 3"%inv.facts.size()
 		"compare","decide":obj=t("กลับไปเทียบหลักฐานกับป้ามะลิ","Return to Mali and compare the records")
 		"listen":obj=t("ตามเสียงไปหาเงาที่ท่าน้ำ","Find the figure by the landing")
-		"act3":obj=t("ไปที่โรงสูบน้ำ เปิดฝาช่องบริการ หยุดทางเบี่ยงน้ำ","Reach the pump house, open the service hatch, stop the diversion")
+		"act3":obj=t("ฝาช่องบริการอยู่ในร้านของป้ามะลิ เลยเคาน์เตอร์ไปมุมหลังร้าน เปิดมันหยุดทางเบี่ยงน้ำ","The service hatch is inside Mali's shop, past the counter in the back corner — open it and stop the diversion")
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
 	if inv.stage=="act3" and p.global_position.y<-1.5:
 		obj=t("สำรวจของที่ผูกไว้ แล้วหมุนวาล์วบานหลัก","Search the bound belongings, then turn the main valve") if not has_meta("canon_A4_done") else t("ขึ้นจากช่องใต้ดิน","Climb back out of the chamber")
