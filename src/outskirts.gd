@@ -32,8 +32,17 @@ func _weather_whites(node: Node) -> void:
 			if m is StandardMaterial3D:
 				var sm: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
 				var a:=sm.albedo_color
-				if a.r>0.75 and a.g>0.72 and a.b>0.65 and absf(a.r-a.g)<0.1:
-					sm.albedo_color = a.lerp(Color("#565244"), 0.62)
+				if sm.albedo_texture!=null:
+					# textured surfaces keep their grain but still must not glow:
+					# multiply the tint down instead of flattening to a solid
+					if a.r>0.85 and a.g>0.85 and a.b>0.85:
+						sm.albedo_color=Color(0.52,0.5,0.45)
+						(mi as MeshInstance3D).set_surface_override_material(si, sm)
+					continue
+				if a.r>0.6 and a.g>0.58 and a.b>0.52 and absf(a.r-a.g)<0.1 and absf(a.g-a.b)<0.12:
+					# paper whitewash AND pale concrete both read as unlit plastic at
+					# night — steps/stilts especially, since they catch the lantern
+					sm.albedo_color = a.lerp(Color("#4c483e"), 0.66)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 				elif a.r>0.45 and a.g<0.35 and a.b<0.25:
 					# fresh terracotta reads plastic-bright even at night — monsoon-season

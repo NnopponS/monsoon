@@ -386,11 +386,11 @@ func _rice_sacks() -> void:
 		for j in 6:
 			for k in 20:
 				var a:int=j*20+k;var b:int=j*20+(k+1)%20
-				var col:=Color("#beaa80") if k%4 else Color("#ac9873")
-				if k==3 or k==13: col=Color("#627667")
+				var col:=Color("#8f8060") if k%4 else Color("#7e6f52")
+				if k==3 or k==13: col=Color("#4e5f50")
 				_tri(mesh_builder,rings[a],rings[b],rings[a+20],col)
 				_tri(mesh_builder,rings[b],rings[b+20],rings[a+20],col)
-		for k in 20: _tri(mesh_builder,rings[120+k],rings[120+(k+1)%20],p+Vector3.UP*(h+.008),Color("#aa9773"))
+		for k in 20: _tri(mesh_builder,rings[120+k],rings[120+(k+1)%20],p+Vector3.UP*(h+.008),Color("#847557"))
 		_beam(p+Vector3(-w*.54,.10,.04),p+Vector3(-w*.45,.18,.04),.023,"rope")
 	var bags:=MeshInstance3D.new(); bags.mesh=mesh_builder.commit()
 	var cloth:=StandardMaterial3D.new();cloth.vertex_color_use_as_albedo=true;cloth.roughness=.98;cloth.cull_mode=BaseMaterial3D.CULL_DISABLED
