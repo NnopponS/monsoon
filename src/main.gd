@@ -568,7 +568,10 @@ func nearest_to_player()->String:
 				var gg:Node3D=actors["ghost"]
 				if gg.visible and gg.global_position.distance_to(p.global_position)<3.5:continue
 		# no interactions through walls: the sightline from the camera to the target must be clear
-		if is_instance_valid(p.cam) and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_") or k.begins_with("x_")):
+		# the trapdoor is a floor fixture in a cramped aisle — shelf lips and the
+		# counter edge occlude the downward ray from every standing angle, making
+		# the prompt flicker exactly when the player is on top of it.
+		if is_instance_valid(p.cam) and k!="chamber_hatch" and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_") or k.begins_with("x_")):
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
 			q.hit_from_inside=true
 			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
