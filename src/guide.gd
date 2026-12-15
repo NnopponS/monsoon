@@ -73,6 +73,7 @@ func pick_target(stage: String, inv, marks: Dictionary) -> String:
 			return "mali"
 		"compare", "decide": return "mali"
 		"listen": return "ghost"
+		"act3": return "chamber_hatch"
 		"rally": return "dock"
 	return ""
 
@@ -82,6 +83,9 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 	# unfair if the player never learns weapons exist, and the pipe is a small prop
 	if unarmed and stage == "listen" and marks.has("item_pipe"):
 		key = "item_pipe"
+	# act3 inside the chamber: the way is the valve, not the hatch behind you
+	if stage == "act3" and player_pos.y < -1.5 and marks.has("chamber_valve"):
+		key = "chamber_valve"
 	if key == "" or not marks.has(key) or modal:
 		_active = false
 		visible = false
