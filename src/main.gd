@@ -1818,6 +1818,9 @@ func take_world_item(id:String):
 	ui.add_inventory(id,label)
 	save_game()
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
+	if id in ["item_pipe","item_knife"] and not has_meta("melee_taught"):
+		set_meta("melee_taught",true)
+		ui.say(t("คลิกซ้ายเพื่อฟาด — ถ้ามันพุ่งเข้ามา หันหน้าเข้าหาแล้วฟาดสวนตอนมันเข้าใกล้","Left-click to swing. If it rushes you, face it and time your swing as it closes in."))
 	# physical combine: oil + gear = greased gear
 	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
 		await get_tree().create_timer(1.1).timeout
