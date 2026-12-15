@@ -170,6 +170,43 @@ func _ready():
 				if str(cn.name).begins_with("chamber_"):
 					marks[cn.name]=cn
 		var hatch:=Node3D.new();hatch.name="chamber_hatch";hatch.position=Vector3(-11.6,0.35,-5.2)
+		# the hatch was an empty marker for months — invisible in the world, so players
+		# stood on top of it seeing only floorboards. build the actual trapdoor:
+		# a plank panel in a dark iron frame with a pull ring, flush with the shop floor
+		var td_panel:=MeshInstance3D.new()
+		var td_box:=BoxMesh.new(); td_box.size=Vector3(0.86,0.045,0.66)
+		td_panel.mesh=td_box
+		var td_wood:=StandardMaterial3D.new()
+		td_wood.albedo_color=Color("#4d4237"); td_wood.roughness=0.9
+		td_panel.material_override=td_wood
+		td_panel.position=Vector3(0,0.02,0)
+		hatch.add_child(td_panel)
+		var td_frame:=MeshInstance3D.new()
+		var td_fbox:=BoxMesh.new(); td_fbox.size=Vector3(0.98,0.03,0.78)
+		td_frame.mesh=td_fbox
+		var td_iron:=StandardMaterial3D.new()
+		td_iron.albedo_color=Color("#2a2d30"); td_iron.roughness=0.45; td_iron.metallic=0.6
+		td_frame.material_override=td_iron
+		td_frame.position=Vector3(0,0.005,0)
+		hatch.add_child(td_frame)
+		var td_ring:=MeshInstance3D.new()
+		var td_torus:=TorusMesh.new(); td_torus.inner_radius=0.045; td_torus.outer_radius=0.075
+		td_ring.mesh=td_torus
+		td_ring.material_override=td_iron
+		td_ring.position=Vector3(0.22,0.05,0.0)
+		td_ring.rotation.x=-PI/2+0.22
+		hatch.add_child(td_ring)
+		# a cool seam of light leaks upward through the gaps once act3 begins —
+		# the chamber below is wet concrete, and its damp air reads as a faint
+		# shimmer at the trapdoor edges. without it the door still hides in shadow.
+		var td_light:=OmniLight3D.new()
+		td_light.name="hatch_seam_light"
+		td_light.light_color=Color("#7fa8b8")
+		td_light.light_energy=0.0
+		td_light.omni_range=2.2
+		td_light.omni_attenuation=1.6
+		td_light.position=Vector3(0,0.35,0)
+		hatch.add_child(td_light)
 		world.add_child(hatch);marks["chamber_hatch"]=hatch
 	# the drowned stepfather waits in the chamber corner — first entry only, then gone
 	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g03_drowned_stepsire.glb"):
@@ -497,7 +534,17 @@ func shop_visible(k:String)->bool:
 	# blockage (a real wall) should hide the interaction.
 	var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty(): return true
-	return (hit["position"] as Vector3).distance_to(at)<=0.95
+	# leaning over a shop counter: furniture right at the player's own chest must not
+	# hide the keeper behind it — real conversation happens across counters
+	var hp:=hit["position"] as Vector3
+	var eye_flat:=Vector2(eye.x,eye.z)
+	# the lean exception is for customers inside the shop only — pressed against the
+	# facade from OUTSIDE, the same tolerance would read mali through the wall
+	var pp:Vector3=p.global_position
+	var inside:bool=pp.x<-8.3 and pp.x>-16.5 and pp.z<-0.3 and pp.z>-5.3
+	if inside and (hp-eye).length()<1.55 and Vector2(hp.x,hp.z).distance_to(eye_flat)<1.3:
+		return true
+	return hp.distance_to(at)<=1.2
 
 func nearest_to_player()->String:
 	var best:=""
@@ -911,6 +958,8 @@ func update_objective():
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
 	if inv.stage=="act3" and p.global_position.y<-1.5:
 		obj=t("สำรวจของที่ผูกไว้ แล้วหมุนวาล์วบานหลัก","Search the bound belongings, then turn the main valve") if not has_meta("canon_A4_done") else t("ขึ้นจากช่องใต้ดิน","Climb back out of the chamber")
+	var hsl:OmniLight3D=world.find_child("hatch_seam_light",true,false) as OmniLight3D if world else null
+	if hsl: hsl.light_energy=0.85 if inv.stage=="act3" else 0.0
 	ui.quest.text=obj
 
 func title_backdrop(id:String)->bool:
