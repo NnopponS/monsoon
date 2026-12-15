@@ -406,7 +406,10 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 	diamond.rotation.y += dt * 1.4
 	var bm := beacon.material_override as StandardMaterial3D
 	if bm != null:
-		bm.albedo_color.a = 0.26 + 0.12 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035))
+		# close-range fade: a full-strength pillar inside the shop doorway blinds the
+		# exact moment the player needs to read the interior
+		var near: float = clampf((Vector2(_target.x - player_pos.x, _target.z - player_pos.z).length() - 2.5) / 4.0, 0.25, 1.0)
+		bm.albedo_color.a = (0.26 + 0.12 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035))) * near
 	# HUD arrow: rotate to face target direction relative to camera
 	var ang := atan2(flat.x, flat.z) - cam_yaw
 	# arrow zero points up(-y); convert world bearing to screen rotation
