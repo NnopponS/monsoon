@@ -2785,6 +2785,8 @@ func ensure_viewmodel():
 
 func pose_viewmodel():
 	if vm_root==null: return
+	# tucked away while hiding: the pipe filling half the peek view defeats the point
+	vm_root.visible=hidden_in==""
 	if swing_anim>0.0:
 		var t:=clampf((0.30-swing_anim)/0.30,0.0,1.0)
 		var f:=sin(t*PI)
