@@ -960,6 +960,18 @@ func _village() -> void:
 		_walkway(stair_base,lane_pt)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
+	# the giant moss slabs read as flat carpet without surface variation — scatter
+	# irregular worn-earth and dark wet patches across the bowl so the ground has
+	# a story: traffic wear near the lane, damp rot under the stilt houses
+	for gi in range(70):
+		var gx:float=-22.0+float((gi*37)%45)+float((gi*11)%5)*0.31
+		var gz:float=-37.0+float((gi*53)%78)+float((gi*7)%7)*0.23
+		# keep the walked lane spine mostly clear — patches belong at the edges
+		if absf(gx)<2.6 and gz>12.0 and gz<39.0: continue
+		var gw:float=0.9+float((gi*13)%6)*0.55
+		var gd:float=0.7+float((gi*17)%5)*0.62
+		var gmat:String="mud" if gi%3==0 else ("soil" if gi%3==1 else "leaf")
+		_block(Vector3(gx,-.105,gz),Vector3(gw,.02,gd),gmat)
 	# Blender-built coconut palms (pinnate fronds, ringed trunks) replacing ribbon cutouts.
 	var palm_paths:=["res://assets/models/flora/palm_v0.glb","res://assets/models/flora/palm_v1.glb","res://assets/models/flora/palm_v2.glb"]
 	var palms:Array=[]
