@@ -25,7 +25,7 @@ func setup(ui_root: Control) -> void:
 	beacon.mesh = cyl
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.62, 0.83, 0.66, 0.16)
+	mat.albedo_color = Color(0.58, 0.72, 0.5, 0.13)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.no_depth_test = false
@@ -43,7 +43,7 @@ func setup(ui_root: Control) -> void:
 	diamond.mesh = oct
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dm.albedo_color = Color(0.72, 0.95, 0.75, 0.85)
+	dm.albedo_color = Color(0.68, 0.85, 0.58, 0.8)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	diamond.material_override = dm
 	diamond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
