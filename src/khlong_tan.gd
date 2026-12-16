@@ -1373,7 +1373,7 @@ void sky(){
 	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
 	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
 	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#93a9c4"); _sun.light_energy=.38; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
-	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=43.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=26.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
 
 

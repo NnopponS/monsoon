@@ -3,7 +3,7 @@ extends GPUParticles3D
 ## on the player. Density scales with ambience rain intensity.
 
 func _ready() -> void:
-	amount = 900
+	amount = 480
 	lifetime = 0.75
 	visibility_aabb = AABB(Vector3(-22, -12, -22), Vector3(44, 30, 44))
 	var pm := ParticleProcessMaterial.new()
