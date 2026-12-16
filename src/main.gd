@@ -763,6 +763,16 @@ func update_party_followers(dt:float):
 func _process(dt):
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
+	# interact buffer: a press fired a hair too early still counts when the target
+	# walks into reach within a few frames — unresponsive-use reads as broken game
+	if has_meta("ibuf"):
+		var ib:float=float(get_meta("ibuf"))-dt
+		if ib<=0.0: remove_meta("ibuf")
+		else:
+			set_meta("ibuf",ib)
+			if not ui.modal and nearest_to_player()!="":
+				remove_meta("ibuf")
+				interact()
 	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
 	if outskirts_node and outskirts_node.has_method("tick"):
 		outskirts_node.tick(dt)
@@ -2507,7 +2517,9 @@ func _input(ev):
 			act("band"+str(idx));get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and page=="canon":act("canon_next");get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and page=="shutter":act("lift");get_viewport().set_input_as_handled()
-		elif ev.keycode==KEY_E and not ui.modal and not latch_return:interact();get_viewport().set_input_as_handled()
+		elif ev.keycode==KEY_E and not ui.modal and not latch_return:
+			if nearest_to_player()=="": set_meta("ibuf",0.18)
+			interact();get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_ESCAPE and inv.stage!="done":
 			back_from_sheet();get_viewport().set_input_as_handled()
 	if ev is InputEventJoypadButton and ev.pressed:
