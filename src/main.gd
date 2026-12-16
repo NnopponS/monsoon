@@ -1495,9 +1495,24 @@ func try_offer_at_shrine():
 	else:
 		ui.say(t("วางของไหว้ลงบนศาล (%d/3)"%placed,"You rest the offering on the shrine (%d/3)."%placed))
 
+func _set_duck(on:bool):
+	# audio ducking: dialogue owns the mix while canon plays — the rain bed and
+	# music step back instead of fighting the voices
+	if ambience:
+		for pp in ambience.find_children("*","AudioStreamPlayer",true,false):
+			var pl:=pp as AudioStreamPlayer
+			if on:
+				if not pl.has_meta("preduck"):
+					pl.set_meta("preduck",pl.volume_db)
+					pl.volume_db-=7.0
+			elif pl.has_meta("preduck"):
+				pl.volume_db=float(pl.get_meta("preduck"))
+				pl.remove_meta("preduck")
+
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
 	canon_after=after
+	_set_duck(true)
 	advance_canon_scene()
 
 func advance_canon_scene():
@@ -1541,6 +1556,7 @@ func show_canon_line():
 	play_canon_voice()
 
 func finish_canon():
+	_set_duck(false)
 	if cinematics and cinematics.is_active(): cinematics.exit()
 	if vo_player!=null:vo_player.stop()
 	if canon_after=="talk":
@@ -2695,7 +2711,11 @@ func try_fire_flare():
 		ui.say(t("พลุลอยไฟแดงเหนือคลอง แสงสะท้อนน้ำเป็นทางยาว","The flare arcs red over the canal, its light smearing a long path on the water."))
 
 func try_melee_swing():
-	if swing_cd>0.0:return
+	if swing_cd>0.0 or swing_anim>0.0:
+		# input buffering: a press slightly ahead of the recovery still fires —
+		# dropped inputs read as unresponsive, buffered ones read as intentional
+		set_meta("melee_buffer",0.25)
+		return
 	if stamina<12.0:
 		ui.say(t("แขนคุณหนักอึ้ง ไม่มีแรงจะฟาด","Your arms are leaden — no strength to swing."))
 		return
@@ -2861,7 +2881,12 @@ func tick_combat(dt:float):
 
 func damage_player(amount:float):
 	if downed: return
-	hp=maxf(0.0,hp-amount)
+	# oneshot protection: a single hit never takes a healthy player from over half
+	# to zero — being deleted without a reaction window reads as unfair, not scary
+	if hp>=hp_max*0.5 and amount>=hp:
+		hp=1.0
+	else:
+		hp=maxf(0.0,hp-amount)
 
 func try_heal():
 	var hid:=""
@@ -2960,6 +2985,17 @@ func tick_melee(dt:float):
 		else:
 			set_meta("cam_kick_x",kcx); set_meta("cam_kick_z",kcz)
 	if swing_cd>0.0: swing_cd-=dt
+	if has_meta("melee_buffer"):
+		var mb:float=float(get_meta("melee_buffer"))-dt
+		if mb<=0.0: remove_meta("melee_buffer")
+		else:
+			set_meta("melee_buffer",mb)
+			if swing_cd<=0.0 and swing_anim<=0.0 and stamina>=12.0:
+				remove_meta("melee_buffer")
+				stamina=maxf(0.0,stamina-11.0)
+				swing_cd=melee_cooldown()
+				swing_anim=0.30
+				swing_hit_pending=true
 	if swing_anim>0.0:
 		swing_anim-=dt
 		# camera dip-and-twist: inject only the envelope DELTA per frame, so the
