@@ -819,6 +819,39 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 		var pz:float=hd+0.02
 		var pw:float=0.16+float((seed+pi2*13)%3)*0.05
 		_lbox(h,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
+	# audit offender: at arm's length the wall band reads as one flat printed plane.
+	# real Thai timber walls show batten strips over plank seams, rain grime
+	# bleeding down from sills, and heavier corner posts — all shallow relief that
+	# catches the lantern light and breaks the plane.
+	# corner posts: heavier timber at both front corners, full wall height
+	for cx2 in [-hw+0.05, hw-0.05]:
+		_lbox(h,Vector3(cx2,vfh+vwh*0.5,-hd-0.015),Vector3(0.11,vwh,0.075),"teak")
+	# batten strips over plank seams across the front face, skipping the door span
+	var bx:float=-hw+0.42
+	while bx<hw-0.2:
+		if absf(bx-0.9)>0.62:
+			_lbox(h,Vector3(bx,vfh+vwh*0.5,-hd-0.008),Vector3(0.045,vwh*0.96,0.03),"wood")
+		bx+=0.42+float((seed+int(bx*20))%3)*0.07
+	# rain grime: thin dark streaks bleeding down from each window sill and the
+	# wall base — translucent dark boxes, no texture work needed
+	var gm:=StandardMaterial3D.new()
+	gm.albedo_color=Color(0.05,0.045,0.04,0.42)
+	gm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.roughness=1.0
+	gm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	for wx2 in [-hw*0.52, hw*0.78]:
+		if absf(wx2-0.9)<0.75: continue
+		var streak:=MeshInstance3D.new()
+		var sm:=BoxMesh.new(); sm.size=Vector3(0.5,vwh*0.42,0.012)
+		streak.mesh=sm; streak.material_override=gm
+		streak.position=Vector3(wx2+0.05,wy-vwh*0.32,-hd-0.004)
+		h.add_child(streak)
+	# damp wicking up from the ground line along the whole front
+	var base_streak:=MeshInstance3D.new()
+	var bm2:=BoxMesh.new(); bm2.size=Vector3(vw*0.94,vwh*0.2,0.012)
+	base_streak.mesh=bm2; base_streak.material_override=gm
+	base_streak.position=Vector3(0,vfh+vwh*0.1,-hd-0.004)
+	h.add_child(base_streak)
 
 func _ibox(parent:Node3D,pos:Vector3,size:Vector3,col:Color,rot_y:float=0.0) -> MeshInstance3D:
 	var mi:=MeshInstance3D.new()
