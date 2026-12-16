@@ -277,6 +277,42 @@ func _districts(world: Node3D) -> void:
 	pump.rotation.y = PI / 2
 	_weather_whites(pump)
 	world.add_child(pump)
+	# audit offender: utility structures read as clean boxes. a working pump house
+	# has pipe runs, a hand-wheel valve, crates and drums at its foot, and a dark
+	# oil-stained apron in the mud — all cheap procedural clutter in world space.
+	var rust := _pboxmat(Color(0.28, 0.16, 0.10))
+	var steel := _pboxmat(Color(0.16, 0.17, 0.18))
+	# intake pipe: from the pump's canal face down toward the water line
+	_pcyl(world, Vector3(-13.9, -0.42, -6.6), 0.09, 2.6, steel, PI/2.4, Vector3(0, 0, 1))
+	# horizontal distribution pipe along the wall, jointed
+	_pcyl(world, Vector3(-12.5, 0.15, -7.6), 0.06, 2.2, rust, 0, Vector3(1, 0, 0), PI/2)
+	_pcyl(world, Vector3(-11.4, 0.15, -7.6), 0.075, 0.14, steel, 0, Vector3(1, 0, 0), PI/2)
+	# valve hand-wheel on the horizontal pipe
+	var wheel := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.055; torus.outer_radius = 0.10
+	wheel.mesh = torus; wheel.material_override = rust
+	wheel.position = Vector3(-11.9, 0.32, -7.6)
+	wheel.rotation.x = PI / 2
+	wheel.name = "Pump_valve_wheel"
+	world.add_child(wheel)
+	# crates + an oil drum at the foot
+	_pbox(world, Vector3(-11.6, -0.15, -5.0), Vector3(0.5, 0.4, 0.5), _pboxmat(Color(0.24, 0.18, 0.11)), 0.3)
+	_pbox(world, Vector3(-11.55, 0.17, -5.05), Vector3(0.4, 0.24, 0.4), _pboxmat(Color(0.20, 0.15, 0.09)), 0.55)
+	_pcyl(world, Vector3(-13.2, -0.1, -4.8), 0.21, 0.62, rust)
+	# oil-stained apron: a dark damp patch in the mud before the door
+	var stain := MeshInstance3D.new()
+	var sp := PlaneMesh.new(); sp.size = Vector2(1.7, 1.3)
+	stain.mesh = sp
+	var stm := StandardMaterial3D.new()
+	stm.albedo_color = Color(0.06, 0.05, 0.045, 0.5)
+	stm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stm.roughness = 1.0
+	stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	stain.material_override = stm
+	stain.position = Vector3(-12.4, -0.415, -5.2)
+	stain.name = "Pump_oil_stain"
+	world.add_child(stain)
 	# loudspeaker tower on the far bank silhouetted against the rice sky
 	var tower: Node3D = TowerGlb.instantiate()
 	tower.position = Vector3(14.0, -0.3, -22.0)
@@ -999,6 +1035,34 @@ func tick_atmosphere(dt:float):
 				n2.rotation.x=lerpf(-1.1,1.1,ph)
 	if pray_npc:
 		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045
+
+
+func _pboxmat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.95
+	return m
+
+func _pbox(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, ry: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = size
+	mi.mesh = bm; mi.material_override = mat
+	mi.position = pos; mi.rotation.y = ry
+	parent.add_child(mi)
+	return mi
+
+func _pcyl(parent: Node3D, pos: Vector3, r: float, h: float, mat: Material, tilt: float = 0.0, axis: Vector3 = Vector3.ZERO, roll: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r; cm.bottom_radius = r; cm.height = h; cm.radial_segments = 10
+	mi.mesh = cm; mi.material_override = mat
+	mi.position = pos
+	if axis != Vector3.ZERO:
+		mi.rotation = axis * tilt
+	if roll != 0.0:
+		mi.rotation.z = roll
+	parent.add_child(mi)
+	return mi
 
 func _make_blade_clump() -> ArrayMesh:
 	# one clump = 5 bent blades as triangles, vertex-colored dark-to-tip so the
