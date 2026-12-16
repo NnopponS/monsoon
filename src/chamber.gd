@@ -107,6 +107,7 @@ static func build(world: Node3D) -> void:
 		glow.light_energy = 0.55
 		glow.omni_range = 3.2
 		glow.position = c + Vector3(0, 0.16, 0)
+		glow.name = "chamber_candle_glow"
 		root.add_child(glow)
 
 	# the main valve wheel on the east wall pipe — the act-4 objective

@@ -761,6 +761,7 @@ func update_party_followers(dt:float):
 			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
 
 func _process(dt):
+	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
 	# interact buffer: a press fired a hair too early still counts when the target
@@ -992,6 +993,25 @@ func climb_house(cp:Dictionary):
 		p.face(cp["in"])
 	await get_tree().physics_frame
 	p.locked=false
+
+var _chamber_glows:Array=[]
+var _item_glows:Array=[]
+var _glow_scan_done:=false
+
+func _update_chamber_glows():
+	if not _glow_scan_done:
+		_glow_scan_done=true
+		for gl2 in find_children("chamber_candle_glow","OmniLight3D",true,false):
+			_chamber_glows.append(gl2)
+		for gi2 in find_children("item_pickup_glow","OmniLight3D",true,false):
+			_item_glows.append(gi2)
+	var underground:bool=p.global_position.y<-1.2
+	for gl3 in _chamber_glows:
+		if is_instance_valid(gl3) and gl3.visible!=underground: gl3.visible=underground
+	for gi3 in _item_glows:
+		if not is_instance_valid(gi3): continue
+		var near:bool=gi3.global_position.distance_squared_to(p.global_position)<14.0*14.0
+		if gi3.visible!=near: gi3.visible=near
 
 func update_objective():
 	ui.chapter.text=t("คลองตาล    /    ตุลาคม ๒๕๔๗","KHLONG TAN    /    OCTOBER 2004")
@@ -1493,6 +1513,7 @@ func setup_examine():
 		glow.position=Vector3(0,0.28,0)
 		qm.add_child(glow)
 		var gl:=OmniLight3D.new()
+		gl.name="item_pickup_glow"
 		gl.light_color=Color("#ffb060")
 		gl.light_energy=0.35
 		gl.omni_range=2.2
