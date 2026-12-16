@@ -306,6 +306,40 @@ func _ready():
 			glight.omni_attenuation=1.4
 			glight.position=Vector3(0,1.4,0)
 			actor.add_child(glight)
+		if k=="party_aom":
+			# Aom is the lantern carrier in canon — and the party NEEDS it: without a
+			# motivated light source the whole cast reads as flat dark cutouts at night.
+			# a warm pressure-lantern glow at her hand + the lamp itself.
+			var lamp:=OmniLight3D.new()
+			lamp.name="aom_lantern_light"
+			lamp.light_color=Color("#e8a34c")
+			lamp.light_energy=1.7
+			lamp.omni_range=8.5
+			lamp.omni_attenuation=1.25
+			lamp.shadow_enabled=false
+			lamp.position=Vector3(-0.28,1.05,0.18)
+			actor.add_child(lamp)
+			# the lamp body: small dark cage with a warm emissive core at her left hand
+			var lampmesh:=MeshInstance3D.new()
+			var lcyl:=CylinderMesh.new(); lcyl.top_radius=0.045; lcyl.bottom_radius=0.055; lcyl.height=0.15; lcyl.radial_segments=8
+			lampmesh.mesh=lcyl
+			var lmat:=StandardMaterial3D.new()
+			lmat.albedo_color=Color("#3a3230")
+			lmat.roughness=0.6
+			lampmesh.set_surface_override_material(0,lmat)
+			lampmesh.position=Vector3(-0.28,1.0,0.18)
+			actor.add_child(lampmesh)
+			var core:=MeshInstance3D.new()
+			var ccyl:=CylinderMesh.new(); ccyl.top_radius=0.04; ccyl.bottom_radius=0.046; ccyl.height=0.11; ccyl.radial_segments=8
+			core.mesh=ccyl
+			var cmat:=StandardMaterial3D.new()
+			cmat.albedo_color=Color("#f0b055")
+			cmat.emission_enabled=true
+			cmat.emission=Color("#f0a040")
+			cmat.emission_energy_multiplier=2.6
+			core.set_surface_override_material(0,cmat)
+			core.position=Vector3(-0.28,1.0,0.18)
+			actor.add_child(core)
 		if k in ["party_khim","party_aom","party_ek"]:
 			var canon_dye:Dictionary={"party_khim":"#c9b8a8","party_aom":"#8a4a52","party_ek":"#4a7a9c"}
 			var tint:Color=Color(canon_dye[k])
