@@ -460,6 +460,74 @@ void fragment(){
 	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sc.name = "Outskirts_scrub"
 	world.add_child(sc)
+	# near-field grass: the temple/school district ground read as a black void at
+	# night — the marsh tuft pass stops at z40 and this district runs to z62.
+	# dense blade-clump multimesh with per-instance hue variance + mud/stone patches
+	# so the ground has texture at feet, not just at the horizon.
+	var blade_mesh := _make_blade_clump()
+	var gm := MultiMesh.new()
+	gm.transform_format = MultiMesh.TRANSFORM_3D
+	gm.use_colors = true
+	gm.mesh = blade_mesh
+	var spots: Array = []
+	var tries := 0
+	while spots.size() < 260 and tries < 3000:
+		tries += 1
+		var gx := -2.0 + _rng.randf() * 24.0
+		var gz := 41.5 + _rng.randf() * 20.0
+		# keep the temple platform (x4-10 z40-47), school building (x12-20 z49-57)
+		# and the connecting path clear — grass in walkways reads as noise not growth
+		if gx > 3.5 and gx < 10.5 and gz > 39.5 and gz < 47.5: continue
+		if gx > 11.5 and gz > 48.5 and gz < 58.0: continue
+		if absf(gx - 8.0) < 1.3 and gz > 44.0 and gz < 52.0: continue
+		spots.append(Vector3(gx, 0, gz))
+	gm.instance_count = spots.size()
+	for i in spots.size():
+		var sp: Vector3 = spots[i]
+		var sc2 := 0.6 + _rng.randf() * 0.9
+		var basis := Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(sc2, sc2 * (0.8 + _rng.randf() * 0.5), sc2))
+		gm.set_instance_transform(i, Transform3D(basis, Vector3(sp.x, -0.42, sp.z)))
+		var gv := 0.8 + _rng.randf() * 0.4
+		gm.set_instance_color(i, Color(0.14 * gv + 0.05, 0.19 * gv + 0.05, 0.10 * gv, 1.0))
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = gm
+	var gmat := StandardMaterial3D.new()
+	gmat.vertex_color_use_as_albedo = true
+	gmat.roughness = 1.0
+	gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass.material_override = gmat
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass.name = "Outskirts_nearfield_grass"
+	world.add_child(grass)
+	# mud/damp dark patches + pale stone glints breaking the ground plane
+	var patch_mesh := PlaneMesh.new()
+	patch_mesh.size = Vector2(1.0, 1.0)
+	var pm2 := MultiMesh.new()
+	pm2.transform_format = MultiMesh.TRANSFORM_3D
+	pm2.use_colors = true
+	pm2.mesh = patch_mesh
+	var patches := 0
+	pm2.instance_count = 90
+	for i in 90:
+		var px := -2.0 + _rng.randf() * 24.0
+		var pz := 41.5 + _rng.randf() * 20.0
+		var ps := 0.5 + _rng.randf() * 1.4
+		var basis2 := Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(ps, 1.0, ps * (0.6 + _rng.randf() * 0.6)))
+		pm2.set_instance_transform(i, Transform3D(basis2, Vector3(px, -0.435, pz)))
+		if i % 4 == 0:
+			pm2.set_instance_color(i, Color(0.30, 0.29, 0.24, 1.0))  # pale stone/dry mud glint
+		else:
+			pm2.set_instance_color(i, Color(0.09, 0.085, 0.07, 1.0))  # wet dark mud
+		patches += 1
+	var patch := MultiMeshInstance3D.new()
+	patch.multimesh = pm2
+	var pmat := StandardMaterial3D.new()
+	pmat.vertex_color_use_as_albedo = true
+	pmat.roughness = 1.0
+	patch.material_override = pmat
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	patch.name = "Outskirts_ground_patches"
+	world.add_child(patch)
 
 # ---------- ambient villager NPCs walking fixed loops ----------
 func _villagers(world: Node3D) -> void:
@@ -932,3 +1000,32 @@ func tick_atmosphere(dt:float):
 	if pray_npc:
 		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045
 
+func _make_blade_clump() -> ArrayMesh:
+	# one clump = 5 bent blades as triangles, vertex-colored dark-to-tip so the
+	# multimesh tint multiplies a shaped gradient instead of a flat card
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in range(5):
+		var ang := b * 1.256 + 0.3
+		var dx := cos(ang) * 0.05
+		var dz := sin(ang) * 0.05
+		var lean := Vector3(cos(ang) * 0.09, 0, sin(ang) * 0.09)
+		var h := 0.30 + float(b % 3) * 0.08
+		var base := Vector3(dx * 0.5, 0, dz * 0.5)
+		var dark := Color(0.55, 0.6, 0.55)
+		var lite := Color(1.0, 1.0, 0.9)
+		var w := 0.016
+		var side := Vector3(-dz, 0, dx).normalized() * w
+		# base triangle
+		st.set_color(dark)
+		st.add_vertex(base - side)
+		st.add_vertex(base + side)
+		st.set_color(lite)
+		st.add_vertex(base + lean + Vector3(0, h, 0))
+		# mirrored face so the blade reads from both sides
+		st.set_color(dark)
+		st.add_vertex(base + side)
+		st.add_vertex(base - side)
+		st.set_color(lite)
+		st.add_vertex(base + lean + Vector3(0, h, 0))
+	return st.commit()
