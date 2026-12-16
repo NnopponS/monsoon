@@ -68,6 +68,7 @@ func setup() -> void:
 	_landing()
 	_pier_dressing()
 	_market_dressing()
+	_stall_back_dressing()
 	_village_dressing()
 	_village()
 	_sluice_structure()
@@ -301,6 +302,34 @@ func _market_dressing() -> void:
 		var dz2:float=-8.0+fseed.randf()*12.0
 		if absf(dx2)<1.1: continue  # keep the walking line itself clear of hard clutter
 		_block(Vector3(dx2,0.06,dz2),Vector3(0.1+fseed.randf()*0.24,0.025,0.05+fseed.randf()*0.1),"faded" if di%3 else "reed",Basis(Vector3.UP,fseed.randf()*TAU))
+
+func _stall_back_dressing() -> void:
+	# audit offender: stall BACKS face the walking aisle as blank pale cuboids while
+	# all their detail fronts the canal. real market backs accumulate meter boxes,
+	# cable runs, pasted notices, patch plates and grime — all shallow world-space
+	# dressing on the aisle face, no GLB surgery needed.
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=4451
+	for i in STALLS.size():
+		if i==1: continue
+		var rec:Array=STALLS[i]
+		var at:=Vector3(rec[0],0,rec[1])
+		var basis:=Basis(Vector3.UP,deg_to_rad(rec[2]))
+		# the aisle face is the stall's +z local side (backs face the walk spine)
+		var face:Vector3=at+basis*Vector3(0,0,0.75)
+		# electric meter box with a glass front and conduit down
+		var mx:Vector3=face+basis*Vector3(float((i*7)%3-1)*0.5,0,0)
+		_block(mx+Vector3(0,1.62,0),Vector3(.22,.34,.09),"tile",basis)
+		_block(mx+Vector3(0,1.66,0.055),Vector3(.14,.12,.02),"ink",basis)
+		_beam(mx+Vector3(0,1.45,0),mx+Vector3(0,0.6,0),.018,"ink")
+		# pasted paper notices: layered, uneven, some peeling
+		for pi3 in range(2+(i%2)):
+			var pw:Vector3=face+basis*Vector3(-0.4+float(pi3)*0.35+rng.randf()*0.15,0,0)+Vector3(0,1.05+rng.randf()*0.5,0.03)
+			_block(pw,Vector3(.2+rng.randf()*0.08,.26+rng.randf()*0.1,.012),"paper" if pi3%2 else "cream",basis)
+		# a tin patch plate nailed over rot, low on the wall
+		_block(face+basis*Vector3(0.3+rng.randf()*0.4,0,0)+Vector3(0,0.55+rng.randf()*0.3,0.02),Vector3(.34,.28,.015),"tin",basis)
+		# grime bleed under the roofline seam
+		_beam(Vector3(face.x-0.8,2.05,face.z),Vector3(face.x+0.8,2.05,face.z),.02,"ink")
 
 func _village_dressing() -> void:
 	# clotheslines between the first lane houses
@@ -597,12 +626,39 @@ func _approach_village() -> void:
 	for side in [-1,1]:
 		_beam(Vector3(side*.4,-.1,38.35),Vector3(side*.4,.55,38.35),.022,"teak")
 	_solid(Vector3(0,.6,37.8),Vector3(1.2,1.5,1.0))
+	# audit: the shrine approach read as generic timber because nothing sacred is
+	# visible through the fence at night. a tended spirit house in 2547 Thailand
+	# always has a warm flame, gold-red cloth, and offerings at its foot.
+	var shl:=OmniLight3D.new()
+	shl.light_color=Color("#ffb056")
+	shl.light_energy=1.35
+	shl.omni_range=5.2
+	shl.omni_attenuation=1.5
+	shl.position=Vector3(0,0.75,38.1)
+	add_child(shl)
+	# red-gold cloth strips tied at the shrine base — small saturated accents that
+	# catch the flame light and mark the spot as sacred from twenty meters
+	_block(Vector3(-.28,.32,38.28),Vector3(.1,.3,.03),"red",Basis(Vector3.UP,0.2))
+	_block(Vector3(.24,.28,38.3),Vector3(.09,.24,.03),"red",Basis(Vector3.UP,-0.3))
+	_block(Vector3(0,.36,38.32),Vector3(.12,.2,.025),"honey")
+	# offering bowls at the foot: water, rice, a candle stub
+	_block(Vector3(-.16,.02,38.42),Vector3(.11,.07,.11),"cream")
+	_block(Vector3(.13,.02,38.44),Vector3(.1,.06,.1),"cream")
+	_block(Vector3(.0,.05,38.48),Vector3(.035,.1,.035),"paper")
 	# boundary scrub wall and far fencing beyond the shrine
 	for i in 26:
 		# spacing/lean jitter: identical gaps + identical lean direction is what makes
 		# a varied-height fence still read as machine-spaced from twenty meters
 		var x:float=-9.0+i*.72+(float(i*37%11)/11.0-.5)*.22
 		_beam(Vector3(x,-.3,40.6+i%3*.21),Vector3(x+.12*(1.0 if i%2 else -0.7),1.3+i%4*.35,40.7+(float(i*13%7)/7.0-.5)*.14),.09,"rail")
+		# audit: bare posts read as placeholder rails. real village fence posts have
+		# angled rain caps and rope bindings where the rails tie in
+		var ptop:float=1.3+i%4*.35
+		var ptz:float=40.7+(float(i*13%7)/7.0-.5)*.14
+		var ptx:float=x+.12*(1.0 if i%2 else -0.7)
+		_block(Vector3(ptx,ptop+.045,ptz),Vector3(.13,.09,.13),"faded",Basis(Vector3.UP,i*0.7))
+		if i%2==0:
+			_beam(Vector3(ptx-.11,ptop*.52,ptz),Vector3(ptx+.11,ptop*.52+.02,ptz),.014,"rope")
 	# rails tie the shrine-back fence into one barrier
 	for ry in [0.45,0.95]:
 		_beam(Vector3(-9.05,ry,40.62),Vector3(9.4,ry+0.06,40.7),.035,"teak")

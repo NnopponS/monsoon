@@ -635,11 +635,11 @@ func update_party_followers(dt:float):
 		var fol:Node3D=actors[fk]
 		var campos:Vector3=p.cam.global_position if is_instance_valid(p.cam) else p.global_position
 		var fd:float=fol.global_position.distance_to(campos)
-		var target_t:float=clampf(1.0-(fd-1.3)/1.4,0.0,1.0)
+		var target_t:float=clampf(1.0-(fd-1.7)/1.9,0.0,1.0)
 		if target_t>0.0:
-			target_t=target_t*0.82
+			target_t=target_t*0.94
 		var cur:float=float(fol.get_meta("fade_t",0.0))
-		cur=lerpf(cur,target_t,minf(1.0,dt*6.0))
+		cur=lerpf(cur,target_t,minf(1.0,dt*9.0))
 		fol.set_meta("fade_t",cur)
 		for fmi in fol.find_children("*","MeshInstance3D",true,false):
 			(fmi as MeshInstance3D).transparency=cur
