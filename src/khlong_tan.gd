@@ -738,9 +738,9 @@ void fragment(){
  float drift=.28*sin(p.y*.53+TIME*.19);
  float lamp=(1.-smoothstep(.18,1.7,abs(p.x-3.8+drift)))*(1.-smoothstep(.7,8.,abs(p.y+17.2)));
  float gap=(1.-smoothstep(.3,3.6,abs(p.x+8.3+drift)))*(1.-smoothstep(1.,13.,abs(p.y+19.8)));
- vec3 body=mix(vec3(.032,.086,.105),vec3(.070,.132,.153),.48+.22*wave);
+ vec3 body=mix(vec3(.016,.043,.055),vec3(.038,.072,.085),.48+.22*wave);
  ALBEDO=body; EMISSION=ripple*(lamp*vec3(.23,.128,.047)+gap*vec3(.052,.105,.14));
- ROUGHNESS=.43-.12*ripple; METALLIC=.13;
+ ROUGHNESS=.62-.12*ripple; METALLIC=.04;
  NORMAL=normalize(NORMAL+vec3(.019*cos(phase),.0,.028*sin(p.y*4.3+TIME)));
 }"""
 	water.shader=shader
