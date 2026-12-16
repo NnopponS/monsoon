@@ -820,6 +820,86 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 		var pw:float=0.16+float((seed+pi2*13)%3)*0.05
 		_lbox(h,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
 
+func _ibox(parent:Node3D,pos:Vector3,size:Vector3,col:Color,rot_y:float=0.0) -> MeshInstance3D:
+	var mi:=MeshInstance3D.new()
+	var bm:=BoxMesh.new(); bm.size=size
+	mi.mesh=bm
+	var m:=StandardMaterial3D.new(); m.albedo_color=col; m.roughness=0.9
+	mi.set_surface_override_material(0,m)
+	mi.position=pos
+	mi.rotation.y=rot_y
+	parent.add_child(mi)
+	return mi
+
+func _icyl(parent:Node3D,pos:Vector3,r:float,h:float,col:Color,taper:float=1.0) -> MeshInstance3D:
+	var mi:=MeshInstance3D.new()
+	var cm:=CylinderMesh.new(); cm.top_radius=r*taper; cm.bottom_radius=r; cm.height=h; cm.radial_segments=10
+	mi.mesh=cm
+	var m:=StandardMaterial3D.new(); m.albedo_color=col; m.roughness=0.9
+	mi.set_surface_override_material(0,m)
+	mi.position=pos
+	parent.add_child(mi)
+	return mi
+
+func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,vporch:float,variant:int) -> void:
+	# a climbed house full of nothing was the strongest "unfinished" read in the game:
+	# every enterable stilt house gets real furniture in the instance's local space —
+	# a low table under the loot anchor, a cabinet under the other, sleeping mat,
+	# kitchen corner, shelf — arranged deterministically per variant.
+	var wood:=Color("#4a3a28")
+	var wood2:=Color("#5c4a34")
+	var wooddark:=Color("#382c1e")
+	var matgrass:=Color("#6a5c38")
+	var hw:float=vw/2.0
+	var hd:float=vd/2.0
+	var fl:float=vfh  # floor plane in local space
+	# --- low table under loot_table anchor (-1.2, fl+0.82, -0.3): top at ~fl+0.78
+	var trot:float=float((variant*29)%7-3)*0.04
+	_ibox(h,Vector3(-1.2,fl+0.76,-0.3),Vector3(0.95,0.05,0.6),wood2,trot)
+	for lx in [-0.4,0.4]:
+		for lz in [-0.24,0.24]:
+			_ibox(h,Vector3(-1.2+lx,fl+0.38,-0.3+lz),Vector3(0.06,0.74,0.06),wood,trot)
+	# small things ON the table so the surface reads lived-in: a tin cup + plate
+	_icyl(h,Vector3(-1.42,fl+0.82,-0.42),0.035,0.09,Color("#7a7a72"))
+	_icyl(h,Vector3(-1.0,fl+0.795,-0.2),0.09,0.02,Color("#8a8478"),0.85)
+	# --- drawer cabinet under loot_cabinet anchor (hw-0.55, fl+1.18, hd-0.42)
+	var cx:float=hw-0.55
+	var cz:float=hd-0.42
+	_ibox(h,Vector3(cx,fl+0.62,cz),Vector3(0.7,1.24,0.42),wood)
+	# cabinet door split line + two drawer faces with knobs
+	_ibox(h,Vector3(cx,fl+0.95,cz-0.215),Vector3(0.6,0.5,0.015),wood2)
+	_ibox(h,Vector3(cx,fl+0.42,cz-0.215),Vector3(0.6,0.34,0.015),wood2)
+	_ibox(h,Vector3(cx-0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
+	_ibox(h,Vector3(cx+0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
+	_ibox(h,Vector3(cx,fl+0.42,cz-0.23),Vector3(0.12,0.03,0.03),wooddark)
+	# something on top of the cabinet: a folded cloth stack + small jar
+	_ibox(h,Vector3(cx+0.12,fl+1.28,cz),Vector3(0.3,0.07,0.28),Color("#5e4c5a"))
+	_ibox(h,Vector3(cx+0.12,fl+1.33,cz),Vector3(0.26,0.05,0.24),Color("#4c5a5e"))
+	_icyl(h,Vector3(cx-0.16,fl+1.32,cz+0.05),0.05,0.1,Color("#6a5a42"),0.9)
+	# --- sleeping mat unrolled in the free corner + pillow + folded blanket
+	var mx:float=-(hw-0.75)
+	var mz:float=hd-0.55
+	_ibox(h,Vector3(mx,fl+0.025,mz),Vector3(0.85,0.045,1.5),matgrass,float((variant*17)%5-2)*0.03)
+	_ibox(h,Vector3(mx,fl+0.085,mz+0.55),Vector3(0.45,0.09,0.3),Color("#7a6a52"))
+	_ibox(h,Vector3(mx+0.1,fl+0.075,mz-0.35),Vector3(0.5,0.07,0.45),Color("#4a5a6a"))
+	# --- kitchen corner: big water jar + cooking pot + firewood stack
+	var kx:float=hw-0.8
+	var kz:float=-(hd-0.6)
+	_icyl(h,Vector3(kx,fl+0.26,kz),0.22,0.52,Color("#5a4632"),0.82)
+	_icyl(h,Vector3(kx,fl+0.545,kz),0.16,0.04,wooddark)
+	_icyl(h,Vector3(kx-0.45,fl+0.16,kz+0.1),0.14,0.2,Color("#3a3a38"),0.9)
+	for i in range(3):
+		var fw:=_icyl(h,Vector3(kx+0.3,fl+0.06+i*0.055,kz+0.28),0.028,0.5,Color("#4a3a26"))
+		fw.rotation.z=PI/2
+	# --- wall shelf with small clutter
+	var sx2:float=-(hw-0.4)
+	var sz2:float=-0.2
+	_ibox(h,Vector3(sx2,fl+1.15,sz2),Vector3(0.06,0.04,0.8),wood)
+	_ibox(h,Vector3(sx2+0.04,fl+1.19,sz2-0.2),Vector3(0.09,0.05,0.14),Color("#6a5a42"))
+	_icyl(h,Vector3(sx2+0.05,fl+1.22,sz2+0.15),0.035,0.1,Color("#7a7258"))
+	# hanging cloth strip on a wall peg — houses read inhabited
+	_ibox(h,Vector3(-0.3,fl+1.3,-(hd-0.1)),Vector3(0.28,0.5,0.02),Color("#5a4a5e"),0.05)
+
 func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
 	# with interior furniture, enterable via staircase through the front door gap.
@@ -839,6 +919,7 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	else: h.rotation.y=face
 	add_child(h)
 	_house_dressing(h,vw,vd,vfh,vwh,variant)
+	_house_interior(h,vw,vd,vfh,vporch,variant)
 	# weather the roof: night-bright zinc reads as fresh steel; dull it toward
 	# rain-dark grey-brown with per-house variance so rows do not share one tone.
 	var dim:float=0.52+float((variant*23)%5)*0.07
