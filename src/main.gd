@@ -651,7 +651,7 @@ func update_party_followers(dt:float):
 		trail.append(p.global_position)
 		if trail.size()>240: trail.pop_front()
 		set_meta("party_trail",trail)
-	var gaps:Dictionary={"party_khim":1.6,"party_aom":2.6,"party_ek":3.6}
+	var gaps:Dictionary={"party_khim":2.3,"party_aom":3.4,"party_ek":4.5}
 	if hidden_in!="":
 		# the party hangs back when you hide — three friends crowding the slats
 		# both blocks the view and breaks the fiction of hiding
