@@ -265,6 +265,40 @@ func _districts(world: Node3D) -> void:
 	_dress_hall(school,7)
 	_weather_whites(school)
 	world.add_child(school)
+	# audit offender: the school reads as one monolithic shoebox on plain sticks.
+	# silhouette breaks in LOCAL space (they rotate with the building):
+	# X-braced stilts, roof-edge trim, a noticeboard, flag line, ground clutter.
+	var wood := _pboxmat(Color(0.20, 0.14, 0.09))
+	var wood2 := _pboxmat(Color(0.26, 0.19, 0.12))
+	# cross-braces: diagonal X pairs between front stilts
+	for bx in [-3.4, -1.2, 1.2, 3.4]:
+		var br1 := _pbox(school, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), wood)
+		br1.rotation.z = 0.62
+		var br2 := _pbox(school, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), wood2)
+		br2.rotation.z = -0.62
+	# roof edge trim: fascia board along the front eave
+	_pbox(school, Vector3(0, 3.62, 2.62), Vector3(9.3, 0.16, 0.06), wood2)
+	# noticeboard by the stair: posts + board + paper slips
+	_pcyl(school, Vector3(-3.1, 0.45, 3.1), 0.045, 0.9, wood)
+	_pcyl(school, Vector3(-2.3, 0.45, 3.1), 0.045, 0.9, wood)
+	_pbox(school, Vector3(-2.7, 0.78, 3.1), Vector3(0.9, 0.6, 0.05), wood2)
+	var paper := _pboxmat(Color(0.55, 0.52, 0.44))
+	_pbox(school, Vector3(-2.85, 0.8, 3.14), Vector3(0.2, 0.28, 0.012), paper, 0.05)
+	_pbox(school, Vector3(-2.55, 0.76, 3.14), Vector3(0.16, 0.22, 0.012), paper, -0.08)
+	# children's clutter: a ball and a sandal pair abandoned in the yard mud
+	var ball := MeshInstance3D.new()
+	var bmesh := SphereMesh.new(); bmesh.radius = 0.09; bmesh.height = 0.18
+	ball.mesh = bmesh
+	ball.material_override = _pboxmat(Color(0.35, 0.22, 0.12))
+	ball.position = Vector3(1.8, 0.09, 3.6)
+	school.add_child(ball)
+	_pbox(school, Vector3(-0.6, 0.03, 3.9), Vector3(0.09, 0.025, 0.24), _pboxmat(Color(0.3, 0.2, 0.1)), 0.4)
+	_pbox(school, Vector3(-0.45, 0.03, 4.0), Vector3(0.09, 0.025, 0.24), _pboxmat(Color(0.3, 0.2, 0.1)), 0.15)
+	# flag line from the roof corner: sagging cord with small cloth triangles
+	_pbox(school, Vector3(2.8, 2.6, 2.75), Vector3(0.02, 0.02, 2.2), wood, 0.35)
+	var clothm := _pboxmat(Color(0.4, 0.12, 0.10))
+	for fi in range(3):
+		_pbox(school, Vector3(2.35 + fi * 0.32, 2.45 - fi * 0.02, 2.75 + fi * 0.12), Vector3(0.16, 0.22, 0.015), clothm if fi % 2 == 0 else paper, 0.35)
 	# school walls: solid back+sides, front segments leave door/windows as walls too
 	_colbox(school, Vector3(-4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
 	_colbox(school, Vector3(4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))

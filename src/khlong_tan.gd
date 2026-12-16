@@ -267,6 +267,40 @@ func _market_dressing() -> void:
 			add_child(bk)
 			bk.position=at+basis*Vector3(-.4+float(i)*.3,.78,-.30)
 			bk.rotation.y=float(i)*1.3
+	# audit offender: the aisle floor reads as one graybox slab. a real wet-market
+	# walkway is mud-dark with wear: puddle glints, fish-crate stains, trampled
+	# planks, debris bits — concentrated along the walking line and stall mouths.
+	var fseed:=RandomNumberGenerator.new()
+	fseed.seed=97531
+	var mudmat:=StandardMaterial3D.new()
+	mudmat.albedo_color=Color(0.05,0.045,0.04,0.5)
+	mudmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mudmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var poolmat:=StandardMaterial3D.new()
+	poolmat.albedo_color=Color(0.10,0.13,0.15,0.6)
+	poolmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	poolmat.roughness=0.15
+	for fi in range(46):
+		var fx2:float=-2.6+fseed.randf()*5.2
+		var fz2:float=-8.6+fseed.randf()*13.0
+		var fs:float=0.4+fseed.randf()*1.2
+		var flat:=MeshInstance3D.new()
+		var fmesh:=PlaneMesh.new(); fmesh.size=Vector2(fs,fs*(0.5+fseed.randf()*0.8))
+		flat.mesh=fmesh
+		if fi%5==0:
+			flat.material_override=poolmat
+		else:
+			flat.material_override=mudmat
+		flat.rotation.y=fseed.randf()*TAU
+		flat.position=Vector3(fx2,0.035,fz2)
+		flat.name="Mkt_floor_wear"
+		add_child(flat)
+	# trampled planks and debris bits along stall mouths
+	for di in range(14):
+		var dx2:float=-3.4+fseed.randf()*6.8
+		var dz2:float=-8.0+fseed.randf()*12.0
+		if absf(dx2)<1.1: continue  # keep the walking line itself clear of hard clutter
+		_block(Vector3(dx2,0.06,dz2),Vector3(0.1+fseed.randf()*0.24,0.025,0.05+fseed.randf()*0.1),"faded" if di%3 else "reed",Basis(Vector3.UP,fseed.randf()*TAU))
 
 func _village_dressing() -> void:
 	# clotheslines between the first lane houses
