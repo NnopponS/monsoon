@@ -585,7 +585,7 @@ void fragment(){
 		var basis2 := Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(ps, 1.0, ps * (0.6 + _rng.randf() * 0.6)))
 		pm2.set_instance_transform(i, Transform3D(basis2, Vector3(px, -0.435, pz)))
 		if i % 4 == 0:
-			pm2.set_instance_color(i, Color(0.30, 0.29, 0.24, 1.0))  # pale stone/dry mud glint
+			pm2.set_instance_color(i, Color(0.16, 0.155, 0.13, 1.0))  # wet stone, barely lighter than mud
 		else:
 			pm2.set_instance_color(i, Color(0.09, 0.085, 0.07, 1.0))  # wet dark mud
 		patches += 1
