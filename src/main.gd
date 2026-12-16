@@ -975,12 +975,15 @@ func climb_house(cp:Dictionary):
 	var lip:Vector3=cp["lip"]
 	p.face(lip)
 	var t0:=0.0
-	while t0<0.9:
+	while t0<1.25:
 		await get_tree().physics_frame
 		t0+=get_physics_process_delta_time()
-		var k:float=clampf(t0/0.9,0,1)
+		var k:float=clampf(t0/1.25,0,1)
 		var pos:Vector3=from.lerp(lip,k)
-		pos.y=lerpf(from.y,lip.y,k)+sin(k*PI)*0.22
+		# two rung-steps: double frequency bob, plus a small lateral sway like
+		# weight shifting foot to foot
+		pos.y=lerpf(from.y,lip.y,k)+absf(sin(k*PI*2.0))*0.16
+		pos+=p.global_transform.basis.x*sin(k*PI*4.0)*0.03
 		p.global_position=pos
 		p.velocity=Vector3.ZERO
 	p.global_position=lip

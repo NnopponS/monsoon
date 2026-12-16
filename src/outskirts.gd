@@ -714,13 +714,13 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		hat.radius = 0.13
 		hat.height = 0.10
 		gear.mesh = hat
-		gear.position = Vector3(0, 1.70, 0)
+		gear.position = Vector3(0, 1.56, 0.02)
 	else:
 		var cap := SphereMesh.new()
 		cap.radius = 0.115
 		cap.height = 0.08
 		gear.mesh = cap
-		gear.position = Vector3(0, 1.68, 0)
+		gear.position = Vector3(0, 1.545, 0.02)
 	gear.material_override = _flat(outfit["wrap"])
 	# accessory must ride the scaled body, not float beside it: positions above are
 	# model-space, so parent into the body which carries the scale
@@ -734,8 +734,18 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		bm.radial_segments = 8
 		basket.mesh = bm
 		basket.material_override = _flat("#5e4c34")
-		basket.position = Vector3(0.24, 1.15, -0.12)
+		basket.position = Vector3(0.20, 1.08, -0.10)
 		body.add_child(basket)
+		# shoulder strap: thin dark band arcing from the basket over the opposite
+		# shoulder — without it the basket reads as suspended in air
+		var strap := MeshInstance3D.new()
+		var stm := BoxMesh.new()
+		stm.size = Vector3(0.035, 0.62, 0.02)
+		strap.mesh = stm
+		strap.material_override = _flat("#3a3230")
+		strap.position = Vector3(0.13, 1.32, -0.02)
+		strap.rotation.z = 0.42
+		body.add_child(strap)
 	return root
 var _detail_shader: Shader = null
 

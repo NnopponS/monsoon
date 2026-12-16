@@ -256,7 +256,7 @@ func _market_dressing() -> void:
 				g.rotation.x=float((i*3+j*7)%5-2)*0.10
 				g.rotation.z=float((i*2+j*5)%5-2)*0.08
 				var drop:=Vector3(0,.28,0)
-				_beam(pos+drop,pos+Vector3(0,.34,0),.012,"rope")
+				_beam(pos+drop,pos+Vector3(0,.36,0),.02,"rope")
 			else:
 				_block(pos,Vector3(.16,.3,.16),"sand" if j%2 else "reed")
 		# small warm lamp at every other stall mouth
