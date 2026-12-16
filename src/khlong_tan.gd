@@ -871,6 +871,27 @@ func _sluice_structure() -> void:
 	drum.position=Vector3(cx,.78,cz)
 	drum.rotation.z=PI/2
 	_solid(Vector3(cx,.4,cz+.42),Vector3(1.1,1.7,.34))
+	# audit: the sluice reads as blank boards. a working water gate has a grease
+	# pipe, a handle wheel on the windlass shaft end, chain down to the gate plate,
+	# and a waterline stain — cheap marks of use in world space
+	# chain from the drum down to the gate plate edge
+	for ci2 in range(5):
+		_block(Vector3(cx-.18,-.28+float(ci2)*.2,cz+.05),Vector3(.03,.09,.02),"rail",Basis(Vector3.UP,float(ci2)*0.5))
+	# handle wheel at the windlass shaft end: ring + spokes
+	var hw2:=MeshInstance3D.new()
+	var hwm:=TorusMesh.new(); hwm.inner_radius=.09; hwm.outer_radius=.14
+	hw2.mesh=hwm; hw2.material_override=_mat("rail")
+	hw2.position=Vector3(cx+.42,.78,cz)
+	hw2.rotation.y=PI/2
+	hw2.name="Sluice_wheel"
+	add_child(hw2)
+	for sp2 in range(3):
+		var ang2:=float(sp2)*PI/3
+		_beam(Vector3(cx+.42,.78,cz),Vector3(cx+.42,.78+sin(ang2)*.12,cz+cos(ang2)*.12),.012,"rail")
+	# grease pipe down the post
+	_beam(Vector3(cx-.42,.95,cz),Vector3(cx-.42,.2,cz+.1),.022,"rail")
+	# algae waterline stain across the gate frame base
+	_block(Vector3(cx,-.42,cz+.14),Vector3(.95,.06,.05),"moss")
 
 func _lboxm(parent:Node3D,p:Vector3,size:Vector3,mat:Material,ry:float=0.0,rx:float=0.0) -> void:
 	var mi:=MeshInstance3D.new()
