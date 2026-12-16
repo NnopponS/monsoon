@@ -110,8 +110,10 @@ func _ghost_whisper(db: float = -8.0) -> void:
 	if path == "" or not ResourceLoader.exists(path) or ghost_voice == null:
 		return
 	ghost_voice.stream = load(path)
+	base_db = db
+	base_pitch = randf_range(0.85, 1.0)
 	ghost_voice.volume_db = db
-	ghost_voice.pitch_scale = randf_range(0.85, 1.0)
+	ghost_voice.pitch_scale = base_pitch
 	ghost_voice.play()
 
 func shriek_far(db: float = -8.0) -> void:
@@ -198,6 +200,28 @@ func stalk_tick(dt: float, stage: String) -> void:
 	# contact: violent flash, shriek, and the figure is simply gone — back at the water
 	var ndist: float = Vector3(ghost.global_position.x - pp.x, 0, ghost.global_position.z - pp.z).length()
 	var hidden: bool = g.has_method("is_player_hidden") and g.is_player_hidden()
+	# sound occlusion: walls between the player and the figure should swallow the
+	# whisper — hearing it flat through plywood taught players audio means nothing
+	# about position. throttled raycast, smoothed, applied as volume loss + a low
+	# pitch droop which reads as muffling through walls.
+	_occ_clock -= dt
+	if _occ_clock <= 0.0:
+		_occ_clock = 0.18
+		var space = g.get_world_3d().direct_space_state if g.is_inside_tree() else null
+		if space != null and is_instance_valid(ghost):
+			var ear: Vector3 = pp + Vector3.UP * 1.4
+			var mouth: Vector3 = ghost.global_position + Vector3.UP * 1.5
+			var q := PhysicsRayQueryParameters3D.create(ear, mouth, 1)
+			var hit: Dictionary = space.intersect_ray(q)
+			var target_occ := 0.0
+			if not hit.is_empty():
+				var hp3: Vector3 = hit["position"]
+				if hp3.distance_to(mouth) > 0.6:
+					target_occ = 1.0
+			occ = lerpf(occ, target_occ, 0.45)
+	if ghost_voice != null and ghost_voice.playing:
+		ghost_voice.volume_db = base_db - occ * 9.0
+		ghost_voice.pitch_scale = base_pitch * (1.0 - occ * 0.16)
 	# looming telegraph: inside 2.6m the figure halts and the whisper swells for
 	# ~1.4s before contact is allowed — watched or not, the player gets a beat
 	# to spin around, back off, or brace
@@ -228,6 +252,10 @@ func stalk_tick(dt: float, stage: String) -> void:
 
 var ghost_voice: AudioStreamPlayer3D = null
 var whisper_cd := 0.0
+var base_db := -8.0
+var base_pitch := 1.0
+var occ := 0.0
+var _occ_clock := 0.0
 var loom := 0.0
 var search_clock := 0.0
 
