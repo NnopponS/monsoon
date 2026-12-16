@@ -1088,6 +1088,17 @@ func _village() -> void:
 			x=15.+2.9*sin(i*1.43); z=-22.+(i-24)*4.6
 		if palms.is_empty(): break
 		var palm:Node3D=(palms[i%palms.size()] as PackedScene).instantiate()
+		# mute the nursery-bright banana greens: lime pseudostems read neon at night —
+		# rain-dark banana foliage is deep olive with grey-green sheaths
+		for plmi in palm.find_children("*","MeshInstance3D",true,false):
+			var pmi:=plmi as MeshInstance3D
+			for psi in pmi.get_surface_override_material_count():
+				var pm:Material=pmi.get_surface_override_material(psi)
+				if pm==null: pm=pmi.mesh.surface_get_material(psi) if pmi.mesh else null
+				if pm is StandardMaterial3D:
+					var pd:StandardMaterial3D=(pm as StandardMaterial3D).duplicate()
+					pd.albedo_color=pd.albedo_color.lerp(Color(0.30,0.34,0.24),0.62)
+					pmi.set_surface_override_material(psi,pd)
 		palm.position=Vector3(x,-.10,z)
 		palm.rotation.y=i*.73
 		var psc:=0.75+0.3*((i*37)%10)/10.0
