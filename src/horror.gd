@@ -93,6 +93,7 @@ func _play_scare(key: String, db: float = 0.0) -> void:
 
 ## full jumpscare: flash + shake + sting. intensity 0..1 scales everything.
 func jumpscare(intensity: float = 0.7, key: String = "sting") -> void:
+	respite = maxf(respite, 20.0 * intensity)
 	flash_rect.color = Color(0.92, 0.88, 0.95, 0.35 + intensity * 0.5)
 	shake = maxf(shake, 0.35 + intensity * 0.65)
 	_play_scare(key, -6.0 + intensity * 6.0)
@@ -101,6 +102,7 @@ func jumpscare(intensity: float = 0.7, key: String = "sting") -> void:
 
 ## red-tinged flash for violent/ghost-contact scares
 func blood_flash(intensity: float = 0.8) -> void:
+	respite = maxf(respite, 16.0 * intensity)
 	flash_rect.color = Color(0.45, 0.02, 0.02, 0.3 + intensity * 0.45)
 	shake = maxf(shake, 0.5 + intensity * 0.5)
 	dread = minf(1.0, dread + 0.5 * intensity)
@@ -120,6 +122,8 @@ func shriek_far(db: float = -8.0) -> void:
 	_play_scare("shriek", db)
 	dread = minf(1.0, dread + 0.2)
 
+var since_calm := 0.0    # director: cumulative low-dread time — habituation pressure
+var respite := 0.0       # director: enforced quiet after a big scare so peaks land
 var stalk_anchor := Vector3.ZERO
 var stalk_ready := false
 
@@ -327,14 +331,25 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		flicker_left -= dt
 		if g.field_effect:
 			g.field_effect.light_energy = maxf(0.05, g.field_effect.light_energy * (0.4 + randf() * 0.9))
-	# ambient scares during listen: whispers behind the shoulder, steps in empty rooms
-	ambient_clock -= dt
+	# ambient scares directed, not clocked: fixed 24-50s rolls fire whether the
+	# player is primed or numb, so peaks stop meaning anything. instead — after a
+	# big scare the valley is protected (respite), and a player who has stayed
+	# calm too long gets pressure sooner and slightly louder (habituation).
+	respite = maxf(0.0, respite - dt)
+	if dread < 0.3:
+		since_calm += dt
+	else:
+		since_calm = maxf(0.0, since_calm - dt * 2.0)
+	if respite <= 0.0:
+		ambient_clock -= dt
 	if ambient_clock <= 0.0:
-		ambient_clock = randf_range(24.0, 50.0)
+		var pressure := clampf(since_calm / 45.0, 0.0, 1.0)
+		ambient_clock = randf_range(24.0, 50.0) * (1.0 - pressure * 0.45)
+		since_calm = 0.0
 		if stage == "listen" and whisper_count < 6:
 			whisper_count += 1
-			_play_scare("whisper" if randf() < 0.6 else "steps", -14.0)
+			_play_scare("whisper" if randf() < 0.6 else "steps", -14.0 + pressure * 3.0)
 			dread = minf(1.0, dread + 0.12)
-		elif stage in ["investigate", "compare"] and randf() < 0.35:
-			_play_scare("slam" if randf() < 0.4 else "whisper", -18.0)
+		elif stage in ["investigate", "compare"] and randf() < 0.35 + pressure * 0.2:
+			_play_scare("slam" if randf() < 0.4 else "whisper", -18.0 + pressure * 3.0)
 			dread = minf(1.0, dread + 0.06)
