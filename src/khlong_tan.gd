@@ -659,7 +659,7 @@ func _approach_village() -> void:
 					var bm2:Material=(bmi as MeshInstance3D).get_active_material(0)
 					if bm2 is StandardMaterial3D:
 						var bd:StandardMaterial3D=bm2.duplicate()
-						bd.albedo_color=Color(0.42,0.47,0.38)
+						bd.albedo_color=Color(0.30,0.35,0.26)
 						(bmi as MeshInstance3D).set_surface_override_material(0,bd)
 				var offa:=brng.randf()*TAU
 				var offr:=brng.randf()*0.45
@@ -672,19 +672,20 @@ func _approach_village() -> void:
 				add_child(bb)
 			# foliage crowns: CC0 leaf clusters hovering at clump tops
 			if cc0.has("bleaf"):
-				for lj in 3:
+				for lj in 6:
 					var lf:Node3D=cc0.bleaf.instantiate()
 					# leaves neon like the culms did — rain-olive multiply, darker still
 					for lmi in lf.find_children("*","MeshInstance3D",true,false):
 						var lm:Material=(lmi as MeshInstance3D).get_active_material(0)
 						if lm is StandardMaterial3D:
 							var ld:StandardMaterial3D=lm.duplicate()
-							ld.albedo_color=Color(0.38,0.44,0.34)
+							ld.albedo_color=Color(0.26,0.32,0.22)
 							(lmi as MeshInstance3D).set_surface_override_material(0,ld)
 					var la:=brng.randf()*TAU
-					lf.position=bm[0]+Vector3(cos(la)*0.3,brng.randf_range(2.6,3.9),sin(la)*0.3)
+					lf.position=bm[0]+Vector3(cos(la)*brng.randf_range(0.2,0.75),brng.randf_range(2.2,4.1),sin(la)*brng.randf_range(0.2,0.75))
 					lf.rotation.y=brng.randf()*TAU
-					lf.scale=Vector3.ONE*brng.randf_range(0.55,0.9)
+					lf.scale=Vector3.ONE*brng.randf_range(0.28,0.5)
+					lf.rotation.x=brng.randf_range(-0.35,0.35)
 					add_child(lf)
 	# simple plank bridge over the roadside ditch at mid-road
 	for i in 7:
