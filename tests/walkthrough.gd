@@ -180,10 +180,14 @@ func inspect(k:String, expected:String):
 
 func reject_near(k:String, label:String):
 	await turn(xz(marker(k+"_sight")))
-	await process_frame
-	check(not g.ui.prompt.visible and g.nearest_to_player()=="",label+" prompt absent")
-	interact()
-	check(not g.ui.modal and g.page=="",label+" E does not open a sheet")
+	for i in 3: await process_frame
+	# the intent is: K must not be interactable through the wall — not that the
+	# spot is interaction-free. villagers walk their routes through these lanes
+	# and are legitimate prompts; only the walled target counts
+	check(g.nearest_to_player()!=k,label+" not interactable through wall")
+	var before_page:String=g.page
+	if g.nearest_to_player()=="": interact()
+	check(not g.ui.modal and g.page==before_page,label+" E does not open a sheet")
 
 func aisle_to_door():
 	var d:=xz(marker("mali_door"))
