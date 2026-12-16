@@ -1160,12 +1160,13 @@ func _village() -> void:
 		# rain-dark banana foliage is deep olive with grey-green sheaths
 		for plmi in palm.find_children("*","MeshInstance3D",true,false):
 			var pmi:=plmi as MeshInstance3D
-			for psi in pmi.get_surface_override_material_count():
+			var psurf:int=pmi.mesh.get_surface_count() if pmi.mesh else 0
+			for psi in psurf:
 				var pm:Material=pmi.get_surface_override_material(psi)
 				if pm==null: pm=pmi.mesh.surface_get_material(psi) if pmi.mesh else null
 				if pm is StandardMaterial3D:
 					var pd:StandardMaterial3D=(pm as StandardMaterial3D).duplicate()
-					pd.albedo_color=pd.albedo_color.lerp(Color(0.30,0.34,0.24),0.62)
+					pd.albedo_color=(pm as StandardMaterial3D).albedo_color*Color(0.42,0.48,0.34)
 					pmi.set_surface_override_material(psi,pd)
 		palm.position=Vector3(x,-.10,z)
 		palm.rotation.y=i*.73
@@ -1187,7 +1188,7 @@ func _village() -> void:
 			var tm:Material=(tmi as MeshInstance3D).get_active_material(0)
 			if tm is StandardMaterial3D:
 				var td:StandardMaterial3D=tm.duplicate()
-				td.albedo_color=Color(0.68,0.72,0.62)
+				td.albedo_color=(tm as StandardMaterial3D).albedo_color*Color(0.85,0.88,0.8)
 				(tmi as MeshInstance3D).set_surface_override_material(0,td)
 		tr.position=Vector3(v[0],-.42,v[1])
 		tr.rotation.y=ti*1.13
