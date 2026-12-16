@@ -631,8 +631,8 @@ func _approach_village() -> void:
 	# always has a warm flame, gold-red cloth, and offerings at its foot.
 	var shl:=OmniLight3D.new()
 	shl.light_color=Color("#ffb056")
-	shl.light_energy=1.35
-	shl.omni_range=5.2
+	shl.light_energy=2.4
+	shl.omni_range=7.0
 	shl.omni_attenuation=1.5
 	shl.position=Vector3(0,0.75,38.1)
 	add_child(shl)
@@ -645,6 +645,19 @@ func _approach_village() -> void:
 	_block(Vector3(-.16,.02,38.42),Vector3(.11,.07,.11),"cream")
 	_block(Vector3(.13,.02,38.44),Vector3(.1,.06,.1),"cream")
 	_block(Vector3(.0,.05,38.48),Vector3(.035,.1,.035),"paper")
+	# raised offering ledge before the shrine foot: the focal cluster reads as one
+	# tended altar instead of scattered trinkets in the mud
+	_block(Vector3(0,.14,38.55),Vector3(.62,.06,.22),"teak")
+	for ob in [-0.2,0.0,0.2]:
+		_block(Vector3(ob,.2,38.55),Vector3(.1,.05,.1),"cream")
+	# incense sticks in a sand pot, ember tips catching the light
+	_block(Vector3(-.3,.2,38.55),Vector3(.09,.1,.09),"sand")
+	for ii in range(3):
+		_block(Vector3(-.3+float(ii)*.025,.3,38.55),Vector3(.008,.09,.008),"rail")
+	# large gold-red cloth draped at the shrine entrance frame — the one strong
+	# sacred color note visible through the fence from the lane
+	_block(Vector3(0,.75,38.18),Vector3(.34,.5,.03),"red")
+	_block(Vector3(0,.98,38.18),Vector3(.4,.08,.035),"honey")
 	# boundary scrub wall and far fencing beyond the shrine
 	for i in 26:
 		# spacing/lean jitter: identical gaps + identical lean direction is what makes
