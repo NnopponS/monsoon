@@ -137,7 +137,7 @@ func _ready():
 		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(10.0,0.4,48.0),-10.5,self)
 		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(-14.0,0.4,-8.0),-11.0,self)
 		ambience.add_positional("res://assets/audio/night_insects.ogg",Vector3(15.0,0.4,-20.0),-11.5,self)
-	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek"]:
+	for k in ["ledger","notice","crate","mali","ghost","dock","barrier","party_khim","party_aom","party_ek","camp_spot"]:
 		var marker=world.find_child(k,true,false)
 		if marker is Node3D: marks[k]=marker
 		else: push_error("World missing marker: "+k)
@@ -146,11 +146,9 @@ func _ready():
 		var nd:=Node3D.new();nd.name=sq;world.add_child(nd)
 		nd.global_position={"weighhouse":Vector3(-4.5,0.1,-11.2),"sluice":Vector3(-3.6,0.1,-14.8)}[sq]
 		marks[sq]=nd
-	# the shop radio: crackling receiver near Mali's counter plays ghost broadcasts
-	var camp_mark:=Node3D.new();camp_mark.name="camp_spot";camp_mark.position=Vector3(0.4,0.15,4.6)
-	world.add_child(camp_mark);marks["camp_spot"]=camp_mark
 	var boat_mark:=Node3D.new();boat_mark.name="boat_hire";boat_mark.position=Vector3(2.6,0.1,-7.6)
 	world.add_child(boat_mark);marks["boat_hire"]=boat_mark
+	# The shop radio plays ghost broadcasts.
 	var radio_mark:=Node3D.new();radio_mark.name="radio";radio_mark.position=Vector3(1.35,0.95,3.4)
 	world.add_child(radio_mark);marks["radio"]=radio_mark
 	var radio_box:=MeshInstance3D.new()
@@ -580,11 +578,15 @@ func shop_visible(k:String)->bool:
 		return true
 	return hp.distance_to(at)<=1.2
 
+func at_shop_rest() -> bool:
+	return world.has_method("can_use_shop_rest") and world.can_use_shop_rest(p.global_position)
+
 func nearest_to_player()->String:
 	var best:=""
 	var score:=INF
 	for k in targets():
 		if not marks.has(k):continue
+		if k == "camp_spot" and not at_shop_rest(): continue
 		if k in ["mali","ledger"] and not shop_visible(k):continue
 		if k=="chamber_valve" and has_meta("canon_A4_done"):continue
 		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
@@ -595,6 +597,7 @@ func nearest_to_player()->String:
 		var ahead:Vector3=-p.global_transform.basis.z
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
 		if flat.length()>1.65 and facing<0.05:continue
+		if k == "camp_spot" and facing < .35: continue
 		if (k.begins_with("item_") or k.begins_with("q_")) and actors.has("ghost") and is_instance_valid(actors["ghost"]):
 			# flavor loot locks out while the figure is on top of you — but weapons
 			# never do: the exact moment you need the pipe is when it is close
@@ -2940,7 +2943,7 @@ func tick_combat(dt:float):
 			play_scene_barks("SYS-REVIVE-SUCCESS")
 			ui.say(t("ขิมพยุงคุณลุกขึ้น “ยังไม่ตายนะต้น”","Khim hauls you upright. \u201cNot dead yet, Ton.\u201d"))
 	# slow heal in the safe room corner
-	if inv.stage in ["investigate","listen","rally","compare","decide"] and marks.has("camp_spot") and p.global_position.distance_to(marks.camp_spot.global_position)<2.5 and hp<hp_max:
+	if inv.stage in ["investigate","listen","rally","compare","decide"] and at_shop_rest() and hp<hp_max:
 		hp=minf(hp_max,hp+4.0*dt)
 	# wards actively repel the ghost
 	if not ward_positions.is_empty() and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible:

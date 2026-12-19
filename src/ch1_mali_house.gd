@@ -1,6 +1,7 @@
 extends Node3D
 ## Rebuilt (not archival) 5.40 x 8.60 m grocery; local +Z goes inside, +X toward stairs.
 const ORIGIN:=Vector3(-8.08,0,-2.75)
+const REST_MARK := Vector3(-.64, .85, 7.59)
 const MODEL:="res://assets/ch1_mali/mali_house.glb"
 const POINTS:={
 	"mali":Vector3(-1.40,.005,4.04), "mali_approach":Vector3(-1.40,0,2.10),
@@ -12,7 +13,7 @@ const POINTS:={
 	"ledger_talk_camera":Vector3(-.65,1.55,1.25),
 	"ledger_talk_camera_look":Vector3(-.68,1.30,3.60),
 	"mali_door":Vector3(-.15,0,0),"mali_upper":Vector3(1.90,2.96,7.47),
-	"mali_stair_base":Vector3(1.90,0,1.92)
+	"mali_stair_base":Vector3(1.90,0,1.92), "camp_spot":REST_MARK
 }
 func solid(label:String,at:Vector3,size:Vector3,rx:float=0) -> void:
 	var body:=StaticBody3D.new();body.name=label;add_child(body)
@@ -111,3 +112,10 @@ func hide_ledger()->void:
 func allows_counter(feet_world:Vector3)->bool:
 	var p:=to_local(feet_world)
 	return absf(p.x)<2.53 and absf(p.y)<.40 and p.z>.27 and p.z<5.3
+
+
+# Stand in the aisle by the back bench, on the ground floor. The back and
+# side walls must not grant recovery even if the player is close on the map.
+func allows_rest(feet_world: Vector3) -> bool:
+	var feet := to_local(feet_world)
+	return absf(feet.y) < .40 and feet.z >= 6.15 and feet.z < 7.61 and absf(feet.x - REST_MARK.x) <= 1.05

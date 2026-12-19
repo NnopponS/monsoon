@@ -94,6 +94,9 @@ func setup() -> void:
 func can_use_shop_counter(player_feet:Vector3)->bool:
 	return _mali_house!=null and _mali_house.allows_counter(player_feet)
 
+func can_use_shop_rest(player_feet: Vector3) -> bool:
+	return _mali_house != null and _mali_house.allows_rest(player_feet)
+
 func _shop_collision(shops:Node3D) -> void:
 	# The GLB contains individual stalls. Keep their actual irregular layout,
 	# including the open front and handcart, instead of fencing each footprint

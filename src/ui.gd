@@ -600,8 +600,12 @@ func layout_front(id:String,area:Vector2,previous:String):
 	var online_page:=id=="online"
 	var sets:=id=="settings"
 	var confirm:=id=="restart_confirm"
+	# Keep the eight pause actions reachable on a short landscape screen
+	# without reducing their touch targets. Longer layouts stay single-column.
+	var pause_grid := id == "pause" and short and not portrait
+	if pause_grid: buttons.columns = 2
 	var inset:=18.0 if portrait or short else clampf(area.x*0.058,32,90)
-	var width:=minf(area.x-inset*2, (410.0 if short else 486.0) if sets else (430.0 if mast or online_page else 464.0))
+	var width:=minf(area.x-inset*2, (410.0 if short else 486.0) if sets else (620.0 if pause_grid else 430.0 if mast or online_page else 464.0))
 	frame.offset_left=inset;frame.offset_right=-inset
 	frame.offset_top=0;frame.offset_bottom=-(16.0 if short else 28.0)
 	frame.alignment=BoxContainer.ALIGNMENT_END if portrait or (mast and short) else BoxContainer.ALIGNMENT_CENTER
