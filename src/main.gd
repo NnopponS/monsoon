@@ -285,6 +285,11 @@ func _ready():
 			var approach:Vector3=shop_marks.mali_approach.global_position
 			actor.look_at(Vector3(approach.x,actor.global_position.y,approach.z),Vector3.UP)
 		if k=="ghost":
+			for imported in actor.find_children("*", "AnimationPlayer", true, false):
+				var animator := imported as AnimationPlayer
+				if animator.has_animation("Undertow"):
+					animator.get_animation("Undertow").loop_mode = Animation.LOOP_LINEAR
+					animator.play("Undertow")
 			# the drowned girl must READ at night or the weeping-angel hunt has no
 			# target: faint cold emission on her surfaces + a dim corpse-light that
 			# travels with her — pale figure in the rain, not invisible ripples
@@ -296,7 +301,9 @@ func _ready():
 						var gd:StandardMaterial3D=gmat.duplicate()
 						gd.emission_enabled=true
 						gd.emission=Color("#5a7a8a")
-						gd.emission_energy_multiplier=0.75
+						# Preserve the dark folds and strands; the separate pier
+						# light provides the silhouette without flattening the cloth.
+						gd.emission_energy_multiplier=0.24 if gmat.albedo_texture != null or gmat.albedo_color.v < 0.30 else 0.42
 						gm.set_surface_override_material(gsi,gd)
 			var glight:=OmniLight3D.new()
 			glight.name="ghost_corpse_light"
