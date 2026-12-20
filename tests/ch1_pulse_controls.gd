@@ -44,6 +44,15 @@ func run():
 	g.p.global_position=g.marks.ghost.global_position+Vector3(0,0.01,1.2)
 	g.p.face(g.marks.ghost.global_position)
 	g.interact()
+	# the ghost encounter plays its canon beat before the tuner opens — a player
+	# presses through the dialogue; the fixture must do the same instead of
+	# expecting the sheet in zero frames (audit: fixture-vs-play investigation)
+	for i in 30:
+		if g.page!="canon":break
+		var c:Button=g.ui.buttons.get_child(0) if g.ui.buttons.get_child_count()>0 else null
+		if c==null:break
+		c.pressed.emit()
+		await process_frame
 	ck(g.page=="tune" and g.recorder_view.drawn and g.inv.pulse_index==1,"re-enter resumes")
 	key(KEY_3);ck(g.inv.pulse_index==0 and g.inv.attempts==1 and g.knocks_in_group()==0,"wrong input resets playback and progress")
 	key(KEY_2);key(KEY_1);key(KEY_KP_3)

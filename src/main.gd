@@ -1612,6 +1612,9 @@ func play_canon_voice():
 func show_canon_line():
 	p.locked=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	page="canon"
+	# the tape machine must never overlap the cinematic frame: completing the
+	# pulse sequence hands off to dialogue, and the prop stows with it
+	if recorder_view and recorder_view.drawn:recorder_view.set_drawn(false)
 	if cinematics:
 		if not cinematics.is_active(): cinematics.enter()
 		var cid:=str(DBScript.new().character_of(canon.lines[canon.index])) if canon and canon.index<canon.lines.size() else ""

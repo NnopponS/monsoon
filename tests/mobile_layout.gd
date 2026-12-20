@@ -6,7 +6,7 @@ func run():
 		root.size=s;await process_frame;await process_frame
 		g.sheet("ledger");await process_frame;await process_frame
 		var scale=float(s.x)/g.ui.root.size.x
-		print("screen ",s," logical ",g.ui.root.size," physical body px ",snappedf(g.ui.body.get_theme_font_size("font_size")*scale,.01)," Thai heading size ",g.ui.title.size," last doc option ",g.ui.buttons.get_child(2).get_global_rect())
+		print("screen ",s," logical ",g.ui.root.size," physical body px ",snappedf(g.ui.body.get_theme_font_size("font_size")*scale,.01)," Thai heading size ",g.ui.title.size," last doc option ",g.ui.buttons.get_child(-1).get_global_rect())
 		for p in ["talk","notice","crate","compare","decide","tune"]:
 			g.sheet(p);await process_frame
 			var rect:Rect2=g.ui.buttons.get_child(-1).get_global_rect()
