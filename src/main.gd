@@ -1294,6 +1294,11 @@ func sheet(id:String,feedback:String=""):
 			title=t("เริ่มบทใหม่?","Restart the chapter?")
 			body=t("หลักฐานและความคืบหน้ารอบนี้จะหายไป","Your evidence and progress in this run will be lost.")
 			opts=[["back_pause",t("ยกเลิก","Cancel")],["restart",t("เริ่มบทใหม่","Restart chapter")]]
+		"replace_confirm":
+			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			title=t("เขียนทับบันทึกช่อง 1?","Replace the slot 1 save?")
+			body=t("มีบันทึกเก่าอยู่ การเล่นใหม่จะเขียนทับเมื่อถึงจุดบันทึกแรก — ยังไม่มีอะไรหายตอนนี้","A previous save exists. The new run overwrites it only at its first checkpoint — nothing is lost yet.")
+			opts=[["back_menu",t("ยกเลิก","Cancel")],["replace_begin",t("เริ่มเล่นใหม่","Start new game")]]
 		"shutter":
 			tag=""
 			title=t("สลักประตูตลาด","Market gate bolt")
@@ -1818,7 +1823,14 @@ func act(code:String):
 				ui.say(t("ต้นเก็บเชือก เสาชื่อเหลือแต่รอยผูก","Ton takes the rope. Only its outline remains on the post.") if code=="take_rope" else t("ต้นลอกเครื่องหมาย เชือกยังผูกอยู่ที่เสาชื่อ","Ton copies the markings. The rope stays on the memorial post."))
 			return
 		"begin":
-			if FileAccess.file_exists(SAVE_PATH): DirAccess.remove_absolute(SAVE_PATH)
+			if has_save_slot(1):
+				sheet("replace_confirm")
+				return
+			opening=Opening.new();add_child(opening);opening.setup(self)
+			return
+		"replace_begin":
+			# the old save file is deliberately left untouched here: it is only
+			# replaced when the new run commits its first validated checkpoint write
 			opening=Opening.new();add_child(opening);opening.setup(self)
 			return
 		"continue":
@@ -2599,20 +2611,41 @@ var save_slot:=1
 func save_game():
 	if page in ["cover","online"] or inv.stage in ["","entry"]:return
 	var data:Dictionary={
+		"version":2,
 		"stage":inv.stage,"facts":inv.facts,"trust":inv.trust,"choice":inv.choice,
 		"rope_choice":inv.rope_choice,
 		"pulse_index":inv.pulse_index,"items":ui.inv_items.keys(),
 		"offerings":int(get_meta("offerings_placed",0)),
+		"hp":hp,
 		"flags":[],
 	}
+	# progression flags persist as written: canon beats never replay after a restore,
+	# and chamber/sluice state comes back with the rest of the objective
 	var flags:Array=[]
-	for f in ["sq_kites_done","sq_pots_done","sq_antenna_done","sq_battery_done","sluice_fixed"]:
-		if has_meta(f): flags.append(f)
+	for mk in get_meta_list():
+		var key:=str(mk)
+		if key.begins_with("canon_") or key.begins_with("sq_") or key in ["sluice_fixed","ending_id"]:
+			flags.append(key)
 	data["flags"]=flags
-	var file:=FileAccess.open(slot_path(save_slot),FileAccess.WRITE)
+	# commit through a temporary file so the previous save survives a failed write:
+	# the original stays byte-for-byte intact until the replacement is validated
+	var final_path:=slot_path(save_slot)
+	var tmp_path:=final_path+".tmp"
+	var file:=FileAccess.open(tmp_path,FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
 		file.close()
+		var check_file:=FileAccess.open(tmp_path,FileAccess.READ)
+		var valid:=false
+		if check_file:
+			var back:Variant=JSON.parse_string(check_file.get_as_text())
+			check_file.close()
+			valid=typeof(back)==TYPE_DICTIONARY and back.get("stage","")==inv.stage
+		if valid:
+			DirAccess.rename_absolute(tmp_path,final_path)
+		else:
+			DirAccess.remove_absolute(tmp_path)
+			push_warning("save write validation failed; previous save preserved")
 
 func has_save()->bool:
 	return FileAccess.file_exists(slot_path(save_slot))
@@ -2627,6 +2660,7 @@ func restore_save()->bool:
 	var data:Variant=JSON.parse_string(file.get_as_text())
 	file.close()
 	if typeof(data)!=TYPE_DICTIONARY or not data.has("stage"):return false
+	if int(data.get("version",1))>2:return false
 	# start the world fresh through the opening shell, then skip straight to the checkpoint
 	opening=Opening.new();add_child(opening);opening.setup(self)
 	opening.finish();opening=null
@@ -2639,8 +2673,13 @@ func restore_save()->bool:
 	inv.choice=str(data.get("choice",""))
 	inv.rope_choice=str(data.get("rope_choice",""))
 	inv.pulse_index=int(data.get("pulse_index",0))
+	hp=float(data.get("hp",100.0))
 	for f in data.get("flags",[]):
 		set_meta(str(f),true)
+	# a fight checkpoint never resumes mid-swing: the boatman waits at a readable
+	# approach so the player re-enters the exchange on purpose
+	if inv.stage in ["fight","rope","rally"]:
+		boatman.begin()
 	set_meta("offerings_placed",int(data.get("offerings",0)))
 	# rebuild inventory, hide already-taken world props
 	for id in data.get("items",[]):
@@ -2661,6 +2700,7 @@ func restore_save()->bool:
 		"meet":Vector3(0,0.1,8.5),"investigate":Vector3(0,0.1,6.0),"compare":Vector3(0,0.1,4.0),
 		"decide":Vector3(0,0.1,4.0),"listen":Vector3(-4.0,0.1,-12.0),"rally":Vector3(-3.0,0.1,-12.5),
 		"fight":Vector3(-3.0,0.1,-12.5),"rope":Vector3(-3.0,0.1,-12.5),
+		"act3":Vector3(-7.0,0.1,-2.0),"chamber":Vector3(-7.0,0.1,-2.0),
 	}
 	if spawns.has(inv.stage):
 		p.global_position=spawns[inv.stage]

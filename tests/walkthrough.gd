@@ -254,7 +254,9 @@ func run():
 		if g.knock_audio:
 			await click(2);await click(0);await click(5)
 		check(not g.knock_audio and g.page=="cover","muted knock audio selected from Settings")
-		await click(0);await preload("res://tests/support/ch1_enter_market.gd").proceed(g);await inspect("barrier","shutter");await click(0)
+		await click(0)
+		if g.page=="replace_confirm":await click(1)
+		await preload("res://tests/support/ch1_enter_market.gd").proceed(g);await inspect("barrier","shutter");await click(0)
 		await walk(Vector2(0,4.5))
 		if choice=="copy":
 			var door:=xz(marker("mali_door"))
