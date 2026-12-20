@@ -64,8 +64,15 @@ func run():
 				var area:Rect2=g.ui.root.get_viewport_rect().grow(1.0)
 				ck(area.encloses(g.ui.panel.get_global_rect()),scope+" panel offscreen "+str(g.ui.panel.get_global_rect()))
 				var previous:=Rect2()
+				var scrollable:bool=g.ui.buttons_scroll.follow_focus
 				for b in g.ui.buttons.get_children():
 					var rect:Rect2=b.get_global_rect()
+					if not area.encloses(rect) and scrollable:
+						# choices beyond the fold are fine only if focus scrolling
+						# genuinely brings them into view — measure, never assume
+						b.grab_focus()
+						for tick2 in 12:await process_frame
+						rect=b.get_global_rect()
 					ck(area.encloses(rect) and rect.size.y>=44,scope+" option clipped/too small "+str(rect))
 					ck(not rect.intersects(previous),scope+" overlap")
 					previous=rect

@@ -22,6 +22,7 @@ var eyebrow := Label.new()
 var title := Label.new()
 var body := Label.new()
 var buttons := GridContainer.new()
+var buttons_scroll := ScrollContainer.new()
 var source_copy := ""
 var dot := Control.new()
 var falloff := TextureRect.new()
@@ -156,7 +157,13 @@ func _ready():
 	panel.resized.connect(align_rail)
 	panel.draw.connect(draw_front_register)
 	body.draw.connect(add_folio_corner)
-	actions.add_child(decision_label);actions.add_child(buttons)
+	actions.add_child(decision_label);actions.add_child(buttons_scroll)
+	buttons_scroll.add_child(buttons)
+	buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	buttons_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	# focus-aware scrolling: keyboard/controller/touch focus always stays visible,
+	# so a small screen never strands the last choices below the frame
+	buttons_scroll.follow_focus=true
 	label_style(decision_label,16,Color("#bfd0c9"))
 	decision_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	reading.add_theme_constant_override("separation",1)
@@ -169,10 +176,19 @@ func _ready():
 	get_viewport().size_changed.connect(layout_active)
 	fit(); clear_modal()
 
+func clamp_button_scroll():
+	var area:=root.get_viewport_rect().size
+	var content_h:float=buttons.get_combined_minimum_size().y
+	var avail:float=maxf(96.0,area.y-272.0)
+	buttons_scroll.custom_minimum_size.y=minf(content_h+8.0,avail)
+
 func fit():
 	var area:=root.get_viewport_rect().size
 	stack.custom_minimum_size.x=minf(620.0,maxf(232.0,area.x-86.0))
 	quest.custom_minimum_size.x=minf(560.0,maxf(155.0,area.x-125.0))
+	# the button list takes the space left after the sheet chrome, but never more
+	# than its content needs: short sheets stay compact, long ones scroll
+	clamp_button_scroll()
 	quest.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	label_style(quest,17 if area.x<480 else 18,HUD_BONE)
 	hud.position=Vector2(16 if area.x<480 else 24,18 if area.x<480 else 21)
@@ -307,6 +323,7 @@ func show_sheet(kicker:String,heading:String,copy:String,opts:Array):
 		b.focus_neighbor_top=earlier;b.focus_neighbor_bottom=later
 		b.focus_neighbor_left=earlier;b.focus_neighbor_right=later
 	if not opts_nodes.is_empty():opts_nodes[0].grab_focus()
+	clamp_button_scroll()
 
 func focus_choice(code:String):
 	for b in buttons.get_children():

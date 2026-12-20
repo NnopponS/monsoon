@@ -11,6 +11,7 @@ var _shot_origin := Vector3.ZERO
 var _shot_look := Vector3.ZERO
 var _push := 0.0
 var _hidden_photobombers: Array = []
+var _bar_tweens: Array = []
 
 const ACTOR_KEYS := {
 	"khim": "party_khim", "aom": "party_aom", "ek": "party_ek",
@@ -25,6 +26,8 @@ func setup(ui_root: Control, frame: Control = null) -> void:
 	_frame = frame
 	top_bar = _bar(true)
 	bottom_bar = _bar(false)
+	if not ui_root.get_viewport().size_changed.is_connected(reset_bars):
+		ui_root.get_viewport().size_changed.connect(reset_bars)
 
 func _bar(top: bool) -> ColorRect:
 	var b := ColorRect.new()
@@ -48,15 +51,28 @@ func _bar(top: bool) -> ColorRect:
 	_ui_root.add_child(b)
 	return b
 
+func _kill_bar_tweens() -> void:
+	for tw in _bar_tweens:
+		if is_instance_valid(tw): tw.kill()
+	_bar_tweens.clear()
+
+func _bar_tween() -> Tween:
+	var tw: Tween = top_bar.create_tween()
+	_bar_tweens.append(tw)
+	return tw
+
 func enter() -> void:
 	_active = true
+	# rapid advance must never leave two generations of tweens fighting over the
+	# same bar offsets: kill the previous batch before starting this one
+	_kill_bar_tweens()
 	# dialogue must never lose to the letterbox: the frame draws above the bars
 	if _frame: _frame.z_index = 31
 	var vp := _ui_root.get_viewport_rect().size
 	var h := vp.y * 0.11
-	var tw := top_bar.create_tween()
+	var tw := _bar_tween()
 	tw.tween_property(top_bar, "offset_bottom", h, 0.45).set_trans(Tween.TRANS_CUBIC)
-	var tw2 := bottom_bar.create_tween()
+	var tw2 := _bar_tween()
 	tw2.tween_property(bottom_bar, "offset_top", -h, 0.45).set_trans(Tween.TRANS_CUBIC)
 	if _frame:
 		var twf: Tween = _frame.create_tween()
@@ -64,17 +80,28 @@ func enter() -> void:
 
 func exit() -> void:
 	_active = false
+	_kill_bar_tweens()
 	for a in _hidden_photobombers:
 		if is_instance_valid(a): a.visible = true
 	_hidden_photobombers.clear()
 	if _frame: _frame.z_index = 0
-	var tw: Tween = top_bar.create_tween()
+	var tw: Tween = _bar_tween()
 	tw.tween_property(top_bar, "offset_bottom", 0.0, 0.4)
-	var tw2: Tween = bottom_bar.create_tween()
+	var tw2: Tween = _bar_tween()
 	tw2.tween_property(bottom_bar, "offset_top", 0.0, 0.4)
 	if _frame:
 		var twf: Tween = _frame.create_tween()
 		twf.tween_property(_frame, "offset_bottom", 0.0, 0.4)
+
+func reset_bars() -> void:
+	# resize/rotate or an interrupted transition: bars belong fully offscreen
+	# unless a cinematic is active, in which case they snap to the new height
+	_kill_bar_tweens()
+	var vp := _ui_root.get_viewport_rect().size
+	var h: float = vp.y * 0.11 if _active else 0.0
+	top_bar.offset_bottom = h
+	bottom_bar.offset_top = -h if _active else 0.0
+	if _frame: _frame.offset_bottom = -h - 6.0 if _active else 0.0
 
 func is_active() -> bool:
 	return _active
