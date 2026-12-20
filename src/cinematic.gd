@@ -26,8 +26,9 @@ func setup(ui_root: Control, frame: Control = null) -> void:
 	_frame = frame
 	top_bar = _bar(true)
 	bottom_bar = _bar(false)
-	if not ui_root.get_viewport().size_changed.is_connected(reset_bars):
-		ui_root.get_viewport().size_changed.connect(reset_bars)
+	_wire_resize()
+	if not ui_root.tree_entered.is_connected(_wire_resize):
+		ui_root.tree_entered.connect(_wire_resize)
 
 func _bar(top: bool) -> ColorRect:
 	var b := ColorRect.new()
@@ -50,6 +51,11 @@ func _bar(top: bool) -> ColorRect:
 	b.z_index = 30
 	_ui_root.add_child(b)
 	return b
+
+func _wire_resize() -> void:
+	var vp: Viewport = _ui_root.get_viewport() if is_instance_valid(_ui_root) else null
+	if vp and not vp.size_changed.is_connected(reset_bars):
+		vp.size_changed.connect(reset_bars)
 
 func _kill_bar_tweens() -> void:
 	for tw in _bar_tweens:
