@@ -55,7 +55,11 @@ func read_pixels():
 func still(id:String):
 	if shot_dir=="":return
 	shot_names.append(("th-" if g.ui.th else "en-")+id)
-	for i in 6:
+	# capture synchronization is inherently frame-rate dependent: software GL can
+	# need many physics ticks per rendered frame. wait on the condition itself
+	# with a generous bounded budget instead of a fixed six ticks — the audit's
+	# 01-warning stall was this fixed window expiring under load.
+	for i in 240:
 		if shot_names.is_empty():break
 		await move_tick()
 	check(shot_names.is_empty(),"actual render completed for "+id)
