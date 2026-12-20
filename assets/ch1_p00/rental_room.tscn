@@ -14,8 +14,8 @@
 [node name="RentalInterior"  parent="." instance=ExtResource("set")]
 
 [node name="Envelope" type="Node3D" parent="."]
-position = Vector3(-0.34, 0.78, 0.07)
-rotation = Vector3(0, 0.1396263, 0)
+position = Vector3(-0.34, 0.7746225, 0.074)
+rotation = Vector3(0.0192798, 0.1397362, 0.0113962)
 
 [node name="EnvelopeClosed"  parent="Envelope" instance=ExtResource("close")]
 visible = false
@@ -23,19 +23,19 @@ visible = false
 [node name="EnvelopeOpen"  parent="Envelope" instance=ExtResource("open")]
 
 [node name="TapeFon"  parent="." instance=ExtResource("fon")]
-position = Vector3(-0.14, 0.781, 0.14)
+position = Vector3(-0.14, 0.780005, 0.14)
 rotation = Vector3(0, -0.1919862, 0)
 
 [node name="TapeBlank"  parent="." instance=ExtResource("blank")]
-position = Vector3(0.035, 0.781, 0.15)
+position = Vector3(0.035, 0.780005, 0.15)
 rotation = Vector3(0, 0.1570796, 0)
 
 [node name="PhaKhaoMa"  parent="." instance=ExtResource("fabric")]
 position = Vector3(0.35, 0, 0)
 
 [node name="Recorder" type="Node3D" parent="."]
-position = Vector3(0.32, 0.791, 0.01)
-rotation = Vector3(0, 0.05235988, 0)
+position = Vector3(0.32, 0.7956414, 0.01)
+rotation = Vector3(-0.0054069, 0.052427, -0.024812)
 
 [node name="FatherFieldRecorder"  parent="Recorder" instance=ExtResource("father")]
 position = Vector3(0, 0.049, 0)
