@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-12-19T17:11:13+07:00	frame	Blender first with isolated family folders	Owner wants visual direction before engine work	art/PLAN.md	originals reserved
+2026-12-19T17:11:13+07:00	inventory	Track runtime-generated props separately	Source files omit key interactive objects	src/chamber.gd:113-145	procedural queue open
+2026-12-19T22:47:57.9758722+07:00	fit	Fit accessories per body	Shared head pivot hides crown height differences	art/outskirts/fit.json	14 views staged

@@ -1,0 +1,2914 @@
+[
+ {
+  "node": "room_set",
+  "material": "cord",
+  "triangles": 3264,
+  "bounds_mm": [
+   -98.8,
+   199.4,
+   787.68,
+   -12.74,
+   286.37,
+   800.34
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "linen",
+  "triangles": 972,
+  "bounds_mm": [
+   1040.0,
+   -100.0,
+   418.5,
+   1580.0,
+   250.0,
+   523.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 972,
+  "bounds_mm": [
+   -31.0,
+   263.0,
+   831.5,
+   11.0,
+   329.0,
+   880.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 972,
+  "bounds_mm": [
+   111.0,
+   263.0,
+   831.5,
+   153.0,
+   329.0,
+   880.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 972,
+  "bounds_mm": [
+   -16.0,
+   283.0,
+   858.5,
+   138.0,
+   319.0,
+   885.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "blue",
+  "triangles": 600,
+  "bounds_mm": [
+   930.0,
+   -1490.0,
+   428.0,
+   1670.0,
+   -970.0,
+   468.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 588,
+  "bounds_mm": [
+   -424.5,
+   195.5,
+   782.0,
+   -155.5,
+   274.5,
+   972.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 588,
+  "bounds_mm": [
+   -26.0,
+   162.0,
+   780.5,
+   148.0,
+   316.0,
+   833.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 300,
+  "bounds_mm": [
+   925.0,
+   -1555.0,
+   325.5,
+   1675.0,
+   355.0,
+   428.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 300,
+  "bounds_mm": [
+   -2.0,
+   173.0,
+   829.0,
+   124.0,
+   275.0,
+   837.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "inset",
+  "triangles": 300,
+  "bounds_mm": [
+   -46.0,
+   -288.0,
+   657.0,
+   46.0,
+   -284.0,
+   687.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -1440.0,
+   465.0,
+   1012.5,
+   190.0,
+   595.0,
+   1077.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -1440.0,
+   465.0,
+   2007.5,
+   190.0,
+   595.0,
+   2072.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -649.0,
+   521.0,
+   1060.0,
+   -601.0,
+   579.0,
+   2020.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -375.0,
+   -284.0,
+   619.0,
+   375.0,
+   -266.0,
+   727.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -732.5,
+   -245.0,
+   199.5,
+   -707.5,
+   315.0,
+   236.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   707.5,
+   -245.0,
+   199.5,
+   732.5,
+   315.0,
+   236.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 300,
+  "bounds_mm": [
+   -730.0,
+   292.5,
+   240.0,
+   730.0,
+   327.5,
+   280.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   -1412.5,
+   485.0,
+   995.0,
+   -1347.5,
+   595.0,
+   2090.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   97.5,
+   485.0,
+   995.0,
+   162.5,
+   595.0,
+   2090.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   -725.0,
+   -272.5,
+   605.5,
+   725.0,
+   -227.5,
+   732.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   -744.5,
+   -255.0,
+   573.0,
+   -695.5,
+   365.0,
+   737.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   695.5,
+   -255.0,
+   573.0,
+   744.5,
+   365.0,
+   737.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 300,
+  "bounds_mm": [
+   915.0,
+   -1560.0,
+   248.0,
+   1685.0,
+   400.0,
+   330.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -1470.0,
+   341.0,
+   996.0,
+   220.0,
+   571.0,
+   1040.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -785.0,
+   227.75,
+   738.0,
+   785.0,
+   402.25,
+   780.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -785.0,
+   51.75,
+   738.0,
+   785.0,
+   226.25,
+   780.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -785.0,
+   -124.25,
+   738.0,
+   785.0,
+   50.25,
+   780.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -785.0,
+   -300.25,
+   738.0,
+   785.0,
+   -125.75,
+   780.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -950.0,
+   -511.5,
+   415.0,
+   -630.0,
+   -448.5,
+   441.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -950.0,
+   -576.5,
+   415.0,
+   -630.0,
+   -513.5,
+   441.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 300,
+  "bounds_mm": [
+   -950.0,
+   -641.5,
+   415.0,
+   -630.0,
+   -578.5,
+   441.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   813.8,
+   -231.0,
+   188.5,
+   816.2
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   820.1,
+   -231.0,
+   188.5,
+   822.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   826.4,
+   -231.0,
+   188.5,
+   828.8
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   832.7,
+   -231.0,
+   188.5,
+   835.1
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   839.0,
+   -231.0,
+   188.5,
+   841.4
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   845.3,
+   -231.0,
+   188.5,
+   847.7
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   851.6,
+   -231.0,
+   188.5,
+   854.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   857.9,
+   -231.0,
+   188.5,
+   860.3
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   864.2,
+   -231.0,
+   188.5,
+   866.6
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   870.5,
+   -231.0,
+   188.5,
+   872.9
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   876.8,
+   -231.0,
+   188.5,
+   879.2
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   883.1,
+   -231.0,
+   188.5,
+   885.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 300,
+  "bounds_mm": [
+   -403.0,
+   183.5,
+   889.4,
+   -231.0,
+   188.5,
+   891.8
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "edge",
+  "triangles": 300,
+  "bounds_mm": [
+   -787.0,
+   -309.0,
+   727.5,
+   787.0,
+   -295.0,
+   760.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "brass",
+  "triangles": 300,
+  "bounds_mm": [
+   -409.0,
+   184.0,
+   904.0,
+   -171.0,
+   188.0,
+   950.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 300,
+  "bounds_mm": [
+   475.0,
+   495.5,
+   1896.5,
+   1065.0,
+   550.5,
+   1951.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 300,
+  "bounds_mm": [
+   1112.5,
+   511.0,
+   1111.5,
+   1187.5,
+   545.0,
+   1218.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   475.0,
+   461.5,
+   1901.0,
+   507.0,
+   518.5,
+   1945.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   1034.0,
+   461.5,
+   1901.0,
+   1066.0,
+   518.5,
+   1945.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   21.0,
+   241.0,
+   836.0,
+   43.0,
+   255.0,
+   848.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   51.0,
+   241.0,
+   836.0,
+   73.0,
+   255.0,
+   848.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   81.0,
+   241.0,
+   836.0,
+   103.0,
+   255.0,
+   848.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   21.0,
+   223.0,
+   835.0,
+   43.0,
+   237.0,
+   847.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   51.0,
+   223.0,
+   835.0,
+   73.0,
+   237.0,
+   847.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   81.0,
+   223.0,
+   835.0,
+   103.0,
+   237.0,
+   847.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   21.0,
+   205.0,
+   834.0,
+   43.0,
+   219.0,
+   846.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   51.0,
+   205.0,
+   834.0,
+   73.0,
+   219.0,
+   846.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   81.0,
+   205.0,
+   834.0,
+   103.0,
+   219.0,
+   846.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   21.0,
+   187.0,
+   833.0,
+   43.0,
+   201.0,
+   845.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   51.0,
+   187.0,
+   833.0,
+   73.0,
+   201.0,
+   845.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 300,
+  "bounds_mm": [
+   81.0,
+   187.0,
+   833.0,
+   103.0,
+   201.0,
+   845.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "flat",
+  "triangles": 300,
+  "bounds_mm": [
+   1136.0,
+   499.0,
+   1145.0,
+   1164.0,
+   513.0,
+   1191.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "paper",
+  "triangles": 300,
+  "bounds_mm": [
+   -677.5,
+   132.0,
+   782.5,
+   -462.5,
+   288.0,
+   795.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "black",
+  "triangles": 300,
+  "bounds_mm": [
+   -417.5,
+   187.5,
+   791.0,
+   -162.5,
+   198.5,
+   965.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ivory",
+  "triangles": 248,
+  "bounds_mm": [
+   404.26,
+   120.23,
+   1039.8,
+   545.69,
+   262.62,
+   1101.4
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "black",
+  "triangles": 240,
+  "bounds_mm": [
+   -400.5,
+   229.5,
+   966.0,
+   -179.5,
+   240.5,
+   1018.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 216,
+  "bounds_mm": [
+   -605.0,
+   181.0,
+   797.0,
+   -527.0,
+   259.0,
+   869.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 192,
+  "bounds_mm": [
+   502.2,
+   209.49,
+   796.36,
+   612.98,
+   260.96,
+   1151.89
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "brass",
+  "triangles": 140,
+  "bounds_mm": [
+   -44.74,
+   -303.0,
+   657.08,
+   44.74,
+   -287.13,
+   674.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "ceramic",
+  "triangles": 140,
+  "bounds_mm": [
+   -535.42,
+   215.0,
+   817.13,
+   -496.44,
+   225.0,
+   859.86
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "jade",
+  "triangles": 128,
+  "bounds_mm": [
+   406.67,
+   122.45,
+   1044.8,
+   544.44,
+   261.41,
+   1141.59
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "jade",
+  "triangles": 96,
+  "bounds_mm": [
+   523.0,
+   161.0,
+   781.0,
+   657.0,
+   295.0,
+   798.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "jade",
+  "triangles": 96,
+  "bounds_mm": [
+   462.69,
+   176.35,
+   1116.48,
+   523.92,
+   238.11,
+   1157.68
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "cord",
+  "triangles": 84,
+  "bounds_mm": [
+   1079.81,
+   537.0,
+   1195.99,
+   1154.9,
+   544.6,
+   1926.9
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "steel",
+  "triangles": 80,
+  "bounds_mm": [
+   -215.0,
+   176.0,
+   815.0,
+   -185.0,
+   186.0,
+   845.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "steel",
+  "triangles": 80,
+  "bounds_mm": [
+   -215.0,
+   176.0,
+   864.0,
+   -185.0,
+   186.0,
+   894.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "steel",
+  "triangles": 72,
+  "bounds_mm": [
+   -180.68,
+   241.3,
+   967.4,
+   -119.31,
+   265.79,
+   1145.58
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "tar",
+  "triangles": 72,
+  "bounds_mm": [
+   -208.86,
+   173.0,
+   821.0,
+   -191.14,
+   175.0,
+   839.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "tar",
+  "triangles": 72,
+  "bounds_mm": [
+   -208.86,
+   173.0,
+   870.0,
+   -191.14,
+   175.0,
+   888.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "bulb",
+  "triangles": 64,
+  "bounds_mm": [
+   500.0,
+   472.0,
+   1909.0,
+   1040.0,
+   496.0,
+   1933.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaster",
+  "triangles": 48,
+  "bounds_mm": [
+   -1780.0,
+   560.0,
+   0.0,
+   1780.0,
+   680.0,
+   2700.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 48,
+  "bounds_mm": [
+   950.0,
+   290.0,
+   2.0,
+   1010.0,
+   350.0,
+   330.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 48,
+  "bounds_mm": [
+   1580.0,
+   290.0,
+   2.0,
+   1640.0,
+   350.0,
+   330.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 48,
+  "bounds_mm": [
+   950.0,
+   -1500.0,
+   2.0,
+   1010.0,
+   -1440.0,
+   330.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 48,
+  "bounds_mm": [
+   1580.0,
+   -1500.0,
+   2.0,
+   1640.0,
+   -1440.0,
+   330.0
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 44,
+  "bounds_mm": [
+   -208.0,
+   171.0,
+   822.0,
+   -192.0,
+   174.0,
+   838.0
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 44,
+  "bounds_mm": [
+   -208.0,
+   171.0,
+   871.0,
+   -192.0,
+   174.0,
+   887.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -762.99,
+   291.0,
+   9.36,
+   -681.01,
+   369.0,
+   716.99
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -762.99,
+   -274.0,
+   9.36,
+   -681.01,
+   -196.0,
+   716.99
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   681.01,
+   291.0,
+   9.36,
+   762.99,
+   369.0,
+   716.99
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   681.01,
+   -274.0,
+   9.36,
+   762.99,
+   -196.0,
+   716.99
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -949.97,
+   -503.98,
+   4.9,
+   -889.04,
+   -450.01,
+   419.55
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -949.97,
+   -634.99,
+   4.9,
+   -889.04,
+   -581.02,
+   419.55
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -690.96,
+   -503.98,
+   4.9,
+   -630.03,
+   -450.01,
+   419.55
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "darkwood",
+  "triangles": 32,
+  "bounds_mm": [
+   -690.96,
+   -634.99,
+   4.9,
+   -630.03,
+   -581.02,
+   419.55
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 32,
+  "bounds_mm": [
+   -1127.0,
+   628.0,
+   1045.0,
+   -1113.0,
+   642.0,
+   2040.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 32,
+  "bounds_mm": [
+   -867.0,
+   628.0,
+   1045.0,
+   -853.0,
+   642.0,
+   2040.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 32,
+  "bounds_mm": [
+   -607.0,
+   628.0,
+   1045.0,
+   -593.0,
+   642.0,
+   2040.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 32,
+  "bounds_mm": [
+   -347.0,
+   628.0,
+   1045.0,
+   -333.0,
+   642.0,
+   2040.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "iron",
+  "triangles": 32,
+  "bounds_mm": [
+   -87.0,
+   628.0,
+   1045.0,
+   -73.0,
+   642.0,
+   2040.0
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 28,
+  "bounds_mm": [
+   -412.3,
+   185.0,
+   796.7,
+   -405.7,
+   189.0,
+   803.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 28,
+  "bounds_mm": [
+   -412.3,
+   185.0,
+   952.7,
+   -405.7,
+   189.0,
+   959.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 28,
+  "bounds_mm": [
+   -174.3,
+   185.0,
+   796.7,
+   -167.7,
+   189.0,
+   803.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 28,
+  "bounds_mm": [
+   -174.3,
+   185.0,
+   952.7,
+   -167.7,
+   189.0,
+   959.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -434.5,
+   180.5,
+   780.1,
+   -143.5,
+   285.5,
+   780.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -429.5,
+   187.0,
+   780.48,
+   -150.5,
+   281.0,
+   780.73
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -426.5,
+   187.0,
+   786.5,
+   -153.5,
+   195.0,
+   789.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -426.5,
+   187.0,
+   961.5,
+   -153.5,
+   195.0,
+   964.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -200.64,
+   170.0,
+   829.24,
+   -193.24,
+   171.0,
+   835.92
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -206.08,
+   170.0,
+   878.33,
+   -199.25,
+   171.0,
+   885.63
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -313.0,
+   181.0,
+   908.5,
+   -311.0,
+   183.0,
+   945.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -411.0,
+   184.5,
+   799.55,
+   -407.0,
+   185.5,
+   800.45
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -411.0,
+   184.5,
+   955.55,
+   -407.0,
+   185.5,
+   956.45
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -173.0,
+   184.5,
+   799.55,
+   -169.0,
+   185.5,
+   800.45
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -173.0,
+   184.5,
+   955.55,
+   -169.0,
+   185.5,
+   956.45
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -99.5,
+   256.5,
+   786.5,
+   -86.5,
+   283.5,
+   801.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -116.5,
+   261.0,
+   797.0,
+   -87.5,
+   279.0,
+   799.0
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -112.5,
+   264.5,
+   798.7,
+   -111.5,
+   275.5,
+   799.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -108.5,
+   264.5,
+   798.7,
+   -107.5,
+   275.5,
+   799.3
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 12,
+  "bounds_mm": [
+   -104.5,
+   264.5,
+   798.7,
+   -103.5,
+   275.5,
+   799.3
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "tile",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -2500.0,
+   -90.0,
+   1775.0,
+   1200.0,
+   0.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1442.0,
+   -2490.0,
+   0.0,
+   -1438.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -962.0,
+   -2490.0,
+   0.0,
+   -958.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -482.0,
+   -2490.0,
+   0.0,
+   -478.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -2.0,
+   -2490.0,
+   0.0,
+   2.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   478.0,
+   -2490.0,
+   0.0,
+   482.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   958.0,
+   -2490.0,
+   0.0,
+   962.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   1438.0,
+   -2490.0,
+   0.0,
+   1442.0,
+   1110.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   978.0,
+   0.0,
+   1775.0,
+   982.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   488.0,
+   0.0,
+   1775.0,
+   492.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -2.0,
+   0.0,
+   1775.0,
+   2.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -492.0,
+   0.0,
+   1775.0,
+   -488.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -982.0,
+   0.0,
+   1775.0,
+   -978.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -1472.0,
+   0.0,
+   1775.0,
+   -1468.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -1962.0,
+   0.0,
+   1775.0,
+   -1958.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "sage",
+  "triangles": 12,
+  "bounds_mm": [
+   -1775.0,
+   -2452.0,
+   0.0,
+   1775.0,
+   -2448.0,
+   2.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaster",
+  "triangles": 12,
+  "bounds_mm": [
+   -1825.0,
+   -2870.0,
+   0.0,
+   -1735.0,
+   630.0,
+   2680.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaster",
+  "triangles": 12,
+  "bounds_mm": [
+   1735.0,
+   -2870.0,
+   0.0,
+   1825.0,
+   630.0,
+   2680.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "inset",
+  "triangles": 12,
+  "bounds_mm": [
+   -1760.0,
+   523.0,
+   3.0,
+   1760.0,
+   561.0,
+   153.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "woodside",
+  "triangles": 12,
+  "bounds_mm": [
+   -1760.0,
+   518.5,
+   147.0,
+   1760.0,
+   561.5,
+   165.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1041.0,
+   468.5,
+   1660.0,
+   -1039.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1058.0,
+   468.5,
+   1660.0,
+   -1056.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1075.0,
+   468.5,
+   1660.0,
+   -1073.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1092.0,
+   468.5,
+   1660.0,
+   -1090.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1109.0,
+   468.5,
+   1660.0,
+   -1107.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1126.0,
+   468.5,
+   1660.0,
+   -1124.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1143.0,
+   468.5,
+   1660.0,
+   -1141.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1160.0,
+   468.5,
+   1660.0,
+   -1158.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1177.0,
+   468.5,
+   1660.0,
+   -1175.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1194.0,
+   468.5,
+   1660.0,
+   -1192.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1211.0,
+   468.5,
+   1660.0,
+   -1209.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1228.0,
+   468.5,
+   1660.0,
+   -1226.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1245.0,
+   468.5,
+   1660.0,
+   -1243.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1262.0,
+   468.5,
+   1660.0,
+   -1260.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1279.0,
+   468.5,
+   1660.0,
+   -1277.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1296.0,
+   468.5,
+   1660.0,
+   -1294.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1313.0,
+   468.5,
+   1660.0,
+   -1311.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1330.0,
+   468.5,
+   1660.0,
+   -1328.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1347.0,
+   468.5,
+   1660.0,
+   -1345.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1364.0,
+   468.5,
+   1660.0,
+   -1362.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1381.0,
+   468.5,
+   1660.0,
+   -1379.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1398.0,
+   468.5,
+   1660.0,
+   -1396.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "plaid",
+  "triangles": 12,
+  "bounds_mm": [
+   940.0,
+   -1415.0,
+   468.5,
+   1660.0,
+   -1413.0,
+   471.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "nail",
+  "triangles": 12,
+  "bounds_mm": [
+   1141.0,
+   528.5,
+   1316.5,
+   1159.0,
+   543.5,
+   1323.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "nail",
+  "triangles": 12,
+  "bounds_mm": [
+   1141.0,
+   528.5,
+   1606.5,
+   1159.0,
+   543.5,
+   1613.5
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "nail",
+  "triangles": 12,
+  "bounds_mm": [
+   1141.0,
+   528.5,
+   1846.5,
+   1159.0,
+   543.5,
+   1853.5
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   34.5,
+   244.0,
+   848.2,
+   35.5,
+   252.0,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   94.5,
+   244.0,
+   848.2,
+   95.5,
+   252.0,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   34.5,
+   226.0,
+   847.2,
+   35.5,
+   234.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   88.5,
+   226.0,
+   847.2,
+   89.5,
+   234.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   34.5,
+   208.0,
+   846.2,
+   35.5,
+   216.0,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   64.5,
+   208.0,
+   846.2,
+   65.5,
+   216.0,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   58.5,
+   208.0,
+   846.2,
+   59.5,
+   216.0,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   94.5,
+   208.0,
+   846.2,
+   95.5,
+   216.0,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   64.5,
+   190.0,
+   845.2,
+   65.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   58.5,
+   190.0,
+   845.2,
+   59.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   94.5,
+   190.0,
+   845.2,
+   95.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 4,
+  "bounds_mm": [
+   88.5,
+   190.0,
+   845.2,
+   89.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   251.5,
+   848.2,
+   65.0,
+   252.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   64.5,
+   248.0,
+   848.2,
+   65.5,
+   252.0,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   243.5,
+   848.2,
+   65.0,
+   244.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   58.5,
+   244.0,
+   848.2,
+   59.5,
+   248.0,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   247.5,
+   848.2,
+   65.0,
+   248.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   251.5,
+   848.2,
+   95.0,
+   252.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   243.5,
+   848.2,
+   95.0,
+   244.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   247.5,
+   848.2,
+   95.0,
+   248.5,
+   848.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   28.5,
+   230.0,
+   847.2,
+   29.5,
+   234.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   29.0,
+   229.5,
+   847.2,
+   35.0,
+   230.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   233.5,
+   847.2,
+   65.0,
+   234.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   64.5,
+   226.0,
+   847.2,
+   65.5,
+   230.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   225.5,
+   847.2,
+   65.0,
+   226.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   58.5,
+   230.0,
+   847.2,
+   59.5,
+   234.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   229.5,
+   847.2,
+   65.0,
+   230.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   233.5,
+   847.2,
+   95.0,
+   234.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   94.5,
+   226.0,
+   847.2,
+   95.5,
+   230.0,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   225.5,
+   847.2,
+   95.0,
+   226.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   229.5,
+   847.2,
+   95.0,
+   230.5,
+   847.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   29.0,
+   215.5,
+   846.2,
+   35.0,
+   216.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   215.5,
+   846.2,
+   65.0,
+   216.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   207.5,
+   846.2,
+   65.0,
+   208.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   211.5,
+   846.2,
+   65.0,
+   212.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   215.5,
+   846.2,
+   95.0,
+   216.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   207.5,
+   846.2,
+   95.0,
+   208.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   88.5,
+   212.0,
+   846.2,
+   89.5,
+   216.0,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   211.5,
+   846.2,
+   95.0,
+   212.5,
+   846.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   29.0,
+   197.5,
+   845.2,
+   35.0,
+   198.5,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   34.5,
+   194.0,
+   845.2,
+   35.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   28.5,
+   194.0,
+   845.2,
+   29.5,
+   198.0,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   29.0,
+   193.5,
+   845.2,
+   35.0,
+   194.5,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   197.5,
+   845.2,
+   65.0,
+   198.5,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   59.0,
+   189.5,
+   845.2,
+   65.0,
+   190.5,
+   845.2
+  ]
+ },
+ {
+  "node": "Radio trim and telephone repair",
+  "material": "Hand enamel",
+  "triangles": 2,
+  "bounds_mm": [
+   89.0,
+   193.5,
+   845.2,
+   95.0,
+   194.5,
+   845.2
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1085.0,
+   85.0,
+   575.0,
+   1142.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1210.0,
+   85.0,
+   575.0,
+   1267.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1335.0,
+   85.0,
+   575.0,
+   1392.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1460.0,
+   85.0,
+   575.0,
+   1517.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1585.0,
+   85.0,
+   575.0,
+   1642.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1710.0,
+   85.0,
+   575.0,
+   1767.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1835.0,
+   85.0,
+   575.0,
+   1892.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "wood",
+  "triangles": 2,
+  "bounds_mm": [
+   -593.0,
+   549.0,
+   1960.0,
+   85.0,
+   575.0,
+   2017.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "rain",
+  "triangles": 2,
+  "bounds_mm": [
+   -1385.0,
+   680.0,
+   1035.0,
+   135.0,
+   680.0,
+   2050.0
+  ]
+ },
+ {
+  "node": "room_set",
+  "material": "scale",
+  "triangles": 2,
+  "bounds_mm": [
+   -405.0,
+   183.0,
+   908.0,
+   -175.0,
+   183.0,
+   946.0
+  ]
+ }
+]

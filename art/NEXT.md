@@ -1,0 +1,91 @@
+# MONSOON | One measured step at a time
+
+68/68 source pairs staged, 51 procedural candidates and 37 alternatives separate. Approval pending. Leave assets and src intact. No Godot runs yet.
+
+**Cursor A02** Owner review of staged options. See [review](REVIEW.md) and [tools log](tools/TTD.md). Owner reconfirmed Blender only.
+
+## PowerShell verification from repository root
+
+~~~powershell
+$blender = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe'
+python art/handoff.py
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/pickup.py
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/pickup.py -- --desk-fit
+Get-Content art/tools/TTD.md -Tail 6
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/seat.py
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/desk_support.py
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/desk_views.py
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/contact.py -- refit
+& $blender -b -t 3 --python-exit-code 1 -P art/tools/gauge.py -- refit
+~~~
+
+## Closed SWE-2.1 Max assignments
+
+The five workers delivered drafts. All 21 registered edits passed fresh temporary round trips. Refer to market/build.py for the active modules. Do not relaunch completed sessions.
+
+| Rows | Module | Session |
+|---|---|---|
+| M03–05 | woven.py + lob.py | fern-mallow |
+| M06–08 | ritual.py | copper-guanaco |
+| M09–12 | fruit.py + produce.py | funny-product |
+| M13–15 | freight.py | fragrant-galley |
+| M16–23 | flora.py + canopy.py | grey-lighter |
+
+## Copy into Devin on the same checkout
+
+> Read AGENTS.md and .agents/skills/monsoon-art/SKILL.md, including lessons.md. Read art/NEXT.md. Resume the cursor from disk, complete one measured step at a time and update the cursor after every step. Continue in order within Blender scope while budget permits. Keep original assets intact. Leave a precise command before stopping.
+
+## Blender queue
+
+Work one row at a time. Log evidence in the named family. Keep every trial outside masters and exports until it passes. Update this cursor before switching tasks.
+
+| Step | Action | Evidence required to advance |
+|---|---|---|
+| O17a done | Inspect src/outskirts.gd lines 74 to 224. Compare places/exports/school.glb and temple.glb with dressing code. | List dimensions, existing geometry and missing pieces in outskirts/TTD.md. Separate instanced trim from unique props. |
+| O17b done | Reuse the existing 1.40 m Flag greenboard and test a blank inset plate on a school copy. | Show its face from the actual approach with the school rotation applied. Preserve a blank surface for Thai type. |
+| O17c done | Create one 0.34 by 0.44 m rain-curled poster and test three placements. | Verify wall clearance and readable silhouette. Keep printed words out of the mesh. |
+| O18a done | Compare existing kit jar with the temple and school water stations. | Measure rim and build only missing dipper or support. Show contact from above and the path. |
+| O18b done | Check hall louvers, trim, lamp and chalk against the source. | Record reuse or a specific missing model. Keep light and ground marks procedural. |
+| O18c done | Compare the two-post noticeboard, X braces, flag line and yard ball against places/build.py. | One missing asset per trial. Show clearance at the front stairs. |
+| O19 tested | Render the two basket bodies from behind at widest arm swing. | Reject intersections or detached straps. Check the two source body scales separately. |
+| P14 tested | Check wrist seams and compare remaining cast crown topology to Mali. | Confirm an actual open boundary per rig before any fill. Preserve skin weights and UV seams. |
+| V01 tested | Compare palm_v0 and v1 at matched distance, then soften v2 tip falloff on a copy. | Keep frond attachments. Record primitive counts and screenshots. |
+| V02 tested | Test a material merge on tree_v1 only after checking named-node consumers. | Compare projected shape, supports, textures, triangle and primitive counts. Do not claim runtime gains. |
+| A01 tested | Check hauler rope and cutter silhouettes and recorder moving clearances. | One pose and one risk per iteration. Identify unavailable runtime-only poses. |
+| O20 tested | Compare the existing rigid loop with a smooth textile sling in a disposable copy. | Track vessel, strap and shoulder gap independently across 52 frames. Inspect both sides. |
+| P15 tested | Isolate the 70 wrist-weighted boundary edges per side on player and villagers. | Classify the loops before attempting topology changes. Compare to Mali under motion. |
+| H08 tested | Reduce repeated detail on mechanical props and track retained anchors. | Confirm the reimported moving child still rotates independently. |
+| H09 tested | Reduce repeated links and whipping. | Reimport and compare motion and support. |
+| K10 tested | Compare the receipt underside to the main rice sack. | 121 support samples passed. See kit/alternatives/receipt.png. |
+| H10 tested | Inventory entrance part parents and material slots. | Identify fixed groups before merging. Preserve the 127 mm travel test and named sockets. |
+| H11 tested | Check the revised shot from the street and inside. | Compare signs and keeper silhouette. Keep lever travel clear through the motion. |
+| O21 tested | Simplify the poster grid where there is no colour or depth change. | Preserve the kite, pins, curled edge and all three placement tests. Target fewer than 800 triangles. |
+| C10 tested | Measure support and overlap for every bundle on the exported chamber. | Report the worst unsupported base, deepest contact and candle clearance by instance. |
+| C11 no relocation needed | Correct failed placements on a copy. | Preserve 26 bundles, four markers, valve root and water level. Render shelf front and side. |
+| C12 tested | Compare a distant shelf option with reduced knot and tie costs. | Measure triangles, primitives and silhouette at equal framing. Keep individual near assets intact. |
+| M24 tested | Trace market offering and produce consumers before joining by material. | Prove material tint and attachment assumptions. Test flowers first. |
+| M25 tested | Generate matched stills for the bananas, sack, kite and basket options using compare.capture. | Inspect UV seams and cord contact. Retain the original node-preserving set. |
+| T16 tested | Measure room_set geometry and find the three costliest parts. | Trace material and interaction dependencies into src. Identify which parts can be simplified. |
+| T17 tested | Make an isolated lower-cost room option for the most expensive noninteractive component. | Lock the view and marker transforms. Compare silhouettes and any labelled textures. |
+| T18 tested | Project the pillow against CameraWide and EnvelopeFocus. | Compare landscape and portrait. |
+| T19 tested | Check pillow support. | Compare 1632 samples against the sage mattress. |
+| T20 tested | Measure the cord in CameraPhone using room_view.py and ch1_opening.gd. | Identify the winding, its endpoints and projected wire width. Include the portrait camera offset. |
+| T21 rejected | Try a lighter winding on an isolated copy only if projected error allows. | Check endpoints, wire separation, phone lettering and matched close-ups before retaining it. |
+| T22 tested | Compare combined savings with the primary room. | Count primitives and triangles, verify UVs and transforms and report any silhouette change. |
+| T23 tested | Check fringe and cloth against all recorder versions. | Compare contacts with the original cloth. |
+| T24 tested | Simulate the pickup in Blender. | Record overlaps by frame with and without 8 mm lift. |
+| T25 tested | Sample both guards on the cloth at +8 mm. | Report gaps, contact footprint and tipping risk. |
+| T26 tested | Test a supported placement in the two recorder views. | Move engraving with parent. Keep camera and target fixed. Compare the original and revised views. |
+| T27 tested | Check early pickup at finer intervals and include fringe. | Record first and worst contact. Keep any pose study outside runtime. |
+| T28 tested | Extend tools/desk.py to 390 by 844 for the doubt beat. Use the portrait camera offset from src/ch1_opening.gd. | Project plate corners and verify the Thai mark against the staged artwork. Distinguish clipping from readability. |
+| T29 tested | Check the fitted recorder against the actual room and other desk props in rental_room.tscn. | Include the plate and both tape states. Compare triangle pairs before and after. |
+| T30 tested | Recheck pickup with the intended parent Euler rotation order. | Compare the Blender tilt composition to the scripted rotation and report worst contact. No runtime edits. |
+| T31 tested | Use the plate transform in tools/desk.py. Sample the underside against the lid and screws. | Record gap and penetration at each corner and centre. Check against the source. |
+| T32 skipped (supported) | If unsupported, try a separate plate shim in Blender. | Preserve name texture and fastener centres. Repeat portrait framing and pickup checks. |
+| T33 tested | Inspect both cassettes and packet edge contacts at the desk. | Measure support with the scene transforms from pickup.py. Keep open and closed states separate. |
+| T34 tested | Fit both tapes and packet to the desk in Blender only. | Check footprint, penetration and open-state neighbours. |
+| A02 | Present REVIEW.md, unsettled costs and all unresolved contacts to the owner. | Record explicit approval and exact chosen versions before any integration. |
+
+## After approval
+
+Follow docs/GAME-AUDIT.md section 7. First isolate Godot profiles and prove a sentinel save survives. Give checkpoint restoration, pause, dialogue and VO separate tests. Keep B device traces, C street, D fight and E route checks separate. Never run tests/walkthrough.gd on the normal profile.

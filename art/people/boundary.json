@@ -1,0 +1,162 @@
+{
+  "mali": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    }
+  },
+  "party_aom": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    }
+  },
+  "party_ek": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    }
+  },
+  "party_khim": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 0,
+      "R_wrist_boundary_edges": 0
+    }
+  },
+  "player": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    }
+  },
+  "villager_a": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    }
+  },
+  "villager_b": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    }
+  },
+  "villager_c": {
+    "original": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "staged": {
+      "rim_points": 48,
+      "open_rim_edges": 48,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    },
+    "refit": {
+      "rim_points": 49,
+      "open_rim_edges": 0,
+      "L_wrist_boundary_edges": 70,
+      "R_wrist_boundary_edges": 70
+    }
+  }
+}
