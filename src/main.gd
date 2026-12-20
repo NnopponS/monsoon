@@ -999,6 +999,9 @@ func climb_house(cp:Dictionary):
 var _chamber_glows:Array=[]
 var _item_glows:Array=[]
 var _glow_scan_done:=false
+var _surface_nodes:Array=[]
+var _surface_scan_done:=false
+var _surface_hidden:=false
 
 func _update_chamber_glows():
 	if not _glow_scan_done:
@@ -1008,6 +1011,20 @@ func _update_chamber_glows():
 		for gi2 in find_children("item_pickup_glow","OmniLight3D",true,false):
 			_item_glows.append(gi2)
 	var underground:bool=p.global_position.y<-1.2
+	# milestone B culling: underground the chamber is fully enclosed, so every
+	# surface district mesh is provably invisible — hide the lot and restore on
+	# surfacing. this is the single largest draw-call saving in the game.
+	if not _surface_scan_done and is_instance_valid(world):
+		_surface_scan_done=true
+		for c in world.get_children():
+			if not (c is Node3D):continue
+			if c.name=="ServiceChamber":continue
+			if (c as Node3D).global_position.y<-1.0:continue
+			_surface_nodes.append(c)
+	if underground!=_surface_hidden:
+		_surface_hidden=underground
+		for sn in _surface_nodes:
+			if is_instance_valid(sn):sn.visible=not underground
 	for gl3 in _chamber_glows:
 		if is_instance_valid(gl3) and gl3.visible!=underground: gl3.visible=underground
 	for gi3 in _item_glows:

@@ -159,6 +159,14 @@ func click(n:int):
 		await process_frame
 	await drain_canon()
 
+func click_action(action:String):
+	for bi in g.ui.buttons.get_child_count():
+		var b:Button=g.ui.buttons.get_child(bi)
+		if str(b.get_meta("choice",""))==action:
+			await click(bi)
+			return
+	push_error("no button for action "+action)
+
 func drain_canon():
 	await process_frame
 	await process_frame
@@ -237,22 +245,22 @@ func run():
 		check(g.ui.modal and g.page=="cover","starts at the real chapter cover")
 		check(not g.recorder_view.drawn,"no recorder at cover")
 		if choice=="publish":
-			await click(2)
+			await click_action("settings")
 			for i in 8: await process_frame
-			await click(3)
+			await click_action("lang")
 			for i in 8: await process_frame
 			# the language toggle must actually flip before backing out; retry the
 			# affordance once if the first click raced the sheet rebuild
 			if g.ui.th:
-				await click(3)
+				await click_action("lang")
 				for i in 8: await process_frame
-			await click(5)
+			await click_action("back_menu")
 			for i in 6: await process_frame
 			check(not g.ui.th and g.page=="cover","second new game changes language in Settings")
 		# Use the same settings affordance as a player. Off persists into the second route.
 		check(g.ui.th==(choice=="copy"),"correct language for route")
 		if g.knock_audio:
-			await click(2);await click(0);await click(5)
+			await click_action("settings");await click_action("sound");await click_action("back_menu")
 		check(not g.knock_audio and g.page=="cover","muted knock audio selected from Settings")
 		await click(0)
 		if g.page=="replace_confirm":await click(1)
