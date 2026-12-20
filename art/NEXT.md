@@ -89,6 +89,7 @@ Work one row at a time. Log evidence in the named family. Keep every trial outsi
 | A04 done | All 68 source pairs integrated plus owner-approved alternatives (mali refit, stepsire-near, recorder detail, tree/palm merges, static-prop batch) and desk-fit placements. Walkthrough 483/483, chapter_flow 82/82, opening 24/24 after full integration. | verified end-to-end |
 | A04b done | Owner-reported joypad bug: A never activated focused sheet options (no ui_accept binding) — fixed in input handler, regression test tests/joypad_ui.gd. Recorded in GAME-AUDIT open QA. |
 | A05 | GAME-AUDIT milestone B in progress: quality presets done (0.6/0.75/1.0 render scale, high-only lamp shadows, persisted). NEXT PRECISE STEP: hide surface world nodes while player underground (use the existing y<-1.2 underground signal in main.gd near line 1010; ServiceChamber must stay visible; group or name-tag surface nodes first — the world root is flat with hundreds of siblings), then benchmark harness measuring frame times per preset, then device traces. | Measurable frame-time saving with matched images. |
+| A06 done | Milestone C rendered captures: sync repair landed; full rendered walkthrough 515 checks 0 failed both endings under software GL with real framebuffer pixels — 16 captures per run covering warning/missed/braced/rope/done. Device-matched images still need real hardware. | verified |
 
 ## After approval
 
