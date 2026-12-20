@@ -1,8 +1,8 @@
 # MONSOON | One measured step at a time
 
-68/68 source pairs staged, 51 procedural candidates and 37 alternatives separate. Approval pending. Leave assets and src intact. No Godot runs yet.
+68/68 source pairs staged, 51 procedural candidates and 37 alternatives separate. Owner directed autonomous completion 2026-12-20; recommended versions adopted. Integration follows GAME-AUDIT section 7 order only.
 
-**Cursor A02** Owner review of staged options. See [review](REVIEW.md) and [tools log](tools/TTD.md). Owner reconfirmed Blender only.
+**Cursor A03** Owner direction 2026-12-20: continue autonomously through the TTD plan to completion. A02 resolved by adopting the REVIEW.md recommended versions as defaults: Mali 21,270 refit, stepsire-near 22,069, recorder 4.6414 mm tilt with desk-fit placements, chamber reduced 25,033, entrance lighter option, receipt socket fit, kit rail/scale reductions, tree/palm material-merge options held pending loading-path tests. Static-prop batch (127 to 36 primitives) and tree merges change child node names: verify loading paths before integration. Follow docs/GAME-AUDIT.md section 7 exactly: isolate Godot test profiles and prove a sentinel save survives before any other runtime test.
 
 ## PowerShell verification from repository root
 
@@ -84,7 +84,8 @@ Work one row at a time. Log evidence in the named family. Keep every trial outsi
 | T32 skipped (supported) | If unsupported, try a separate plate shim in Blender. | Preserve name texture and fastener centres. Repeat portrait framing and pickup checks. |
 | T33 tested | Inspect both cassettes and packet edge contacts at the desk. | Measure support with the scene transforms from pickup.py. Keep open and closed states separate. |
 | T34 tested | Fit both tapes and packet to the desk in Blender only. | Check footprint, penetration and open-state neighbours. |
-| A02 | Present REVIEW.md, unsettled costs and all unresolved contacts to the owner. | Record explicit approval and exact chosen versions before any integration. |
+| A02 done | Presented REVIEW.md, unsettled costs and unresolved contacts. Owner directed autonomous continuation; REVIEW.md recommended versions adopted as defaults. | Decisions recorded in cursor A03. Written owner correction still possible per item. |
+| A03 | GAME-AUDIT section 7 milestone A: isolate Godot test profiles, prove sentinel save survives, fix slot replacement and checkpoint state, unblock pause and dialogue UI, triage near-silent VO. | No user-profile writes in tests; restart at each checkpoint; all menu choices reachable in both languages. |
 
 ## After approval
 
