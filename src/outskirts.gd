@@ -428,24 +428,23 @@ func _mountains(world: Node3D) -> void:
 # ---------- dense treeline ring: Blender broadleaf trees, varied scale/rotation ----------
 func _treeline(world: Node3D) -> void:
 	var count := 240
-	var tree_mesh: Mesh = null
+	# every MeshInstance3D in the source tree matters — bark AND each foliage part.
+	# taking only the first child renders bare skeletons once the merged trees
+	# split foliage into separate primitives (audit: skeletal treeline regression).
+	var part_meshes: Array[Mesh] = []
 	for tp in ["res://assets/models/flora/tree_v0.glb","res://assets/models/flora/tree_v1.glb","res://assets/models/flora/tree_v2.glb"]:
 		if ResourceLoader.exists(tp):
 			var scn: PackedScene = load(tp)
 			var inst: Node3D = scn.instantiate()
-			var mi: MeshInstance3D = null
 			for ch in inst.find_children("*", "MeshInstance3D", true, false):
-				mi = ch; break
-			if mi and mi.mesh:
-				tree_mesh = mi.mesh
+				if (ch as MeshInstance3D).mesh:
+					part_meshes.append((ch as MeshInstance3D).mesh)
+			if not part_meshes.is_empty():
 				break
-	if tree_mesh == null:
+	if part_meshes.is_empty():
 		push_warning("treeline: no blender tree mesh")
 		return
-	var tree_mm := MultiMesh.new()
-	tree_mm.transform_format = MultiMesh.TRANSFORM_3D
-	tree_mm.mesh = tree_mesh
-	tree_mm.instance_count = count
+	var xf: Array[Transform3D] = []
 	for i in count:
 		var ang := TAU * i / count + _rng.randf() * 0.08
 		var rad := 52.0 + _rng.randf() * 34.0
@@ -456,12 +455,21 @@ func _treeline(world: Node3D) -> void:
 			z -= 40.0
 		var scl := 0.9 + _rng.randf() * 0.9
 		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(scl, scl * (0.9 + _rng.randf() * 0.35), scl))
-		tree_mm.set_instance_transform(i, Transform3D(basis, Vector3(x, -0.3, z)))
-	var trees := MultiMeshInstance3D.new()
-	trees.multimesh = tree_mm
-	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trees.name = "Outskirts_trees"
-	world.add_child(trees)
+		xf.append(Transform3D(basis, Vector3(x, -0.3, z)))
+	var root := Node3D.new()
+	root.name = "Outskirts_trees"
+	world.add_child(root)
+	for part in part_meshes:
+		var tree_mm := MultiMesh.new()
+		tree_mm.transform_format = MultiMesh.TRANSFORM_3D
+		tree_mm.mesh = part
+		tree_mm.instance_count = count
+		for i in count:
+			tree_mm.set_instance_transform(i, xf[i])
+		var trees := MultiMeshInstance3D.new()
+		trees.multimesh = tree_mm
+		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(trees)
 
 # ---------- mid-distance paddy fields and scrub patches ----------
 func _paddy_and_scrub(world: Node3D) -> void:
