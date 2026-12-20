@@ -17,6 +17,7 @@ func drain_canon(game):
 		cb.pressed.emit()
 
 func run():
+	preload("res://tests/profile_guard.gd").enforce(self)
 	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
 		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
 	if FileAccess.file_exists("user://monsoon_save.json"):

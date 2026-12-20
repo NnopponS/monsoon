@@ -3,6 +3,7 @@ var failed:=0
 func check(c:bool,m:String):
 	if not c: failed+=1;print("FAIL: "+m)
 func _init():
+	preload("res://tests/profile_guard.gd").enforce(self)
 	var game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame;await process_frame

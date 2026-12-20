@@ -215,6 +215,7 @@ func cutaway(id:String, anchor:String):
 func run():
 	setup_capture()
 	if failed:return
+	preload("res://tests/profile_guard.gd").enforce(self)
 	# Hermetic start: a real first launch has no persisted options; earlier runs or
 	# manual plays in this user data dir must not leak language/audio choices in.
 	if FileAccess.file_exists("user://khlong_tan_options.cfg"):

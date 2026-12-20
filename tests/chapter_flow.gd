@@ -7,6 +7,7 @@ func ck(v:bool,label:String):
 	asserts+=1
 	if not v: errors.append(label);push_error(label)
 func run():
+	preload("res://tests/profile_guard.gd").enforce(self)
 	if FileAccess.file_exists("user://khlong_tan_options.cfg"):
 		DirAccess.remove_absolute("user://khlong_tan_options.cfg")
 	if FileAccess.file_exists("user://monsoon_save.json"):

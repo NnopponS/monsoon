@@ -17,6 +17,7 @@ func pad(g, code:int):
 	var j:=InputEventJoypadButton.new()
 	j.button_index=code;j.pressed=true;g._input(j)
 func run():
+	preload("res://tests/profile_guard.gd").enforce(self)
 	var g=load("res://main.tscn").instantiate()
 	root.add_child(g);await process_frame
 	press(g,"settings")
