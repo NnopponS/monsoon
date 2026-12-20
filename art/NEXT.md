@@ -87,6 +87,7 @@ Work one row at a time. Log evidence in the named family. Keep every trial outsi
 | A02 done | Presented REVIEW.md, unsettled costs and unresolved contacts. Owner directed autonomous continuation; REVIEW.md recommended versions adopted as defaults. | Decisions recorded in cursor A03. Written owner correction still possible per item. |
 | A03 done | Milestone A complete and verified: tests isolated behind tests/run_isolated.sh + profile guard, sentinel save survives, confirmed atomic slot replace, versioned checkpoints with progression flags/hp/act3 spawn/fight approach reset, pause focus-scrolling fits 390px, cinematic bars cancel competing tweens, pulse fixture 50/50, 5 silent VO lines retaken. | walkthrough 483/483 both endings, chapter_flow 82/82, frontend 521/521, checkpoint 15/15, slot_safety 8/8, cinematic_bars 4/4. |
 | A04 | Integrate approved art per REVIEW.md versions: verify loading paths for node-name-changing merges first (static-prop batch, tree/palm merges), then swap one family at a time with tests green after each. | No test regressions; matched renders after each family swap. |
+| A04b done | Owner-reported joypad bug: A never activated focused sheet options (no ui_accept binding) — fixed in input handler, regression test tests/joypad_ui.gd. Recorded in GAME-AUDIT open QA. |
 | A05 | GAME-AUDIT milestone B: benchmark release web build, cull hidden districts, batch trees, low/standard/high presets. | Measurable frame-time saving with matched images. |
 
 ## After approval
