@@ -84,6 +84,7 @@ const LOOK_STEPS := [0.65, 1.0, 1.4]
 var knock_audio:=true
 var reduced_motion:=false
 var look_step:=1
+var quality_step:=1  # 0 low, 1 standard, 2 high
 var menu_parent:="cover"
 var controls_parent:="pause"
 var synth:AudioStreamPlayer
@@ -100,6 +101,7 @@ func _ready():
 	sync_scale()
 	world=load("res://src/khlong_tan.gd").new()
 	add_child(world)
+	apply_quality()
 	if world.has_method("setup"): world.setup()
 	ambience=load("res://src/ambience.gd").new()
 	ambience.name="Ambience"
@@ -1047,13 +1049,27 @@ func load_options():
 	if config.load(OPTIONS_FILE)==OK:
 		ui.th=bool(config.get_value("player","thai",true))
 		knock_audio=bool(config.get_value("player","knocks",true))
+		quality_step=int(config.get_value("player","quality",1))
 		look_step=clampi(int(config.get_value("player","look",1)),0,2)
 		reduced_motion=bool(config.get_value("player","reduced_motion",false))
+	apply_quality()
 	p.look_scale=LOOK_STEPS[look_step]
 	ui.reduced_motion=reduced_motion
 
+func apply_quality():
+	# low: upscale harder and dim far detail; high: full resolution with every shadow.
+	# the viewport scaler is the cheapest large win on weak GPUs (audit milestone B)
+	var vp:=get_viewport()
+	vp.scaling_3d_scale=[0.6,0.75,1.0][quality_step]
+	if world:
+		for n in world.find_children("*","OmniLight3D",true,false):
+			var lamp:=n as OmniLight3D
+			if lamp.omni_range<7.0:lamp.shadow_enabled=(quality_step==2)
+		set_meta("quality",quality_step)
+
 func save_options():
 	var config:=ConfigFile.new()
+	config.set_value("player","quality",quality_step)
 	config.set_value("player","thai",ui.th)
 	config.set_value("player","knocks",knock_audio)
 	config.set_value("player","look",look_step)
@@ -1282,6 +1298,7 @@ func sheet(id:String,feedback:String=""):
 				["sound",t("เสียงเคาะและระฆัง","Knocks and bell"),t("เปิด","On") if knock_audio else t("ปิด","Off"),int(knock_audio)],
 				["sensitivity",t("ความไวการมอง","Look sensitivity"),[t("ต่ำ","Low"),t("ปกติ","Normal"),t("สูง","High")][look_step]+"  ·  %d/3"%(look_step+1),look_step],
 				["motion",t("การเคลื่อนไหวเมนู","Menu motion"),t("ลดลง","Reduced") if reduced_motion else t("เต็ม","Full"),int(not reduced_motion)],
+				["quality",t("คุณภาพภาพ","Visual quality"),[t("ต่ำ","Low"),t("มาตรฐาน","Standard"),t("สูง","High")][quality_step]+"  ·  %d/3"%(quality_step+1),quality_step],
 				["lang",t("ภาษา","Language"),"ไทย" if ui.th else "English"],
 				["controls",t("วิธีควบคุม","Controls")],
 				["back_menu",t("ย้อนกลับ","Back")]]
@@ -1808,6 +1825,10 @@ func act(code:String):
 		"sensitivity":
 			look_step=(look_step+1)%LOOK_STEPS.size()
 			p.look_scale=LOOK_STEPS[look_step]
+			save_options();sheet(page);ui.focus_choice(code);return
+		"quality":
+			quality_step=(quality_step+1)%3
+			apply_quality()
 			save_options();sheet(page);ui.focus_choice(code);return
 		"motion":
 			reduced_motion=not reduced_motion;ui.reduced_motion=reduced_motion
