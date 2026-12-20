@@ -2566,6 +2566,13 @@ func _input(ev):
 			var chosen:=get_viewport().gui_get_focus_owner()
 			act(str(chosen.get_meta("choice","lift")) if chosen else "lift")
 			get_viewport().set_input_as_handled()
+		elif ev.button_index==JOY_BUTTON_A and ui.modal:
+			# project input map does not bind joypad A to ui_accept, so a focused
+			# sheet option never receives it — activate it exactly like a click
+			var focused:=get_viewport().gui_get_focus_owner()
+			if focused is Button:
+				(focused as Button).pressed.emit()
+				get_viewport().set_input_as_handled()
 		elif ev.button_index==JOY_BUTTON_A and not ui.modal and not latch_return:
 			interact();get_viewport().set_input_as_handled()
 		elif ev.button_index==JOY_BUTTON_START and not ui.modal:
