@@ -624,6 +624,13 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(1.5, -0.42, 33.5), Vector3(-0.8, -0.42, 27.0), Vector3(-1.3, -0.42, 18.0), Vector3(0.9, -0.42, 28.5)],
 		[Vector3(0.2, -0.42, 36.0), Vector3(-1.5, -0.42, 31.0), Vector3(1.2, -0.42, 24.0), Vector3(1.4, -0.42, 34.0)],
 		[Vector3(-0.5, -0.42, 17.5), Vector3(1.3, -0.42, 20.0), Vector3(0.2, -0.42, 15.5), Vector3(-1.4, -0.42, 19.5)],
+		# temple grounds — worshippers and the caretaker's rounds; the quest objects
+		# there sat in an empty zone, which read abandoned rather than sacred
+		[Vector3(5.5, -0.42, 42.5), Vector3(9.5, -0.42, 46.0), Vector3(7.0, -0.42, 49.5), Vector3(4.5, -0.42, 45.5)],
+		[Vector3(7.5, -0.42, 48.0), Vector3(10.0, -0.42, 44.0), Vector3(6.0, -0.42, 43.0), Vector3(9.0, -0.42, 47.0)],
+		# school yard — a teacher's patrol and kids' loop between the hall and the flag
+		[Vector3(14.0, -0.42, 51.5), Vector3(16.5, -0.42, 54.0), Vector3(14.5, -0.42, 56.5), Vector3(12.5, -0.42, 53.0)],
+		[Vector3(15.5, -0.42, 55.5), Vector3(13.0, -0.42, 52.0), Vector3(16.0, -0.42, 52.5), Vector3(14.0, -0.42, 55.0)],
 	]
 	var outfits := [
 		{"shirt": "#a05268", "wrap": "#41435c"},
@@ -638,6 +645,10 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#4a7a76", "wrap": "#594a38"},
 		{"shirt": "#a88a3e", "wrap": "#39464f"},
 		{"shirt": "#6f6496", "wrap": "#4a3f33"},
+		{"shirt": "#7a5a3a", "wrap": "#3c4a42"},
+		{"shirt": "#5c6e8c", "wrap": "#4e4238"},
+		{"shirt": "#8c7a5c", "wrap": "#37463e"},
+		{"shirt": "#6a4e5e", "wrap": "#465242"},
 	]
 	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
 	var display := {"npc_fon":"ฟน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
