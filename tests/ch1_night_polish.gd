@@ -52,6 +52,10 @@ func run():
 	chk(active_shadows==1,"original single directional shadow")
 	chk(house.get_node("Sign_lamp_glass") is MeshInstance3D,"visible lamp source attached to sign")
 	chk(w.get_node("Khlong_current").material_override is ShaderMaterial,"existing single canal plane")
-	chk(w._mat("tin").roughness<w._mat("rail").roughness and w._mat("rail").roughness<w._mat("rope").roughness,"metal/wet timber/rope material hierarchy")
+	var roughs:={}
+	for mk in ["tin","rail","rope"]:
+		var mm:Material=w._mat(mk)
+		roughs[mk]=mm.get_shader_parameter("rough") if mm is ShaderMaterial else (mm as StandardMaterial3D).roughness
+	chk(roughs["tin"]<roughs["rail"] and roughs["rail"]<roughs["rope"],"metal/wet timber/rope material hierarchy")
 	print("Night art structural safeguards: ",total-failed,"/",total,". Art still requires rendered sign/face/ghost review.")
 	quit(int(failed>0))
