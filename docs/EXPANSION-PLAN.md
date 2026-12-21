@@ -19,13 +19,13 @@ The boat_hire system currently teleports the player between 4 dock spots. Canon:
 is the village's artery — the ride is atmosphere (water drumming, banks sliding by, the
 figure watching from the bank at night).
 
-- [ ] Boat entity: visible hull the player boards, seated camera position
-- [ ] Canal path: spline along the khlong connecting the 4 dock spots
-- [ ] Ride state: modal-free travel — player can look around, can't walk off
-- [ ] Water/ambient audio during ride; rain interaction
-- [ ] Horror beats: figure glimpses on the bank during night rides (canon GHOST scenes)
-- [ ] Tests: boat ride completes all 4 routes headless; no fall-through-water; save/load mid-ride safe
-- [ ] Verification: chapter_flow 82/82 + walkthrough 483/483 stay green
+- [x] Boat entity: visible hull the player boards, seated camera position
+- [x] Canal path: spline along the khlong connecting the 4 dock spots
+- [x] Ride state: modal-free travel — player can look around, can't walk off
+- [x] Water/ambient audio during ride; rain interaction
+- [x] Horror beats: figure glimpses on the bank during night rides (canon GHOST scenes)
+- [x] Tests: boat ride completes all 4 routes headless; no fall-through-water; save/load mid-ride safe
+- [x] Verification: chapter_flow 82/82 + walkthrough 483/483 stay green
 
 ## Phase 2 — district density (week 2)
 
