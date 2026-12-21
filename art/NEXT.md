@@ -4,6 +4,14 @@
 
 **Cursor A04** Owner direction 2026-12-20: continue autonomously through the TTD plan to completion. A02 resolved by adopting the REVIEW.md recommended versions as defaults: Mali 21,270 refit, stepsire-near 22,069, recorder 4.6414 mm tilt with desk-fit placements, chamber reduced 25,033, entrance lighter option, receipt socket fit, kit rail/scale reductions, tree/palm material-merge options held pending loading-path tests. Static-prop batch (127 to 36 primitives) and tree merges change child node names: verify loading paths before integration. Follow docs/GAME-AUDIT.md section 7 exactly: isolate Godot test profiles and prove a sentinel save survives before any other runtime test.
 
+## Phase 2 cursor — canon expansion (2026-12-21)
+
+Done: Phase 1 boat rides (f13e5bb, 21/21). Temple/school villager patrols (3beb4d4) — temple x4-12 z38-50 and school x11-16 z44-56 now populated. Per-district music confirmed pre-existing (mood_tracks + zone detection); plan checkbox corrected.
+
+Next concrete action: school interior classroom scene — procedural build in src/outskirts.gd school block (school at 16.5,-0.42,55), door interaction + desks/blackboard + teacher Yaem presence inside. Verify with chapter_flow (82 checks) then walkthrough (483). Evidence pattern: capture into ~/monsoon_shots.
+
+Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
+
 ## PowerShell verification from repository root
 
 ~~~powershell
