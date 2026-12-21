@@ -2667,6 +2667,7 @@ var save_slot:=1
 
 func save_game():
 	if page in ["cover","online"] or inv.stage in ["","entry"]:return
+	if boat_riding:return
 	var data:Dictionary={
 		"version":2,
 		"stage":inv.stage,"facts":inv.facts,"trust":inv.trust,"choice":inv.choice,
@@ -2813,6 +2814,7 @@ func start_boat_ride(target:Vector3):
 	# canon: the canal is the village artery — the ride is the atmosphere, not a teleport.
 	# path runs the khlong centerline (x~0) between banks, boat hull carries the seated party.
 	boat_riding=true
+	ride_glimpse_done=false
 	ride_exit_lock=p.locked
 	p.locked=true
 	var start:Vector3=p.global_position
@@ -2835,6 +2837,18 @@ func start_boat_ride(target:Vector3):
 		ride_boat=(load("res://assets/models/props/boat_hull.glb") as PackedScene).instantiate()
 		world.add_child(ride_boat)
 		ride_boat.global_position=Vector3(start.x,-0.42,start.z)
+	# ride audio: hull engine chug + canal water against the bow, looped positional on the boat
+	for aid in ["res://assets/audio/boat_engine.ogg","res://assets/audio/canal_water.ogg"]:
+		if ResourceLoader.exists(aid):
+			var ap:=AudioStreamPlayer3D.new()
+			ap.stream=load(aid)
+			if ap.stream is AudioStreamOggVorbis: ap.stream.loop=true
+			ap.volume_db=-9.0 if "engine" in aid else -12.0
+			ap.name="ride_audio"
+			ap.unit_size=4.0
+			if ride_boat: ride_boat.add_child(ap)
+			else: world.add_child(ap); ap.global_position=p.global_position
+			ap.play()
 	ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
 
 func ride_sample(path:PackedVector3Array,ratio:float)->Vector3:
@@ -2854,9 +2868,25 @@ func ride_sample(path:PackedVector3Array,ratio:float)->Vector3:
 		acc+=lens[i]
 	return path[path.size()-1]
 
+var ride_glimpse_done:=false
 func tick_boat_ride(dt:float):
 	if not boat_riding:return
 	ride_t+=dt
+	# bank glimpse: the figure standing in the dark between the stilt houses
+	if not ride_glimpse_done and inv.stage in ["compare","decide","rally"] and actors.has("ghost"):
+		var gg:Node3D=actors["ghost"]
+		if is_instance_valid(gg) and ride_t/ride_dur>0.4 and ride_t/ride_dur<0.75:
+			if not gg.visible:
+				var ahead:=ride_sample(ride_path,minf(1.0,ride_t/ride_dur+0.1))
+				gg.global_position=Vector3(ahead.x+2.8,-0.1,ahead.z+1.5)
+				gg.visible=true
+				ride_glimpse_done=true
+				if horror: horror.dread=minf(1.0,horror.dread+0.12)
+	# end of glimpse: hide again once the boat is past
+	if ride_glimpse_done and actors.has("ghost"):
+		var gg2:Node3D=actors["ghost"]
+		if is_instance_valid(gg2) and gg2.visible and ride_t/ride_dur>0.85:
+			gg2.visible=false
 	var ratio:=minf(1.0,ride_t/ride_dur)
 	# smooth acceleration and deceleration
 	var eased:=ratio*ratio*(3.0-2.0*ratio)
@@ -2873,6 +2903,8 @@ func tick_boat_ride(dt:float):
 	if ratio>=1.0:
 		p.global_position=ride_arrive
 		boat_riding=false
+		for nd in world.find_children("ride_audio","AudioStreamPlayer3D",true,false):
+			nd.queue_free()
 		if ride_boat and is_instance_valid(ride_boat):
 			ride_boat.queue_free()
 			ride_boat=null
