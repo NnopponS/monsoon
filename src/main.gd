@@ -2498,7 +2498,7 @@ func interact():
 			var heard:int=int(get_meta("radio_heard",0))
 			play_scene_barks(rs[heard%rs.size()])
 			set_meta("radio_heard",heard+1)
-		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_knife":take_world_item(nearest)
+		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
 			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
