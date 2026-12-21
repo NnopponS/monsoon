@@ -35,6 +35,13 @@ const QUEST_SCENES:={"q_icehouse":"SQ-icehouse","q_looms":"SQ-looms","q_kiln":"S
 var swing_cd:=0.0
 var swing_anim:=0.0
 var swing_hit_pending:=false
+var boat_riding:=false
+var ride_boat:Node3D=null
+var ride_path:PackedVector3Array=[]
+var ride_t:=0.0
+var ride_dur:=1.0
+var ride_arrive:=Vector3.ZERO
+var ride_exit_lock:=false
 var melee_player:AudioStreamPlayer=null
 # canon combat system: HP/stamina + ghost damage + heal + party orders (SYS-* barks)
 var hp:=100.0
@@ -763,6 +770,7 @@ func update_party_followers(dt:float):
 			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
 
 func _process(dt):
+	tick_boat_ride(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -1172,7 +1180,7 @@ func reopen_world():
 	if recorder_view and recorder_view.drawn:recorder_view.set_drawn(false)
 	if synth and synth.playing:synth.stop()
 	allowed_choices.clear()
-	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=false
+	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=boat_riding
 	if not DisplayServer.is_touchscreen_available() and DisplayServer.get_name()!="headless":
 		p.ignore_look_until=Time.get_ticks_msec()+330
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -1733,6 +1741,7 @@ func district_tick():
 			start_canon(["SCN-S05"],"plain")
 			return
 	for zid in zones:
+		if boat_riding:break
 		if has_meta("zdone_"+zid):continue
 		var rect:Rect2=zones[zid][1]
 		if rect.has_point(pp):
@@ -2794,12 +2803,81 @@ func melee_cooldown()->float:
 	return cd
 
 func boat_travel(dest:String):
-	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
+	if boat_riding:return
 	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4)}
-	if spots.has(dest):
-		if horror: horror.blood_flash(0.18)
-		p.global_position=spots[dest]
-		ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
+	if not spots.has(dest):return
+	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
+	start_boat_ride(spots[dest])
+
+func start_boat_ride(target:Vector3):
+	# canon: the canal is the village artery — the ride is the atmosphere, not a teleport.
+	# path runs the khlong centerline (x~0) between banks, boat hull carries the seated party.
+	boat_riding=true
+	ride_exit_lock=p.locked
+	p.locked=true
+	var start:Vector3=p.global_position
+	# waypoints: slide to canal center, run the channel, then ease to the dock
+	var enter:=Vector3(0.0,-0.30,start.z)
+	var exit:=Vector3(0.0,-0.30,target.z)
+	ride_path=PackedVector3Array([start,enter,exit,target])
+	# drop degenerate legs when already centered or aligned
+	if absf(start.x)<0.6: ride_path.remove_at(1)
+	ride_arrive=target
+	var total:=0.0
+	for i in range(1,ride_path.size()):
+		total+=ride_path[i].distance_to(ride_path[i-1])
+	ride_dur=maxf(4.0,total/3.2)
+	ride_t=0.0
+	# visible hull under the party
+	if ride_boat and is_instance_valid(ride_boat): ride_boat.queue_free()
+	ride_boat=null
+	if ResourceLoader.exists("res://assets/models/props/boat_hull.glb"):
+		ride_boat=(load("res://assets/models/props/boat_hull.glb") as PackedScene).instantiate()
+		world.add_child(ride_boat)
+		ride_boat.global_position=Vector3(start.x,-0.42,start.z)
+	ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
+
+func ride_sample(path:PackedVector3Array,ratio:float)->Vector3:
+	if path.size()<2: return path[0] if path.size()>0 else Vector3.ZERO
+	var lens:Array[float]=[]
+	var total:=0.0
+	for i in range(1,path.size()):
+		var l:float=path[i].distance_to(path[i-1])
+		lens.append(l);total+=l
+	if total<=0.0: return path[path.size()-1]
+	var want:=ratio*total
+	var acc:=0.0
+	for i in lens.size():
+		if acc+lens[i]>=want and lens[i]>0.0:
+			var f:=(want-acc)/lens[i]
+			return path[i].lerp(path[i+1],f)
+		acc+=lens[i]
+	return path[path.size()-1]
+
+func tick_boat_ride(dt:float):
+	if not boat_riding:return
+	ride_t+=dt
+	var ratio:=minf(1.0,ride_t/ride_dur)
+	# smooth acceleration and deceleration
+	var eased:=ratio*ratio*(3.0-2.0*ratio)
+	var pos:=ride_sample(ride_path,eased)
+	# seat height: low on the water, gunwale at the waist
+	pos.y=maxf(pos.y,-0.30)+0.18
+	var ahead:=ride_sample(ride_path,minf(1.0,eased+0.02))
+	p.global_position=pos
+	if is_instance_valid(ride_boat) and ride_boat:
+		ride_boat.global_position=Vector3(pos.x,-0.42,pos.z)
+		var dir:=ahead-pos
+		if dir.length_squared()>0.0001:
+			ride_boat.rotation.y=atan2(dir.x,dir.z)
+	if ratio>=1.0:
+		p.global_position=ride_arrive
+		boat_riding=false
+		if ride_boat and is_instance_valid(ride_boat):
+			ride_boat.queue_free()
+			ride_boat=null
+		p.locked=ride_exit_lock
+		ui.say(t("เรือจอดสนิท คนขับยันเสาไว้ให้ขึ้นฝั่ง","The boat settles. The boatman holds the post steady for you."))
 
 func combat_input_key(keycode:int)->bool:
 	if ui.modal: return false
