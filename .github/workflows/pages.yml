@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, 'review/chapter1-peer-*']
   workflow_dispatch:
+    inputs:
+      check_public_rtc:
+        description: Also test the public PeerJS service (not required for automatic deploys)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -14,8 +19,6 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    outputs:
-      public_ready: ${{ steps.public_signal.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -76,9 +79,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/qa" --no-save --no-package-lock playwright@1.56.1
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Play the real export and sync a rendered player with a public WebRTC guest
+      - name: Verify Solo boot and a real WebRTC room with local signaling
+        timeout-minutes: 6
         shell: bash
         run: |
           set -euo pipefail
@@ -86,14 +90,32 @@ jobs:
           export CHROMIUM_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
           python -m http.server 8787 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/evidence/http.log" 2>&1 &
           http_pid=$!
-          trap 'kill "$http_pid" 2>/dev/null || true' EXIT
+          python .github/workflows/ch1-loopback-ice.py > "$RUNNER_TEMP/evidence/stun.log" 2>&1 &
+          stun_pid=$!
+          "$RUNNER_TEMP/qa/node_modules/.bin/peerjs" --host 127.0.0.1 --port 19001 --path /peer > "$RUNNER_TEMP/evidence/peer.log" 2>&1 &
+          signal_pid=$!
+          trap 'kill "$http_pid" "$stun_pid" "$signal_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8787/monsoon/build-revision.txt >/dev/null
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:19001/peer/peerjs/id >/dev/null
           node .github/workflows/ch1-start-smoke.cjs
           printf '%s\n' '<!doctype html><script type="module" src="/monsoon/online/peer/bridge.mjs"></script>' > "$RUNNER_TEMP/site/qa-peer.html"
+          CH1_LOCAL_SIGNAL=1 node .github/workflows/ch1-public-game.cjs
+      - name: Play the real export with a public WebRTC guest (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.check_public_rtc
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROMIUM_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
+          python -m http.server 8787 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/evidence/http-public.log" 2>&1 &
+          http_pid=$!
+          trap 'kill "$http_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8787/monsoon/build-revision.txt >/dev/null
           node .github/workflows/ch1-public-game.cjs
       - name: Check public PeerJS signaling independently
         id: public_signal
-        if: always() && steps.web_export.outcome == 'success' && steps.qa_tools.outcome == 'success' && github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.web_export.outcome == 'success' && steps.qa_tools.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.check_public_rtc }}
         continue-on-error: true
         timeout-minutes: 3
         shell: bash
@@ -112,14 +134,14 @@ jobs:
           name: chapter1-web-evidence
           path: ${{ runner.temp }}/evidence
       - name: Upload verified Chapter 1
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.public_signal.outcome == 'success'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/site/monsoon
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.public_ready == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       pages: write
       id-token: write
