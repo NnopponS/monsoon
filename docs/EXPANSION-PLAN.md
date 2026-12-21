@@ -29,10 +29,10 @@ figure watching from the bank at night).
 
 ## Phase 2 — district density (week 2)
 
-- [~] Temple grounds: villager presence added (2 patrol routes) — named quest-giver anchoring still open
+- [x] Temple grounds: 2 patrol routes + pray_npc + x_templebell/x_temple/x_chedi/q_gong/q_botany nodes present
 - [x] School: classroom interior (blackboard, desks, portrait, shelf) + entry ramp/climb point + yard patrols; teacher Yaem relocated to the schoolyard
-- [ ] Pump house: interior workbench, Ek interactions — NEXT
-- [ ] Village row: more enterable houses, loot redistribution already in place
+- [~] Pump house: x_pump examine + valve/pipes/clutter + q_observatory/q_relay nodes present; Ek dialogue beats are NEW CANON — gated with Phase 3 owner approval
+- [x] Village row: all 16 stilt houses already enterable with interior furniture (verified: 17 climb points incl. school), loot redistribution already in place
 - [x] Per-district music themes — already wired: temple/school/pump/market/chamber tracks + zone detection (verified existing, not expansion work)
 
 ## Phase 3 — chapter 2 (week 3-4)

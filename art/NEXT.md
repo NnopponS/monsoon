@@ -10,7 +10,9 @@ Done: Phase 1 boat rides (f13e5bb, 21/21). Temple/school villager patrols (3beb4
 
 Done: school interior + ramp + Yaem relocation (chapter_flow 82/82, walkthrough 483/483 both endings, captures in ~/monsoon_shots/classroom_interior.png + school_yard.png).
 
-Next concrete action: pump house workbench + Ek interactions. Pump at (-12.5,-0.35,-6.0) rot PI/2 in src/outskirts.gd; check how interactables register (item_/x_ prefix + interact match in src/main.gd) and wire a workbench examine + Ek beat. Verify chapter_flow then walkthrough. Then: more enterable village houses.
+Phase 2 CLOSED 2026-12-21: audit showed pump/village-row items already present; Ek dialogue beats = new canon, merged into the Phase 3 owner-approval gate.
+
+Next concrete action: PHASE 3 GATE — present chapter 2-4 story outline to owner for approval before writing any canon. Draft outline lives in docs/EXPANSION-PLAN.md phase 3; owner picks plot beats. After approval: build chapter 2 skeleton (new district geometry + boat route extension), verify chapter_flow 82/82 + walkthrough 483/483 stay green after every commit.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
