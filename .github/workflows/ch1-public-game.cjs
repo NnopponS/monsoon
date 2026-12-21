@@ -60,7 +60,8 @@ const out=path.join(process.env.RUNNER_TEMP,'evidence');
   await click('เปิดซอง',true);
   await Promise.all([receive("m.type==='state'&&m.snapshot?.page==='p00'&&m.snapshot?.beat==='phone'"),uiWait("monsoonReadOnly.opts.some(o=>o[0].includes('รับสาย'))")]);
   proof.guestSawPhone=true;
-  await host.screenshot({path:path.join(out,'public-host-phone.png'),timeout:25000});
+  await host.screenshot({path:path.join(out,'public-host-phone.png'),timeout:5000})
+   .catch(e=>console.warn('Optional screenshot: '+e.message.split('\n')[0]));
   if(errors.length)throw Error(errors.join('; '));
   console.log('PASS rendered Godot host with isolated browser guest via public signaling',proof);
  }catch(e){proof.error=String(e.message).slice(0,400);throw e;}
