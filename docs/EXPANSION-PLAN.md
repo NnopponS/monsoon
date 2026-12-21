@@ -1,0 +1,65 @@
+# MONSOON canon expansion — phased plan
+
+Owner direction 2026-12-21: expand to full canon — chapters 2-4, boats/motorbikes, deep co-op.
+Chapter 1 is complete and verified (walkthrough 483/483, all endings, live deploy). This document
+is the working plan; each phase lands behind the same verification discipline as the audit
+(isolated profiles, walkthrough green, commit evidence per step).
+
+## Canon scope targets (from MONSOON_REDESIGN_FINAL)
+
+- 4 districts with content density (village row, temple, school, pump/pier exist; density thin)
+- Boat travel along the canal network — a ride, not a teleport; motorbike on the road later
+- Co-op 1-4 players with meaningful roles (host authority exists via PeerJS bridge)
+- Chapters 2-4: continuation of the story after chapter 1 endings
+- Party always 4, no softlocks, 5 endings already wired (chapter 1)
+
+## Phase 1 — canal boat as a real ride (this week)
+
+The boat_hire system currently teleports the player between 4 dock spots. Canon: the canal
+is the village's artery — the ride is atmosphere (water drumming, banks sliding by, the
+figure watching from the bank at night).
+
+- [ ] Boat entity: visible hull the player boards, seated camera position
+- [ ] Canal path: spline along the khlong connecting the 4 dock spots
+- [ ] Ride state: modal-free travel — player can look around, can't walk off
+- [ ] Water/ambient audio during ride; rain interaction
+- [ ] Horror beats: figure glimpses on the bank during night rides (canon GHOST scenes)
+- [ ] Tests: boat ride completes all 4 routes headless; no fall-through-water; save/load mid-ride safe
+- [ ] Verification: chapter_flow 82/82 + walkthrough 483/483 stay green
+
+## Phase 2 — district density (week 2)
+
+- [ ] Temple grounds: quest-giver NPCs present at their quest objects, day-agnostic barks
+- [ ] School: interior classroom scene, teacher Yaem presence
+- [ ] Pump house: interior workbench, Ek interactions
+- [ ] Village row: more enterable houses, loot redistribution already in place
+- [ ] Per-district music themes (audio pipeline exists)
+
+## Phase 3 — chapter 2 (week 3-4)
+
+Requires owner decision on story direction: the 5 endings diverge (witness/broadcast/sealed/names).
+Recommended: chapter 2 opens from the shared epilogue (POST-TRUTH scenes exist) — the aftermath
+of the exposure, the party stays in Khlong Tan. New scenes follow the dialogue_scenes.json format
+(TH+EN per line, speaker ids per SPEAKER_MAP).
+
+- [ ] Story outline approval (owner)
+- [ ] Scene authoring: target 40-60 new scenes chapter 2 act 1
+- [ ] VO pipeline: synth.py exists — retake flow proven
+- [ ] New locations: the lower pier (ต่าล่าง) — referenced in ending text already
+
+## Phase 4 — motorbike + road network (week 5)
+
+- [ ] Motorbike entity on the village road; ride system sharing boat-ride infrastructure
+- [ ] Road path: village to town (map extension north)
+
+## Phase 5 — deep co-op (week 6)
+
+- [ ] 1-4 player roles: party members distributed among players (Ton/Khim/Aom/Ek)
+- [ ] Shared world state authority: items/quest flags replicate (bridge exists)
+- [ ] Co-op fight: rope pull coordination
+- [ ] Verification: loopback RTC tests in CI (already stabilized)
+
+## Verification discipline
+
+Same as audit: isolated profiles, sentinel saves, walkthrough green after every phase commit,
+rendered captures for visual changes. Never break chapter 1: it is the shipping baseline.
