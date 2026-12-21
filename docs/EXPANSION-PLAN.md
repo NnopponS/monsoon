@@ -30,8 +30,8 @@ figure watching from the bank at night).
 ## Phase 2 — district density (week 2)
 
 - [~] Temple grounds: villager presence added (2 patrol routes) — named quest-giver anchoring still open
-- [~] School: yard patrols added (2 routes); interior classroom scene still open — teacher Yaem wanders market routes only
-- [ ] Pump house: interior workbench, Ek interactions
+- [x] School: classroom interior (blackboard, desks, portrait, shelf) + entry ramp/climb point + yard patrols; teacher Yaem relocated to the schoolyard
+- [ ] Pump house: interior workbench, Ek interactions — NEXT
 - [ ] Village row: more enterable houses, loot redistribution already in place
 - [x] Per-district music themes — already wired: temple/school/pump/market/chamber tracks + zone detection (verified existing, not expansion work)
 

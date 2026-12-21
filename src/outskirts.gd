@@ -305,6 +305,68 @@ func _districts(world: Node3D) -> void:
 	_colbox(school, Vector3(0, 2.55, -2.5), Vector3(9.0, 3.0, 0.25))
 	_colbox(school, Vector3(-2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
 	_colbox(school, Vector3(2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
+	# --- classroom interior (canon: teacher Yaem's room; the hall was an empty
+	# shell — door gap in the front wall but nothing inside and no way up) ---
+	# floor level in local space is ~1.05 (wall collision spans 1.05..4.05).
+	var fy := 1.08
+	var darkwood := _pboxmat(Color(0.16, 0.11, 0.07))
+	# blackboard on the back wall with a chalk rail and a faded lesson frame
+	_pbox(school, Vector3(0, fy + 1.15, -2.32), Vector3(3.4, 1.15, 0.06), _pboxmat(Color(0.10, 0.14, 0.11)))
+	_pbox(school, Vector3(0, fy + 0.55, -2.30), Vector3(3.4, 0.05, 0.09), darkwood)
+	_pbox(school, Vector3(-1.1, fy + 1.2, -2.28), Vector3(1.1, 0.02, 0.02), paper, 0.0)
+	_pbox(school, Vector3(0.8, fy + 1.05, -2.28), Vector3(0.7, 0.02, 0.02), paper, 0.0)
+	# teacher's desk + chair + a register book and ink pot
+	_pbox(school, Vector3(0, fy + 0.38, -1.55), Vector3(1.3, 0.07, 0.65), wood2)
+	for dx in [-0.55, 0.55]:
+		for dz in [-0.25, 0.25]:
+			_pbox(school, Vector3(dx, fy + 0.17, -1.55 + dz), Vector3(0.07, 0.36, 0.07), darkwood)
+	_pbox(school, Vector3(-0.3, fy + 0.44, -1.55), Vector3(0.3, 0.03, 0.22), paper, 0.12)
+	_pbox(school, Vector3(0.35, fy + 0.44, -1.6), Vector3(0.06, 0.05, 0.06), darkwood)
+	_pbox(school, Vector3(0, fy + 0.25, -2.05), Vector3(0.45, 0.05, 0.45), wood)
+	# student bench-desks: two columns of three, scarred shared planks
+	for row in range(3):
+		for col in [-1.6, 1.6]:
+			var dz2 := -0.4 + row * 1.05
+			_pbox(school, Vector3(col, fy + 0.32, dz2), Vector3(1.5, 0.06, 0.45), wood2, (row - 1) * 0.02)
+			_pbox(school, Vector3(col, fy + 0.14, dz2 + 0.42), Vector3(1.5, 0.05, 0.28), wood)
+			for lx in [-0.6, 0.6]:
+				_pbox(school, Vector3(col + lx, fy + 0.15, dz2), Vector3(0.06, 0.32, 0.06), darkwood)
+	# wall clutter: a king portrait frame, alphabet poster, small shelf with books
+	_pbox(school, Vector3(0, fy + 2.0, -2.33), Vector3(0.5, 0.65, 0.05), darkwood)
+	_pbox(school, Vector3(0, fy + 2.0, -2.30), Vector3(0.4, 0.55, 0.02), _pboxmat(Color(0.5, 0.42, 0.3)))
+	_pbox(school, Vector3(-4.32, fy + 1.3, 0.5), Vector3(0.04, 0.8, 0.6), paper, 0.0)
+	_pbox(school, Vector3(4.32, fy + 0.9, -0.8), Vector3(0.25, 0.06, 1.2), wood)
+	for bk in range(4):
+		_pbox(school, Vector3(4.32, fy + 1.02, -1.25 + bk * 0.28), Vector3(0.18, 0.2, 0.05), clothm if bk % 2 == 0 else paper)
+	# entry ramp: the hall sits on stilts ~1.4m above the yard; without this the
+	# doorway was unreachable. world-space ramp collision + climb point, matching
+	# the stilt-house pattern in khlong_tan.gd.
+	var door_local := Vector3(0, 1.05, 2.5)
+	var lipw: Vector3 = school.global_transform * door_local
+	var facing: Vector3 = (school.global_transform.basis * Vector3(0, 0, 1))
+	facing.y = 0; facing = facing.normalized()
+	var footw: Vector3 = lipw + facing * 2.6
+	footw.y = -0.42 + 0.15
+	var midw: Vector3 = (lipw + footw) * 0.5
+	var span2: Vector3 = lipw - footw; span2.y = 0
+	var yaw2: float = atan2(span2.x, span2.z)
+	var slope_len2: float = (lipw - footw).length() + 0.3
+	var ramp_body := StaticBody3D.new()
+	world.add_child(ramp_body)
+	ramp_body.global_position = Vector3(midw.x, (lipw.y + footw.y) * 0.5 - 0.05, midw.z)
+	ramp_body.rotation.y = yaw2
+	ramp_body.rotation.x = atan2(lipw.y - footw.y, Vector2(span2.x, span2.z).length())
+	var rcs2 := CollisionShape3D.new()
+	var rbox2 := BoxShape3D.new(); rbox2.size = Vector3(1.6, 0.1, slope_len2)
+	rcs2.shape = rbox2
+	ramp_body.add_child(rcs2)
+	# visible wooden ramp planks over the collision
+	var rvis := _pbox(world, ramp_body.global_position + Vector3(0, 0.06, 0), Vector3(1.5, 0.05, slope_len2), wood2)
+	rvis.rotation.y = yaw2
+	rvis.rotation.x = ramp_body.rotation.x
+	var cp2: Array = world.get_meta("climb_points", [])
+	cp2.append({"foot": footw + Vector3(0, 0.1, 0), "lip": lipw + Vector3(0, 0.1, 0), "in": lipw - facing * 1.6})
+	world.set_meta("climb_points", cp2)
 	# pump house west of the sluice, its pipe reaching the canal
 	var pump: Node3D = PumpGlb.instantiate()
 	pump.position = Vector3(-12.5, -0.35, -6.0)
@@ -615,7 +677,9 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(5.4, 0.02, 4.0), Vector3(5.7, 0.02, -7.6), Vector3(4.8, 0.02, -8.6), Vector3(4.7, 0.02, 4.6)],
 		[Vector3(-2.0, 0.08, -13.6), Vector3(5.8, 0.08, -13.9), Vector3(6.2, 0.08, -13.2), Vector3(-1.6, 0.08, -13.2)],
 		[Vector3(1.8, 0.02, 8.6), Vector3(-2.6, 0.02, 8.9), Vector3(-2.9, 0.02, 6.8), Vector3(2.1, 0.02, 6.6)],
-		[Vector3(-6.8, 0.02, 0.5), Vector3(-6.9, 0.02, 9.8), Vector3(-6.2, 0.02, 10.4), Vector3(-6.1, 0.02, 1.2)],
+		# npc_yaem (route idx 4): the teacher belongs at her school, not the market
+		# strip — canon presence in the yard between the ramp foot and the gate
+		[Vector3(15.8, -0.42, 49.8), Vector3(13.2, -0.42, 51.2), Vector3(17.8, -0.42, 50.2), Vector3(15.0, -0.42, 48.6)],
 		[Vector3(6.6, 0.02, 8.9), Vector3(6.9, 0.02, -2.5), Vector3(6.1, 0.02, -3.3), Vector3(6.0, 0.02, 8.2)],
 		[Vector3(-0.8, 0.02, 3.2), Vector3(2.9, 0.02, -5.6), Vector3(3.6, 0.02, -4.4), Vector3(0.4, 0.02, 3.9)],
 		[Vector3(-3.4, 0.08, -13.5), Vector3(-6.8, 0.08, -13.8), Vector3(-7.1, 0.08, -13.1), Vector3(-3.8, 0.08, -12.9)],
@@ -626,11 +690,11 @@ func _villagers(world: Node3D) -> void:
 		[Vector3(-0.5, -0.42, 17.5), Vector3(1.3, -0.42, 20.0), Vector3(0.2, -0.42, 15.5), Vector3(-1.4, -0.42, 19.5)],
 		# temple grounds — worshippers and the caretaker's rounds; the quest objects
 		# there sat in an empty zone, which read abandoned rather than sacred
-		[Vector3(5.5, -0.42, 42.5), Vector3(9.5, -0.42, 46.0), Vector3(7.0, -0.42, 49.5), Vector3(4.5, -0.42, 45.5)],
-		[Vector3(7.5, -0.42, 48.0), Vector3(10.0, -0.42, 44.0), Vector3(6.0, -0.42, 43.0), Vector3(9.0, -0.42, 47.0)],
+		[Vector3(3.5, -0.42, 41.5), Vector3(11.5, -0.42, 43.5), Vector3(10.5, -0.42, 50.5), Vector3(3.0, -0.42, 47.5)],
+		[Vector3(11.0, -0.42, 48.5), Vector3(4.0, -0.42, 43.5), Vector3(2.8, -0.42, 45.0), Vector3(11.2, -0.42, 45.5)],
 		# school yard — a teacher's patrol and kids' loop between the hall and the flag
-		[Vector3(14.0, -0.42, 51.5), Vector3(16.5, -0.42, 54.0), Vector3(14.5, -0.42, 56.5), Vector3(12.5, -0.42, 53.0)],
-		[Vector3(15.5, -0.42, 55.5), Vector3(13.0, -0.42, 52.0), Vector3(16.0, -0.42, 52.5), Vector3(14.0, -0.42, 55.0)],
+		[Vector3(14.0, -0.42, 49.0), Vector3(17.5, -0.42, 50.5), Vector3(15.0, -0.42, 51.5), Vector3(12.5, -0.42, 50.0)],
+		[Vector3(18.5, -0.42, 51.0), Vector3(13.0, -0.42, 48.5), Vector3(19.0, -0.42, 49.5), Vector3(14.5, -0.42, 51.0)],
 	]
 	var outfits := [
 		{"shirt": "#a05268", "wrap": "#41435c"},

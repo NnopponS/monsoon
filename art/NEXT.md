@@ -8,7 +8,9 @@
 
 Done: Phase 1 boat rides (f13e5bb, 21/21). Temple/school villager patrols (3beb4d4) — temple x4-12 z38-50 and school x11-16 z44-56 now populated. Per-district music confirmed pre-existing (mood_tracks + zone detection); plan checkbox corrected.
 
-Next concrete action: school interior classroom scene — procedural build in src/outskirts.gd school block (school at 16.5,-0.42,55), door interaction + desks/blackboard + teacher Yaem presence inside. Verify with chapter_flow (82 checks) then walkthrough (483). Evidence pattern: capture into ~/monsoon_shots.
+Done: school interior + ramp + Yaem relocation (chapter_flow 82/82, walkthrough 483/483 both endings, captures in ~/monsoon_shots/classroom_interior.png + school_yard.png).
+
+Next concrete action: pump house workbench + Ek interactions. Pump at (-12.5,-0.35,-6.0) rot PI/2 in src/outskirts.gd; check how interactables register (item_/x_ prefix + interact match in src/main.gd) and wire a workbench examine + Ek beat. Verify chapter_flow then walkthrough. Then: more enterable village houses.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
