@@ -1,28 +1,22 @@
-// One rendered Godot host plus one isolated browser guest using the release bridge.
+// One rendered Godot player plus one isolated browser peer using the release bridge.
 // Two full renders and the entire market route are tested separately on real browsers.
 const {chromium}=require('playwright');
 const path=require('node:path');
 const fs=require('node:fs');
 const base='http://127.0.0.1:8787';
 const out=path.join(process.env.RUNNER_TEMP,'evidence');
-const local=process.env.CH1_LOCAL_SIGNAL==='1';
-const mode=local?'local':'public';
-const signal=local?{host:'127.0.0.1',port:19001,path:'/peer',stunPort:19002}:null;
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
- const proof={public:!local,renderedHost:false,isolatedGuest:false,bothStarted:false,guestSawPhone:false};
+ const proof={public:true,renderedHost:false,isolatedGuest:false,bothStarted:false,guestSawPhone:false};
  try{
   const hostCtx=await browser.newContext({viewport:{width:640,height:360}});
   const guestCtx=await browser.newContext();
-  if(local){
-   for(const ctx of [hostCtx,guestCtx])await ctx.addInitScript(s=>{window.__MONSOON_TEST_SIGNAL__=s;},signal);
-  }
   await hostCtx.grantPermissions(['clipboard-read','clipboard-write']);
   const host=await hostCtx.newPage(),guest=await guestCtx.newPage();
   const errors=[], origins=new Map([[host,new Set()],[guest,new Set()]]);
   for(const p of [host,guest]){
    p.on('pageerror',e=>errors.push(String(e)));
-   p.on('websocket',ws=>origins.get(p).add(new URL(ws.url()).host));
+   p.on('websocket',ws=>origins.get(p).add(new URL(ws.url()).hostname));
   }
   // Playwright treats a string as a JS expression, so a bare arrow only checks
   // whether a function object is truthy. Poll the evaluated condition instead.
@@ -37,11 +31,11 @@ const signal=local?{host:'127.0.0.1',port:19001,path:'/peer',stunPort:19002}:nul
   };
   await guest.goto(base+'/qa-peer.html',{waitUntil:'domcontentloaded'});
   await guest.waitForFunction(()=>window.MonsoonPeer?.version===1);
-  await guest.evaluate(local=>{
-    if(!!window.__MONSOON_TEST_SIGNAL__!==local)throw Error('Unexpected signaling configuration');
+  await guest.evaluate(()=>{
+    if(window.__MONSOON_TEST_SIGNAL__)throw Error('Unexpected signaling override');
     window.qaGuest=window.MonsoonPeer.create();window.qaInbox=[];
     setInterval(()=>{for(let s;s=window.qaGuest.poll();)window.qaInbox.push(JSON.parse(s));},50);
-  },local);
+  });
   await host.bringToFront();
   await host.goto(base+'/monsoon/?playtest=1',{waitUntil:'domcontentloaded'});
   await uiWait("monsoonReadOnly.page==='cover'&&!!window.MonsoonPeer",100000);
@@ -49,16 +43,7 @@ const signal=local?{host:'127.0.0.1',port:19001,path:'/peer',stunPort:19002}:nul
   await click('ออนไลน์',true);
   await uiWait("!!monsoonReadOnly.online.controls.create");
   await click('nickname');await host.keyboard.type('Ton');await click('create');
-  try {
-   await uiWait("monsoonReadOnly.online.host&&monsoonReadOnly.online.count===1",36000);
-  } catch(e) {
-   proof.roomCreation=await host.evaluate(()=>{
-    const o=window.monsoonReadOnly?.online;
-    return {count:o?.count,host:o?.host,status:o?.status};
-   }).catch(()=>null);
-   proof.signaling=[...origins.get(host)];
-   throw e;
-  }
+  await uiWait("monsoonReadOnly.online.host&&monsoonReadOnly.online.count===1");
   await click('share');
   const invite=await host.evaluate(()=>navigator.clipboard.readText());const u=new URL(invite);
   const code=await host.evaluate(()=>window.monsoonReadOnly.online.room_code);
@@ -66,8 +51,7 @@ const signal=local?{host:'127.0.0.1',port:19001,path:'/peer',stunPort:19002}:nul
   await guest.evaluate(code=>{if(!window.qaGuest.send(JSON.stringify({type:'join',code,name:'Fon'})))throw Error('Join was not sent');},code);
   const receive=(expr,ms=25000)=>guest.waitForFunction("(()=>{const errors=window.qaInbox.filter(m=>m.type==='error');if(errors.length)throw Error('Guest: '+errors.at(-1).code);return window.qaInbox.some(m=>("+expr+"));})()",null,{timeout:ms,polling:250});
   await Promise.all([receive("m.type==='welcome'&&m.players.length===2"),uiWait('monsoonReadOnly.online.count===2')]);
-  const expected=local?'127.0.0.1:'+signal.port:'0.peerjs.com';
-  for(const set of origins.values())if(!set.has(expected))throw Error('Missing '+mode+' signaling in one session');
+  for(const [p,set] of origins)if(!set.has('0.peerjs.com'))throw Error('No production signaling from one session');
   proof.isolatedGuest=true;
   await click('start');
   await Promise.all([receive("m.type==='start'"),uiWait("monsoonReadOnly.page==='p00'&&monsoonReadOnly.online.status==='playing'")]);
@@ -76,10 +60,10 @@ const signal=local?{host:'127.0.0.1',port:19001,path:'/peer',stunPort:19002}:nul
   await click('เปิดซอง',true);
   await Promise.all([receive("m.type==='state'&&m.snapshot?.page==='p00'&&m.snapshot?.beat==='phone'"),uiWait("monsoonReadOnly.opts.some(o=>o[0].includes('รับสาย'))")]);
   proof.guestSawPhone=true;
-  await host.screenshot({path:path.join(out,mode+'-host-phone.png'),timeout:5000})
-   .catch(e=>console.warn('Optional '+mode+' screenshot: '+e.message.split('\n')[0]));
+  await host.screenshot({path:path.join(out,'public-host-phone.png'),timeout:5000})
+   .catch(e=>console.warn('Optional screenshot: '+e.message.split('\n')[0]));
   if(errors.length)throw Error(errors.join('; '));
-  console.log('PASS rendered Godot host with isolated browser guest via '+mode+' signaling',proof);
+  console.log('PASS rendered Godot host with isolated browser guest via public signaling',proof);
  }catch(e){proof.error=String(e.message).slice(0,400);throw e;}
- finally{fs.writeFileSync(path.join(out,mode+'-rendered-game.json'),JSON.stringify(proof,null,2)+'\n');await browser.close();}
+ finally{fs.writeFileSync(path.join(out,'public-rendered-game.json'),JSON.stringify(proof,null,2)+'\n');await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

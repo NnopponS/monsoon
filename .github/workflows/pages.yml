@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/qa" --no-save --no-package-lock playwright@1.56.1 peer@1.0.2
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Verify Solo boot and a real WebRTC room with local signaling
+      - name: Verify rendered Solo boot and local WebRTC bridge
         timeout-minutes: 6
         shell: bash
         run: |
@@ -98,8 +98,7 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8787/monsoon/build-revision.txt >/dev/null
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:19001/peer/peerjs/id >/dev/null
           node .github/workflows/ch1-start-smoke.cjs
-          printf '%s\n' '<!doctype html><script type="module" src="/monsoon/online/peer/bridge.mjs"></script>' > "$RUNNER_TEMP/site/qa-peer.html"
-          CH1_LOCAL_SIGNAL=1 node .github/workflows/ch1-public-game.cjs
+          CH1_LOCAL_SIGNAL=1 node .github/workflows/ch1-public-signal.cjs "$RUNNER_TEMP/site/monsoon" "$RUNNER_TEMP/evidence/local-signal.json"
       - name: Play the real export with a public WebRTC guest (manual)
         if: github.event_name == 'workflow_dispatch' && inputs.check_public_rtc
         timeout-minutes: 6
@@ -112,6 +111,7 @@ jobs:
           http_pid=$!
           trap 'kill "$http_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8787/monsoon/build-revision.txt >/dev/null
+          printf '%s\n' '<!doctype html><script type="module" src="/monsoon/online/peer/bridge.mjs"></script>' > "$RUNNER_TEMP/site/qa-peer.html"
           node .github/workflows/ch1-public-game.cjs
       - name: Check public PeerJS signaling independently
         id: public_signal
