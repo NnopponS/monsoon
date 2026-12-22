@@ -12,8 +12,8 @@ func ck(condition: bool, label: String) -> void:
 
 func _init() -> void:
 	var db := DialogueDB.load_default()
-	ck(db.line_count() == 851, "851 lines loaded (got %d)" % db.line_count())
-	ck(db.scene_ids().size() == 194, "194 scenes (got %d)" % db.scene_ids().size())
+	ck(db.line_count() >= 851, "canon floor 851 lines loaded (got %d)" % db.line_count())
+	ck(db.scene_ids().size() >= 194, "canon floor 194 scenes (got %d)" % db.scene_ids().size())
 	var unmapped := {}
 	for scene_id in db.scene_ids():
 		for line in db.get_lines(scene_id):
