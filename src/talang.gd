@@ -301,4 +301,33 @@ void fragment(){
 	# collision so the player can actually climb and stand on the mound
 	_solid(root, Vector3(16.5, 0.05, 92.0), Vector3(9.0, 1.3, 10.0))
 	_solid(root, Vector3(16.8, 0.85, 92.3), Vector3(6.5, 0.7, 7.5))
+	# --- the name-waiter: a motionless grey figure facing the teak, present from
+	# the party's first arrival until the naming releases it. translucent, no
+	# animation, no threat — canon says it only waits. main.gd drives visibility ---
+	var apparition := Node3D.new()
+	apparition.name = "name_waiter"
+	var am := StandardMaterial3D.new()
+	am.albedo_color = Color(0.55, 0.6, 0.62, 0.35)
+	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.no_depth_test = false
+	var atorso := MeshInstance3D.new()
+	var atm := CapsuleMesh.new(); atm.radius = 0.15; atm.height = 0.9
+	atorso.mesh = atm; atorso.material_override = am
+	atorso.position = Vector3(0, 0.8, 0)
+	apparition.add_child(atorso)
+	var ahead := MeshInstance3D.new()
+	var ahm := SphereMesh.new(); ahm.radius = 0.1; ahm.height = 0.18
+	ahead.mesh = ahm; ahead.material_override = am
+	ahead.position = Vector3(0, 1.38, 0)
+	apparition.add_child(ahead)
+	# feet dissolve — the lower half fades out entirely, the classic thai apparition cut
+	var afade := MeshInstance3D.new()
+	var afm := CylinderMesh.new(); afm.top_radius = 0.13; afm.bottom_radius = 0.02; afm.height = 0.5
+	afade.mesh = afm; afade.material_override = am
+	afade.position = Vector3(0, 0.25, 0)
+	apparition.add_child(afade)
+	apparition.position = Vector3(9.9, -0.42, 87.6)
+	apparition.rotation.y = 0.5
+	root.add_child(apparition)
 	print("TaLang built: pier, sheds, bridge, teak, graves, sala")

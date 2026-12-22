@@ -2321,6 +2321,10 @@ func rally_tick():
 			return
 
 func ghost_extras_tick(dt:float):
+	var nw:=world.find_child("name_waiter",true,false) if world!=null else null
+	if nw!=null:
+		var should:bool=inv.stage in ["ch2a1","ch2a2"] and not has_meta("canon_C2A2_12")
+		if nw.visible!=should: nw.visible=should
 	# stepsire: present on first descent; approaching within 2.2m or turning the valve releases it
 	if ghost_extras.has("stepsire"):
 		var g03:Node3D=ghost_extras.stepsire
