@@ -20,6 +20,17 @@ func _init():
 		g.boat_travel(dest)
 		check(g.boat_riding,"ride starts for "+dest)
 		check(g.p.locked,"player locked during ride "+dest)
+		if dest=="temple":
+			# mid-ride the party must be aboard, not chasing the bank (canon: four to a boat)
+			var mid:=0
+			while g.boat_riding and mid<120:
+				await process_frame
+				mid+=1
+				if mid==40:
+					for fk in ["party_khim","party_aom","party_ek"]:
+						if g.actors.has(fk) and is_instance_valid(g.actors[fk]):
+							var fd:float=(g.actors[fk] as Node3D).global_position.distance_to(g.p.global_position)
+							check(fd<2.2,"party "+fk+" aboard mid-ride (dist %0.2f)"%fd)
 		var frames:=0
 		while g.boat_riding and frames<4000:
 			await process_frame

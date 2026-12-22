@@ -670,6 +670,19 @@ func update_party_followers(dt:float):
 			(fmi as MeshInstance3D).transparency=cur
 	if canon!=null or inv.stage in ["entry","fight","rally"]:return
 	if ui.modal:return
+	if boat_riding or moto_riding:
+		# riding together: the party packs onto the hull/bike behind the player in
+		# a fixed fan — canon is four to a boat, never three chasing the bank
+		var seats:Dictionary={"party_khim":Vector3(-0.45,0,0.55),"party_aom":Vector3(0.45,0,0.75),"party_ek":Vector3(0,0,1.15)}
+		for fk2 in seats:
+			if not actors.has(fk2) or not is_instance_valid(actors[fk2]): continue
+			var fol2:Node3D=actors[fk2]
+			var off:Vector3=seats[fk2]
+			var yaw:float=p.rotation.y
+			var rot:=Vector3(off.x*cos(yaw)+off.z*sin(yaw),0,-off.x*sin(yaw)+off.z*cos(yaw))
+			fol2.global_position=p.global_position+rot+Vector3(0,-0.1,0)
+			fol2.rotation.y=yaw
+		return
 	# record trail
 	var trail:Array=get_meta("party_trail",[])
 	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
