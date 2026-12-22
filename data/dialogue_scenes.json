@@ -7453,5 +7453,469 @@
    "en": "We have the name. We have the things. We have people ready to call it. Tonight we go to her at the teak. Let's finish this.",
    "voice_context": null
   }
+ ],
+ "C2A3-01": [
+  {
+   "id": "C2A3-01-001",
+   "speaker": "เอก",
+   "th": "สองวันแล้วน้ำไม่ลดเพิ่มเลย หลังตกนิ้วแรกตอนเรียกชื่อน้ำหวาน มันนิ่ง ทั้งที่ฝนหยุดไปแล้วสองคืน",
+   "en": "Two days and the water hasn't dropped again. After that first inch at the naming — nothing. Even though the rain stopped two nights back.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-01-002",
+   "speaker": "ต้น",
+   "th": "น้ำจากเหนือกำลังมา ข่าววิทยุจริงคราวนี้ ไม่ใช่เทปตัดต่อ ฝนเหนือเขื่อนแตกสองจุด มวลน้ำจะถึงตาล่างในสามวัน",
+   "en": "Water from the north is coming. Real radio this time, not cut tape. Two storm cells broke above the dam. The mass reaches Ta Lang in three days.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-01-003",
+   "speaker": "ขิม",
+   "th": "ตาล่างอยู่ต่ำกว่าคลองตาลเสียอีก ถ้าน้ำมันมาแบบครั้งนั้น ที่นี่ไม่เหลือ",
+   "en": "Ta Lang sits lower than Khlong Tan. If it comes like last time, nothing here survives.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-01-004",
+   "speaker": "อ้อม",
+   "th": "ครั้งนั้นเขาบอกว่าอพยพแล้ว ครั้งนี้เราจะไม่ให้มันเป็นแค่คำบอก",
+   "en": "Last time they said everyone had evacuated. This time we don't let it stay just a word.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-02": [
+  {
+   "id": "C2A3-02-001",
+   "speaker": "เจ้าของบ้าน",
+   "th": "อพยพเหรอ เอ็งรู้ไหมคนที่นี่เคยอพยพกี่ครั้ง แล้วกลับมาเจอบ้านที่ไม่มีอะไรเหลือ คนเลยเลิกเชื่อคำว่าอพยพ",
+   "en": "Evacuate? You know how many times folk here have evacuated — and come back to nothing left? People stopped believing the word.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-02-002",
+   "speaker": "ต้น",
+   "th": "ครั้งนี้ไม่เหมือนครับ ไม่ใช่เสียงหอ ไม่ใช่กระดาษ ผมกับพวกจะอยู่ที่นี่จนน้ำมา และผมจะอพยพเป็นคนสุดท้าย ถ้ามันไม่จริง ผมจมไปกับพวกคุณ",
+   "en": "This time is different. Not a loudspeaker, not paper. Me and mine stay here until the water comes — and I evacuate last. If it's not real, I drown with you.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-02-003",
+   "speaker": "ชาวบ้าน",
+   "th": "แข็งปากนะเด็กคลองตาล ...แล้วทำไมต้องทำขนาดนั้น",
+   "en": "Strong words, Khlong Tan boy. Why go that far?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-02-004",
+   "speaker": "ต้น",
+   "th": "เพราะครั้งที่แล้วคนของผมตายเพราะคำว่าอพยพที่ไม่มีใครทำจริง ผมไม่ให้มันเกิดซ้ำตรงหน้าผมอีก",
+   "en": "Because last time my people died on the word 'evacuated' that nobody actually did. I won't watch it happen twice.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-02-005",
+   "speaker": "เจ้าของบ้าน",
+   "th": "...สามวันงั้นนะ บอกคนได้ แต่ไม่ใช่แค่คน หลุมศพพวกนั้นน่ะ ถ้าน้ำมันมา ใครจะไปเอาคนตาย",
+   "en": "...Three days, then. I'll spread it. But it's not just the living. Those graves — if the water comes, who goes back for the dead?",
+   "voice_context": null
+  }
+ ],
+ "C2A3-03": [
+  {
+   "id": "C2A3-03-001",
+   "speaker": "กล้า",
+   "th": "ยกหลุมไปที่สูงเถอะ ผมเคยเห็นที่โน่นเหนือตะเคียน เนินดินแดง น้ำครั้งนั้นไม่เคยถึง",
+   "en": "We move the graves to high ground. I saw it — the red dirt mound past the teak. Last flood never reached it.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-03-002",
+   "speaker": "อ้อม",
+   "th": "ขุดหลุมคนตายที่ไม่รู้ชื่อ มันไม่ใช่เรื่องทำกันเงียบๆ ต้องทำแบบมีพิธี ไม่งั้นเราเป็นแค่คนขุดอีกกลุ่ม",
+   "en": "Digging up the unknown dead isn't something done quietly. It needs rites. Otherwise we're just another gang of shovels.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-03-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้าทำพิธีเบิกให้ได้ วัดนี้ไม่มีพระ แต่ข้ารู้บทสวดเบิกศพเก่า คนตาล่างเคยทำตอนสร้างเขื่อน",
+   "en": "I can perform the exhumation rites. This temple has no monks — but I know the old verses. Ta Lang folk did it when the dam was built.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-03-004",
+   "speaker": "ต้น",
+   "th": "ระวังเรื่องหนึ่ง หลุมพวกนั้นไม่มีชื่อจริง พิธีเบิกต้องเรียกชื่อ เราจะเรียกว่าอะไร",
+   "en": "One problem. Those graves have no true names. Exhumation rites call the name. What do we call?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-03-005",
+   "speaker": "กล้า",
+   "th": "เรียกตามที่เขาเป็น หลุมที่หนึ่งถึงหลุมที่ห้า แล้วเติมคำว่า 'คนที่เรารอรู้ชื่อ' การยอมรับว่าไม่รู้ ก็เป็นการเรียกอย่างหนึ่ง",
+   "en": "Call them what they are. Grave one through grave five, and add 'the ones whose names we're still seeking'. Admitting you don't know is its own kind of calling.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-04": [
+  {
+   "id": "C2A3-04-001",
+   "speaker": "เอก",
+   "th": "ผมขึ้นไปดูเขื่อนแล้ว บานประตูน้ำใช้ได้ แต่มันต้องมีคนหมุนจริง ไม่ใช่ชุดควบคุมสำรอง ไม่ใช่รหัสลับ มือคน ต่อหน้าคนเป็นสิบ",
+   "en": "I went up to the dam. The gate works — but it needs hands actually turning it. No backup control rig. No secret codes. Human hands, in front of a dozen witnesses.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-04-002",
+   "speaker": "ต้น",
+   "th": "มึงจะเป็นคนหมุนเองเหรอ คนที่เคยติดตั้งชุดสำรองที่ฆ่าคนทั้งคุ้ง",
+   "en": "You'll turn it yourself? The man who installed the backup rig that killed the whole low end?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-04-003",
+   "speaker": "เอก",
+   "th": "ใช่ครับ เพราะผมรู้มันดีที่สุด และเพราะครั้งนี้ผมจะเขียนลงสมุดต่อหน้าทุกคน ว่าผมเปิดบานไหน กี่โมง ลมแรงแค่ไหน ไม่มี log ปลอมได้อีก เพราะคนดูอยู่",
+   "en": "Yes. Because I know it best — and because this time I write it in the book in front of everyone. Which gate, what time, how hard the wind. No forged log possible. People are watching.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-04-004",
+   "speaker": "ขิม",
+   "th": "เอก มึงรู้ไหมว่าถ้ามันพลาด คนจะจับตามึงเป็นคนแรก",
+   "en": "Ek — you know if it goes wrong, they look at you first?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-04-005",
+   "speaker": "เอก",
+   "th": "รู้ครับ นั่นแหละความต่างของการทำผิดกับการรับผิด ครั้งนั้นผมซ่อน ครั้งนี้ผมยืนอยู่ตรงนี้",
+   "en": "I know. That's the difference between doing wrong and taking responsibility. Back then I hid. This time I stand right here.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-05": [
+  {
+   "id": "C2A3-05-001",
+   "speaker": "อ้อม",
+   "th": "ตะเกียงกูสั่นทั้งคืน ของเก่าในคลองมันเคลื่อน ไม่ได้มาหาเรา มันไปรวมตรงประตูน้ำ เหมือนมันรู้ว่าน้ำกำลังมา",
+   "en": "My lantern shook all night. The old thing in the canal is moving. Not toward us — it gathers at the water gate. Like it knows the water is coming.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-05-002",
+   "speaker": "ต้น",
+   "th": "มันจะขวางเราไหม",
+   "en": "Will it block us?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-05-003",
+   "speaker": "อ้อม",
+   "th": "ไม่ กูคิดว่ามันกำลังเฝ้า มันเคยสัญญากับคลองว่าจะดูแลคน ครั้งนั้นมันทำไม่ทันเพราะคนปิดทางน้ำเอง ครั้งนี้ถ้าเราเปิดทางน้ำถูก มันอาจช่วย",
+   "en": "No. I think it's standing watch. It once promised the canal it would look after the people. Last time it couldn't — because men closed the waterway themselves. This time, if we open it right, it might help.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-05-004",
+   "speaker": "เอก",
+   "th": "ผีช่วยหมุนประตูน้ำน่ะเหรอ ฟังเหมือนเรื่องเล่า",
+   "en": "A ghost helping turn a water gate? Sounds like a folk tale.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-05-005",
+   "speaker": "อ้อม",
+   "th": "หมู่บ้านนี้ทั้งหมู่บ้านคือเรื่องเล่าที่เป็นจริง มึงยังจะแย้งอีกเหรอ",
+   "en": "This whole village is a folk tale that turned out true. You still arguing?",
+   "voice_context": null
+  }
+ ],
+ "C2A3-06": [
+  {
+   "id": "C2A3-06-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ขอเชิญคนที่เรารอรู้ชื่อ หลุมที่หนึ่งถึงหลุมที่ห้า วันนี้พวกข้าขออนุญาตพาไปที่สูง ไม่ใช่ลืม แค่พาไปก่อน",
+   "en": "We invite the ones whose names we still seek — graves one through five. Today we ask leave to carry you to high ground. Not forgetting. Carrying you first.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-06-002",
+   "speaker": "ชาวบ้านหญิง",
+   "th": "แต่ละหลุมมีคนแบกคนละไม้ ไม่ใช่คนงาน คนหมู่บ้านเอง ลูกหลานข้าแบกหลุมที่สอง",
+   "en": "Every grave carried on villager poles — not hired hands, the village itself. My own kids carried grave two.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-06-003",
+   "speaker": "กล้า",
+   "th": "ผมแบกหลุมที่ห้า มันเบากว่าที่คิด ไม่ใช่เพราะศพเบา เพราะมีคนช่วยแบกเยอะ",
+   "en": "I carried grave five. It was lighter than I expected — not because the dead are light. Because so many hands helped.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-06-004",
+   "speaker": "ต้น",
+   "th": "(ในใจ) ครั้งนั้นคนตายลอยไปตามน้ำไม่มีใครแตะ ครั้งนี้คนตายถูกแบกขึ้นเนินโดยคนที่ไม่เคยรู้จักเขาเลย นี่แหละความต่าง",
+   "en": "(inner) Last time the dead drifted with the water, untouched. This time the dead are carried up the hill by people who never even knew them. That's the difference.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-07": [
+  {
+   "id": "C2A3-07-001",
+   "speaker": "เอก",
+   "th": "มันมาแล้ว! เห็นสายน้ำหน้าเขื่อน สูงกว่าปกติเมตรครึ่ง ผมเปิดบาน A ครึ่งเดียวตามแผน บาน B ปิดสนิทเพราะคุ้งต่ำอพยพจริงแล้ว",
+   "en": "It's here! The surge face at the dam — a meter and a half above normal. Opening gate A halfway per plan. Gate B stays shut because the low end is truly empty this time.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-07-002",
+   "speaker": "ต้น",
+   "th": "ตาล่างว่างแล้วนะ ทุกคนขึ้นเนินหมด ของจำเป็นขึ้นไปด้วย ไม่มีใครฝืนอยู่เฝ้าบ้านเพราะเราเฝ้าให้",
+   "en": "Ta Lang is empty. Everyone's on the mound with their essentials. Nobody stayed behind guarding their house — because we're guarding for them.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-07-003",
+   "speaker": "อ้อม",
+   "th": "ของเก่ายืนอยู่กลางคลอง มองน้ำที่มา เหมือนทหารยืนหน้ากำแพง มันไม่หนี",
+   "en": "The old thing stands mid-canal facing the surge — like a soldier before a wall. It isn't running.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-07-004",
+   "speaker": "เอก",
+   "th": "น้ำแตะตัวมันแล้ว ...มันไม่จม มันแยกน้ำออกสองข้างเหมือนหัวเรือ ผมไม่เชื่อตาตัวเอง แต่ระดับหน้าเขื่อนมันลดลงจริง",
+   "en": "The water hit it... it's not sinking. It splits the surge like a prow. I don't believe my own eyes — but the level at the dam face is actually dropping.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-07-005",
+   "speaker": "อ้อม",
+   "th": "มันไม่ได้หยุดน้ำ มันสอนน้ำ ให้ไหลตรง นั่นต่างหากคือสิ่งที่มันสัญญากับคลอง มันไม่เคยปกป้องคนจากน้ำ มันปกป้องคนด้วยน้ำ",
+   "en": "It's not stopping the water. It's teaching the water to run true. That's the promise it made the canal. It never guarded people from the water — it guards them with it.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-08": [
+  {
+   "id": "C2A3-08-001",
+   "speaker": "ขิม",
+   "th": "ผ่านไปหนึ่งคืน น้ำลดทุกชั่วโมง ตาล่างเปียกแต่ไม่จม ไม่มีใครตาย ไม่มีใครหาย",
+   "en": "One night on. The water falls every hour. Ta Lang is wet but not drowned. Nobody died. Nobody missing.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-08-002",
+   "speaker": "เจ้าของบ้าน",
+   "th": "ครั้งแรกในชีวิตข้า ที่น้ำใหญ่มาแล้วหมู่บ้านอยู่ครบ เอ็งรู้ไหมว่าที่นี่เขาเคยเรียกน้ำว่าอะไร 'ผู้พิพากษา' วันนี้ข้าเพิ่งเคยเห็นมันเป็นแค่น้ำ",
+   "en": "First time in my life a big water came and the village stayed whole. You know what folk here used to call the flood? 'The judge'. Today is the first time I saw it as only water.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-08-003",
+   "speaker": "ต้น",
+   "th": "ไม่ใช่เพราะเราเก่ง แต่เพราะครั้งนี้ทุกอย่างจริง การอพยพจริง การเปิดน้ำจริง การจดจริง ความจริงธรรมดาๆ นี่แหละที่ฆ่าคนเป็นเมื่อไม่มีมัน",
+   "en": "Not because we're good. Because this time everything was real. Real evacuation. Real gate-work. Real records. Plain truth — that's what kills people when it's missing.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-09": [
+  {
+   "id": "C2A3-09-001",
+   "speaker": "นพ",
+   "th": "ศาลนัดผมให้การเดือนหน้า ผมจะไป ผมจะบอกทุกอย่างที่อาจารย์ทำ ที่ผมทำ และที่ผมแก้พลาด ไม่มีข้อแก้ตัว แต่มีความจริงครบ",
+   "en": "The court set my testimony next month. I'll go. I'll tell everything the master did, what I did, and where I botched the unbinding. No excuses — but all of the truth.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-09-002",
+   "speaker": "ต้น",
+   "th": "มึงรู้ไหมว่ามันอาจหมายถึงคุก",
+   "en": "You know that might mean prison.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-09-003",
+   "speaker": "นพ",
+   "th": "ผมนอนกล่องทวนสัญญาณมาหลายอาทิตย์แล้วพี่ คุกมันอุ่นกว่า และผมเพิ่งเข้าใจ คนที่นอนกล่องเพราะกลัวผี กับคนที่นอนหลับเพราะไม่ต้องกลัว มันต่างกันมาก",
+   "en": "I've slept on a junction box for weeks, phi. Prison is warmer. And I just understood: a man who sleeps on a box out of fear of ghosts, versus one who sleeps soundly with nothing to fear — they're very different.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-09-004",
+   "speaker": "ขิม",
+   "th": "ไปเอาของที่หอนะ เก็บเสื้อผ้ามึงไปด้วย ไม่ต้องกลับมานอนตรงนั้นอีก",
+   "en": "Go get your things from the tower. Pack your clothes. You don't have to go back to sleeping there again.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-10": [
+  {
+   "id": "C2A3-10-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "สมุดทำบุญเล่มนี้ข้าจดเสร็จแล้ว น้ำหวาน สุขใจดี ตัวเต็มทุกอักษร ใต้ชื่อมีบรรทัดเดียว 'กลับมารับของแล้ว'",
+   "en": "The merit book is done. Namwan Sukjaidee — every letter in full. Under the name, one line: 'came back for her things'.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-10-002",
+   "speaker": "อ้อม",
+   "th": "ฉันอยากเพิ่มอะไรอีกหน่อยได้ไหม หน้าของหลุมที่หนึ่งถึงห้า เขียนว่า 'คนที่เรารอรู้ชื่อ ย้ายมาอยู่เนินดินแดงแล้ว ไม่ต้องกลัวน้ำอีก'",
+   "en": "May I add something? On the pages for graves one through five, write: 'the ones whose names we still seek — moved to the red dirt mound. No longer need fear the water'.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-10-003",
+   "speaker": "ต้น",
+   "th": "แล้วเมื่อไหร่ที่เรารู้ชื่อพวกเขา เราจะกลับมาเขียนทับเหมือนที่น้ำหวานได้",
+   "en": "And whenever we learn their names, we come back and write over it — same as she got.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-11": [
+  {
+   "id": "C2A3-11-001",
+   "speaker": "เจ้าหน้าที่ไปรษณีย์",
+   "th": "จดหมายถึง 'พวกที่ยังฟังคลื่นอยู่' ไม่มีชื่อผู้รับ แต่คนไปรษณีย์รู้ว่าต้องส่งให้ใครในหมู่บ้านนี้",
+   "en": "A letter addressed to 'those still listening to the band'. No recipient name — but the postman knows exactly who in this village it means.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-11-002",
+   "speaker": "ต้น",
+   "th": "(อ่าน) 'ได้ข่าวว่าตาล่างรอด ผมไม่แปลกใจ คนที่ทำให้มันรอดไม่ใช่ผม ไม่ใช่พวกคุณด้วยซ้ำ แต่เป็นความจริงที่ตัดสินใจกลับมา ผมเซ็นชื่อให้การแล้ว เสก'",
+   "en": "(reading) 'Heard Ta Lang survived. I'm not surprised. The ones who saved it weren't me — weren't even you. It was the truth deciding to come back. I've signed my testimony. Sek.'",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-11-003",
+   "speaker": "อ้อม",
+   "th": "ไม่มีคำขอโทษในจดหมายเลย แต่กูว่ามันคือคำขอโทษที่ยาวที่สุดที่เขาเขียนได้",
+   "en": "Not one word of apology in the whole letter. But I think it IS the longest apology he knows how to write.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-12": [
+  {
+   "id": "C2A3-12-001",
+   "speaker": "ขิม",
+   "th": "ต้น กูตัดสินใจแล้ว กูจะไม่กลับเมือง ตาล่างกับคลองตาลขาดคนรู้เรื่องแผล กูจะเปิดที่ทำแผลเล็กๆ ที่ศาลาริมน้ำ ที่เดิมที่เรานอนคืนแรก",
+   "en": "Ton, I've decided. I'm not going back to the city. Ta Lang and Khlong Tan both lack anyone who knows wounds. I'll open a small dressing station at the pier sala — the same place we slept that first night.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-12-002",
+   "speaker": "ต้น",
+   "th": "มึงแน่ใจเหรอ ที่นี่ไม่มีอะไรให้มึงเยอะเลยนะ",
+   "en": "You sure? This place has so little to offer you.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-12-003",
+   "speaker": "ขิม",
+   "th": "คนที่รักษาเนื้อต้องอยู่ที่ที่มีแผล แผลที่นี่เพิ่งเริ่มหาย มันต้องมีคนดูตอนหาย ไม่ใช่แค่ตอนแฉะ",
+   "en": "A healer belongs where the wounds are. The wounds here just started closing. Someone has to watch them close — not just watch them bleed.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-13": [
+  {
+   "id": "C2A3-13-001",
+   "speaker": "อ้อม",
+   "th": "ตะเกียงกูดับเองเมื่อคืน ทั้งที่น้ำมันเหลือครึ่งถัง กูเข้าใจมันแล้วตอนนี้ มันไม่ได้ดับเพราะหมดหน้าที่ มันดับเพราะไม่มีใครต้องการให้ส่องอีกตอนนี้",
+   "en": "My lantern went out by itself last night — half a tank left. I understand it now. It didn't die because its work ended. It dimmed because nobody needs its light right now.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-13-002",
+   "speaker": "ต้น",
+   "th": "แล้วมึงจะทำยังไงกับมัน",
+   "en": "So what will you do with it?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-13-003",
+   "speaker": "อ้อม",
+   "th": "เก็บไว้ ไม่ได้ซ่อน แค่วางไว้ในที่ที่มองเห็น ของแม่กูไม่ใช่เครื่องมือล่าผี มันคือตะเกียงที่แม่ใช้ส่องทางกลับบ้าน กูจะใช้มันแบบนั้นบ้าง",
+   "en": "Keep it. Not hidden — somewhere visible. My mother's lantern isn't a ghost-hunting tool. It's the lamp she used to light the way home. I'll use it like that too.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-13-004",
+   "speaker": "ต้น",
+   "th": "ของเก่าในคลองล่ะ ยังอยู่ไหม",
+   "en": "And the old thing in the canal — still there?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-13-005",
+   "speaker": "อ้อม",
+   "th": "อยู่ มันจะอยู่ตราบที่คลองยังไหล แต่ตอนนี้กูรู้แล้วว่ามันไม่ใช่เจ้า มันเป็นคนเฝ้า เจ้าของคลองตัวจริงคือคนที่อยู่ริมสองฝั่ง",
+   "en": "It stays — as long as the canal flows. But now I know it's not the owner. It's the watcher. The canal's real owners are the people on its two banks.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-14": [
+  {
+   "id": "C2A3-14-001",
+   "speaker": "เอก",
+   "th": "สมุดบันทึกประตูน้ำเล่มนี้ผมส่งสำเนาไปสามที่ กรมเจล ศาล และโรงเรียน สอนเด็กเรื่องบานน้ำเป็นวิชาแรกที่ผมเสนอครูแย้ม",
+   "en": "The water gate logbook — I sent copies to three places: the irrigation office, the court, and the school. Teaching kids about the gates is the first subject I proposed to Teacher Yaem.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-14-002",
+   "speaker": "ครูแย้ม",
+   "th": "เอาสิ เด็กคลองตาลควรรู้ว่าน้ำมาจากไหนไปไหน ไม่ใช่รอให้น้ำมาสอนเองแบบที่ผ่านมา",
+   "en": "Agreed. Khlong Tan children should know where water comes from and where it goes — not wait for the water to teach them the way it once did.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-14-003",
+   "speaker": "เอก",
+   "th": "ผมจะไม่หนีหน้าอีกแล้วครับครู งานช่างที่ผมเคยทำผิด ผมจะใช้มือคู่เดิมทำมันให้ถูกทุกครั้งที่มีคนมอง และทุกครั้งที่ไม่มีด้วย",
+   "en": "I won't hide anymore, teacher. The linesman work I once did wrong — I'll use these same hands to do it right, every time someone's watching. And every time nobody is.",
+   "voice_context": null
+  }
+ ],
+ "C2A3-15": [
+  {
+   "id": "C2A3-15-001",
+   "speaker": "กล้า",
+   "th": "ผมไล่ถามชื่อมาได้แล้วหนึ่งหลุมนะพี่ หลุมที่สาม เด็กชายที่ตายตอนน้ำแรก คนตาล่างจำได้ว่าเขาชอบเล่นว่าว ชื่อ โอ๊ต เหมือนเด็กคลองตาลเลย ผมเขียนลงสมุดแล้ว",
+   "en": "I got one grave's name already, phi. Grave three. A boy who died in the first water — Ta Lang people remembered he loved kite-flying. His name was Ot — same as our village boy. I wrote it in the book.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-15-002",
+   "speaker": "ต้น",
+   "th": "เหลือสี่หลุม ไม่รีบ เรามีเวลาทั้งชีวิตที่จะไล่ถาม ขอแค่ไม่หยุดถาม",
+   "en": "Four graves left. No rush — we have whole lifetimes to keep asking. All that matters is we don't stop.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-15-003",
+   "speaker": "ขิม",
+   "th": "มาฝนนี้ผ่านไปแล้ว มาฝนหน้าจะมาอีกแน่ แต่หมู่บ้านนี้ไม่ใช่หมู่บ้านเดิมที่รอน้ำแบบไม่รู้อะไรเลย",
+   "en": "This monsoon has passed. The next will surely come. But this village isn't the same village that waited for water knowing nothing.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-15-004",
+   "speaker": "ต้น",
+   "th": "(ในใจ) พ่อเอ๋ย ลูกไม่ได้แก้แค้นให้ ลูกแค่ทำให้เรื่องแบบพ่อไม่เกิดขึ้นอีก ลูกว่ามันคุ้มกว่า",
+   "en": "(inner) Father — I didn't avenge you. I only made sure what happened to you can't happen again. I think that's worth more.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A3-15-005",
+   "speaker": "อ้อม",
+   "th": "บทสองจบแล้วเหรอ ไม่หรอก มันไม่ได้จบ มันแค่กลายเป็นเรื่องที่คนเล่าต่อได้เองแล้ว ไม่ต้องมีพวกเราอยู่ในนั้นด้วยก็ได้",
+   "en": "Is chapter two over? No. It doesn't end. It just became a story people can tell themselves now — without needing us in it.",
+   "voice_context": null
+  }
  ]
 }

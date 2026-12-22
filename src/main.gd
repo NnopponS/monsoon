@@ -545,6 +545,7 @@ func targets()->Array:
 	match inv.stage:
 		"ch2a1": stage_targets=["boat_hire","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
 		"ch2a2": stage_targets=["q_relay","chamber_hatch","c2_temple","boat_hire","c2_shed1","c2_teak","camp_spot","radio","item_heal","shrine"]
+		"ch2a3": stage_targets=["c2_sala","sluice","c2_graves","q_relay","c2_temple","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife","shrine"]
@@ -1302,7 +1303,7 @@ func sheet(id:String,feedback:String=""):
 			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
 			opts=[]
 			var dests:Array=[["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]
-			if inv.stage in ["ch2a1","ch2a2"]: dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
+			if inv.stage in ["ch2a1","ch2a2","ch2a3"]: dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
 			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
@@ -2383,6 +2384,11 @@ func interact():
 	# act 2 opens the next time the party is back on Khlong Tan ground — Rit
 	# points them at the tower. zone-free: fired by the first interact anywhere
 	# in ch2a2 that is not itself a scene trigger, so nothing ever softlocks.
+	if nearest=="q_relay" and inv.stage=="ch2a3" and has_meta("canon_C2A3_07") and not has_meta("canon_C2A3_09"):
+		set_meta("canon_C2A3_09",true)
+		save_game()
+		start_canon(["C2A3-09"],"plain")
+		return
 	if nearest=="q_relay" and inv.stage in ["ch2a1","ch2a2"] and not has_meta("canon_C2A2_02"):
 		if not has_meta("canon_C2A2_01"):
 			set_meta("canon_C2A2_01",true)
@@ -2552,6 +2558,20 @@ func interact():
 				for cid in ["C2A1-09","C2A1-10"]:
 					if canon_scene_exists(cid): sala_seq.append(cid)
 				start_canon(sala_seq,"plain")
+			elif inv.stage=="ch2a3" and not has_meta("canon_C2A3_01"):
+				set_meta("canon_C2A3_01",true)
+				var open3_seq:Array=[]
+				for cid in ["C2A3-01","C2A3-02","C2A3-03"]:
+					if canon_scene_exists(cid): open3_seq.append(cid)
+				save_game()
+				start_canon(open3_seq,"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_07") and not has_meta("canon_C2A3_12"):
+				set_meta("canon_C2A3_12",true)
+				var rest_seq:Array=[]
+				for cid in ["C2A3-12","C2A3-13"]:
+					if canon_scene_exists(cid): rest_seq.append(cid)
+				save_game()
+				start_canon(rest_seq,"plain")
 		"c2_teak":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_11"):
 				set_meta("canon_C2A1_11",true)
@@ -2565,12 +2585,26 @@ func interact():
 				for cid in ["C2A2-12","C2A2-13","C2A2-14","C2A2-15"]:
 					if canon_scene_exists(cid): climax_seq.append(cid)
 				inv.trust+=2
+				inv.stage="ch2a3"
 				save_game()
 				start_canon(climax_seq,"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_10") and not has_meta("canon_C2A3_14"):
+				# the chapter close: Ek's honest ledger and what returns
+				set_meta("canon_C2A3_14",true)
+				var close_seq:Array=[]
+				for cid in ["C2A3-14","C2A3-15"]:
+					if canon_scene_exists(cid): close_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				start_canon(close_seq,"plain")
 		"c2_graves":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_13"):
 				set_meta("canon_C2A1_13",true)
 				start_canon(["C2A1-13"],"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_04") and not has_meta("canon_C2A3_06"):
+				set_meta("canon_C2A3_06",true)
+				save_game()
+				start_canon(["C2A3-06"],"plain")
 		"c2_temple":
 			if inv.stage=="ch2a2" and has_meta("canon_C2A2_04") and not has_meta("canon_C2A2_08"):
 				set_meta("canon_C2A2_08",true)
@@ -2579,6 +2613,13 @@ func interact():
 					if canon_scene_exists(cid): temple_seq.append(cid)
 				save_game()
 				start_canon(temple_seq,"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_07") and not has_meta("canon_C2A3_10"):
+				set_meta("canon_C2A3_10",true)
+				var merit_seq:Array=[]
+				for cid in ["C2A3-10","C2A3-11"]:
+					if canon_scene_exists(cid): merit_seq.append(cid)
+				save_game()
+				start_canon(merit_seq,"plain")
 		"camp_spot":
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]
@@ -2637,7 +2678,22 @@ func interact():
 		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife":take_world_item(nearest)
 		"shrine":try_offer_at_shrine()
 		"sluice":
-			if ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
+			if inv.stage=="ch2a3" and has_meta("canon_C2A3_01") and not has_meta("canon_C2A3_04"):
+				set_meta("canon_C2A3_04",true)
+				var sluice_seq:Array=[]
+				for cid in ["C2A3-04","C2A3-05"]:
+					if canon_scene_exists(cid): sluice_seq.append(cid)
+				save_game()
+				start_canon(sluice_seq,"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_06") and not has_meta("canon_C2A3_07"):
+				set_meta("canon_C2A3_07",true)
+				var surge_seq:Array=[]
+				for cid in ["C2A3-07","C2A3-08"]:
+					if canon_scene_exists(cid): surge_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				start_canon(surge_seq,"plain")
+			elif ui.inv_items.has("item_battery") and not has_meta("sq_battery_done"):
 				set_meta("sq_battery_done",true)
 				ui.remove_inventory("item_battery")
 				inv.trust+=1
