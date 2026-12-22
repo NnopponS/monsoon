@@ -801,6 +801,7 @@ func update_party_followers(dt:float):
 func _process(dt):
 	tick_boat_ride(dt)
 	tick_moto_ride(dt)
+	tick_naming_lanterns(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -1213,6 +1214,7 @@ func reopen_world():
 	if synth and synth.playing:synth.stop()
 	allowed_choices.clear()
 	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=boat_riding or moto_riding
+	if has_meta("canon_C4A3_01"): spawn_naming_lanterns()
 	if not DisplayServer.is_touchscreen_available() and DisplayServer.get_name()!="headless":
 		p.ignore_look_until=Time.get_ticks_msec()+330
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -2818,6 +2820,7 @@ func interact():
 					if canon_scene_exists(cid): naming_seq.append(cid)
 				inv.trust+=2
 				save_game()
+				spawn_naming_lanterns()
 				start_canon(naming_seq,"plain")
 			else:try_offer_at_shrine()
 		"sluice":
@@ -3140,6 +3143,51 @@ func boat_travel(dest:String):
 	if not spots.has(dest):return
 	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
 	start_boat_ride(spots[dest])
+
+func spawn_naming_lanterns():
+	# the naming night: villagers' lanterns on the canal in front of the temple.
+	# canon C4A3-03 says nobody collects them — they persist after the ceremony
+	if world==null or world.find_child("naming_lanterns",false,false)!=null: return
+	var grp:=Node3D.new()
+	grp.name="naming_lanterns"
+	var lm:=StandardMaterial3D.new()
+	lm.albedo_color=Color(0.9,0.62,0.28)
+	lm.emission_enabled=true
+	lm.emission=Color(1.0,0.62,0.25)
+	lm.emission_energy_multiplier=2.2
+	var rm:=StandardMaterial3D.new()
+	rm.albedo_color=Color(0.32,0.2,0.12)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=2547
+	for i in range(14):
+		var ln:=Node3D.new()
+		var base:=MeshInstance3D.new()
+		var bm:=BoxMesh.new();bm.size=Vector3(0.22,0.05,0.22)
+		base.mesh=bm;base.material_override=rm
+		ln.add_child(base)
+		var glow:=MeshInstance3D.new()
+		var gm:=BoxMesh.new();gm.size=Vector3(0.13,0.18,0.13)
+		glow.mesh=gm;glow.material_override=lm
+		glow.position=Vector3(0,0.13,0)
+		ln.add_child(glow)
+		var z:=42.0+rng.randf()*10.0
+		ln.position=Vector3(sin(z*0.31)*0.55+sin(z*0.83+1.7)*0.3+rng.randf_range(-0.7,0.7),-0.33,z)
+		ln.set_meta("drift",rng.randf_range(0.05,0.12))
+		ln.set_meta("phase",rng.randf()*PI*2)
+		grp.add_child(ln)
+	world.add_child(grp)
+
+func tick_naming_lanterns(dt:float):
+	var grp:=world.find_child("naming_lanterns",false,false) if world!=null else null
+	if grp==null:return
+	for ln in grp.get_children():
+		var ph:float=float(ln.get_meta("phase",0.0))+dt
+		ln.set_meta("phase",ph)
+		ln.position.y=-0.33+sin(ph*1.7)*0.02
+		ln.rotation.y+=dt*0.1
+		# slow downstream drift, wrapping inside the temple stretch
+		ln.position.z-=dt*float(ln.get_meta("drift",0.08))
+		if ln.position.z<40.5: ln.position.z=52.5
 
 func setup_motorbike():
 	# the party's shared bike, parked on the village lane by the market steps.
