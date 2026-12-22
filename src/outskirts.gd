@@ -695,6 +695,9 @@ func _villagers(world: Node3D) -> void:
 		# school yard — a teacher's patrol and kids' loop between the hall and the flag
 		[Vector3(14.0, -0.42, 49.0), Vector3(17.5, -0.42, 50.5), Vector3(15.0, -0.42, 51.5), Vector3(12.5, -0.42, 50.0)],
 		[Vector3(18.5, -0.42, 51.0), Vector3(13.0, -0.42, 48.5), Vector3(19.0, -0.42, 49.5), Vector3(14.5, -0.42, 51.0)],
+		# Ta Lang settlement loops — the net-mender and the ferryman, same rigged cast
+		[Vector3(7.0, -0.42, 70.0), Vector3(9.0, -0.42, 76.0), Vector3(7.5, -0.42, 82.5), Vector3(8.6, -0.42, 75.0)],
+		[Vector3(5.8, -0.42, 73.0), Vector3(7.8, -0.42, 79.5), Vector3(6.5, -0.42, 85.0), Vector3(5.5, -0.42, 78.0)],
 	]
 	var outfits := [
 		{"shirt": "#a05268", "wrap": "#41435c"},
@@ -713,6 +716,8 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#5c6e8c", "wrap": "#4e4238"},
 		{"shirt": "#8c7a5c", "wrap": "#37463e"},
 		{"shirt": "#6a4e5e", "wrap": "#465242"},
+		{"shirt": "#5a6a4a", "wrap": "#3e3630"},
+		{"shirt": "#7a6248", "wrap": "#35424a"},
 	]
 	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
 	var display := {"npc_fon":"ฟน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}

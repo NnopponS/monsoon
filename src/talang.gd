@@ -4,7 +4,6 @@ extends Node3D
 # name-waiter stands, and a row of graves with no names. Geometry only here;
 # canon triggers wire in main.gd.
 
-var villagers: Array = []
 var _rng := RandomNumberGenerator.new()
 
 func _pboxmat(col: Color) -> StandardMaterial3D:
@@ -252,68 +251,5 @@ void fragment(){
 	var netm := _pboxmat(Color(0.35, 0.33, 0.25))
 	var net := _pbox(root, Vector3(6.8, 0.5, 80.5), Vector3(1.1, 0.7, 0.02), netm)
 	net.rotation.z = 0.05
-
-	# --- villager presence: two slow loops — net-mender and a ferryman ---
-	var routes := [
-		[Vector3(7.0, -0.42, 70.0), Vector3(9.0, -0.42, 76.0), Vector3(7.5, -0.42, 82.5), Vector3(8.6, -0.42, 75.0)],
-		[Vector3(5.8, -0.42, 73.0), Vector3(7.8, -0.42, 79.5), Vector3(6.5, -0.42, 85.0), Vector3(5.5, -0.42, 78.0)],
-	]
-	var outfits := [
-		{"shirt": "#5a6a4a", "wrap": "#3e3630"},
-		{"shirt": "#7a6248", "wrap": "#35424a"},
-	]
-	for i in routes.size():
-		var v := Node3D.new()
-		# simple procedural figure — same silhouette language as the animal/dog
-		# builders; the shared rigged villager system belongs to the market and
-		# swapping it south is a later art step, not a blocker for act 1 blocking
-		var shirt := _pboxmat(Color(outfits[i]["shirt"]))
-		var skin := _pboxmat(Color(0.42, 0.3, 0.2))
-		var torso := MeshInstance3D.new()
-		var tm := CapsuleMesh.new(); tm.radius = 0.16; tm.height = 0.85
-		torso.mesh = tm; torso.material_override = shirt
-		torso.position = Vector3(0, 0.85, 0)
-		v.add_child(torso)
-		var head := MeshInstance3D.new()
-		var hm := SphereMesh.new(); hm.radius = 0.11; hm.height = 0.2
-		head.mesh = hm; head.material_override = skin
-		head.position = Vector3(0, 1.42, 0)
-		v.add_child(head)
-		var wrapm := _pboxmat(Color(outfits[i]["wrap"]))
-		var legs := MeshInstance3D.new()
-		var lg := CylinderMesh.new(); lg.top_radius = 0.13; lg.bottom_radius = 0.1; lg.height = 0.5
-		legs.mesh = lg; legs.material_override = wrapm
-		legs.position = Vector3(0, 0.3, 0)
-		v.add_child(legs)
-		v.position = routes[i][0]
-		v.set_meta("route", routes[i])
-		v.set_meta("leg", 0)
-		v.set_meta("t", _rng.randf())
-		v.set_meta("speed", 0.45 + _rng.randf() * 0.25)
-		v.name = "TaLang_villager_%d" % i
-		root.add_child(v)
-		villagers.append(v)
-
-func tick(dt: float) -> void:
-	# same patrol logic as outskirts villagers: walk the waypoint loop with a bob
-	for v in villagers:
-		if not is_instance_valid(v): continue
-		var route: Array = v.get_meta("route", [])
-		if route.is_empty(): continue
-		var t: float = v.get_meta("t", 0.0) + dt * v.get_meta("speed", 0.5) * 0.25
-		var leg: int = v.get_meta("leg", 0)
-		if t >= 1.0:
-			t = 0.0
-			leg = (leg + 1) % route.size()
-		var a: Vector3 = route[leg]
-		var b: Vector3 = route[(leg + 1) % route.size()]
-		var pos: Vector3 = a.lerp(b, t)
-		pos.y += absf(sin(t * PI * 6.0)) * 0.03
-		v.global_position = pos
-		var dir: Vector3 = b - a
-		if dir.length() > 0.01:
-			v.rotation.y = atan2(dir.x, dir.z)
-		v.set_meta("t", t)
-		v.set_meta("leg", leg)
 
 	print("TaLang built: pier, sheds, bridge, teak, graves, sala")
