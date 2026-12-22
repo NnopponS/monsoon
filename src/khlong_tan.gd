@@ -89,6 +89,10 @@ func setup() -> void:
 	add_child(outskirts)
 	outskirts.build(self)
 	if outskirts.has_method("build_atmosphere"): outskirts.build_atmosphere(self)
+	var talang=load("res://src/talang.gd").new()
+	talang.name="TaLang"
+	add_child(talang)
+	talang.build(self)
 	_flush()
 
 func can_use_shop_counter(player_feet:Vector3)->bool:

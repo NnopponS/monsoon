@@ -789,6 +789,8 @@ func _process(dt):
 		outskirts_node.tick(dt)
 		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
 		if outskirts_node.has_method("tick_atmosphere"): outskirts_node.tick_atmosphere(dt)
+	var talang_node=world.find_child("TaLang",true,false) if world else null
+	if talang_node and talang_node.has_method("tick"): talang_node.tick(dt)
 	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt,not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"))
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
@@ -2805,7 +2807,7 @@ func melee_cooldown()->float:
 
 func boat_travel(dest:String):
 	if boat_riding:return
-	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4)}
+	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4),"talang":Vector3(3.4,0.18,76.0)}
 	if not spots.has(dest):return
 	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
 	start_boat_ride(spots[dest])
