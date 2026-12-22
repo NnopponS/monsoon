@@ -1340,9 +1340,18 @@ func sheet(id:String,feedback:String=""):
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
 		"ch2_done":
-			tag=t("จบบทสอง    /    ตาล่าง","CHAPTER TWO COMPLETE    /    TA LANG")
-			title=t("น้ำที่ยอมลด","The water that fell")
-			body=t("ตาล่างรอดเพราะทุกอย่างจริง ชื่อที่หายไปกลับมาทีละชื่อ หลุมที่เหลือยังรอ แต่ไม่มีใครเรียกมันว่าไร้ชื่อแบบเฉยๆอีกแล้ว\n\nTa Lang survived because everything was real. The lost names return one by one. The remaining graves still wait — but nobody calls them nameless like it is nothing anymore.","")
+			if has_meta("canon_C4A3_04"):
+				tag=t("ตอนจบ    /    คลองตาล","SERIES FINALE    /    KHLONG TAN")
+				title=t("สิ่งที่เฝ้าคลอง","The canal watcher")
+				body=t("ของเก่าได้ชื่อคืนแล้ว ช่างตาลผู้ลงน้ำหาทางให้พี่น้อง หน้าที่ร้อยปีจบลง คลองต่อจากนี้มีคนเป็นๆเฝ้ากันเอง\n\nThe old one has its name back — Tan the woodworker, who went under to find the way. A hundred years of duty, finished. The canal is watched now by the living, for each other.","")
+			elif has_meta("canon_C3A3_05"):
+				tag=t("จบบทสาม    /    เนินดินแดง","CHAPTER THREE COMPLETE    /    THE RED MOUND")
+				title=t("หลุมที่ไม่ใช่ของน้ำ","The grave that isn't the flood's")
+				body=t("ช่างเที่ยวได้ชื่อและอาชีพคืน ความจริงเข้าแฟ้มโดยไม่ทำลายคนบริสุทธิ์ หมู่บ้านเริ่มจำคนตายของตัวเอง\n\nThiao has his name and his trade back. The truth entered the file without breaking the innocent. The village has begun remembering its own dead.","")
+			else:
+				tag=t("จบบทสอง    /    ตาล่าง","CHAPTER TWO COMPLETE    /    TA LANG")
+				title=t("น้ำที่ยอมลด","The water that fell")
+				body=t("ตาล่างรอดเพราะทุกอย่างจริง ชื่อที่หายไปกลับมาทีละชื่อ หลุมที่เหลือยังรอ แต่ไม่มีใครเรียกมันว่าไร้ชื่อแบบเฉยๆอีกแล้ว\n\nTa Lang survived because everything was real. The lost names return one by one. The remaining graves still wait — but nobody calls them nameless like it is nothing anymore.","")
 			opts=[["back_game",t("อยู่ต่อในคลองตาล","Stay on in Khlong Tan")],["restart",t("เล่นใหม่ตั้งแต่ต้น","Replay from the start")],["lang",t("English","ภาษาไทย")]]
 		"ending_pick":
 			# canon final checkpoint: all five endings on the table; E5 gated by spirit care
