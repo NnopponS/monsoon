@@ -7917,5 +7917,576 @@
    "en": "Is chapter two over? No. It doesn't end. It just became a story people can tell themselves now — without needing us in it.",
    "voice_context": null
   }
+ ],
+ "C3A1-01": [
+  {
+   "id": "C3A1-01-001",
+   "speaker": "ชาวบ้าน",
+   "th": "มีรถอำเภอมาจอดที่ท่าเหนือ สองคัน เจ้าหน้าที่ชุดขาวถือแฟ้ม เดินตรงมาศาลาวัดเลย",
+   "en": "District trucks at the north pier. Two of them. Officials in white carrying folders — headed straight for the temple sala.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-01-002",
+   "speaker": "ต้น",
+   "th": "ทีมประเมินปิดคดี ข่าวล่วงหน้ามาอาทิตย์ก่อน พวกเขาจะเก็บรายละเอียดสุดท้ายแล้วปิดแฟ้ม 2546 ตลอดกาล",
+   "en": "The case-closing assessment team. Word came a week ahead. They collect the last details and close the 2546 file forever.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-01-003",
+   "speaker": "ขิม",
+   "th": "ปิดแฟ้มแปลว่าอะไรสำหรับคนที่เพิ่งเริ่มไล่ชื่อได้สองคน",
+   "en": "What does closing the file mean for people who only just recovered two names?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-01-004",
+   "speaker": "ต้น",
+   "th": "แปลว่าต่อจากนี้ ถ้ามีอะไรไม่ตรงแฟ้ม มันจะไม่ใช่เรื่องราชการอีก มันจะกลายเป็นเรื่องที่เราต้องทำเองเหมือนเดิม",
+   "en": "It means after this, anything that doesn't match the file stops being the government's business. It becomes ours to do alone again.",
+   "voice_context": null
+  }
+ ],
+ "C3A1-02": [
+  {
+   "id": "C3A1-02-001",
+   "speaker": "คนงาน",
+   "th": "ผมแค่มาเก็บรายละเอียดครับ ร่างสรุปเขียนเสร็จแล้วจากส่วนกลาง ท่านอ่านตรวจแล้วเซ็นรับรองว่าครบถ้วน ทุกฝ่ายจะได้จบกันเสียที",
+   "en": "I'm only here to collect details. The summary draft is already written at the central office. Please review and sign it as complete — so all sides can finally finish.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-02-002",
+   "speaker": "ต้น",
+   "th": "เขียนเสร็จแล้วตั้งแต่ยังไม่มาถาม งั้นสิ่งที่เขียนมันถามใครมา",
+   "en": "Written before you even came to ask. Then who did it ask?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-02-003",
+   "speaker": "คนงาน",
+   "th": "ถามจากแฟ้มเดิมครับ ผู้ตรวจการณ์รุ่นก่อนทำไว้ละเอียดมาก",
+   "en": "It asked the old file. The previous inspector was very thorough.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-02-004",
+   "speaker": "เอก",
+   "th": "ผู้ตรวจการณ์รุ่นก่อนคือนายทวีครับ เขาถูกปิดปากก่อนส่งรายงานจริง แฟ้มที่ว่าละเอียดคือแฟ้มที่เขียนทับเขา",
+   "en": "The previous inspector was Nai Thawi. He was silenced before his real report went out. The 'thorough' file is the one written over him.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-02-005",
+   "speaker": "คนงาน",
+   "th": "...ผมทราบเพียงว่าท่านต้องเซ็นครับ คณะจะอยู่สามวัน เก็บรายละเอียดเพิ่มเติมตามความเหมาะสม",
+   "en": "...I only know that you must sign. We stay three days. Additional details will be collected as appropriate.",
+   "voice_context": null
+  }
+ ],
+ "C3A1-03": [
+  {
+   "id": "C3A1-03-001",
+   "speaker": "ต้น",
+   "th": "กระดาษที่บอกว่าไม่มีอะไรผิดปกติ เขียนล่วงหน้า รอแค่ลายเซ็นคนในพื้นที่ นี่มันต้นตอของทุกอย่างเลยนะ รายงานอพยพปลอมก็หน้าตาแบบนี้",
+   "en": "Paper saying nothing is wrong, written in advance, waiting only for a local signature. This is the exact shape of the original sin. The fake evacuation report looked just like this.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-03-002",
+   "speaker": "อ้อม",
+   "th": "แล้วเราจะเซ็นไหม",
+   "en": "So do we sign?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-03-003",
+   "speaker": "ต้น",
+   "th": "เซ็นสิ่งที่จริงทุกบรรทัด ไม่เซ็นสิ่งที่เขียนล่วงหน้า ถ้าเขาให้เซ็นแบบเหมารวม เราไม่เซ็น แค่นั้น ไม่ต้องปะทะ แค่ไม่ร่วม",
+   "en": "We sign what is true, line by line. We don't sign the pre-written. If they want a blanket signature, we don't give it. That's all. No confrontation — just no participation.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-03-004",
+   "speaker": "ขิม",
+   "th": "เขาจะกดดันนะ เพราะหมู่บ้านที่ไม่เซ็นคือหมู่บ้านที่ทำให้แฟ้มไม่จบ",
+   "en": "They'll press. A village that won't sign is a village keeping the file open.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-03-005",
+   "speaker": "ต้น",
+   "th": "งั้นแฟ้มก็ไม่จบจนกว่ามันจะจริง เราเคยอยู่กับแฟ้มที่จบปลอมๆมาปีกว่าแล้ว อยู่กับแฟ้มเปิดอีกหน่อยไม่ตายหรอก",
+   "en": "Then the file stays open until it's true. We lived over a year with a falsely closed file. Living with an open one a bit longer won't kill us.",
+   "voice_context": null
+  }
+ ],
+ "C3A1-04": [
+  {
+   "id": "C3A1-04-001",
+   "speaker": "กล้า",
+   "th": "พี่ครับ สรุปงานหลุมเดือนนี้ หลุมที่หนึ่งได้ชื่อแล้วครับ ยายทวดของคนตาล่างเอง จำได้ตอนเห็นรอยสักที่กระดูกไหล่ หลุมที่สองกับห้าได้ครึ่งชื่อ กำลังไล่ต่อ",
+   "en": "Phi — this month's grave report. Grave one has her name back. Ta Lang's own great-grandmother — they recognized the shoulder-blade tattoo. Graves two and five are half-named. Still chasing.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-04-002",
+   "speaker": "ต้น",
+   "th": "แล้วหลุมที่สี่ล่ะ ทำไมมึงข้ามมันมาเล่าทีหลัง",
+   "en": "And grave four? Why did you skip it and tell it last?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-04-003",
+   "speaker": "กล้า",
+   "th": "...เพราะมันแปลกครับพี่ ตอนเบิกขึ้นเนิน ลุงผู้ดูแลศาลาเปิดดูตามประเพณี เขาไม่พูดอะไรเลยสักพัก แล้วสั่งปิดกลับทันที ไม่เคยเห็นเขาหน้าซีดขนาดนั้น",
+   "en": "...Because it's strange, phi. When we moved them up the mound, the caretaker opened it per custom. He said nothing for a long while. Then ordered it closed right away. I've never seen him that pale.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-04-004",
+   "speaker": "ขิม",
+   "th": "แปลกยังไง ศพผิดหลุมเหรอ",
+   "en": "Strange how? Wrong body?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-04-005",
+   "speaker": "กล้า",
+   "th": "ไม่ใช่ผิดหลุมครับ ผิดยุค เขาบอกกระดูกชุดนั้นเก่ากว่าน้ำปี 2546 เยอะมาก และบางชิ้นมันหักแบบที่น้ำไม่เคยทำ",
+   "en": "Not the wrong body. The wrong era. He said those bones are far older than the 2546 water — and some of them are broken in ways water never breaks.",
+   "voice_context": null
+  }
+ ],
+ "C3A1-05": [
+  {
+   "id": "C3A1-05-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้าทำงานศพมาสี่สิบปี น้ำทำคนตายยังไงข้ารู้หมด น้ำไม่หักแขนขึ้นหลัง น้ำไม่มัดข้อมือด้วยลวดก่อนตาย เข้าใจไหมว่าข้ากำลังจะบอกอะไร",
+   "en": "Forty years I've worked the dead. I know everything water does to a body. Water doesn't fold an arm up the back. Water doesn't bind wrists with wire before death. Do you understand what I'm telling you?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-05-002",
+   "speaker": "ต้น",
+   "th": "คนหลุมที่สี่ไม่ได้ตายเพราะน้ำ แล้วไม่ได้ตายปี 2546 ด้วย",
+   "en": "The one in grave four didn't die by water. And didn't die in '46 either.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-05-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ดินที่ฝังเป็นดินเดิมไม่ใช่ดินน้ำพัด คนขุดตั้งใจขุด ไม่ใช่น้ำพามา แล้วเขาเลือกแถวหลุมไร้ชื่อเพราะรู้ว่าไม่มีใครถาม",
+   "en": "The burial soil is original ground, not flood-carried silt. Someone dug deliberately — the water didn't bring them. And they picked the nameless row because they knew nobody asks.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-05-004",
+   "speaker": "อ้อม",
+   "th": "ใครฝังคนในหลุมไร้ชื่อ ก่อนที่หลุมไร้ชื่อจะมี ...เขารู้ล่วงหน้าว่าแถวนี้จะเป็นแถวที่ไม่มีใครถาม เขาสร้างมันเองด้วยซ้ำ",
+   "en": "Who buries a person in the nameless row before the row existed? They knew in advance this row would go unquestioned. They built it themselves.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-05-005",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้าไม่ได้บอกว่าเขาสร้างหลุมอื่น ข้าบอกแค่เขาใช้มัน อย่าคิดเกินสิ่งที่กระดูกบอก นั่นบาปของคนคิด",
+   "en": "I didn't say they made the other graves. I only said they used it. Don't think beyond what the bones say — that's the thinker's sin.",
+   "voice_context": null
+  }
+ ],
+ "C3A1-06": [
+  {
+   "id": "C3A1-06-001",
+   "speaker": "อ้อม",
+   "th": "กูเอาตะเกียงไปที่เนินดินแดงเมื่อคืน หลุมอื่นอุ่นเหมือนเดิมตั้งแต่ย้ายขึ้นไป แต่หลุมที่สี่มัน ...มันไม่ใช่อุ่น ไม่ใช่ร้อน มันกระตุกเป็นจังหวะ เหมือนคนสะดุ้ง",
+   "en": "I took the lantern to the red mound last night. The other graves have burned warm since the move. But grave four — not warm, not hot. It flinches. In rhythm. Like a person startled awake.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-06-002",
+   "speaker": "ขิม",
+   "th": "ตะเกียงเคยทำแบบนั้นไหม",
+   "en": "Has the lantern ever done that?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-06-003",
+   "speaker": "อ้อม",
+   "th": "ไม่เคย แต่กูเดาได้ว่ามันคืออะไร มันไม่ได้เศร้าเหมือนน้ำหวาน ไม่ได้โกรธเหมือนผีผูกของ มันพยายามเล่า ผีที่ถูกฆ่ามันต่างจากผีที่จมน้ำ มันมีเรื่องค้าง",
+   "en": "Never. But I can guess what it is. It's not grieving like Namwan. Not angry like the bound ones. It's trying to tell. A murdered ghost is different from a drowned one. It has unfinished business.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-06-004",
+   "speaker": "ต้น",
+   "th": "เราจะให้มันเล่าได้ยังไง ผีน้ำหวานพูดได้เพราะถูกเรียกชื่อ ตัวนี้เราไม่รู้แม้แต่ชื่อ",
+   "en": "How do we let it tell? Namwan could speak because we called her name. This one — we don't even know the name.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A1-06-005",
+   "speaker": "อ้อม",
+   "th": "มีคนจำได้คนเดียว ไม่ใช่คน สิ่งที่เฝ้าคลองมันอยู่ก่อนหมู่บ้าน ถ้ามีใครเห็นคืนที่คนถูกฝัง มันคือตัวนั้น แล้วกูจะถามมัน ถึงมันจะไม่พูดด้วยคำ",
+   "en": "There's exactly one who remembers. Not a person. The canal watcher is older than the village. If anything saw the burial night, it's that one. And I'll ask it — even though it doesn't speak in words.",
+   "voice_context": null
+  }
+ ],
+ "C3A2-01": [
+  {
+   "id": "C3A2-01-001",
+   "speaker": "อ้อม",
+   "th": "การถามของเก่าไม่ใช่การเสก มันจำเป็นน้ำไม่ใช่เป็นคำ กูจะให้มันเล่าด้วยวิธีของมัน ทุกคนต้องช่วยกูถือตะเกียงไว้ตรงกลางวง",
+   "en": "Asking the old one isn't spellwork. It remembers in water, not words. I'll let it tell its own way. Everyone helps me hold the lantern in the circle's center.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-01-002",
+   "speaker": "เอก",
+   "th": "แล้วถ้ามันเล่าสิ่งที่เราไม่อยากรู้ล่ะ เช่นว่ามันเห็นคนฝังแล้วไม่ทำอะไรเลย",
+   "en": "And if it tells something we don't want to know? Like that it watched the burial and did nothing?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-01-003",
+   "speaker": "อ้อม",
+   "th": "มันเป็นเจ้าเฝ้าคลอง ไม่ใช่เจ้าเฝ้าคน คนตายบนฝั่งไม่ใช่หน้าที่มัน อย่าโกรธมันในสิ่งที่มันไม่เคยสัญญา",
+   "en": "It watches the canal, not the people. A death on the bank was never its duty. Don't blame it for what it never promised.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-01-004",
+   "speaker": "ขิม",
+   "th": "พร้อมเมื่อไหร่ก็บอก",
+   "en": "Tell us when you're ready.",
+   "voice_context": null
+  }
+ ],
+ "C3A2-02": [
+  {
+   "id": "C3A2-02-001",
+   "speaker": "อ้อม",
+   "th": "กูเห็น ...น้ำในอดีต ไม่ใช่น้ำใหญ่ น้ำปกติ คลองใสกว่านี้มาก มีแสงจันทร์ แล้วมีคนสองคนแบกอะไรยาวๆลงเนิน",
+   "en": "I see... past water. Not the flood — normal water. The canal ran clearer. Moonlight. Two people carrying something long down the mound.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-02-002",
+   "speaker": "อ้อม",
+   "th": "คนแบกเดินเหมือนรู้ทาง ไม่ใช่คนนอก คนที่นี่ รองเท้าแตะยางคู่หนึ่งมีสายรัดสีขาว อีกคนสูงกว่า เดินนำ่งอมๆ",
+   "en": "The carriers walk like they know the path. Not outsiders — village people. One wears white-strapped rubber sandals. The other is taller, walks stooped.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-02-003",
+   "speaker": "ต้น",
+   "th": "จำหน้าได้ไหม",
+   "en": "Any faces?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-02-004",
+   "speaker": "อ้อม",
+   "th": "ไม่ได้ มันจำเป็นน้ำเอาไง ใบหน้าไม่สะท้อนคลอง แต่เสียงสะท้อน กูได้ยินคนสูงพูดประโยคเดียว 'ไม่มีใครถามหลุมที่ไม่มีชื่อหรอก'",
+   "en": "No — it remembers as water, remember? Faces don't reflect on the canal. But voices do. I heard the tall one say one sentence: 'Nobody asks about a grave with no name.'",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-02-005",
+   "speaker": "ขิม",
+   "th": "ประโยคเดียวกับที่ผู้ดูแลศาลาบ่นเองเมื่อวาน คนที่รู้จักแถวหลุมไร้ชื่อดีขนาดนั้นต้องอยู่ใกล้วัด",
+   "en": "The same sentence the caretaker himself muttered yesterday. Whoever knows the nameless row that well has to live close to the temple.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-02-006",
+   "speaker": "อ้อม",
+   "th": "แล้วมันก็ตัด ของเก่าไม่เล่าต่อ มันสั่น มันไม่อยากให้เห็นเพิ่ม เหมือนสิ่งต่อไปเป็นสิ่งที่แม้แต่มันก็ไม่อยากจำ",
+   "en": "Then it cut off. The old one wouldn't tell more. It shook — like what comes next is something even it doesn't want to remember.",
+   "voice_context": null
+  }
+ ],
+ "C3A2-03": [
+  {
+   "id": "C3A2-03-001",
+   "speaker": "ต้น",
+   "th": "ของเก่าปฏิเสธจำ แปลว่าเรื่องนั้นหนักกว่าที่เราคิด",
+   "en": "The old one refusing to remember means this is heavier than we thought.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-03-002",
+   "speaker": "อ้อม",
+   "th": "หรือมันหนักตรงที่มันรู้จักคนทำ มันเฝ้าคลองมาก่อนหมู่บ้าน มันรู้จักทุกคนที่นี่ตั้งแต่เด็ก ถ้าคนฝังยังมีชีวิตอยู่ มันอาจเฝ้ามองเขามาทั้งชีวิต",
+   "en": "Or it's heavy because it KNOWS the one who did it. It's watched the canal since before the village — it knows everyone here since they were children. If the burier is still alive, it's been watching him his whole life.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-03-003",
+   "speaker": "เอก",
+   "th": "คนแก่ในหมู่บ้านที่สูง เดินนำ่ง รู้จักแถวหลุมไร้ชื่อ อยู่ใกล้วัด ...พวกมึงกำลังคิดเหมือนผมไหม",
+   "en": "Old village man. Tall, stooped, knows the nameless row, lives by the temple... are you all thinking what I'm thinking?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-03-004",
+   "speaker": "ขิม",
+   "th": "อย่าเพิ่งพูดชื่อ เรื่องแบบนี้พูดผิดคนคือทำลายเขาทั้งที่ยังไม่รู้อะไรเลย หลักฐานก่อน เหมือนที่เราเคยทำมาทั้งหมด",
+   "en": "Don't say the name yet. Accusing the wrong person destroys them before we know anything. Evidence first — same as everything we've done.",
+   "voice_context": null
+  }
+ ],
+ "C3A2-04": [
+  {
+   "id": "C3A2-04-001",
+   "speaker": "ยายประนอม",
+   "th": "คนตายในหลุมนั่นเหรอ ยายรู้จักทุกคนในหมู่บ้านนี้ ยกเว้นคนที่ไม่ควรรู้จัก เด็กพวกนี้ถามแปลกจริง",
+   "en": "The dead one in that grave? I know everyone in this village — except those one shouldn't know. You children ask strange things.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-04-002",
+   "speaker": "ต้น",
+   "th": "ยายครับ ผมไม่ได้ถามว่าใครฆ่า ผมถามว่าใครหาย เมื่อสามสิบ สี่สิบปีก่อน มีใครในหมู่บ้านหายไปเงียบๆไหม",
+   "en": "Grandma, I'm not asking who killed. I'm asking who vanished. Thirty, forty years back — did anyone in the village go quiet-missing?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-04-003",
+   "speaker": "ยายประนอม",
+   "th": "...มีคนเดียว ช่างไม้ชื่อเที่ยว หายไปตอนยายยังสาว คนบอกเขาไปหางานเมือง ไม่มีใครคิดอะไร ยุคนั้นคนไปเมืองเยอะ",
+   "en": "...One. A woodworker named Thiao. Vanished when I was young. People said he went for city work. Nobody thought twice — those years, many left for the city.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-04-004",
+   "speaker": "ต้น",
+   "th": "ใครบอกว่าเขาไปเมือง คนแรกที่บอกเรื่องนี้คือใคร ยายจำได้ไหม",
+   "en": "Who said he went to the city? Who was the FIRST person to say it? Do you remember?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-04-005",
+   "speaker": "ยายประนอม",
+   "th": "จำได้สิ เพราะคนนั้นเป็นคนเดียวที่เที่ยวไปบอกทุกบ้าน เขาบอกเที่ยวมาลาตั้งแต่เช้า แต่ไม่มีใครเห็นเที่ยวลาจริงเลย ...คนนั้นคือพ่อของผู้ดูแลศาลา",
+   "en": "I remember — because one man went house to house telling it. Said Thiao came to say goodbye at dawn — but nobody ever saw Thiao say goodbye to anyone else. That man... was the caretaker's father.",
+   "voice_context": null
+  }
+ ],
+ "C3A2-05": [
+  {
+   "id": "C3A2-05-001",
+   "speaker": "อ้อม",
+   "th": "พ่อของผู้ดูแลศาลา งั้นคนที่ฝังอาจไม่ใช่เขา แต่เป็นรุ่นพ่อเขา และเขารู้ เขารู้มาตลอด หลุมที่เขาเฝ้าทั้งชีวิตมีคนที่พ่อเขาฝังไว้",
+   "en": "The caretaker's father. So the burier may not be him — it may be his father's generation. And he knows. He's always known. The graves he's tended his whole life hold the man his father buried.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-05-002",
+   "speaker": "ต้น",
+   "th": "อย่าเพิ่งสรุป สายรัดสีขาว คนสูงเดินนำ่ง เขาเองก็อาจเป็นแค่คนแบก ไม่ใช่คนสั่ง",
+   "en": "Don't conclude yet. White straps, tall and stooped — he may be only the carrier, not the one who ordered it.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-05-003",
+   "speaker": "ขิม",
+   "th": "แต่เขาปิดหลุมทันทีที่เห็นกระดูก เขาไม่ตกใจเพราะไม่รู้ เขาตกใจเพราะรู้",
+   "en": "But he closed the grave the moment he saw the bones. He wasn't shocked because he didn't know — he was shocked because he did.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-05-004",
+   "speaker": "เอก",
+   "th": "แล้วเราจะเอายังไง เขาคือคนที่ทำพิธีเบิกศพให้หลุมทั้งห้า เขาคือคนจดสมุดทำบุญให้น้ำหวาน คนดีที่ซ่อนความชั่วของพ่อไว้ในตัว เราจะทำลายเขาเพื่อความจริงอีกเหรอ",
+   "en": "So what do we do? He's the one who performed rites for all five graves. Who wrote Namwan into the merit book. A good man carrying his father's evil. Do we break him for the truth too?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A2-05-005",
+   "speaker": "ต้น",
+   "th": "เราไม่ทำลายใคร แต่เราก็ไม่ฝังคนตายสองครั้ง ช่างเที่ยวต้องได้ชื่อคืน เหมือนทุกคน ที่เหลือค่อยตัดสินกันหลังรู้ความจริงครบ",
+   "en": "We break nobody. But we also don't bury a man twice. Thiao the woodworker gets his name back, like everyone. The rest we decide once the truth is whole.",
+   "voice_context": null
+  }
+ ],
+ "C3A3-01": [
+  {
+   "id": "C3A3-01-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้ารู้ว่าพวกเอ็งจะมา ตั้งแต่เอ็งเอาตะเกียงไปที่เนิน นั่งลงเถอะ ข้าจะเล่าเอง ไม่ต้องไล่ถาม",
+   "en": "I knew you'd come — since the night you took the lantern to the mound. Sit down. I'll tell it myself. No need to chase questions.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-01-002",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "พ่อข้าไม่ได้ฆ่าช่างเที่ยวด้วยมือตัวเอง แต่เขาอยู่ตรงนั้น และเขาแบก มันเป็นคดีเงินค่าจ้างสร้างเขื่อน เจ้าของเงินคือคนอื่น คนที่ตายไปนานแล้วเหมือนกัน",
+   "en": "My father didn't kill Thiao with his own hands. But he was there. And he carried. It was over dam-construction wages. The money man was someone else — dead just as long.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-01-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "พ่อข้าบอกข้าตอนใกล้ตาย สั่งเสียไว้สองอย่าง หนึ่ง ดูแลหลุมพวกนั้นเหมือนญาติ สอง ห้ามเล่าให้ใคร เขาทำข้อแรกให้ข้า ข้าทำมันสี่สิบปี ส่วนข้อสอง ข้าแบกมันหนักกว่าหลุมทุกหลุมรวมกัน",
+   "en": "My father told me near his death. Two instructions. One: tend those graves like kin. Two: never tell. He passed the first to me — forty years I've done it. The second — I've carried heavier than all the graves together.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-01-004",
+   "speaker": "ต้น",
+   "th": "ทำไมตอนเบิกหลุมถึงสั่งปิดทันที",
+   "en": "Why did you order the grave shut at the exhumation?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-01-005",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "เพราะข้ากลัวไม่ใช่กลัวคดี กลัวว่าถ้าเรื่องแตก คนจะเลิกเชื่อมือข้าในการทำพิธี แล้วคนตายทั้งตำบลจะไม่มีใครส่ง ข้าเลือกคนตายเหนือความจริง มันผิด ข้ารู้ แต่ข้าแก่แล้วจะแก้ยังไง",
+   "en": "Because I was afraid — not of the case. Afraid that if it broke, people would stop trusting my hands for the rites, and the dead of the whole sub-district would have no one to send them off. I chose the dead over the truth. It was wrong — I know. But I'm old; how do I fix it now?",
+   "voice_context": null
+  }
+ ],
+ "C3A3-02": [
+  {
+   "id": "C3A3-02-001",
+   "speaker": "เอก",
+   "th": "ผมเคยเป็นคนแบบเขา เลือกปิดเพราะกลัวคนตายเพิ่ม ผมไม่มีสิทธิ์ตัดสินเขาเลยสักนิด",
+   "en": "I used to be him — chose silence fearing more death. I have no right to judge him at all.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-02-002",
+   "speaker": "อ้อม",
+   "th": "คนตายในหลุมไม่ได้เลือกอะไรเลย เขาแค่อยากได้ชื่อคืน ไม่ได้อยากให้ใครเข้าคุก ผีไม่ได้ต้องการความแค้นเสมอไป บางตัวต้องการแค่การยอมรับ",
+   "en": "The dead man in that grave chose nothing. He just wants his name back — not anyone in prison. Ghosts don't always want vengeance. Some just want acknowledgment.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-02-003",
+   "speaker": "ขิม",
+   "th": "ทีมประเมินอยู่ในหมู่บ้านพอดี ถ้าเราให้เรื่องนี้เข้าแฟ้ม มันจะเป็นคดีจริง คนแก่จะโดนเรียกสอบ อาจตายคามือก่อนจบ",
+   "en": "The assessment team is right here in the village. If we put this in the file, it becomes a real case. The old man gets summoned — might die in their hands before it ends.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-02-004",
+   "speaker": "ต้น",
+   "th": "แล้วถ้าไม่ใส่แฟ้มล่ะ เราเลือกเองอีกแล้วว่าความจริงไหนเข้าบันทึก ความจริงไหนไม่เข้า เราต่างจากพวกเขียนร่างล่วงหน้าตรงไหน",
+   "en": "And if we leave it out — we're choosing again which truths enter the record and which don't. How are we different from the pre-written drafters?",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-02-005",
+   "speaker": "ต้น",
+   "th": "ต่างตรงเราไม่เขียนมันก่อนถาม เรื่องนี้ต้องถามคนที่เกี่ยวทุกคน รวมถึงช่างเที่ยวเอง เขาคือเจ้าของเรื่อง ไม่ใช่เรา",
+   "en": "We differ in this: we don't write before asking. This one must be asked of everyone involved — including Thiao himself. It's his story. Not ours.",
+   "voice_context": null
+  }
+ ],
+ "C3A3-03": [
+  {
+   "id": "C3A3-03-001",
+   "speaker": "อ้อม",
+   "th": "ช่างเที่ยว เรารู้ชื่อเขาแล้ว ของเขาอยู่ในแฟ้มหลักฐานชุดน้ำท่วมที่ตำรวจคืนมา มีเชือกลวดเส้นเล็กเส้นหนึ่ง มันไม่ใช่ของผูกพิธี มันคือของที่มัดเขา",
+   "en": "Thiao the woodworker — we know your name. Your things are in the flood-evidence bundle the police returned. There's a small wire in it. It's no ritual binding — it's what they tied you with.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-03-002",
+   "speaker": "เสียงผีชาย",
+   "th": "...นานมากแล้ว ข้าอยู่ในดินฟังหมู่บ้านสร้างชีวิตบนหลังข้า ข้าไม่ได้โกรธนานแล้วด้วยซ้ำ ข้าแค่อยากรู้ว่ามีใครนึกถึงบ้างไหม",
+   "en": "...So long. I lay in the dirt listening to the village build its life on my back. I stopped being angry long ago. I only wanted to know if anyone ever thought of me.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-03-003",
+   "speaker": "ต้น",
+   "th": "เขาอยากให้เราทำอะไร บอกเราได้",
+   "en": "What do you want us to do? You can tell us.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-03-004",
+   "speaker": "เสียงผีชาย",
+   "th": "ข้าอยากให้เขียนชื่อข้าที่เนิน แล้วเขียนข้างๆว่าเคยเป็นช่างไม้ แค่นั้น ส่วนคนทำ พวกเขาตายไปหมดแล้ว คนลูกหลานไม่ใช่คนผิด อย่าเอาบาปเก่าไปใส่คนแก่ที่ไม่ได้ทำ",
+   "en": "I want my name written on the mound — and beside it, that I was once a woodworker. That's all. As for the doers — they're all dead. The children are not the guilty. Don't lay old sin on an old man who didn't do it.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-03-005",
+   "speaker": "อ้อม",
+   "th": "แกใจกว้างกว่าคนเป็นเยอะเลยนะ",
+   "en": "You're far more generous than the living.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-03-006",
+   "speaker": "เสียงผีชาย",
+   "th": "ไม่ใช่ใจกว้างหรอก ข้าแค่เห็นคนที่ฝังข้าตายทีละคนแล้วไปนอนข้างๆข้าเอง ความแค้นมันไม่มีที่ไปตอนคนทำกลายเป็นฝ่ายถูกกระทำของเวลา",
+   "en": "Not generous. I just watched the ones who buried me die one by one and lie down beside me. Vengeance has nowhere to go when the doers become time's victims.",
+   "voice_context": null
+  }
+ ],
+ "C3A3-04": [
+  {
+   "id": "C3A3-04-001",
+   "speaker": "ต้น",
+   "th": "เรื่องช่างเที่ยวจะเข้าแฟ้มในแบบที่เป็นจริงทุกคำ คนตายมีชื่อ มีอาชีพ ตายไม่ใช่เพราะน้ำ ผู้ต้องสงสัยเสียชีวิตหมดแล้ว ไม่มีการเอาผิดคนบริสุทธิ์ ทีมประเมินจะเซ็นรับหรือไม่ก็เรื่องของเขา",
+   "en": "Thiao's story goes in the file — true in every word. The dead man has a name, a trade, did not die by water. All suspects deceased. No prosecution of the innocent. Whether the team signs for it is their business.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-04-002",
+   "speaker": "คนงาน",
+   "th": "...ผมจะเขียนตามนั้นครับ ฟังพวกคุณมาสามวัน ผมเข้าใจแล้วว่าทำไมแฟ้มนี้ไม่เคยจบ เพราะมันไม่เคยมีคนยืนอยู่ข้างความจริงนานพอ",
+   "en": "...I will write exactly that. Listening to you all for three days, I understand now why this file never closed. Because nobody ever stood beside the truth long enough.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-04-003",
+   "speaker": "ต้น",
+   "th": "ไม่ใช่นานพอหรอกครับ ต้องนานกว่าความกลัว แค่นั้นเอง",
+   "en": "Not just long enough. Longer than fear. That's all it takes.",
+   "voice_context": null
+  }
+ ],
+ "C3A3-05": [
+  {
+   "id": "C3A3-05-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ป้ายไม้เนินดินแดงเสร็จแล้ว ข้าแกะเองกับมือ ทักษิณช่างไม้ที่ข้าไม่เคยเรียน มันออกมาจากมือคนที่พ่อเขาเคยเป็นอย่างนั้น น้ำหวาน สุขใจดี โอ๊ต ยายทวด แล้วก็ เที่ยว ช่างไม้",
+   "en": "The red mound's wooden markers are done. I carved them myself — woodworker's hands I never trained for, coming out of a man whose father was what he was. Namwan Sukjaidee. Ot. The great-grandmother. And Thiao, woodworker.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-05-002",
+   "speaker": "กล้า",
+   "th": "เหลือหลุมสองกับห้าที่ยังไม่เต็ม แต่ตอนนี้ทั้งตำบลช่วยกันจำแล้วพี่ ไม่ใช่แค่เรา",
+   "en": "Graves two and five are still incomplete. But now the whole sub-district helps remember, phi. Not just us anymore.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-05-003",
+   "speaker": "ขิม",
+   "th": "หมู่บ้านที่จำคนตายของตัวเองได้คือหมู่บ้านที่ไม่มีใครเขียนเรื่องแทนได้อีก นี่แหละของจริงที่เราสร้าง ไม่ใช่คดีที่ชนะ",
+   "en": "A village that can remember its own dead is a village nobody can write over again. This is the real thing we built. Not a won case.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-05-004",
+   "speaker": "อ้อม",
+   "th": "ตะเกียงกูคืนนี้นิ่งเลย ทุกหลุมอุ่นหมด ไม่มีอะไรกระตุกอีก งานของเราที่นี่จบแล้วจริงๆ",
+   "en": "My lantern is still tonight. Every grave warm, nothing flinching. Our work here really is done.",
+   "voice_context": null
+  },
+  {
+   "id": "C3A3-05-005",
+   "speaker": "ต้น",
+   "th": "(ในใจ) จบแล้วเหรอ ไม่หรอก มีคนส่งจดหมายมาจากเมืองอีกแล้วเมื่อเช้า ผมยังไม่ได้เปิดอ่านเลย ...อะไรก็ตามที่รออยู่ คลองตาลสอนแล้วว่าต้องทำยังไง ถามก่อน เขียนทีหลัง",
+   "en": "(inner) Done? Not quite. Another letter arrived from the city this morning — I haven't even opened it. Whatever waits out there, Khlong Tan already taught the way: ask first. Write later.",
+   "voice_context": null
+  }
  ]
 }
