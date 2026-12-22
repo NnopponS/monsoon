@@ -11,7 +11,7 @@ ALL CHAPTERS COMPLETE: ch1 canon (194 scenes/851 lines) + ch2 acts 1-3 (45 scene
 Next concrete actions in priority order:
 1. VO: FULLY AUTOMATED — synth running (all 1182 lines queued in lines.json), ~/vo/sync_vo.sh copies clips+imports, ~/vo/vo_autocommit2.sh commits every 20min, ~/vo/synth_chain.sh starts the ch3/4 second pass when pass 1 ends. If VM restarts: relaunch `cd ~/vo && nohup python3 synth.py lines &` plus the two watcher scripts. First batch already in game: 49+49 clips load-verified.
 2. Phase 5 deep co-op (canon: 1-4 players, bots fill, command wheel, revive) — biggest remaining system.
-3. Polish: Ta Lang art pass, red-dirt mound geometry (referenced in ch3 but not built), chapter end cards per-chapter.
+3. Polish done 2026-12-21: mound built, name-waiter apparition, lantern flotilla, end cards, save continuity, boat party seating. Remaining polish ideas: Ta Lang mood music zone (currently inherits temple), co-op networking depth — NEEDS user playtest direction, do not guess-build.
 Verify chapter_flow 82/82 + walkthrough 483/483 after every commit.
 
 ## PowerShell verification from repository root
