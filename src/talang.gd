@@ -252,4 +252,53 @@ void fragment(){
 	var net := _pbox(root, Vector3(6.8, 0.5, 80.5), Vector3(1.1, 0.7, 0.02), netm)
 	net.rotation.z = 0.05
 
+	# --- the red-dirt mound: higher ground east of the settlement, where chapter 2
+	# act 3 moves the nameless dead. red earth, stepped path, name boards appearing
+	# as the village remembers (two carved by the caretaker's own hand in ch3) ---
+	var redm := _pboxmat(Color(0.42, 0.22, 0.13))
+	var darkwood2 := _pboxmat(Color(0.23, 0.16, 0.11))
+	var freshwood := _pboxmat(Color(0.55, 0.42, 0.28))
+	# mound body: two stacked slabs give a readable silhouette without a mesh sculpt
+	_pbox(root, Vector3(16.5, 0.05, 92.0), Vector3(9.0, 1.3, 10.0), redm)
+	_pbox(root, Vector3(16.8, 0.85, 92.3), Vector3(6.5, 0.7, 7.5), redm)
+	# access ramp from the grave row: planks on the west face
+	for ri in range(5):
+		var plank := _pbox(root, Vector3(12.4 - ri * 0.02, -0.28 + ri * 0.26, 88.6 + ri * 0.8), Vector3(1.5, 0.08, 0.9), darkwood2)
+		plank.rotation.x = -0.18
+	# grave plots on the flat top — the row from below, moved up. first two carry
+	# carved boards (Namwan, the great-grandmother); the rest still bare crosses
+	for gi2 in range(6):
+		var mx := 14.6 + (gi2 % 3) * 2.1
+		var mz := 90.4 + (gi2 / 3) * 3.2
+		var mm2 := SphereMesh.new(); mm2.radius = 0.5; mm2.height = 0.5
+		var mound2 := MeshInstance3D.new()
+		mound2.mesh = mm2; mound2.material_override = redm
+		mound2.scale = Vector3(1.0, 0.45, 1.4)
+		mound2.position = Vector3(mx, 1.28, mz)
+		root.add_child(mound2)
+		# marker post + crossbar
+		_pbox(root, Vector3(mx, 1.85, mz - 0.7), Vector3(0.09, 1.0, 0.09), darkwood2)
+		_pbox(root, Vector3(mx, 2.05, mz - 0.7), Vector3(0.55, 0.09, 0.09), darkwood2)
+		if gi2 < 2:
+			# carved name board under the crossbar — pale fresh wood against the red
+			_pbox(root, Vector3(mx, 1.62, mz - 0.7), Vector3(0.7, 0.28, 0.05), freshwood)
+	# small open shelter at the mound's edge: the caretaker's work roof
+	for px2 in [Vector2(-1.2, -1.0), Vector2(1.2, -1.0), Vector2(-1.2, 1.0), Vector2(1.2, 1.0)]:
+		_pbox(root, Vector3(19.5 + px2.x, 2.0, 95.5 + px2.y), Vector3(0.12, 1.7, 0.12), darkwood2)
+	var roofm := _pboxmat(Color(0.3, 0.24, 0.18))
+	var mroof := _pbox(root, Vector3(19.5, 3.0, 95.5), Vector3(3.2, 0.1, 2.8), roofm)
+	mroof.rotation.x = 0.1
+	# shade trees: two sparse canopies so the mound reads as a cared-for place
+	for tp in [Vector3(14.0, 1.3, 95.8), Vector3(19.8, 1.3, 89.6)]:
+		_pcyl(root, tp + Vector3(0, 0.9, 0), 0.14, 1.8, darkwood2)
+		for ci in range(3):
+			var cm2 := SphereMesh.new(); cm2.radius = 0.9 - ci * 0.15
+			var can := MeshInstance3D.new()
+			can.mesh = cm2
+			can.material_override = _pboxmat(Color(0.16, 0.24, 0.12))
+			can.position = tp + Vector3(0.3 * sin(ci * 2.1), 2.1 + ci * 0.35, 0.25 * cos(ci * 1.7))
+			root.add_child(can)
+	# collision so the player can actually climb and stand on the mound
+	_solid(root, Vector3(16.5, 0.05, 92.0), Vector3(9.0, 1.3, 10.0))
+	_solid(root, Vector3(16.8, 0.85, 92.3), Vector3(6.5, 0.7, 7.5))
 	print("TaLang built: pier, sheds, bridge, teak, graves, sala")
