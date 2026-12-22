@@ -36,6 +36,13 @@ var swing_cd:=0.0
 var swing_anim:=0.0
 var swing_hit_pending:=false
 var boat_riding:=false
+var moto_riding:=false
+var moto_t:=0.0
+var moto_dur:=1.0
+var moto_path:=PackedVector3Array()
+var moto_arrive:=Vector3.ZERO
+var moto_exit_lock:=false
+var moto_node:Node3D=null
 var ride_boat:Node3D=null
 var ride_path:PackedVector3Array=[]
 var ride_t:=0.0
@@ -158,6 +165,7 @@ func _ready():
 	# the shop radio: crackling receiver near Mali's counter plays ghost broadcasts
 	var camp_mark:=Node3D.new();camp_mark.name="camp_spot";camp_mark.position=Vector3(0.4,0.15,4.6)
 	world.add_child(camp_mark);marks["camp_spot"]=camp_mark
+	setup_motorbike()
 	var boat_mark:=Node3D.new();boat_mark.name="boat_hire";boat_mark.position=Vector3(2.6,0.1,-7.6)
 	world.add_child(boat_mark);marks["boat_hire"]=boat_mark
 	var radio_mark:=Node3D.new();radio_mark.name="radio";radio_mark.position=Vector3(1.35,0.95,3.4)
@@ -536,6 +544,7 @@ func item_name(k:String)->String:
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
+	if k=="motorbike": return t("มอเตอร์ไซค์ประจำทีม","the party motorbike")
 	var c2_names:={"c2_temple":["ศาลาวัดคลองตาล สมุดทำบุญ","the temple sala — the merit book"],"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
 	if c2_names.has(k): return t(c2_names[k][0],c2_names[k][1])
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
@@ -776,6 +785,7 @@ func update_party_followers(dt:float):
 
 func _process(dt):
 	tick_boat_ride(dt)
+	tick_moto_ride(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -1187,7 +1197,7 @@ func reopen_world():
 	if recorder_view and recorder_view.drawn:recorder_view.set_drawn(false)
 	if synth and synth.playing:synth.stop()
 	allowed_choices.clear()
-	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=boat_riding
+	page="";ui.combat_prompt_mode(false);ui.clear_modal();p.touch_walk=-1;p.touch_look=-1;p.stick=Vector2.ZERO;p.locked=boat_riding or moto_riding
 	if not DisplayServer.is_touchscreen_available() and DisplayServer.get_name()!="headless":
 		p.ignore_look_until=Time.get_ticks_msec()+330
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -1298,6 +1308,13 @@ func sheet(id:String,feedback:String=""):
 				rows.append("%s  —  %s  [%s]"%[sk[0],sk[1],state])
 			body="\n".join(rows)
 			opts=[["back_pause",t("กลับ","Back")]]
+		"moto":
+			title=t("มอเตอร์ไซค์ประจำทีม","The party motorbike")
+			body=t("รถคันเดียวของพวกเรา น้ำมันพอไปกลับในหมู่บ้าน ถนนโคลนแต่รถไหว","The team's one bike. Fuel enough for village runs. Mud lane, but she handles it.")
+			opts=[]
+			for dest in [["market","ตลาด หน้าร้านป้ามะลิ","the market, by Mali's shop"],["north_end","ต้นทางหมู่บ้าน","the lane head"],["shrine","ศาลพระภูมิ ทางเข้าวัด","the shrine, temple approach"],["school","สามแยกโรงเรียน","the school junction"]]:
+				opts.append(["moto_"+dest[0],t(dest[1],dest[2])])
+			opts.append(["back_game",t("ไม่ขับ อยู่นี่แหละ","Not riding — staying")])
 		"boat":
 			title=t("เรือรับจ้างคลองตาล","Khlong Tan hire boat")
 			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
@@ -1762,7 +1779,7 @@ func district_tick():
 			start_canon(["SCN-S05"],"plain")
 			return
 	for zid in zones:
-		if boat_riding:break
+		if boat_riding or moto_riding:break
 		if has_meta("zdone_"+zid):continue
 		var rect:Rect2=zones[zid][1]
 		if rect.has_point(pp):
@@ -1847,6 +1864,10 @@ func act(code:String):
 	if coop_play and coop_play.intercept_act(code):return
 	if code.begins_with("boat_") and code.length()>5:
 		boat_travel(code.trim_prefix("boat_"))
+		back_from_sheet()
+		return
+	if code.begins_with("moto_") and code.length()>5:
+		moto_travel(code.trim_prefix("moto_"))
 		back_from_sheet()
 		return
 	match code:
@@ -2530,6 +2551,10 @@ func interact():
 				turn_main_valve()
 			else:
 				ui.say(t("วาล์วเปิดค้างไว้แล้ว เสียงน้ำในท่อเปลี่ยนไป","The valve stands open. The water in the pipes sounds different now."))
+		"motorbike":
+			if inv.stage in ["entry","meet"]:
+				ui.say(t("รถยังไม่พร้อม กุญแจอยู่กับคนขับเรือ","The bike isn't ready — the key is with the boatman."))
+			else:sheet("moto")
 		"boat_hire":
 			if inv.stage in ["entry","meet"]:
 				if canon_scene_exists("SYS-BOAT-MISSING"): play_scene_barks("SYS-BOAT-MISSING")
@@ -2850,7 +2875,7 @@ var save_slot:=1
 
 func save_game():
 	if page in ["cover","online"] or inv.stage in ["","entry"]:return
-	if boat_riding:return
+	if boat_riding or moto_riding:return
 	var data:Dictionary={
 		"version":2,
 		"stage":inv.stage,"facts":inv.facts,"trust":inv.trust,"choice":inv.choice,
@@ -2987,11 +3012,123 @@ func melee_cooldown()->float:
 	return cd
 
 func boat_travel(dest:String):
-	if boat_riding:return
+	if boat_riding or moto_riding:return
 	var spots:={"north":Vector3(1.2,0.02,-9.8),"south":Vector3(-2.6,0.0,-13.2),"west":Vector3(-8.8,0.0,-3.2),"temple":Vector3(5.9,0.0,40.4),"talang":Vector3(3.4,0.18,76.0)}
 	if not spots.has(dest):return
 	if canon_scene_exists("SYS-BOAT-BOARD"): play_scene_barks("SYS-BOAT-BOARD")
 	start_boat_ride(spots[dest])
+
+func setup_motorbike():
+	# the party's shared bike, parked on the village lane by the market steps.
+	# procedural cub — canon says 1-2 riders per bike; bots pile on in fiction,
+	# the ride carries the whole party like the boat does.
+	if moto_node and is_instance_valid(moto_node): return
+	moto_node=Node3D.new()
+	moto_node.name="motorbike"
+	var frame_m:=StandardMaterial3D.new()
+	frame_m.albedo_color=Color(0.32,0.10,0.08);frame_m.roughness=0.6;frame_m.metallic=0.3
+	var dark:=StandardMaterial3D.new()
+	dark.albedo_color=Color(0.08,0.08,0.09);dark.roughness=0.9
+	var chrome:=StandardMaterial3D.new()
+	chrome.albedo_color=Color(0.5,0.52,0.55);chrome.metallic=0.8;chrome.roughness=0.35
+	var body:=MeshInstance3D.new()
+	var bm:=BoxMesh.new();bm.size=Vector3(0.28,0.3,1.15)
+	body.mesh=bm;body.material_override=frame_m
+	body.position=Vector3(0,0.62,0)
+	moto_node.add_child(body)
+	for wz in [-0.62,0.62]:
+		var wheel:=MeshInstance3D.new()
+		var wm:=CylinderMesh.new();wm.top_radius=0.26;wm.bottom_radius=0.26;wm.height=0.09;wm.radial_segments=14
+		wheel.mesh=wm;wheel.material_override=dark
+		wheel.rotation.z=PI/2
+		wheel.position=Vector3(0,0.26,wz)
+		moto_node.add_child(wheel)
+	var bar:=MeshInstance3D.new()
+	var cm:=CylinderMesh.new();cm.top_radius=0.02;cm.bottom_radius=0.02;cm.height=0.5
+	bar.mesh=cm;bar.material_override=chrome
+	bar.rotation.z=PI/2
+	bar.position=Vector3(0,1.0,-0.55)
+	moto_node.add_child(bar)
+	var seat:=MeshInstance3D.new()
+	var sm:=BoxMesh.new();sm.size=Vector3(0.24,0.08,0.6)
+	seat.mesh=sm;seat.material_override=dark
+	seat.position=Vector3(0,0.85,0.15)
+	moto_node.add_child(seat)
+	world.add_child(moto_node)
+	moto_node.global_position=Vector3(1.6,-0.06,13.2)
+	moto_node.rotation.y=0.4
+	var mk:=Node3D.new();mk.name="motorbike";mk.position=moto_node.global_position
+	add_child(mk);marks["motorbike"]=mk
+
+func start_moto_ride(target:Vector3):
+	# the road wanders — waypoints follow the same organic centerline the lane
+	# geometry was laid on in khlong_tan (wx sine pair), so the ride tracks the
+	# visible road instead of cutting the banks
+	moto_riding=true
+	moto_exit_lock=p.locked
+	p.locked=true
+	var start:Vector3=p.global_position
+	var pts:Array=[start]
+	var z0:=start.z
+	var z1:=target.z
+	var step:=2.0 if z1>z0 else -2.0
+	var z:=z0
+	while absf(z1-z)>2.2:
+		z+=step
+		var wx:=sin(z*0.31)*0.55+sin(z*0.83+1.7)*0.3
+		pts.append(Vector3(wx,-0.06,z))
+	pts.append(target)
+	moto_path=PackedVector3Array(pts)
+	moto_arrive=target
+	var total:=0.0
+	for i in range(1,moto_path.size()):
+		total+=moto_path[i].distance_to(moto_path[i-1])
+	moto_dur=maxf(3.0,total/6.5)
+	moto_t=0.0
+	if ResourceLoader.exists("res://assets/audio/boat_engine.ogg"):
+		var ap:=AudioStreamPlayer3D.new()
+		ap.stream=load("res://assets/audio/boat_engine.ogg")
+		if ap.stream is AudioStreamOggVorbis: ap.stream.loop=true
+		ap.volume_db=-14.0
+		ap.pitch_scale=1.5
+		ap.name="ride_audio"
+		ap.unit_size=3.0
+		world.add_child(ap)
+		ap.global_position=p.global_position
+		ap.play()
+	ui.say(t("เครื่องยนต์ติดลั่น รถแล่นไปตามคันเลนโคลน ล้อสะท้านเป็นจังหวะ","The engine catches. The bike rattles down the mud lane in rhythm."))
+
+func tick_moto_ride(dt):
+	if not moto_riding:return
+	moto_t+=dt/moto_dur
+	var ratio:=clampf(moto_t,0,1)
+	var eased:=ratio*ratio*(3.0-2.0*ratio)
+	var pos:=ride_sample(moto_path,eased)
+	pos.y=maxf(pos.y,-0.10)+absf(sin(moto_t*22.0))*0.02
+	var ahead:=ride_sample(moto_path,minf(1.0,eased+0.02))
+	p.global_position=pos
+	if is_instance_valid(moto_node) and moto_node:
+		moto_node.global_position=Vector3(pos.x,pos.y-0.35,pos.z)
+		var dir:=ahead-pos
+		if dir.length_squared()>0.0001:
+			moto_node.rotation.y=atan2(dir.x,dir.z)
+			p.rotation.y=moto_node.rotation.y
+	if ratio>=1.0:
+		p.global_position=moto_arrive
+		moto_riding=false
+		for nd in world.find_children("ride_audio","AudioStreamPlayer3D",true,false):
+			nd.queue_free()
+		p.locked=moto_exit_lock
+		ui.say(t("ดับเครื่อง รถจอดนิ่ง สะโพกชาเล็กน้อย","Engine off. The bike ticks as it cools. Your hips are numb."))
+		# the bike stays where you left it — the interact marker follows
+		if marks.has("motorbike") and is_instance_valid(moto_node):
+			(marks["motorbike"] as Node3D).global_position=moto_node.global_position
+
+func moto_travel(dest:String):
+	if moto_riding or boat_riding:return
+	var spots:={"market":Vector3(0.8,-0.06,8.0),"shrine":Vector3(0.3,-0.42,36.5),"school":Vector3(11.0,-0.42,48.0),"north_end":Vector3(0.5,-0.06,14.0)}
+	if not spots.has(dest):return
+	start_moto_ride(spots[dest])
 
 func start_boat_ride(target:Vector3):
 	# canon: the canal is the village artery — the ride is the atmosphere, not a teleport.
