@@ -66,7 +66,10 @@ func setup(ui_root: Control) -> void:
 	arrow.visible = false
 	dist_label.visible = false
 
+var forced_target := ""
+
 func pick_target(stage: String, inv, marks: Dictionary) -> String:
+	if forced_target != "": return forced_target
 	match stage:
 		"entry": return "barrier"
 		"meet": return "mali"

@@ -822,7 +822,9 @@ func _process(dt):
 		if outskirts_node.has_method("tick_atmosphere"): outskirts_node.tick_atmosphere(dt)
 	var talang_node=world.find_child("TaLang",true,false) if world else null
 	if talang_node and talang_node.has_method("tick"): talang_node.tick(dt)
-	if guide and ui: guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt,not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"))
+	if guide and ui:
+		guide.forced_target=ch2plus_guide_target()
+		guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt,not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"))
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
 		ambience.tick(dt)
@@ -1073,6 +1075,61 @@ func _update_chamber_glows():
 		var near:bool=gi3.global_position.distance_squared_to(p.global_position)<14.0*14.0
 		if gi3.visible!=near: gi3.visible=near
 
+func ch2plus_guide_target()->String:
+	# next un-fired trigger in the chapter 2-4 chains, mirroring the interact
+	# gates exactly — the beacon always points at what actually advances the story
+	match inv.stage:
+		"ch2a1":
+			if not has_meta("canon_C2A1_05"): return "boat_hire"
+			if not has_meta("canon_C2A1_07"): return "c2_shed1"
+			if not has_meta("canon_C2A1_08"): return "c2_shed2"
+			if not has_meta("canon_C2A1_09"): return "c2_sala"
+			if not has_meta("canon_C2A1_11"): return "c2_teak"
+			if not has_meta("canon_C2A1_13"): return "c2_graves"
+			if not has_meta("canon_C2A1_14"): return "q_mill"
+		"ch2a2":
+			if not has_meta("canon_C2A2_02"): return "q_relay"
+			if not has_meta("canon_C2A2_04"): return "chamber_hatch"
+			if not has_meta("canon_C2A2_08"): return "c2_temple"
+			if not has_meta("canon_C2A2_10"): return "c2_shed1"
+			if not has_meta("canon_C2A2_12"): return "c2_teak"
+		"ch2a3":
+			if not has_meta("canon_C2A3_01"): return "c2_sala"
+			if not has_meta("canon_C2A3_04"): return "sluice"
+			if not has_meta("canon_C2A3_06"): return "c2_graves"
+			if not has_meta("canon_C2A3_07"): return "sluice"
+			if not has_meta("canon_C2A3_10"): return "c2_temple"
+			if not has_meta("canon_C2A3_14"): return "c2_teak"
+		"ch3":
+			if not has_meta("canon_C3A1_01"): return "c2_temple"
+			if not has_meta("canon_C3A1_04"): return "c2_graves"
+			if not has_meta("canon_C3A2_01"): return "c2_teak"
+			if not has_meta("canon_C3A2_04"): return "c2_graves"
+			if not has_meta("canon_C3A3_01"): return "c2_temple"
+			if not has_meta("canon_C3A3_03"): return "c2_graves"
+			if not has_meta("canon_C3A3_04"): return "c2_temple"
+			if not has_meta("canon_C3A3_05"): return "c2_graves"
+		"ch4":
+			if not has_meta("canon_C4A1_01"): return "camp_spot"
+			if not has_meta("canon_C4A2_01"): return "shrine"
+			if not has_meta("canon_C4A3_01"): return "shrine"
+			if not has_meta("canon_C4A3_04"): return "camp_spot"
+	return ""
+
+func chapter_label()->String:
+	match inv.stage:
+		"ch2a1","ch2a2","ch2a3": return "บทที่ ๒"
+		"ch3": return "บทที่ ๓"
+		"ch4": return "บทที่ ๔"
+	return "บทที่ ๑"
+
+func chapter_label_en()->String:
+	match inv.stage:
+		"ch2a1","ch2a2","ch2a3": return "CHAPTER 02"
+		"ch3": return "CHAPTER 03"
+		"ch4": return "CHAPTER 04"
+	return "CHAPTER 01"
+
 func update_objective():
 	ui.chapter.text=t("คลองตาล    /    ตุลาคม ๒๕๔๗","KHLONG TAN    /    OCTOBER 2004")
 	var obj=""
@@ -1084,6 +1141,37 @@ func update_objective():
 		"listen":obj=t("ตามเสียงไปหาเงาที่ท่าน้ำ","Find the figure by the landing")
 		"act3":obj=t("ฝาช่องบริการอยู่ในร้านของป้ามะลิ เลยเคาน์เตอร์ไปมุมหลังร้าน เปิดมันหยุดทางเบี่ยงน้ำ","The service hatch is inside Mali's shop, past the counter in the back corner — open it and stop the diversion")
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
+	if inv.stage=="ch2a1":
+		if not has_meta("canon_C2A1_05"): obj=t("นั่งเรือรับจ้างลงใต้ไปท่าตาล่าง","Take the hire boat south to Ta Lang pier")
+		elif not has_meta("canon_C2A1_14"):
+			var seen:=0
+			for f in ["canon_C2A1_07","canon_C2A1_08","canon_C2A1_09","canon_C2A1_11","canon_C2A1_13"]:
+				if has_meta(f): seen+=1
+			obj=t("คืนของให้ครอบครัวที่ตาล่าง แล้วสำรวจศาลา ตะเคียน และหลุม","Return the belongings to Ta Lang families; visit the sala, the teak and the graves")+"   %d / 5"%seen
+		else: obj=t("กลับไปที่โรงสีคลองตาล","Return to the Khlong Tan mill")
+	elif inv.stage=="ch2a2":
+		if not has_meta("canon_C2A2_02"): obj=t("หานพที่หอส่งเสียง","Find Nop at the relay tower")
+		elif not has_meta("canon_C2A2_04"): obj=t("ลงห้องลับอีกครั้ง ตามหาสมุดรหัสช่าง","Go back down the hidden chamber for the locker ledger")
+		elif not has_meta("canon_C2A2_10"): obj=t("ตามเบาะชื่อ: สมุดทำบุญที่วัด กับแม่ครัวโรงสีที่ตาล่าง","Chase the name: the temple merit book and the mill cook at Ta Lang")
+		else: obj=t("ไปที่ต้นตะเคียน เรียกชื่อคนที่รอ","Go to the teak and call the waiting one's name")
+	elif inv.stage=="ch2a3":
+		if not has_meta("canon_C2A3_04"): obj=t("เตรียมรับน้ำคลื่นสอง: ศาลา ประตูน้ำ หลุมศพ","Prepare for the second surge: the sala, the water gate, the graves")
+		elif not has_meta("canon_C2A3_10"): obj=t("อพยพคนและขนศพขึ้นเนินก่อนน้ำมา","Evacuate people and move the dead up the mound before the water")
+		else: obj=t("ปิดท้ายที่ตะเคียนกับที่พัก","Close the chapter at the teak and the camp")
+	elif inv.stage=="ch3":
+		if not has_meta("canon_C3A1_01"): obj=t("พบทีมประเมินที่ศาลาวัด","Meet the assessment team at the temple sala")
+		elif not has_meta("canon_C3A1_04"): obj=t("ไปที่หลุมศพ ฟังงานของกล้า","Go to the graves — hear Kla's ledger")
+		elif not has_meta("canon_C3A2_01"): obj=t("ไปที่ตะเคียน การเชื่อมของอ้อม","Go to the teak for Aom's communion")
+		elif not has_meta("canon_C3A2_04"): obj=t("ถามผู้เฒ่าที่หลุมศพอีกครั้ง","Ask the elders at the graves again")
+		elif not has_meta("canon_C3A3_01"): obj=t("ไปหาผู้ดูแลศาลาที่วัด","Go to the caretaker at the temple")
+		elif not has_meta("canon_C3A3_03"): obj=t("ถามคนตายที่หลุมที่สี่","Ask the dead man at grave four")
+		elif not has_meta("canon_C3A3_04"): obj=t("กลับไปที่วัด เรื่องเข้าแฟ้ม","Return to the temple — the truth enters the file")
+		elif not has_meta("canon_C3A3_05"): obj=t("ไปที่เนินดินแดง ป้ายชื่อเสร็จแล้ว","Go to the red mound — the name boards are done")
+	elif inv.stage=="ch4":
+		if not has_meta("canon_C4A1_01"): obj=t("อ่านจดหมายของฝนที่มุมพัก","Read Fon's letter at the rest corner")
+		elif not has_meta("canon_C4A2_01"): obj=t("ไปที่ศาลริมคลอง เริ่มไล่ถามชื่อของผู้เฝ้าคลอง","Go to the canal shrine — start asking the watcher's name")
+		elif not has_meta("canon_C4A3_01"): obj=t("กลับไปที่ศาลา คืนเรียกชื่อ","Return to the shrine for the naming night")
+		elif not has_meta("canon_C4A3_04"): obj=t("กลับไปที่มุมพัก เขียนบทสุดท้าย","Return to the rest corner and write the last chapter")
 	if inv.stage=="act3" and p.global_position.y<-1.5:
 		obj=t("สำรวจของที่ผูกไว้ แล้วหมุนวาล์วบานหลัก","Search the bound belongings, then turn the main valve") if not has_meta("canon_A4_done") else t("ขึ้นจากช่องใต้ดิน","Climb back out of the chamber")
 	var hsl:OmniLight3D=world.find_child("hatch_seam_light",true,false) as OmniLight3D if world else null
@@ -1345,15 +1433,15 @@ func sheet(id:String,feedback:String=""):
 			if has_meta("canon_C4A3_04"):
 				tag=t("ตอนจบ    /    คลองตาล","SERIES FINALE    /    KHLONG TAN")
 				title=t("สิ่งที่เฝ้าคลอง","The canal watcher")
-				body=t("ของเก่าได้ชื่อคืนแล้ว ช่างตาลผู้ลงน้ำหาทางให้พี่น้อง หน้าที่ร้อยปีจบลง คลองต่อจากนี้มีคนเป็นๆเฝ้ากันเอง\n\nThe old one has its name back — Tan the woodworker, who went under to find the way. A hundred years of duty, finished. The canal is watched now by the living, for each other.","")
+				body=t("ของเก่าได้ชื่อคืนแล้ว ช่างตาลผู้ลงน้ำหาทางให้พี่น้อง หน้าที่ร้อยปีจบลง คลองต่อจากนี้มีคนเป็นๆเฝ้ากันเอง","The old one has its name back — Tan the woodworker, who went under to find the way. A hundred years of duty, finished. The canal is watched now by the living, for each other.")
 			elif has_meta("canon_C3A3_05"):
 				tag=t("จบบทสาม    /    เนินดินแดง","CHAPTER THREE COMPLETE    /    THE RED MOUND")
 				title=t("หลุมที่ไม่ใช่ของน้ำ","The grave that isn't the flood's")
-				body=t("ช่างเที่ยวได้ชื่อและอาชีพคืน ความจริงเข้าแฟ้มโดยไม่ทำลายคนบริสุทธิ์ หมู่บ้านเริ่มจำคนตายของตัวเอง\n\nThiao has his name and his trade back. The truth entered the file without breaking the innocent. The village has begun remembering its own dead.","")
+				body=t("ช่างเที่ยวได้ชื่อและอาชีพคืน ความจริงเข้าแฟ้มโดยไม่ทำลายคนบริสุทธิ์ หมู่บ้านเริ่มจำคนตายของตัวเอง","Thiao has his name and his trade back. The truth entered the file without breaking the innocent. The village has begun remembering its own dead.")
 			else:
 				tag=t("จบบทสอง    /    ตาล่าง","CHAPTER TWO COMPLETE    /    TA LANG")
 				title=t("น้ำที่ยอมลด","The water that fell")
-				body=t("ตาล่างรอดเพราะทุกอย่างจริง ชื่อที่หายไปกลับมาทีละชื่อ หลุมที่เหลือยังรอ แต่ไม่มีใครเรียกมันว่าไร้ชื่อแบบเฉยๆอีกแล้ว\n\nTa Lang survived because everything was real. The lost names return one by one. The remaining graves still wait — but nobody calls them nameless like it is nothing anymore.","")
+				body=t("ตาล่างรอดเพราะทุกอย่างจริง ชื่อที่หายไปกลับมาทีละชื่อ หลุมที่เหลือยังรอ แต่ไม่มีใครเรียกมันว่าไร้ชื่อแบบเฉยๆอีกแล้ว","Ta Lang survived because everything was real. The lost names return one by one. The remaining graves still wait — but nobody calls them nameless like it is nothing anymore.")
 			opts=[["back_game",t("อยู่ต่อในคลองตาล","Stay on in Khlong Tan")],["restart",t("เล่นใหม่ตั้งแต่ต้น","Replay from the start")],["lang",t("English","ภาษาไทย")]]
 		"ending_pick":
 			# canon final checkpoint: all five endings on the table; E5 gated by spirit care
@@ -1369,7 +1457,7 @@ func sheet(id:String,feedback:String=""):
 			else:
 				body+=t("\n\n(ทางเลือกสุดท้ายยังปิด — ต้องไหว้ศาลให้ครบและช่วยชาวบ้านมากกว่านี้)","\n\n(The last choice is still closed — the shrine wants its rites, and the village needs more of your help.)")
 		"pause":
-			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=feedback
 			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")]]
@@ -1389,12 +1477,12 @@ func sheet(id:String,feedback:String=""):
 			title=t("วิธีควบคุม","Controls")
 			opts=[["back_controls",t("ย้อนกลับ","Back")]]
 		"restart_confirm":
-			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("เริ่มบทใหม่?","Restart the chapter?")
 			body=t("หลักฐานและความคืบหน้ารอบนี้จะหายไป","Your evidence and progress in this run will be lost.")
 			opts=[["back_pause",t("ยกเลิก","Cancel")],["restart",t("เริ่มบทใหม่","Restart chapter")]]
 		"replace_confirm":
-			tag=t("มรสุม   /   บทที่ ๑","MONSOON   /   CHAPTER 01")
+			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("เขียนทับบันทึกช่อง 1?","Replace the slot 1 save?")
 			body=t("มีบันทึกเก่าอยู่ การเล่นใหม่จะเขียนทับเมื่อถึงจุดบันทึกแรก — ยังไม่มีอะไรหายตอนนี้","A previous save exists. The new run overwrites it only at its first checkpoint — nothing is lost yet.")
 			opts=[["back_menu",t("ยกเลิก","Cancel")],["replace_begin",t("เริ่มเล่นใหม่","Start new game")]]
@@ -3320,6 +3408,13 @@ func start_boat_ride(target:Vector3):
 	for i in range(1,ride_path.size()):
 		total+=ride_path[i].distance_to(ride_path[i-1])
 	ride_dur=maxf(4.0,total/3.2)
+	# face down-canal at launch — most of the ride should read forward, the
+	# player keeps free look from there
+	if ride_path.size()>=2:
+		var launch_dir:Vector3=ride_path[1]-ride_path[0]
+		if launch_dir.length_squared()>0.001:
+			p.yaw=atan2(-launch_dir.x,-launch_dir.z)
+			p.rotation.y=p.yaw
 	ride_t=0.0
 	# visible hull under the party
 	if ride_boat and is_instance_valid(ride_boat): ride_boat.queue_free()

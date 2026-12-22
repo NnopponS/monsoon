@@ -330,4 +330,10 @@ void fragment(){
 	apparition.position = Vector3(9.9, -0.42, 87.6)
 	apparition.rotation.y = 0.5
 	root.add_child(apparition)
+	# --- boundary: the playable bowl ends at the mound back, the east tree line
+	# and the south canal fade — invisible walls keep the player inside the fiction
+	_solid(root, Vector3(23.5, 1.0, 82.0), Vector3(1.0, 4.0, 40.0))
+	_solid(root, Vector3(14.0, 1.0, 99.5), Vector3(20.0, 4.0, 1.0))
+	_solid(root, Vector3(14.0, 1.0, 63.5), Vector3(20.0, 4.0, 1.0))
+	_solid(root, Vector3(21.5, 1.0, 92.0), Vector3(1.0, 4.0, 16.0))
 	print("TaLang built: pier, sheds, bridge, teak, graves, sala")
