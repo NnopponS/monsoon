@@ -1080,7 +1080,7 @@ func ch2plus_guide_target()->String:
 	# gates exactly — the beacon always points at what actually advances the story
 	match inv.stage:
 		"ch2a1":
-			if not has_meta("canon_C2A1_05"): return "boat_hire"
+			if not has_meta("canon_C2A1_06"): return "boat_hire"
 			if not has_meta("canon_C2A1_07"): return "c2_shed1"
 			if not has_meta("canon_C2A1_08"): return "c2_shed2"
 			if not has_meta("canon_C2A1_09"): return "c2_sala"
@@ -1142,7 +1142,7 @@ func update_objective():
 		"act3":obj=t("ฝาช่องบริการอยู่ในร้านของป้ามะลิ เลยเคาน์เตอร์ไปมุมหลังร้าน เปิดมันหยุดทางเบี่ยงน้ำ","The service hatch is inside Mali's shop, past the counter in the back corner — open it and stop the diversion")
 		"rally":obj=t("กลับไปรวมทีมที่เรือ","Regroup at the moored boat") if inv.rope_choice!="" else t("นำหลักฐานไปที่เรือนัดพบ","Carry the records to the moored boat")
 	if inv.stage=="ch2a1":
-		if not has_meta("canon_C2A1_05"): obj=t("นั่งเรือรับจ้างลงใต้ไปท่าตาล่าง","Take the hire boat south to Ta Lang pier")
+		if not has_meta("canon_C2A1_06"): obj=t("นั่งเรือรับจ้างลงใต้ไปท่าตาล่าง","Take the hire boat south to Ta Lang pier")
 		elif not has_meta("canon_C2A1_14"):
 			var seen:=0
 			for f in ["canon_C2A1_07","canon_C2A1_08","canon_C2A1_09","canon_C2A1_11","canon_C2A1_13"]:
@@ -3410,8 +3410,10 @@ func start_boat_ride(target:Vector3):
 	ride_dur=maxf(4.0,total/3.2)
 	# face down-canal at launch — most of the ride should read forward, the
 	# player keeps free look from there
-	if ride_path.size()>=2:
-		var launch_dir:Vector3=ride_path[1]-ride_path[0]
+	if ride_path.size()>=3:
+		# the first leg is a sideways slide to canal center — facing it reads as
+		# staring at the bank. the second leg is the actual down-canal run.
+		var launch_dir:Vector3=ride_path[2]-ride_path[1]
 		if launch_dir.length_squared()>0.001:
 			p.yaw=atan2(-launch_dir.x,-launch_dir.z)
 			p.rotation.y=p.yaw

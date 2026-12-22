@@ -19,7 +19,7 @@ func run():
 	# ch2 act 1 chain
 	game.inv.stage="ch2a1"
 	ck(game.ch2plus_guide_target()=="boat_hire","act1 starts at the boat")
-	game.set_meta("canon_C2A1_05",true)
+	game.set_meta("canon_C2A1_06",true)
 	ck(game.ch2plus_guide_target()=="c2_shed1","after arrival: first shed")
 	game.set_meta("canon_C2A1_07",true)
 	game.set_meta("canon_C2A1_08",true)
