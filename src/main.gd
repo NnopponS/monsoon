@@ -536,11 +536,14 @@ func item_name(k:String)->String:
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
+	var c2_names:={"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
+	if c2_names.has(k): return t(c2_names[k][0],c2_names[k][1])
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
 func targets()->Array:
 	var stage_targets:Array=[]
 	match inv.stage:
+		"ch2a1": stage_targets=["boat_hire","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife","shrine"]
@@ -1297,7 +1300,9 @@ func sheet(id:String,feedback:String=""):
 			title=t("เรือรับจ้างคลองตาล","Khlong Tan hire boat")
 			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
 			opts=[]
-			for dest in [["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]:
+			var dests:Array=[["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]
+			if inv.stage=="ch2a1": dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
+			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
 		"ending_pick":
@@ -1397,7 +1402,7 @@ func sheet(id:String,feedback:String=""):
 			var ending_titles:={"E1":t("เสียงที่ทุกบ้านได้ยิน","The voice every house heard"),"E2":t("หลักฐานที่ไม่หายไปอีก","Evidence that will not vanish again"),"E3":t("คนตายไม่ใช่เครื่องมือ","The dead are not tools"),"E4":t("ปิดห้องไว้ก่อนฟ้าสาง","Sealed before dawn"),"E5":t("คืนชื่อให้ทุกคน","Every name returned")}
 			title=ending_titles.get(str(get_meta("ending_id","")),t("สำเนาที่ไม่มีชื่อ","The unsigned copy") if inv.choice=="copy" else t("ข่าวจากท่าล่าง","News from the lower pier"))
 			body=MarketVerdict.recapitulation(ui.th,inv.choice=="copy")
-			opts=[["restart",t("เล่นใหม่ ลองอีกทาง","Replay the crossing")],["lang",t("English","ภาษาไทย")]]
+			opts=[["ch2_begin",t("สามอาทิตย์ต่อมา — บทสอง: ของที่ต้องคืน","Three weeks on — Chapter 2: What Must Be Returned")],["restart",t("เล่นใหม่ ลองอีกทาง","Replay the crossing")],["lang",t("English","ภาษาไทย")]]
 	if feedback!="": body+="\n\n"+feedback
 	allowed_choices.clear()
 	for opt in opts:allowed_choices[opt[0]]=true
@@ -1545,6 +1550,17 @@ func setup_examine():
 		"q_gong":[Vector3(8.7,0.8,44.9),"ฆ้องวัด","temple gong","SQ-gong"],
 		"q_relay":[Vector3(13.5,0.6,-20.2),"กล่องทวนสัญญาณ","relay junction box","SQ-relay"],
 	}
+	# chapter 2 act 1 trigger points in Ta Lang — positions match src/talang.gd
+	var c2_nodes:={
+		"c2_shed1":Vector3(8.5,0.5,70.5),
+		"c2_shed2":Vector3(9.5,0.5,76.8),
+		"c2_sala":Vector3(7.6,0.3,77.8),
+		"c2_teak":Vector3(10.5,0.4,88.5),
+		"c2_graves":Vector3(9.8,0.2,92.5),
+	}
+	for c2id in c2_nodes:
+		var c2m:=Node3D.new();c2m.name=c2id;c2m.position=c2_nodes[c2id]
+		add_child(c2m);marks[c2id]=c2m
 	for qid in quest_nodes:
 		var qm:=Node3D.new();qm.name=qid;qm.position=quest_nodes[qid][0]
 		add_child(qm);marks[qid]=qm
@@ -1879,6 +1895,23 @@ func act(code:String):
 				sheet("replace_confirm")
 				return
 			opening=Opening.new();add_child(opening);opening.setup(self)
+			return
+		"ch2_begin":
+			# chapter 2 entry: POST-TRUTH continuation on the same world.
+			# the party is back in Khlong Tan three weeks on; act 1 opens at the
+			# village lane with the tape-deck mystery, then Sek's signoff and the
+			# crate scene chain before the boat south unlocks.
+			inv.stage="ch2a1"
+			set_meta("ending_id",str(get_meta("ending_id","")))
+			p.global_position=Vector3(0.5,-0.42,18.0)
+			p.velocity=Vector3.ZERO
+			var c2open:Array=[]
+			for cid in ["C2A1-01","C2A1-02","C2A1-03","C2A1-04"]:
+				if canon_scene_exists(cid): c2open.append(cid)
+			if c2open.is_empty():
+				reopen_world()
+			else:
+				start_canon(c2open,"plain")
 			return
 		"replace_begin":
 			# the old save file is deliberately left untouched here: it is only
@@ -2333,6 +2366,17 @@ func interact():
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
 		return
+	# chapter 2: the rice mill holds the Namwan thread — once the graves scene
+	# has fired, the mill owner is the act-1 closeout instead of the ch1 side quest
+	if nearest=="q_mill" and inv.stage=="ch2a1" and has_meta("canon_C2A1_13") and not has_meta("canon_C2A1_14"):
+		set_meta("canon_C2A1_14",true)
+		var mill_seq:Array=[]
+		for cid in ["C2A1-14","C2A1-15"]:
+			if canon_scene_exists(cid): mill_seq.append(cid)
+		inv.trust+=1
+		save_game()
+		start_canon(mill_seq,"plain")
+		return
 	if nearest.begins_with("q_") and nearest in QUEST_SCENES:
 		var sq_scene:String=QUEST_SCENES[nearest]
 		var done_key:="done_"+nearest
@@ -2454,6 +2498,32 @@ func interact():
 				else: ui.say(t("เรือยังไม่แล่น คนขับบอกให้รอ","The boat isn't running yet — the boatman says wait."))
 			else:
 				sheet("boat")
+		"c2_shed1":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_07"):
+				set_meta("canon_C2A1_07",true)
+				start_canon(["C2A1-07"],"plain")
+		"c2_shed2":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_08"):
+				set_meta("canon_C2A1_08",true)
+				start_canon(["C2A1-08"],"plain")
+		"c2_sala":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_09"):
+				set_meta("canon_C2A1_09",true)
+				var sala_seq:Array=[]
+				for cid in ["C2A1-09","C2A1-10"]:
+					if canon_scene_exists(cid): sala_seq.append(cid)
+				start_canon(sala_seq,"plain")
+		"c2_teak":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_11"):
+				set_meta("canon_C2A1_11",true)
+				var teak_seq:Array=[]
+				for cid in ["C2A1-11","C2A1-12"]:
+					if canon_scene_exists(cid): teak_seq.append(cid)
+				start_canon(teak_seq,"plain")
+		"c2_graves":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_13"):
+				set_meta("canon_C2A1_13",true)
+				start_canon(["C2A1-13"],"plain")
 		"camp_spot":
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]
@@ -2912,6 +2982,15 @@ func tick_boat_ride(dt:float):
 			ride_boat=null
 		p.locked=ride_exit_lock
 		ui.say(t("เรือจอดสนิท คนขับยันเสาไว้ให้ขึ้นฝั่ง","The boat settles. The boatman holds the post steady for you."))
+		# chapter 2: first landing at Ta Lang plays the mid-ride memory then the
+		# arrival scene as one chain — the canal beat and the pier welcome belong
+		# back to back, and the ride lock has already released cleanly
+		if inv.stage=="ch2a1" and ride_arrive.distance_to(Vector3(3.4,0.18,76.0))<1.0 and not has_meta("canon_C2A1_06"):
+			set_meta("canon_C2A1_06",true)
+			var arr:Array=[]
+			for cid in ["C2A1-05","C2A1-06"]:
+				if canon_scene_exists(cid): arr.append(cid)
+			if not arr.is_empty(): start_canon(arr,"plain")
 
 func combat_input_key(keycode:int)->bool:
 	if ui.modal: return false

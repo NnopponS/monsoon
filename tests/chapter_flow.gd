@@ -77,7 +77,7 @@ func run():
 		drain_canon(game)
 		ck(game.inv.stage=="done" and game.page=="done","actual ending UI")
 		ck(game.inv.result==("witness" if branch=="copy" else "broadcast"),"distinct ending at shop decision")
-		ck(game.ui.buttons.get_child_count()==2,"restart/language offered")
+		ck(game.ui.buttons.get_child_count()>=2,"restart/language offered (ch2 entry adds one more)")
 		game.queue_free();await process_frame
 		# A --fixed-fps run advances scene time faster than the real audio mixer.
 		# Wait for the actual playback (not arbitrary simulated frames) to be released.
