@@ -3081,6 +3081,11 @@ func restore_save()->bool:
 		"decide":Vector3(0,0.1,4.0),"listen":Vector3(-4.0,0.1,-12.0),"rally":Vector3(-3.0,0.1,-12.5),
 		"fight":Vector3(-3.0,0.1,-12.5),"rope":Vector3(-3.0,0.1,-12.5),
 		"act3":Vector3(-7.0,0.1,-2.0),"chamber":Vector3(-7.0,0.1,-2.0),
+		# chapter 2-4 resume at the party's rest corner — safe ground in either
+		# village, and every ch2+ trigger chain re-derives from meta flags, so the
+		# exact body position never gates progress
+		"ch2a1":Vector3(0,0.1,6.0),"ch2a2":Vector3(0,0.1,6.0),"ch2a3":Vector3(0,0.1,6.0),
+		"ch3":Vector3(0,0.1,6.0),"ch4":Vector3(0,0.1,6.0),
 	}
 	if spawns.has(inv.stage):
 		p.global_position=spawns[inv.stage]
