@@ -12,7 +12,9 @@ Done: school interior + ramp + Yaem relocation (chapter_flow 82/82, walkthrough 
 
 Phase 2 CLOSED 2026-12-21: audit showed pump/village-row items already present; Ek dialogue beats = new canon, merged into the Phase 3 owner-approval gate.
 
-Next concrete action: PHASE 3 GATE — present chapter 2-4 story outline to owner for approval before writing any canon. Draft outline lives in docs/EXPANSION-PLAN.md phase 3; owner picks plot beats. After approval: build chapter 2 skeleton (new district geometry + boat route extension), verify chapter_flow 82/82 + walkthrough 483/483 stay green after every commit.
+Phase 3 IN PROGRESS (owner approved POST-TRUTH direction 2026-12-21). Done: docs/CH2-OUTLINE.md; act 1 scenes C2A1-01..15 authored (209 scenes/928 lines total, dialogue tests floor-based); Ta Lang settlement geometry + southern canal strip z12-98 + boat spot talang (walkthrough 483/483, boat 21/21).
+
+Next concrete action: chapter 2 trigger system — how act-2 state is entered (post-ending continue or menu option), then wire C2A1 scenes to zone/boat/interact triggers with canon_player. Check how ch1 zone canons fire (zdone flags in main.gd) and mirror. Verify chapter_flow 82/82 + walkthrough 483/483 after each wiring commit.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
