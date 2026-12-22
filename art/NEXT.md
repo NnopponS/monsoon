@@ -9,7 +9,7 @@
 ALL CHAPTERS COMPLETE: ch1 canon (194 scenes/851 lines) + ch2 acts 1-3 (45 scenes) + ch3 (16) + ch4 (10). Game totals 265 scenes / 1182 lines. Tests: walkthrough 483/483, chapter_flow 82/82, ch2 15+5+8, ch3 8/8, ch4 4/4, dialogue 282 checks. Chain: done-page ch2_begin -> acts -> stages ch2a1..ch4 auto-advance -> series close at camp_spot.
 
 Next concrete actions in priority order:
-1. VO: synth running on GPU for ch2 lines (212); ch3+ch4 lines NOT yet appended to ~/vo/lines.json — append same pattern then rerun; copy vo_output_v2/{th,en} into repo vo/ when done (check .import files needed? ch1 oggs have .import alongside — replicate).
+1. VO: FULLY AUTOMATED — synth running (all 1182 lines queued in lines.json), ~/vo/sync_vo.sh copies clips+imports, ~/vo/vo_autocommit2.sh commits every 20min, ~/vo/synth_chain.sh starts the ch3/4 second pass when pass 1 ends. If VM restarts: relaunch `cd ~/vo && nohup python3 synth.py lines &` plus the two watcher scripts. First batch already in game: 49+49 clips load-verified.
 2. Phase 5 deep co-op (canon: 1-4 players, bots fill, command wheel, revive) — biggest remaining system.
 3. Polish: Ta Lang art pass, red-dirt mound geometry (referenced in ch3 but not built), chapter end cards per-chapter.
 Verify chapter_flow 82/82 + walkthrough 483/483 after every commit.
