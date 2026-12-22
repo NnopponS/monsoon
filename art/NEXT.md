@@ -4,25 +4,15 @@
 
 **Cursor A04** Owner direction 2026-12-20: continue autonomously through the TTD plan to completion. A02 resolved by adopting the REVIEW.md recommended versions as defaults: Mali 21,270 refit, stepsire-near 22,069, recorder 4.6414 mm tilt with desk-fit placements, chamber reduced 25,033, entrance lighter option, receipt socket fit, kit rail/scale reductions, tree/palm material-merge options held pending loading-path tests. Static-prop batch (127 to 36 primitives) and tree merges change child node names: verify loading paths before integration. Follow docs/GAME-AUDIT.md section 7 exactly: isolate Godot test profiles and prove a sentinel save survives before any other runtime test.
 
-## Phase 2 cursor — canon expansion (2026-12-21)
+## Phase 2 cursor — canon expansion (SERIES COMPLETE 2026-12-21)
 
-Done: Phase 1 boat rides (f13e5bb, 21/21). Temple/school villager patrols (3beb4d4) — temple x4-12 z38-50 and school x11-16 z44-56 now populated. Per-district music confirmed pre-existing (mood_tracks + zone detection); plan checkbox corrected.
+ALL CHAPTERS COMPLETE: ch1 canon (194 scenes/851 lines) + ch2 acts 1-3 (45 scenes) + ch3 (16) + ch4 (10). Game totals 265 scenes / 1182 lines. Tests: walkthrough 483/483, chapter_flow 82/82, ch2 15+5+8, ch3 8/8, ch4 4/4, dialogue 282 checks. Chain: done-page ch2_begin -> acts -> stages ch2a1..ch4 auto-advance -> series close at camp_spot.
 
-Done: school interior + ramp + Yaem relocation (chapter_flow 82/82, walkthrough 483/483 both endings, captures in ~/monsoon_shots/classroom_interior.png + school_yard.png).
-
-Phase 2 CLOSED 2026-12-21: audit showed pump/village-row items already present; Ek dialogue beats = new canon, merged into the Phase 3 owner-approval gate.
-
-Phase 3 IN PROGRESS (owner approved POST-TRUTH direction 2026-12-21). Done: docs/CH2-OUTLINE.md; act 1 scenes C2A1-01..15 authored (209 scenes/928 lines total, dialogue tests floor-based); Ta Lang settlement geometry + southern canal strip z12-98 + boat spot talang (walkthrough 483/483, boat 21/21).
-
-Done: ch2 trigger system complete — done-page ch2_begin entry, opening chain C2A1-01..04, talang boat destination, arrival chain 05+06, trigger points shed1/shed2/sala/teak/graves (07-13), mill closeout 14+15. tests/ch2_act1.gd 15/15 green; walkthrough 483/483, boat 21/21 unharmed.
-
-CHAPTER 2 COMPLETE 2026-12-21: acts 1-3 authored (45 scenes) and fully wired/tested. Tests: ch2_act1 15/15, ch2_act2 5/5, ch2_act3 8/8, walkthrough 483/483, dialogue 256 checks green. Game totals 239 scenes / 1063 lines.
-
-Done: phase 4 motorbike — procedural bike, organic-lane ride path, 4 destinations (market/lane head/shrine/school), save/interact/zone-canon guards mirrored from boat. tests/moto_ride.gd 21/21, walkthrough 483/483. Road-to-town extension deferred: needs new geometry north like Ta Lang south.
-
-Next concrete action: polish items — VO synth for 212 new lines (synth.py pipeline proven on ch1 retakes), Ta Lang villager rig upgrade (capsule figures -> rigged), chapter 2 ending state (act 3 close currently just ends — consider ch2 done page + save continuity). Verify walkthrough after every commit.
-
-Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
+Next concrete actions in priority order:
+1. VO: synth running on GPU for ch2 lines (212); ch3+ch4 lines NOT yet appended to ~/vo/lines.json — append same pattern then rerun; copy vo_output_v2/{th,en} into repo vo/ when done (check .import files needed? ch1 oggs have .import alongside — replicate).
+2. Phase 5 deep co-op (canon: 1-4 players, bots fill, command wheel, revive) — biggest remaining system.
+3. Polish: Ta Lang art pass, red-dirt mound geometry (referenced in ch3 but not built), chapter end cards per-chapter.
+Verify chapter_flow 82/82 + walkthrough 483/483 after every commit.
 
 ## PowerShell verification from repository root
 
