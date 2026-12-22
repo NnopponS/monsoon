@@ -556,6 +556,7 @@ func targets()->Array:
 		"ch2a2": stage_targets=["q_relay","chamber_hatch","c2_temple","boat_hire","c2_shed1","c2_teak","camp_spot","radio","item_heal","shrine"]
 		"ch2a3": stage_targets=["c2_sala","sluice","c2_graves","q_relay","c2_temple","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
 		"ch3": stage_targets=["c2_temple","c2_graves","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
+		"ch4": stage_targets=["camp_spot","shrine","boat_hire","radio","item_heal"]
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife","shrine"]
@@ -1321,7 +1322,7 @@ func sheet(id:String,feedback:String=""):
 			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
 			opts=[]
 			var dests:Array=[["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]
-			if inv.stage in ["ch2a1","ch2a2","ch2a3","ch3"]: dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
+			if inv.stage in ["ch2a1","ch2a2","ch2a3","ch3","ch4"]: dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
 			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
@@ -2667,6 +2668,7 @@ func interact():
 			elif inv.stage=="ch3" and has_meta("canon_C3A3_04") and not has_meta("canon_C3A3_05"):
 				set_meta("canon_C3A3_05",true)
 				inv.trust+=2
+				inv.stage="ch4"
 				save_game()
 				start_canon(["C3A3-05"],"ch2_done")
 		"c2_temple":
@@ -2703,6 +2705,23 @@ func interact():
 				save_game()
 				start_canon(merit_seq,"plain")
 		"camp_spot":
+			if inv.stage=="ch4" and not has_meta("canon_C4A1_01"):
+				set_meta("canon_C4A1_01",true)
+				var letter_seq:Array=[]
+				for cid in ["C4A1-01","C4A1-02","C4A1-03"]:
+					if canon_scene_exists(cid): letter_seq.append(cid)
+				save_game()
+				start_canon(letter_seq,"plain")
+				return
+			if inv.stage=="ch4" and has_meta("canon_C4A3_01") and not has_meta("canon_C4A3_04"):
+				set_meta("canon_C4A3_04",true)
+				var last_seq:Array=[]
+				for cid in ["C4A3-04","C4A3-05"]:
+					if canon_scene_exists(cid): last_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				start_canon(last_seq,"ch2_done")
+				return
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]
 			for cid in ["SCN-CAMP01","SCN-CAMP02","SCN-CAMP03","SCN-CAMP04"]:
@@ -2758,7 +2777,23 @@ func interact():
 			play_scene_barks(rs[heard%rs.size()])
 			set_meta("radio_heard",heard+1)
 		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife":take_world_item(nearest)
-		"shrine":try_offer_at_shrine()
+		"shrine":
+			if inv.stage=="ch4" and has_meta("canon_C4A1_01") and not has_meta("canon_C4A2_01"):
+				set_meta("canon_C4A2_01",true)
+				var ask_seq:Array=[]
+				for cid in ["C4A2-01","C4A2-02"]:
+					if canon_scene_exists(cid): ask_seq.append(cid)
+				save_game()
+				start_canon(ask_seq,"plain")
+			elif inv.stage=="ch4" and has_meta("canon_C4A2_01") and not has_meta("canon_C4A3_01"):
+				set_meta("canon_C4A3_01",true)
+				var naming_seq:Array=[]
+				for cid in ["C4A3-01","C4A3-02","C4A3-03"]:
+					if canon_scene_exists(cid): naming_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				start_canon(naming_seq,"plain")
+			else:try_offer_at_shrine()
 		"sluice":
 			if inv.stage=="ch2a3" and has_meta("canon_C2A3_01") and not has_meta("canon_C2A3_04"):
 				set_meta("canon_C2A3_04",true)

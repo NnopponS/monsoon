@@ -8488,5 +8488,319 @@
    "en": "(inner) Done? Not quite. Another letter arrived from the city this morning — I haven't even opened it. Whatever waits out there, Khlong Tan already taught the way: ask first. Write later.",
    "voice_context": null
   }
+ ],
+ "C4A1-01": [
+  {
+   "id": "C4A1-01-001",
+   "speaker": "ต้น",
+   "th": "(อ่าน) 'พี่ต้น หนังสือจะออกเดือนหน้า สำนักพิมพ์เอาแน่ บทสุดท้ายว่างไว้ เพราะฉันไม่รู้จะจบยังไง เรื่องของคลองตาลจบตรงไหน มาตอบฉันหน่อย — ฝน'",
+   "en": "(reading) 'Phi Ton — the book prints next month. The publisher committed. The last chapter is blank, because I don't know how it ends. Where does Khlong Tan's story end? Come answer me. — Fon'",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-01-002",
+   "speaker": "ขิม",
+   "th": "เรื่องจบไปแล้วไม่ใช่เหรอ คดีปิด น้ำลด ชื่อกลับมา ยังจะมีอะไรไม่จบอีก",
+   "en": "Didn't it end already? Case closed, water down, names returned. What's left unfinished?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-01-003",
+   "speaker": "อ้อม",
+   "th": "มีอยู่หนึ่งอย่าง ที่กูเก็บมาตลอดไม่ได้พูด เพราะไม่แน่ใจ ตะเกียงกูเวลาอยู่ใกล้ของเก่า มันไม่ได้อุ่นแบบผีที่เรารู้จัก มันอุ่นแบบ ...เหมือนคนแก่นั่งเฝ้าบ้านตัวเอง",
+   "en": "There's one thing. I've kept it quiet because I wasn't sure. When my lantern is near the old one, it doesn't burn warm like the ghosts we know. It warms like... an elder watching their own house.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-01-004",
+   "speaker": "ต้น",
+   "th": "มึงจะบอกว่าของเก่าเคยเป็นคน",
+   "en": "You're saying the old one was once a person.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-01-005",
+   "speaker": "อ้อม",
+   "th": "ผีทุกตัวเคยเป็นคน ต้น ต่างกันแค่ใครจำชื่อมันได้บ้าง ของเก่ามันเฝ้าคลองมาก่อนหมู่บ้าน แปลว่ามีคนตายในคลองก่อนหมู่บ้านจะมี และไม่มีใครเหลือรู้ชื่อมันเลย",
+   "en": "Every ghost was once a person, Ton. They differ only in who remembers the name. The old one watched the canal before the village existed — meaning someone died in this canal before there was a village. And nobody alive knows its name.",
+   "voice_context": null
+  }
+ ],
+ "C4A1-02": [
+  {
+   "id": "C4A1-02-001",
+   "speaker": "ครูแย้ม",
+   "th": "เอกสารเก่าสุดของโรงเรียนมีแผนที่หลวงปี 2460 คลองเส้นนี้มีชื่อก่อนหมู่บ้านจะตั้ง เขาเรียกมันว่า 'คลองตาล' ตั้งแต่ตอนนั้นแล้ว รู้ไหมว่าแปลกตรงไหน",
+   "en": "The school's oldest document is a royal survey map from 2460. This canal had a name before the village was founded. They already called it 'Khlong Tan' back then. Know what's strange?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-02-002",
+   "speaker": "ต้น",
+   "th": "อะไรครับ",
+   "en": "What?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-02-003",
+   "speaker": "ครูแย้ม",
+   "th": "ตาล ไม่ใช่ชื่อต้นไม้ ตาลน่ะมีอยู่ทั่วไป แต่ต้นตาลในหมู่บ้านนี้ถูกปลูกทีหลังทั้งหมด ชื่อคลองมาก่อนต้นไม้ แปลว่า 'ตาล' น่าจะเป็นชื่อคน คนที่คลองจำไว้",
+   "en": "Tan isn't the tree name. Palmyra grows everywhere — but every palmyra in this village was planted later. The canal's name predates the trees. So 'Tan' was probably a person. Someone the canal remembered.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-02-004",
+   "speaker": "เอก",
+   "th": "หมู่บ้านชื่อคลองตาลเพราะคลอง และคลองชื่อตาลเพราะคนตาย ...ต้น เราอยู่ในหมู่บ้านที่ตั้งชื่อตามผีมาตลอดโดยไม่รู้ตัว",
+   "en": "The village is named for the canal, and the canal is named for a dead person. Ton — we've been living in a village named after a ghost all along without knowing it.",
+   "voice_context": null
+  }
+ ],
+ "C4A1-03": [
+  {
+   "id": "C4A1-03-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้าเคยได้ยินปู่ข้าเล่าตอนเด็ก ว่าศาลเจ้าที่แรกของที่นี่ไม่ได้สร้างให้เจ้าที่ สร้างให้คน คนที่จมคลองตอนมาบุกเบิกกลุ่มแรก คนที่ลงน้ำไปหาทางออกให้คนอื่น",
+   "en": "I once heard my grandfather tell it, when I was small. The first spirit shrine here wasn't built for a spirit. It was built for a person — one who drowned scouting the canal for the first settlers. One who went into the water to find the way out for the others.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-03-002",
+   "speaker": "อ้อม",
+   "th": "เขาจมน้ำเพื่อคนอื่น แล้วคนอื่นสร้างหมู่บ้านทับความตายเขา เขาเลยเฝ้าหมู่บ้านมาตลอด",
+   "en": "He drowned for the others. And the others built a village over his death. So he's watched over it ever since.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-03-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ปู่ข้าบอกศาลเดิมไม่มีป้ายชื่อ เพราะเขาสาบานกันไว้ว่าถ้าเขียนชื่อเขา หมู่บ้านจะเคารพเขาเหมือนผี ทั้งที่เขาเสียสละเพราะเป็นเพื่อน พวกเขาอยากให้เขาเป็นเพื่อนตลอดไป ไม่ใช่เทพ",
+   "en": "Grandfather said the original shrine bore no name — because they swore: if his name were written, the village would worship him as a spirit. He sacrificed as a friend, and they wanted him to stay a friend forever. Not a god.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-03-004",
+   "speaker": "ต้น",
+   "th": "แล้วชื่อมันหายไปตอนไหน",
+   "en": "Then when was the name lost?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A1-03-005",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ตอนคนรุ่นสุดท้ายที่ร่วมสาบานตายหมด การไม่เขียนชื่อไว้ต้องมีคนเล่าปากต่อปาก พอคนเล่าหมด ชื่อก็ตายตาม นี่แหละบทเรียนของหมู่บ้านเรา การสืบทอดที่ไม่จด คือการฝังช้าๆ",
+   "en": "When the last generation of the oath-takers died out. An unwritten name survives only mouth to mouth. When the tellers end, the name dies with them. That's the lesson of this whole village — tradition unrecorded is a slow burial.",
+   "voice_context": null
+  }
+ ],
+ "C4A2-01": [
+  {
+   "id": "C4A2-01-001",
+   "speaker": "ต้น",
+   "th": "คราวนี้เราไม่ไล่ถามเองสี่คน เราถามทั้งหมู่บ้าน ใครเคยได้ยินชื่อคนจมคลองคนแรกจากปากผู้เฒ่าคนไหนก็ได้ เอามาเขียนรวมกัน",
+   "en": "This time we don't chase it alone, four of us. We ask the whole village. Anyone who ever heard the first drowned one's name from any elder — bring it, we write it together.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-01-002",
+   "speaker": "กล้า",
+   "th": "ผมไล่ถามตาล่าง สองวันได้สามเสี้ยว คนแก่คนหนึ่งจำได้ว่าแม่ทวดเคยสวดขอขมาที่คลอง เรียกว่า 'ไอ้ตา' อีกคนจำได้ว่า 'ตาลน้อย' อีกคนจำเสียงสองพยางค์ว่า 'ต้น-ตาล' หรือ 'ตน-ตาล'",
+   "en": "I've been asking Ta Lang. Two days, three fragments. One elder remembers her great-grandmother praying forgiveness at the canal, calling 'Ai Ta'. Another remembers 'Tan Noi'. A third recalls two syllables — 'Ton-Tan' or 'Tontan'.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-01-003",
+   "speaker": "ขิม",
+   "th": "ต้น-ตาล ...ต้นกับตาล สองชื่อที่อยู่ด้วยกัน เหมือนคนไม่ได้เรียกชื่อ แต่เรียกคู่ เหมือนพี่น้อง",
+   "en": "Ton-Tan... Ton and Tan. Two names kept together. Like people didn't call a name — they called a pair. Like siblings.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-01-004",
+   "speaker": "ต้น",
+   "th": "...มึงว่าไงนะ",
+   "en": "...What did you say?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-01-005",
+   "speaker": "ขิม",
+   "th": "กูว่าสองพยางค์นั้นอาจไม่ใช่ชื่อคนเดียว อาจเป็นสองคน ต้นกับตาล พี่น้องที่มาบุกเบิกด้วยกัน แล้วตาลจมน้ำหาทางให้พี่ ส่วนต้นเป็นคนสร้างหมู่บ้านต่อ",
+   "en": "I said those two syllables may not be one name. It may be two. Ton and Tan — brothers who scouted together. Tan drowned finding the way for his brother. And Ton built the village on.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-01-006",
+   "speaker": "ต้น",
+   "th": "(เงียบไปครู่หนึ่ง) ...พ่อกูเคยบอกว่าชื่อกูมาจากบรรพบุรุษ แต่ไม่เคยบอกว่าใคร กูเพิ่งเข้าใจ กูชื่อต้น เพราะบรรพบุรุษของกูอยากให้มีคนเรียกชื่อเพื่อนเขาไปอีกร้อยปี",
+   "en": "(a silence) ...My father once said my name came from an ancestor. Never said who. I just understood. I'm named Ton — because my ancestor wanted someone calling his friend's name for another hundred years.",
+   "voice_context": null
+  }
+ ],
+ "C4A2-02": [
+  {
+   "id": "C4A2-02-001",
+   "speaker": "อ้อม",
+   "th": "บรรพบุรุษของต้นไม่ได้สาบานจะไม่เขียนชื่อเพราะห้ามเคารพ แต่เขาแก้เกม เขาตั้งชื่อลูกหลานตัวเองว่าต้น แล้วหมู่บ้านเรียก 'คลองตาล' ทุกวัน ทั้งคู่ไม่เคยหายไปเลย",
+   "en": "Ton's ancestor didn't just keep the oath — he gamed it. He named his own line 'Ton' and the village spoke 'Khlong Tan' every day. The pair never vanished at all.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-02-002",
+   "speaker": "เอก",
+   "th": "แปลว่าทุกครั้งที่คนในหมู่บ้านบอกที่อยู่ตัวเอง เขากำลังเรียกชื่อคนตายโดยไม่รู้ตัว การรำลึกที่ซ่อนอยู่ในภาษาประจำวัน",
+   "en": "So every time anyone in this village gave their address, they were calling a dead man's name without knowing. A memorial hidden inside everyday speech.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A2-02-003",
+   "speaker": "ต้น",
+   "th": "บรรพบุรุษกูฉลาดกว่าที่หมู่บ้านจำ งั้นเราก็ไม่ต้องตั้งชื่อให้เขา เราแค่ต้องบอกเขาว่า เรารู้แล้ว",
+   "en": "My ancestor was cleverer than the village remembers. So we don't need to name him — we just need to tell him we know now.",
+   "voice_context": null
+  }
+ ],
+ "C4A3-01": [
+  {
+   "id": "C4A3-01-001",
+   "speaker": "อ้อม",
+   "th": "คืนนี้ทั้งสองฝั่งคลองจุดตะเกียง ไม่ใช่พิธีขับ ไม่ใช่พิธีผูก เป็นคืนที่หมู่บ้านจะบอกคนที่เฝ้ามันมาทั้งชีวิตว่า เราจำชื่อเขาได้แล้ว",
+   "en": "Tonight both banks light their lanterns. Not an exorcism. Not a binding. The night the village tells the one who's watched it all its life: we remember your name.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-01-002",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ข้าจะเป็นคนเรียกเอง ข้าเฝ้าหลุมคนอื่นมาทั้งชีวิต คืนนี้ขอเฝ้าคนที่เฝ้าข้ามาตลอดบ้าง",
+   "en": "I'll do the calling myself. I've tended other people's graves my whole life — tonight let me tend the one who's watched over me.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-01-003",
+   "speaker": "กล้า",
+   "th": "ชาวตาล่างพายเรือขึ้นมาสิบลำ จะจอดเรียงในคลองตรงหน้าวัด ของเก่ามันอยู่ในน้ำ เราต้องให้มันเห็นจากน้ำด้วย",
+   "en": "Ta Lang folk paddled up ten boats — they'll line the canal in front of the temple. The old one lives in the water; it has to see from the water too.",
+   "voice_context": null
+  }
+ ],
+ "C4A3-02": [
+  {
+   "id": "C4A3-02-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ตาลเอ๋ย! ช่างตาลผู้ลงน้ำหาทางให้พี่น้อง หมู่บ้านที่เขาสร้างยังอยู่ คนที่เขาช่วยยังมีลูกหลาน ชื่อของเอ็งไม่เคยหายไปไหน มันอยู่ในทุกคำที่เราบอกว่าเราอยู่คลองตาล",
+   "en": "Tan! Woodworker Tan who went under to find the way for his brothers — the village they built still stands, the ones he saved still have descendants. Your name never went anywhere. It lives in every word we speak when we say we live in Khlong Tan.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-02-002",
+   "speaker": "ต้น",
+   "th": "แล้วฉันผู้ชื่อต้น ลูกหลานของพี่เขา ขอบอกตามตรง ร้อยปีแล้วที่เขาคิดถึงเอ็งผ่านชื่อฉัน ไม่เคยลืมเลยแม้แต่วันเดียว",
+   "en": "And I, the one named Ton — descendant of your brother — tell you plain: a hundred years he's missed you through my name. Not a single day forgotten.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-02-003",
+   "speaker": "เสียงผี",
+   "th": "...ข้าจมน้ำหนึ่งครั้ง แล้วตื่นมาเฝ้าน้ำร้อยปี ข้าไม่เคยนับว่าข้าตาย ข้านับว่าข้ายังทำหน้าที่อยู่ เสร็จแล้วหรือยัง หน้าที่ของข้า",
+   "en": "...I went under once, and woke watching the water a hundred years. I never counted myself dead. I counted myself on duty. Is it finished yet — my duty?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-02-004",
+   "speaker": "อ้อม",
+   "th": "เสร็จแล้ว ตั้งนานแล้ว แต่แกไม่เคยให้ตัวเองหยุด คราวนี้เราขอเป็นคนบอกเอง หน้าที่จบแล้ว คลองมีเราเฝ้าแทน คนเป็นๆ เฝ้ากันเองได้แล้ว",
+   "en": "Finished — long ago. You just never let yourself stop. This time let us be the ones to say it. Duty done. The canal has us watching now. The living can watch each other.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-02-005",
+   "speaker": "เสียงผี",
+   "th": "...งั้นข้าขอไปหาพี่ข้า เขารอมาร้อยปีเหมือนกัน ฝากบอกหมู่บ้าน น้ำไม่ใช่ศัตรู คนที่ลืมกันเองต่างหากศัตรู จำไว้",
+   "en": "...Then I'll go to my brother. He's waited a hundred years too. Tell the village: water is not the enemy. People forgetting each other — that's the enemy. Remember.",
+   "voice_context": null
+  }
+ ],
+ "C4A3-03": [
+  {
+   "id": "C4A3-03-001",
+   "speaker": "เอก",
+   "th": "เช้าวันรุ่งขึ้น น้ำในคลองใสกว่าที่เคยเห็นมาทั้งชีวิต ผมไม่ได้พูดเชย มันใสจริง มองเห็นหน้าดินเป็นบางจุด ตะเกียงบนน้ำยังลอยอยู่ ไม่มีใครเก็บ ไม่มีใครกล้าเก็บ",
+   "en": "The next morning the canal ran clearer than I've ever seen it. Not being poetic — genuinely clear, bottom visible in patches. The lanterns still floated. Nobody collected them. Nobody dared.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-03-002",
+   "speaker": "ขิม",
+   "th": "ของเก่าไม่อยู่แล้วจริงๆเหรอ แล้วถ้าน้ำมาอีกล่ะ ใครจะแยกน้ำให้เรา",
+   "en": "Is the old one really gone? Then if the water comes again — who splits it for us?",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-03-003",
+   "speaker": "อ้อม",
+   "th": "ไม่มีใครแยกน้ำให้เราอีกแล้วขิม นั่นแหละที่มันสอนทิ้งไว้ คนต้องแยกน้ำให้กันเอง ด้วยประตูน้ำที่ซื่อสัตย์ ด้วยการอพยพจริง ด้วยการจดจริง มันถึงบอกว่าหน้าที่จบแล้ว",
+   "en": "Nobody splits the water for us anymore, Khim. That's exactly what it left us. People must part the water for each other — with honest gates, real evacuations, true records. That's why it could say duty done.",
+   "voice_context": null
+  }
+ ],
+ "C4A3-04": [
+  {
+   "id": "C4A3-04-001",
+   "speaker": "ต้น",
+   "th": "(เขียน) 'ฝน บทสุดท้ายของหนังสือเธอเขียนว่าอะไรไม่ได้เลยนอกจากความจริงต่อไปนี้ เรื่องของคลองตาลไม่ได้จบที่ใครชนะ มันจบตรงที่หมู่บ้านเลิกลืมกันเอง แล้วตราบใดที่ยังไม่ลืม มันก็ไม่มีวันจบ — ต้น'",
+   "en": "(writing) 'Fon — your last chapter can't say anything but this truth: Khlong Tan's story doesn't end with anyone winning. It ends where the village stopped forgetting each other. And as long as they don't forget, it never ends. — Ton'",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-04-002",
+   "speaker": "กล้า",
+   "th": "พี่ครับ แล้วผมล่ะ ผมควรทำอะไรต่อ งานหลุมจบแล้ว",
+   "en": "Phi — what about me? What do I do now? The grave work is finished.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-04-003",
+   "speaker": "ต้น",
+   "th": "มึงเป็นเด็กที่รอดมาเพื่อเล่าว่าคนตายไม่ใช่ตัวเลข ไปเล่าให้คนอื่นฟังต่อ โรงเรียนอื่น หมู่บ้านอื่น ที่ที่ยังมีหลุมไม่มีชื่อเต็มไปหมด งานมึงไม่ได้จบ มันเพิ่งได้ตัวจริง",
+   "en": "You're the kid who survived to tell that the dead aren't numbers. Go tell it elsewhere — other schools, other villages, wherever nameless graves still fill the ground. Your work isn't over. It just found its true shape.",
+   "voice_context": null
+  }
+ ],
+ "C4A3-05": [
+  {
+   "id": "C4A3-05-001",
+   "speaker": "ขิม",
+   "th": "สถานีทำแผลของกูเปิดมาเดือนกว่าแล้ว มีคนมาไม่ใช่แค่แผลเนื้อ มาเล่าแผลใจ กูว่ามันก็คือสิ่งเดียวกันแหละ",
+   "en": "My dressing station has been open over a month. People come not just for flesh wounds — they come to speak heart-wounds. I think they're the same thing, really.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-05-002",
+   "speaker": "เอก",
+   "th": "โรงเรียนเปิดสอนวิชาประตูน้ำแล้วครับ เด็กห้องแรกสิบสองคน มีเด็กคนหนึ่งถามผมว่าเคยทำผิดไหม ผมตอบตามตรง เด็กมันบอกจะจำไว้ แค่นั้นก็คุ้มแล้วครับ",
+   "en": "The school teaches the water-gate class now. First room, twelve kids. One asked if I'd ever done wrong. I answered true. She said she'd remember. That alone was worth it.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-05-003",
+   "speaker": "อ้อม",
+   "th": "ตะเกียงกูวางไว้หน้าบ้านทุกคืน ไม่ได้จุดเพราะกลัวผี จุดเพราะเป็นทางกลับบ้านของแม่ และของทุกคนที่ยังเดินอยู่ กูเข้าใจของแม่กูเสียที มันไม่ใช่ของล่าผี มันไม่เคยเป็นเลย",
+   "en": "My lantern sits lit in front of the house every night. Not lit from fear of ghosts — lit because it's my mother's way home, and everyone's who still walks. I finally understand her lantern. It's no ghost-hunter. It never was.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-05-004",
+   "speaker": "ต้น",
+   "th": "มาฝนปีนี้มาช้ากว่าปกติ ไม่มีใครในหมู่บ้านตื่นกลัวเสียงฝนอีกแล้ว เพราะเรารู้จักมันแล้ว รู้จักน้ำ รู้จักคลอง รู้จักกันเอง สิ่งที่น่ากลัวที่สุดไม่เคยใช่ผีเลย มันคือการไม่รู้จักกัน",
+   "en": "This year's monsoon came later than usual. Nobody in the village wakes fearing the rain sound anymore — because we know it now. Know the water. Know the canal. Know each other. The scariest thing was never the ghosts. It was not knowing each other.",
+   "voice_context": null
+  },
+  {
+   "id": "C4A3-05-005",
+   "speaker": "ต้น",
+   "th": "(ในใจ) จบแล้ว พ่อ ทุกเรื่อง ทุกชื่อ ทุกหลุม ลูกจัดการหมดแล้ว ที่เหลือคือชีวิตปกติที่พวกเราไม่เคยมีโอกาสได้ใช้ คราวนี้ลูกจะใช้มันให้คุ้ม",
+   "en": "(inner) It's done, father. Every story, every name, every grave — all of it settled. What remains is the ordinary life none of us ever got to live. This time, I'll live it well.",
+   "voice_context": null
+  }
  ]
 }
