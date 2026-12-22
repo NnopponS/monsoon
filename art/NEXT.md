@@ -16,7 +16,9 @@ Phase 3 IN PROGRESS (owner approved POST-TRUTH direction 2026-12-21). Done: docs
 
 Done: ch2 trigger system complete — done-page ch2_begin entry, opening chain C2A1-01..04, talang boat destination, arrival chain 05+06, trigger points shed1/shed2/sala/teak/graves (07-13), mill closeout 14+15. tests/ch2_act1.gd 15/15 green; walkthrough 483/483, boat 21/21 unharmed.
 
-Next concrete action: act 2 writing per docs/CH2-OUTLINE.md (the Nop thread — finding the name). Author C2A2-01..15 in the same format, extend SPEAKER use of นพ, wire after C2A1-15. Also open: name-waiter naming mechanic (act 3 resolution — naming input UI), Ta Lang art polish pass (villager rigs), VO synth for the 77 new lines.
+CHAPTER 2 COMPLETE 2026-12-21: acts 1-3 authored (45 scenes) and fully wired/tested. Tests: ch2_act1 15/15, ch2_act2 5/5, ch2_act3 8/8, walkthrough 483/483, dialogue 256 checks green. Game totals 239 scenes / 1063 lines.
+
+Next concrete action: EXPANSION-PLAN phase 4 (motorbike + road network) or polish items — VO synth for 212 new lines (synth.py pipeline proven on ch1 retakes), Ta Lang villager rig upgrade (capsule figures -> rigged), chapter 2 ending state (act 3 close currently just ends — consider ch2 done page + save continuity). Verify walkthrough after every commit.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
