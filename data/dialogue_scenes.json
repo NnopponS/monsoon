@@ -6579,5 +6579,338 @@
    "en": "(whispering) My lantern's burning up, Ton. The dead without bodies here — way more than the news ever counted.",
    "voice_context": null
   }
+ ],
+ "C2A1-07": [
+  {
+   "id": "C2A1-07-001",
+   "speaker": "เจ้าของบ้าน",
+   "th": "พัดใบนี้ ...พัดลูกสาวข้าเอง เขียนชื่อไว้ตรงหูพัด คนทำพิธีเอาไปได้ยังไงวะ",
+   "en": "This fan... it's my daughter's fan. Her name written on the handle. How did the ritual man even get it?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-07-002",
+   "speaker": "อ้อม",
+   "th": "เขาเอาจากร่างครับ หรือจากบ้านที่ถูกน้ำ ของทุกชิ้นต้องเป็นของที่ติดตัวคนตาย เขาถึงใช้ผูกได้",
+   "en": "He took it from the body. Or from the flooded house. Every piece had to be on the dead person — that's how the binding worked.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-07-003",
+   "speaker": "เจ้าของบ้าน",
+   "th": "แล้วตอนนี้เอามาคืน มันหลุดแล้วใช่ไหม ลูกข้าไม่ได้ติดอยู่กับพัดใบนี้แล้วใช่ไหม",
+   "en": "And now you return it. Is it free? My girl isn't stuck inside this fan anymore, is she?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-07-004",
+   "speaker": "อ้อม",
+   "th": "หลุดแล้วครับ คืนชื่อคืนของแล้ว ที่เหลือคือของที่ระลึกของยาย ไม่ใช่ของผูก",
+   "en": "She's free. The name is returned, the thing is returned. What's left is your keepsake — not a binding.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-07-005",
+   "speaker": "ขิม",
+   "th": "(เบาๆ) มึงเห็นไหมอ้อม ท่าทางตอนเขารับของคืน นี่แหละที่เรื่องทั้งหมดควรจบ",
+   "en": "(softly) You see it, Aom? How they take the things back. This is how the whole story should end.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-08": [
+  {
+   "id": "C2A1-08-001",
+   "speaker": "คนงาน",
+   "th": "ปีกว่าพวกเอ็งเพิ่งเอามาให้ รู้ไหมข้าขุดหลุมเองกับมือ หลุมที่ไม่มีศพลงไปนอน",
+   "en": "Over a year and now you bring it? You know I dug the hole myself — a grave with no body in it.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-08-002",
+   "speaker": "ต้น",
+   "th": "เราไม่มีทางแก้สิ่งที่เกิดแล้วได้ครับ แต่ชื่อเขา เราเอากลับมาให้หมดแล้ว บนเอกสารราชการตอนนี้เขาเป็นผู้เสียชีวิต ไม่ใช่คนหาย",
+   "en": "We can't undo what happened. But his name — we brought all of it back. On the government record now he's deceased, not missing.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-08-003",
+   "speaker": "คนงาน",
+   "th": "คนหายกับคนตายต่างกันตรงไหนในใจคนเป็นพ่อ เอ็งรู้ไหม ...แต่เอาเถอะ เอ็งลงมา มันก็ดีกว่าไม่มีใครลงมา",
+   "en": "You know what the difference is between missing and dead, to a father? ...Alright. You came down. That's better than no one coming at all.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-08-004",
+   "speaker": "ต้น",
+   "th": "(ในใจ) ประโยคเดียวที่กูแบกต่อได้เพราะมันเบากว่าความเงียบ",
+   "en": "(inner) The one sentence I can keep carrying — because it's lighter than silence.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-09": [
+  {
+   "id": "C2A1-09-001",
+   "speaker": "ขิม",
+   "th": "เหลือมัดเดียวแล้ว ผ้าห่อสีฟ้า เอก ชื่ออะไรนะที่มึงเขียนไว้",
+   "en": "One bundle left. The blue cloth wrap. Ek — what name did you write on it?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-09-002",
+   "speaker": "เอก",
+   "th": "ไม่มีครับ หน่วยสืบเขียนว่าไม่ทราบ ผมก็ไม่ทราบ ในนั้นมีเข็มกลัดผมหญิง กระเป๋าสตางค์ผ้า แล้วก็สร้อยพลาสติกสีแดง",
+   "en": "There isn't one. The investigation wrote unknown — and I didn't know either. Inside: a woman's hairpin, a cloth coin purse, and a red plastic necklace.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-09-003",
+   "speaker": "ชาวบ้าน",
+   "th": "ที่นี่ไม่มีใครขาดคนไปแล้วนะเว้ย คนตาล่างจดชื่อกันเองหมดแล้ว ตั้งแต่หลังน้ำลด",
+   "en": "Nobody here is missing anyone anymore. Ta Lang counted its own names long ago — right after the water fell.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-09-004",
+   "speaker": "อ้อม",
+   "th": "ตะเกียงกูไหม้แรงขึ้นเรื่อยๆ ตั้งแต่เปิดมัดนั้น ของมันอยากถูกรับ แต่ไม่มีใครรับ",
+   "en": "My lantern keeps burning hotter since we opened that bundle. The thing wants to be claimed. And nobody claims it.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-09-005",
+   "speaker": "กล้า",
+   "th": "สร้อยพลาสติกสีแดง ...ผมเคยเห็น คืนนั้นมีผู้หญิงคนหนึ่งบนเรือผม ก่อนถึงคลองตาล เขาขอลงกลางทาง",
+   "en": "The red plastic necklace... I've seen it. That night there was a woman on my boat. Before Khlong Tan. She asked to get off mid-way.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-10": [
+  {
+   "id": "C2A1-10-001",
+   "speaker": "ต้น",
+   "th": "ลงกลางทางตอนน้ำแรงขนาดนั้นเหรอ ทำไม",
+   "en": "She got off mid-way in water like that? Why?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-10-002",
+   "speaker": "กล้า",
+   "th": "เขาบอกลืมของไว้ที่บ้าน ผมว่าจะพาไปด้วยไม่ทัน เขายืนกระโดดลงแพไม้ข้างทางแล้วหายไปในมืด ผมไม่เคยเล่าเพราะไม่รู้ว่าเขาตายหรือรอด",
+   "en": "She said she forgot something at home. I couldn't turn back in time. She jumped onto a bamboo raft by the bank and vanished into the dark. I never told it — because I never knew if she died or lived.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-10-003",
+   "speaker": "อ้อม",
+   "th": "ถ้าเขาไม่ได้อยู่ในรายชื่อคนตาย และไม่ได้อยู่ในรายชื่อคนอพยพ เขาก็ไม่เคยมีตัวตนในเอกสารเลยนะ",
+   "en": "If she's not on the dead list, and not on the evacuation list — then she never existed on paper at all.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-10-004",
+   "speaker": "ขิม",
+   "th": "เสี่ยเดชปลอมรายงานอพยพ แต่เขาไม่ได้ปลอมทีละชื่อ เขาปลอมทั้งหมู่บ้าน ใครที่ไม่มีเอกสารอยู่แล้ว คือคนที่หายไปเงียบที่สุด",
+   "en": "Sia Det faked the evacuation report. But he didn't fake it name by name — he faked whole villages. Anyone without papers already is the one who vanished quietest.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-10-005",
+   "speaker": "ต้น",
+   "th": "งั้นของมัดนี้ไม่ได้ไร้เจ้าของ มันเป็นของคนที่ไม่มีใครจด เราต้องหาชื่อเขาให้เจอ ไม่งั้นผูกมันไม่หลุดตลอดกาล",
+   "en": "Then this bundle isn't ownerless. It belongs to someone nobody wrote down. We have to find her name — or the binding never lets go, ever.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-11": [
+  {
+   "id": "C2A1-11-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "คืนนี้พวกเอ็งนอนศาลาริมน้ำได้ แต่อย่าเดินเลยสะพานไม้ไปทางต้นตะเคียน คนที่นี่ไม่ไปตอนกลางคืน",
+   "en": "Tonight you can sleep in the pier sala. But don't walk past the plank bridge toward the old teak. People here don't go at night.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-11-002",
+   "speaker": "อ้อม",
+   "th": "เพราะมีผีเหรอครับ",
+   "en": "Because of a ghost?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-11-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ไม่ใช่ผีแบบที่เอ็งคิด มันไม่ทำอะไรเลย มันแค่ยืนอยู่ตรงนั้นทุกคืน เหมือนรอใครมาเรียกชื่อมัน คนที่นี่เลยเรียกมันว่า 'คนรอชื่อ'",
+   "en": "Not a ghost like you think. It does nothing. It just stands there every night — like it's waiting for someone to call its name. People here call it 'the name-waiter'.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-11-004",
+   "speaker": "ต้น",
+   "th": "มันมาตั้งแต่เมื่อไหร่",
+   "en": "Since when has it been there?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-11-005",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "หลังน้ำลดไม่กี่วัน ตรงกับที่ร่างของคนไม่มีเอกสารน่าจะลอยมาถึง เราไม่กล้าคิดต่อกันเอง",
+   "en": "A few days after the water fell. Same time the body of someone undocumented would have drifted in. We don't dare think it through, even among ourselves.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-12": [
+  {
+   "id": "C2A1-12-001",
+   "speaker": "อ้อม",
+   "th": "กูจะไปดูตะเกียงตรงสะพานไม้ ถ้ามันไม่ทำร้ายใครเลยปีกว่า มันไม่ใช่ศัตรู",
+   "en": "I'm taking the lantern to the plank bridge. If it hasn't hurt anyone in over a year, it isn't an enemy.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-12-002",
+   "speaker": "ขิม",
+   "th": "กูไปด้วย มึงไม่ไปคนเดียว",
+   "en": "I'm coming. You don't go alone.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-12-003",
+   "speaker": "อ้อม",
+   "th": "มันยืนอยู่ตรงนั้นจริง หันหน้าเข้าหาคลองตาล มองทางบ้านมัน ...ตะเกียงไม่ได้ไหม้แรง มันอุ่นเฉยๆ",
+   "en": "It's really standing there. Facing toward Khlong Tan — looking home. The lantern isn't burning hot. It's just warm.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-12-004",
+   "speaker": "ขิม",
+   "th": "อุ่นแปลว่าอะไรในตำราของมึง",
+   "en": "What does warm mean in your book?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-12-005",
+   "speaker": "อ้อม",
+   "th": "แปลว่ามันไม่ได้โกรธ มันเศร้า ผีที่โกรธตะเกียงจะร้อน ผีที่เศร้ามันจะเหมือนคนมาตากไฟ",
+   "en": "It means it isn't angry. It's grieving. Angry ghosts burn the lantern hot. Grieving ones are like people warming at a fire.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-13": [
+  {
+   "id": "C2A1-13-001",
+   "speaker": "ต้น",
+   "th": "เอก รายการผู้เสียชีวิตฉบับราชการมึงเก็บสำเนาไว้ใช่ไหม",
+   "en": "Ek — you kept a copy of the official casualty list, right?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-13-002",
+   "speaker": "เอก",
+   "th": "อยู่ในกระเป๋าเครื่องมือครับ ผมถ่ายไว้ทุกหน้าก่อนส่งคืนหน่วยสืบ ทำไม",
+   "en": "In my tool bag. I photographed every page before returning it. Why?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-13-003",
+   "speaker": "ต้น",
+   "th": "คนตายที่เป็นชาวบ้านล้วนมีที่อยู่ มีเลขบ้าน แล้วคนที่ไม่มีเลขบ้านล่ะ คนเช่า คนงานเร่ คนที่เพิ่งย้ายมา ใครเป็นคนนับพวกเขา",
+   "en": "Every listed dead villager has an address. A house number. What about people without house numbers? Renters, wandering workers, new arrivals — who counted them?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-13-004",
+   "speaker": "เอก",
+   "th": "...ไม่มีใครครับ รายงานอพยพเขาปลอมจากเลขบ้าน คนไม่มีเลขบ้านไม่เคยเข้าตารางตั้งแต่แรก",
+   "en": "...Nobody. The evacuation report was forged off house numbers. People without one never entered the table at all.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-13-005",
+   "speaker": "กล้า",
+   "th": "ผู้หญิงคนนั้นบอกผมว่าเขาเพิ่งมาอยู่กับป้า หลังเลิกงานโรงสี ไม่มีทางมีเลขบ้าน",
+   "en": "That woman told me she had just moved in with her aunt — after finishing at the rice mill. No way she had a house number.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-14": [
+  {
+   "id": "C2A1-14-001",
+   "speaker": "เจ้าของโรงสี",
+   "th": "คนงานเร่ที่โรงสีข้าเยอะนะ แต่ที่ตายตอนน้ำท่วมไม่มี ข้านับคนงานทุกเช้า ยกเว้นวันนั้นที่เขาปล่อยพักกะหลังน้ำมา",
+   "en": "Plenty of wandering hands at my mill. But none died in the flood — I count my workers every morning. Except that day, when they were all let off after the water came.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-14-002",
+   "speaker": "ต้น",
+   "th": "มีผู้หญิงเพิ่งเลิกงานไปอยู่กับป้าไหมครับ ช่วงก่อนน้ำมาไม่นาน",
+   "en": "Was there a woman who recently left the job to stay with her aunt? Not long before the water?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-14-003",
+   "speaker": "เจ้าของโรงสี",
+   "th": "มีอยู่คน สาวสุพรรณ ชื่อ ...ข้าจำไม่ได้หรอก เรียกกันในคอกว่า 'น้ำหวาน' ไม่เคยถามชื่อจริง คนงานเร่เขาไม่ค่อยบอก",
+   "en": "There was one. A Suphan girl, name... I can't recall. In the yard we called her 'Namwan'. Never asked her real name. Wandering workers don't often tell.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-14-004",
+   "speaker": "อ้อม",
+   "th": "น้ำหวาน ...ชื่อเล่นที่ไม่มีใครจด แต่มันก็ยังดีกว่าไม่มีอะไรเลย อย่างน้อยมีคนเคยเรียกเขา",
+   "en": "Namwan... a nickname nobody wrote down. Still better than nothing. At least someone used to call her.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-14-005",
+   "speaker": "ต้น",
+   "th": "ป้าของเขาอยู่แถวไหน โรงสีต้องรู้บ้าง",
+   "en": "Where did her aunt live? The mill must know something.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-14-006",
+   "speaker": "เจ้าของโรงสี",
+   "th": "ป้าแกตายไปก่อนน้ำท่วมสองเดือน น้ำหวานเลยต้องย้ายออกจากห้องเช่าแถวโรงสี แกไปอยู่เร่ๆ ที่ไหนไม่มีใครรู้",
+   "en": "The aunt died two months before the flood. So Namwan had to leave her rented room near the mill. Where she drifted after — nobody knows.",
+   "voice_context": null
+  }
+ ],
+ "C2A1-15": [
+  {
+   "id": "C2A1-15-001",
+   "speaker": "ขิม",
+   "th": "สรุปเขาอยู่คลองตาลแบบไม่มีใครรู้จักจริงๆ นอนที่ไหน ทำงานอะไร ตายตรงไหน ทั้งหมดคือศูนย์",
+   "en": "So she lived in Khlong Tan truly unknown. Where she slept, what she did, where she died — all of it zero.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-15-002",
+   "speaker": "เอก",
+   "th": "ไม่ใช่ศูนย์ครับ มีคนรู้จักเธอคนหนึ่ง คนที่ทำพิธีต้องรู้ว่าเอาของมาจากไหน เข็มกลัดผมไม่ได้ลอยมาเอง",
+   "en": "Not zero. One person knew her. Whoever ran the ritual knew where the things came from. A hairpin doesn't float in on its own.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-15-003",
+   "speaker": "ต้น",
+   "th": "พ่อครูเพ็งตายแล้ว เหลือลูกศิษย์คนเดียวที่รู้การผูกทั้งหมด ...นพ",
+   "en": "Por Khru Pheng is dead. One apprentice left who knows all the bindings. Nop.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-15-004",
+   "speaker": "อ้อม",
+   "th": "นพที่แก้พิธีพลาดจนปลุกของเก่าในคลองน่ะเหรอ มึงจะให้เราไปหาคนที่ทำให้ผีมันแย่ลง เพื่อถามเรื่องผีอีกตัว",
+   "en": "Nop — the one who botched the unbinding and woke the old thing in the canal? You want us to find the man who made the ghosts worse, to ask about another ghost.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A1-15-005",
+   "speaker": "ต้น",
+   "th": "กูจะให้เราไปหาคนเดียวที่ยังจำชื่อที่ไม่มีใครจดได้ กลับคลองตาลก่อนพระอาทิตย์ตก คืนนี้คนรอชื่อยังยืนอยู่ตรงนั้น และทุกคืนที่เราช้า มันจะยืนอีก",
+   "en": "I want us to find the one person who might still remember a name nobody wrote down. Back to Khlong Tan before dark. Tonight the name-waiter is still standing there — and every night we're slow, it stands again.",
+   "voice_context": null
+  }
  ]
 }
