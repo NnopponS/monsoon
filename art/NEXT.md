@@ -14,7 +14,9 @@ Phase 2 CLOSED 2026-12-21: audit showed pump/village-row items already present; 
 
 Phase 3 IN PROGRESS (owner approved POST-TRUTH direction 2026-12-21). Done: docs/CH2-OUTLINE.md; act 1 scenes C2A1-01..15 authored (209 scenes/928 lines total, dialogue tests floor-based); Ta Lang settlement geometry + southern canal strip z12-98 + boat spot talang (walkthrough 483/483, boat 21/21).
 
-Next concrete action: chapter 2 trigger system — how act-2 state is entered (post-ending continue or menu option), then wire C2A1 scenes to zone/boat/interact triggers with canon_player. Check how ch1 zone canons fire (zdone flags in main.gd) and mirror. Verify chapter_flow 82/82 + walkthrough 483/483 after each wiring commit.
+Done: ch2 trigger system complete — done-page ch2_begin entry, opening chain C2A1-01..04, talang boat destination, arrival chain 05+06, trigger points shed1/shed2/sala/teak/graves (07-13), mill closeout 14+15. tests/ch2_act1.gd 15/15 green; walkthrough 483/483, boat 21/21 unharmed.
+
+Next concrete action: act 2 writing per docs/CH2-OUTLINE.md (the Nop thread — finding the name). Author C2A2-01..15 in the same format, extend SPEAKER use of นพ, wire after C2A1-15. Also open: name-waiter naming mechanic (act 3 resolution — naming input UI), Ta Lang art polish pass (villager rigs), VO synth for the 77 new lines.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
