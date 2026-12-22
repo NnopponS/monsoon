@@ -856,6 +856,7 @@ func _process(dt):
 		var zone_mood:=""
 		var zp:Vector3=p.global_position
 		if zp.y<-3.0: zone_mood="chamber"
+		elif zp.z>63.5: zone_mood="talang"
 		elif zp.z>38.0 and zp.x>4.0 and zp.x<14.0: zone_mood="temple"
 		elif zp.z>44.0 and zp.x>11.0: zone_mood="school"
 		elif zp.x<-7.5 and zp.z>-11.0 and zp.z<-1.0: zone_mood="pump"

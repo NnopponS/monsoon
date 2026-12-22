@@ -21,6 +21,7 @@ var mood_tracks := {
 	"market": ["res://assets/audio/music_market_night.ogg"],
 	"chamber": ["res://assets/audio/music_chamber.ogg"],
 	"dawn": ["res://assets/audio/music_ending_dawn.ogg"],
+	"talang": ["res://assets/audio/music_talang.ogg"],
 }
 var _track_idx := 0
 var whisper: AudioStreamPlayer = null
