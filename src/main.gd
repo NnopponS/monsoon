@@ -1147,7 +1147,8 @@ func update_objective():
 			var seen:=0
 			for f in ["canon_C2A1_07","canon_C2A1_08","canon_C2A1_09","canon_C2A1_11","canon_C2A1_13"]:
 				if has_meta(f): seen+=1
-			obj=t("คืนของให้ครอบครัวที่ตาล่าง แล้วสำรวจศาลา ตะเคียน และหลุม","Return the belongings to Ta Lang families; visit the sala, the teak and the graves")+"   %d / 5"%seen
+			if seen>=5: obj=t("ครบแล้ว — กลับไปที่โรงสีคลองตาล","All five done — return to the Khlong Tan mill")
+			else: obj=t("คืนของให้ครอบครัวที่ตาล่าง แล้วสำรวจศาลา ตะเคียน และหลุม","Return the belongings to Ta Lang families; visit the sala, the teak and the graves")+"   %d / 5"%seen
 		else: obj=t("กลับไปที่โรงสีคลองตาล","Return to the Khlong Tan mill")
 	elif inv.stage=="ch2a2":
 		if not has_meta("canon_C2A2_02"): obj=t("หานพที่หอส่งเสียง","Find Nop at the relay tower")
@@ -3410,10 +3411,18 @@ func start_boat_ride(target:Vector3):
 	ride_dur=maxf(4.0,total/3.2)
 	# face down-canal at launch — most of the ride should read forward, the
 	# player keeps free look from there
-	if ride_path.size()>=3:
-		# the first leg is a sideways slide to canal center — facing it reads as
-		# staring at the bank. the second leg is the actual down-canal run.
-		var launch_dir:Vector3=ride_path[2]-ride_path[1]
+	if ride_path.size()>=2:
+		# fixed path indices don't survive waypoint removal — when boarding near
+		# canal center the sideways slide leg is dropped and the indices shift.
+		# the canal run is always the leg with the largest z-travel; the two
+		# sideways legs (slide-to-center, dock approach) are mostly x.
+		var launch_dir:=Vector3(0,0,1)
+		var best_dz:=-1.0
+		for i in range(1,ride_path.size()):
+			var leg:Vector3=ride_path[i]-ride_path[i-1]
+			if absf(leg.z)>best_dz:
+				best_dz=absf(leg.z)
+				launch_dir=leg
 		if launch_dir.length_squared()>0.001:
 			p.yaw=atan2(-launch_dir.x,-launch_dir.z)
 			p.rotation.y=p.yaw
