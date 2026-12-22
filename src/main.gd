@@ -536,7 +536,7 @@ func item_name(k:String)->String:
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
-	var c2_names:={"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
+	var c2_names:={"c2_temple":["ศาลาวัดคลองตาล สมุดทำบุญ","the temple sala — the merit book"],"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
 	if c2_names.has(k): return t(c2_names[k][0],c2_names[k][1])
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
@@ -544,6 +544,7 @@ func targets()->Array:
 	var stage_targets:Array=[]
 	match inv.stage:
 		"ch2a1": stage_targets=["boat_hire","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
+		"ch2a2": stage_targets=["q_relay","chamber_hatch","c2_temple","boat_hire","c2_shed1","c2_teak","camp_spot","radio","item_heal","shrine"]
 		"entry": stage_targets=["barrier"]
 		"meet","compare","decide": stage_targets=["mali"]
 		"investigate": stage_targets=["ledger","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","q_icehouse","q_looms","q_kiln","q_shadow","q_rainlab","q_observatory","q_botany","q_typeset","q_masks","q_paddy","q_mill","q_boatyard","q_gong","q_relay","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife","shrine"]
@@ -1301,7 +1302,7 @@ func sheet(id:String,feedback:String=""):
 			body=t("คนขับเรือพาย่ามเช้า สายน้ำคืนนี้ไม่แรงนัก จะลงท่าไหนก็บอกมา","The boatman rows through morning dark. The current is gentle tonight — name your landing.")
 			opts=[]
 			var dests:Array=[["north","ท่าเหนือ ใกล้ตลาด","north pier, by the market"],["south","ท่าใต้ ทางไปโรงสูบน้ำ","south wharf, road to the pump house"],["west","ท่าฝั่งตะวันตก","west landing"],["temple","ท่าวัด","temple pier"]]
-			if inv.stage=="ch2a1": dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
+			if inv.stage in ["ch2a1","ch2a2"]: dests.append(["talang","ท่าตาล่าง ใต้เขื่อน","Ta Lang, below the dam"])
 			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
@@ -1557,6 +1558,7 @@ func setup_examine():
 		"c2_sala":Vector3(7.6,0.3,77.8),
 		"c2_teak":Vector3(10.5,0.4,88.5),
 		"c2_graves":Vector3(9.8,0.2,92.5),
+		"c2_temple":Vector3(6.6,0.5,44.6),
 	}
 	for c2id in c2_nodes:
 		var c2m:=Node3D.new();c2m.name=c2id;c2m.position=c2_nodes[c2id]
@@ -2374,8 +2376,38 @@ func interact():
 		for cid in ["C2A1-14","C2A1-15"]:
 			if canon_scene_exists(cid): mill_seq.append(cid)
 		inv.trust+=1
+		inv.stage="ch2a2"
 		save_game()
 		start_canon(mill_seq,"plain")
+		return
+	# act 2 opens the next time the party is back on Khlong Tan ground — Rit
+	# points them at the tower. zone-free: fired by the first interact anywhere
+	# in ch2a2 that is not itself a scene trigger, so nothing ever softlocks.
+	if nearest=="q_relay" and inv.stage in ["ch2a1","ch2a2"] and not has_meta("canon_C2A2_02"):
+		if not has_meta("canon_C2A2_01"):
+			set_meta("canon_C2A2_01",true)
+			set_meta("canon_C2A2_02",true)
+			var tower_seq:Array=[]
+			for cid in ["C2A2-01","C2A2-02","C2A2-03"]:
+				if canon_scene_exists(cid): tower_seq.append(cid)
+			save_game()
+			start_canon(tower_seq,"plain")
+			return
+		set_meta("canon_C2A2_02",true)
+		var tower_seq2:Array=[]
+		for cid in ["C2A2-02","C2A2-03"]:
+			if canon_scene_exists(cid): tower_seq2.append(cid)
+		save_game()
+		start_canon(tower_seq2,"plain")
+		return
+	# chamber re-entry carries the registry hunt: after Nop talks, the hatch is the way back down
+	if nearest=="chamber_hatch" and inv.stage=="ch2a2" and has_meta("canon_C2A2_02") and not has_meta("canon_C2A2_04"):
+		set_meta("canon_C2A2_04",true)
+		var hatch_seq:Array=[]
+		for cid in ["C2A2-04","C2A2-05","C2A2-06","C2A2-07"]:
+			if canon_scene_exists(cid): hatch_seq.append(cid)
+		save_game()
+		start_canon(hatch_seq,"plain")
 		return
 	if nearest.begins_with("q_") and nearest in QUEST_SCENES:
 		var sq_scene:String=QUEST_SCENES[nearest]
@@ -2502,6 +2534,13 @@ func interact():
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_07"):
 				set_meta("canon_C2A1_07",true)
 				start_canon(["C2A1-07"],"plain")
+			elif inv.stage=="ch2a2" and has_meta("canon_C2A2_08") and not has_meta("canon_C2A2_10"):
+				set_meta("canon_C2A2_10",true)
+				var cook_seq:Array=[]
+				for cid in ["C2A2-10","C2A2-11"]:
+					if canon_scene_exists(cid): cook_seq.append(cid)
+				save_game()
+				start_canon(cook_seq,"plain")
 		"c2_shed2":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_08"):
 				set_meta("canon_C2A1_08",true)
@@ -2520,10 +2559,26 @@ func interact():
 				for cid in ["C2A1-11","C2A1-12"]:
 					if canon_scene_exists(cid): teak_seq.append(cid)
 				start_canon(teak_seq,"plain")
+			elif inv.stage=="ch2a2" and has_meta("canon_C2A2_10") and not has_meta("canon_C2A2_12"):
+				set_meta("canon_C2A2_12",true)
+				var climax_seq:Array=[]
+				for cid in ["C2A2-12","C2A2-13","C2A2-14","C2A2-15"]:
+					if canon_scene_exists(cid): climax_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				start_canon(climax_seq,"plain")
 		"c2_graves":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_13"):
 				set_meta("canon_C2A1_13",true)
 				start_canon(["C2A1-13"],"plain")
+		"c2_temple":
+			if inv.stage=="ch2a2" and has_meta("canon_C2A2_04") and not has_meta("canon_C2A2_08"):
+				set_meta("canon_C2A2_08",true)
+				var temple_seq:Array=[]
+				for cid in ["C2A2-08","C2A2-09"]:
+					if canon_scene_exists(cid): temple_seq.append(cid)
+				save_game()
+				start_canon(temple_seq,"plain")
 		"camp_spot":
 			# the safe room: the party catches its breath; canon CAMP scenes in sequence
 			var camp_seq:Array=[]

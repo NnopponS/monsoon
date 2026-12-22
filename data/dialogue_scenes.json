@@ -6912,5 +6912,546 @@
    "en": "I want us to find the one person who might still remember a name nobody wrote down. Back to Khlong Tan before dark. Tonight the name-waiter is still standing there — and every night we're slow, it stands again.",
    "voice_context": null
   }
+ ],
+ "C2A2-01": [
+  {
+   "id": "C2A2-01-001",
+   "speaker": "ต้น",
+   "th": "นพหายจากหมู่บ้านตั้งแต่คืนที่เราเปิดห้องลับ ใครเห็นเขาล่าสุดบ้าง",
+   "en": "Nop's been gone since the night we opened the hidden room. Who saw him last?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-01-002",
+   "speaker": "ลุงฤทธิ์",
+   "th": "เจ้านพเหรอ เห็นมันแว้บไปทางหอส่งเสียงก่อนฟ้าสางวันนั้น หน้าตาขาวเป็นไก่ต้ม ไอ้หนูนั่นมันเคยซ่อนของที่หอไอ้ตอนยังเป็นช่าง",
+   "en": "Nop? Saw him slip toward the relay tower before dawn that day. Face white as a boiled chicken. He used to stash things up there, back in his linesman days.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-01-003",
+   "speaker": "เอก",
+   "th": "หอส่งเสียงสายไฟถูกตัด มันไม่มีอะไรให้ซ่อนตัวนอกจากตัวตึงและความมืด ถ้ามันเลือกไปอยู่ตรงนั้น แปลว่ามันกลัวสิ่งที่อยู่ในหมู่บ้านมากกว่า",
+   "en": "The tower's power is cut — nothing there to hide in but tension and darkness. If he chose that place, he fears what's in the village more.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-01-004",
+   "speaker": "อ้อม",
+   "th": "หรือมันกลัวสิ่งที่มันปลุกไว้ ของเก่าในคลองไม่ได้กลับไปนอนหลังเราจบคืนนั้น กูยังเห็นน้ำขยับผิดลมอยู่บางคืน",
+   "en": "Or he fears what he woke. The old thing in the canal didn't go back to sleep when we ended that night. Some nights I still see the water move against the wind.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-02": [
+  {
+   "id": "C2A2-02-001",
+   "speaker": "นพ",
+   "th": "อย่าเข้ามา! ...อ้าว พวกพี่ นึกว่าเสียงฝีเท้าไม่มีเงา มันมาอีกแล้ว",
+   "en": "Stay back! ...Oh — it's you. I thought those footsteps without a shadow. It's come again.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-02-002",
+   "speaker": "ต้น",
+   "th": "มึงนอนกล่องทวนสัญญาณเหมือนคนจน เราไม่ได้มาเอาเรื่อง เรามาถามเรื่องคนตายที่ไม่มีชื่อ",
+   "en": "You're sleeping on a junction box like a beggar. We didn't come for you. We came to ask about a dead woman with no name.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-02-003",
+   "speaker": "นพ",
+   "th": "ไม่มีชื่อ ...ทุกคนที่อาจารย์ผูกมีชื่อหมดนะพี่ การผูกมันต้องรู้ชื่อ ไม่งั้นเชือกมันไม่ขึ้น นั่นแหละที่อาจารย์บ่นเสมอ ว่างานชุดนั้นมีอยู่ชิ้นเดียวที่ผูกยากผิดปกติ",
+   "en": "No name... everyone the master bound had a name. Binding requires the name — the cord won't take otherwise. That's what the master kept muttering: that one piece in the whole batch bound strangely hard.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-02-004",
+   "speaker": "ขิม",
+   "th": "จำได้ไหมว่าชิ้นไหน",
+   "en": "Remember which piece?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-02-005",
+   "speaker": "นพ",
+   "th": "เข็มกลัดผมครับ อาจารย์ต้องใช้เชือกสองเส้นพันกัน ผมถามว่าทำไม อาจารย์บอก 'คนนี้ไม่มีใครเรียกชื่อมันนานแล้ว เชือกเลยไม่รู้จักเสียงที่จะผูก'",
+   "en": "The hairpin. The master had to twist two cords together. I asked why. He said: 'This one — nobody has called her name in so long the cord doesn't know the sound to bind.'",
+   "voice_context": null
+  }
+ ],
+ "C2A2-03": [
+  {
+   "id": "C2A2-03-001",
+   "speaker": "นพ",
+   "th": "อาจารย์มีสมุดจดของผูกทุกชิ้น เขียนเองด้วยชวด ไม่ใช่อักษรอ่านง่าย ผมเคยเห็นตอนมันเผาสมุดอื่นทิ้ง เล่มนั้นมันไม่เผา",
+   "en": "The master kept a registry of every binding — written in shorthand ciphers, not easy reading. I saw him burn other books. That one he never burned.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-03-002",
+   "speaker": "ต้น",
+   "th": "อยู่ไหน",
+   "en": "Where is it?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-03-003",
+   "speaker": "นพ",
+   "th": "ตอนเสี่ยเดชหักหลัง อาจารย์ซ่อนมันไว้ในห้องลับนั่นแหละ ใต้ชั้นเครื่องผูกรางที่พวกพี่รื้อ มันคิดว่าที่ปลอดภัยสุดคือที่ที่ไม่มีใครกล้าเข้า",
+   "en": "When Sia Det betrayed him, the master hid it in that hidden room. Under the lowest binding shelf — the one you lot tore through. He figured the safest place was the place nobody dared enter.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-03-004",
+   "speaker": "เอก",
+   "th": "พวกเราคว่ำห้องนั้นแล้วนะ ไม่เห็นสมุดอะไร",
+   "en": "We turned that room inside out. No book.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-03-005",
+   "speaker": "นพ",
+   "th": "เพราะมันซ่อนในช่องบานเก่า ต้องรู้ตรงไหน ผมบอกตำแหน่งให้ได้ แต่ผมไม่ลงไปด้วยเด็ดขาด ใต้ดินตอนนี้ไม่ใช่ที่ของคนเป็นแล้ว",
+   "en": "Because it's inside the old service gate cavity. You have to know where. I'll tell you the spot — but I am not going down there. Underground isn't a place for the living anymore.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-04": [
+  {
+   "id": "C2A2-04-001",
+   "speaker": "ขิม",
+   "th": "ครั้งก่อนลงไปเพราะจำเป็น ครั้งนี้เราเลือกลงไปเอง มันต่างกันนะต้น",
+   "en": "Last time we went down because we had to. This time we choose to. That's different, Ton.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-04-002",
+   "speaker": "ต้น",
+   "th": "ต่างยังไง",
+   "en": "Different how?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-04-003",
+   "speaker": "ขิม",
+   "th": "จำเป็นแปลว่าไม่ต้องรับผิดชอบเต็มใจ เลือกแปลว่ารับ ถ้าใครไม่พร้อมบอกตอนนี้เลย กูไม่โกรธ",
+   "en": "'Had to' means never fully owning it. 'Choose' means owning it. If anyone isn't ready, say it now. I won't be angry.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-04-004",
+   "speaker": "อ้อม",
+   "th": "กูพร้อม ตะเกียงกูอยากลงไปอยู่แล้ว มันไหม้แปลกๆ ตั้งแต่เราคุยเรื่องสมุดเล่มนั้น เหมือนมีใครอยากให้เราอ่าน",
+   "en": "I'm ready. My lantern has wanted to go down since we mentioned that book. It burns strange — like someone wants us to read it.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-04-005",
+   "speaker": "เอก",
+   "th": "ผมเช็กทางลงและไฟฉายให้ครบ ครั้งนี้ผมวาดแผนที่ไปด้วย ไม่ให้ห้องมันขยับได้อีก",
+   "en": "I'll check the hatch and the torches. This time I map as we go — the room doesn't get to shift again.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-05": [
+  {
+   "id": "C2A2-05-001",
+   "speaker": "เอก",
+   "th": "ชั้นเครื่องผูกรางล่างสุด นพบอกไว้ ...นี่ไง บานเก่าตรงนี้สีไม่เหมือนเพื่อน มีรอยเล็บสัมผัสบ่อย",
+   "en": "Lowest binding shelf, like Nop said... here. This service plate doesn't match the others. Finger-wear on the edges.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-05-002",
+   "speaker": "ต้น",
+   "th": "ห้องมันเงียบกว่าครั้งก่อนนะ ไม่มีเสียงเคาะ ไม่มีเสียงน้ำ เงียบแบบ ...ฟังอยู่",
+   "en": "The room is quieter than before. No knocking, no water. Quiet like... listening.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-05-003",
+   "speaker": "อ้อม",
+   "th": "อย่าพูดคำนั้นดังๆ ในที่ปิด ของเก่ามันไม่ได้หลับ มันแค่หยุดเคลื่อนเพราะเราเอาของมันไปคืนแล้วบางส่วน",
+   "en": "Don't say that loud in a closed place. The old thing isn't asleep. It just stopped moving because we returned some of what was taken.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-05-004",
+   "speaker": "ขิม",
+   "th": "เจอแล้ว! สมุดปกผ้าน้ำมัน เขียนเต็มทุกหน้า ตัวหนังสือคล้ายชวดแต่ไม่ใช่ ...เอก มึงอ่านออกไหม เขียนแบบช่าง",
+   "en": "Found it! Oilcloth cover, every page full. Looks like shorthand but not exactly... Ek — can you read it? It's written like a linesman's hand.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-05-005",
+   "speaker": "เอก",
+   "th": "...ออกครับ มันไม่ใช่รหัสเวท มันรหัสคนกลัว อักษรย่อแบบที่ช่างไฟจดวงจร เดี๋ยวผมแปลให้",
+   "en": "...Yes. It's not a magic cipher. It's a frightened man's cipher — contraction writing, like electricians note circuits. Give me a minute.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-06": [
+  {
+   "id": "C2A2-06-001",
+   "speaker": "เอก",
+   "th": "นี่ หน้าที่เขียนคนละหมึก เข้มกว่าหน้าอื่น 'หญิงสาวสุพรรณ มากับฤดู อยู่คอกโรงสี ตายสะพานไม้ท้ายคุ้ง ไม่มีผู้รับศพ'",
+   "en": "Here — a page in different ink, heavier than the rest: 'Suphan woman, came with the season, lodged at the mill yard, died at the low-end plank bridge, no kin to claim the body.'",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-06-002",
+   "speaker": "ต้น",
+   "th": "สะพานไม้ท้ายคุ้ง ...กล้าบอกเขาลงกลางทาง แปลว่าเขากลับไปเอาของแล้วตายตรงนั้น",
+   "en": "The low-end plank bridge... Kla said she got off mid-way. So she went back for her things and died right there.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-06-003",
+   "speaker": "เอก",
+   "th": "ยังมีต่อครับ 'ของผูก: เข็มกลัด กระเป๋า สร้อยแดง ผูกยากเพราะไม่มีเสียงเรียก ชื่อในใบตายไม่มี แต่ข้าพเจ้ารู้จากปากแม่คนงานด้วยกัน'",
+   "en": "There's more: 'Bindings: hairpin, purse, red necklace. Hard to bind — no calling sound. No name on the death slip. But I learned it from the mouth of the mill women.'",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-06-004",
+   "speaker": "อ้อม",
+   "th": "แล้วชื่อล่ะ!? เขียนไว้ไหม",
+   "en": "Then the name!? Did he write it?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-06-005",
+   "speaker": "เอก",
+   "th": "เขียนไว้ตรงขอบหน้า แต่หมึกโดนน้ำ ...เหลือแค่ตัวหน้า 'น้ำ' กับตัวสุดท้าย 'ใจ' ตรงกลางเละหมด",
+   "en": "He wrote it in the page margin. But water got to it... only the first letter 'Nam' and the last 'Jai' survive. The middle is pulp.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-06-006",
+   "speaker": "ต้น",
+   "th": "น้ำ ...ใจ น้ำหวานชื่อเล่นมันก็ขึ้นน้ำ แต่นั่นไม่ใช่ชื่อจริง ชื่อจริงมันต้องมีใครเคยจดไว้ที่ไหนสักแห่ง",
+   "en": "Nam... jai. 'Namwan' starts with nam too, but that's a nickname. A real name — someone must have written it down somewhere, once.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-07": [
+  {
+   "id": "C2A2-07-001",
+   "speaker": "ขิม",
+   "th": "คนตายไม่มีญาติ ใครเป็นคนจัดการศพในหมู่บ้านแบบนี้",
+   "en": "When the dead have no kin, who handles the body in a village like this?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-07-002",
+   "speaker": "ต้น",
+   "th": "วัด ศพไร้ญาติต้องผ่านวัดเผา มีการจดทะเบียนเผาแม้ไม่มีชื่อ ไปหาผู้ดูแลศาลา",
+   "en": "The temple. Kinless dead go through the temple cremation. They log every burning even without a name. The sala caretaker.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-07-003",
+   "speaker": "อ้อม",
+   "th": "เดี๋ยวนะ ถ้าวัดคลองตาลเผาเขา ทำไมศพถึงไปโผล่ตาล่าง",
+   "en": "Wait — if the Khlong Tan temple cremated her, why did her body end up at Ta Lang?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-07-004",
+   "speaker": "เอก",
+   "th": "น้ำครั้งนั้นพาศพไหลไม่ทันจัดเก็บครับ หลายศพวัดไม่ได้เผาเลย จมหรือลอย แล้วไปรวมกันตามเขื่อน ตาล่างรับศพที่ไหลมาเต็มคูเลย",
+   "en": "That flood moved bodies before anyone collected them. Plenty never reached the temple. They sank or drifted — and piled up at the dam. Ta Lang received a canalful.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-07-005",
+   "speaker": "อ้อม",
+   "th": "งั้นศพเขาไม่เคยถูกเผา ไม่เคยมีพิธีส่ง ไม่เคยมีใครเรียกชื่อตอนส่งวิญญาณ ...มันเลยยืนรอ",
+   "en": "Then her body was never cremated. No rites. Nobody ever called her name to send her off... that's why she stands waiting.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-08": [
+  {
+   "id": "C2A2-08-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ทะเบียนเผาปี 2546 ยังอยู่ครบนะ แต่ถ้าศพไม่ผ่านวัดอย่างที่เอ็งว่า ก็ไม่มีในนี้หรอก มีแต่คนที่เขานับเป็นเลข",
+   "en": "The 2546 cremation ledger is complete. But if the body never came through the temple like you say, she won't be in it. Only the counted ones are.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-08-002",
+   "speaker": "ต้น",
+   "th": "คนที่ไม่ถูกนับ มีที่ไหนบ้างที่จดคนแบบเขาไว้ คนเช่า คนงาน คนเร่",
+   "en": "For the uncounted — where does anyone write down people like her? Renters, workers, drifters?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-08-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ที่เดียวที่เคยเห็นคือสมุดทำบุญ คนไม่มีที่ไปตายแล้วยังอยากส่งบุญ ญาติหรือเพื่อนจะมาเขียนชื่อไว้ แต่เขาไม่มีญาตินี่หว่า ...เดี๋ยวก่อน มีคนมาเขียนแทนอยู่คน",
+   "en": "Only one place I've seen: the merit book. People with nowhere left still want merit sent — kin or friends write their names. But she had no kin... wait. Someone did come write for her.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-08-004",
+   "speaker": "ขิม",
+   "th": "ใครครับ",
+   "en": "Who?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-08-005",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ช่างที่มากับคณะพ่อครูเพ็ง เด็กหนุ่มหน้าซีด มาเขียนสมุดทำบุญหลังน้ำลด เขียนชื่อคนตายทีละหน้า เหมือนไถ่บาป มีหน้าหนึ่งเขียนแค่ชื่อเล่นกับคำว่า 'สุพรรณ'",
+   "en": "A linesman from Por Khru Pheng's crew — a pale young man. Came after the water fell, wrote the dead page by page like penance. One page has only a nickname and the word 'Suphan'.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-09": [
+  {
+   "id": "C2A2-09-001",
+   "speaker": "ต้น",
+   "th": "นพมันแอบทำบุญให้คนที่ตัวเองช่วยผูก ...แล้วเขียนแค่ชื่อเล่นเพราะมันก็ไม่รู้ชื่อจริง",
+   "en": "Nop secretly made merit for the people he helped bind... and wrote only a nickname because even he never knew her real name.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-09-002",
+   "speaker": "อ้อม",
+   "th": "แต่ในสมุดทำบุญมีอะไรมากกว่านั้นไหม คนเขียนด้วยความรู้สึกผิดมักเขียนเกิน",
+   "en": "But is there more in the merit book? People writing out of guilt always overwrite.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-09-003",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "มีครับ หลังชื่อเล่นเขียนต่อว่า 'แม่ครัวโรงสีเคยเรียกขานชื่อจริงตอนรับจ้าง ลองถามนาง' แม่ครัวโรงสีน่ะเหลือคนเดียว อยู่ตาล่างแล้ว ย้ายลงไปหลังงานไม่มี",
+   "en": "There is. After the nickname he wrote on: 'The mill cook once spoke her real name when hiring her. Ask her.' The mill cook — only one left. She's at Ta Lang now. Moved down when the work died.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-09-004",
+   "speaker": "ขิม",
+   "th": "คนที่เราต้องถามอยู่ตาล่างตลอดเลยเหรอ ...เราพายผ่านบ้านเขาไปแล้วด้วยซ้ำ",
+   "en": "The person we need to ask has been at Ta Lang all along... we paddled right past her house.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-09-005",
+   "speaker": "ต้น",
+   "th": "ไม่เสียเที่ยว ถ้าไม่ลงห้องลับมา เราไม่รู้ด้วยซ้ำว่ามีคำถามนี้ กลับตาล่าง รอบนี้เรารู้แล้วว่าต้องถามใคร",
+   "en": "Not a wasted trip. Without the hidden room we'd never have known the question existed. Back to Ta Lang — this time we know who to ask.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-10": [
+  {
+   "id": "C2A2-10-001",
+   "speaker": "ชาวบ้านหญิง",
+   "th": "แม่ครัวโรงสีเหรอ ข้าเองแหละ ย้ายมาอยู่นี่กะลูกหลังโรงสีปิด ว่าแต่พวกเอ็งเป็นใครถึงถามหาข้า",
+   "en": "The mill cook? That's me. Moved down here with the kids when the mill closed. But who are you lot, asking?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-10-002",
+   "speaker": "ขิม",
+   "th": "เราเป็นคนที่เอาของคนตายมาคืนค่ะ แล้วมีของชิ้นหนึ่งที่หาเจ้าของไม่เจอ ผู้หญิงสุพรรณที่เคยทำงานโรงสี แม่คุ้นไหม",
+   "en": "We're the ones returning the dead their belongings. One piece has no owner to find — a Suphan woman who worked the mill. Do you remember her?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-10-003",
+   "speaker": "ชาวบ้านหญิง",
+   "th": "น้ำหวานน่ะเหรอ ...คุ้นสิ เด็กกินจุแต่ทำงานไม่เคยจุ ข้าเป็นคนรับเข้างานเองกับมือ ตอนนั้นเขายื่นบัตรให้ดูอยู่นะ บัตรขาดครึ่งแต่ยังอ่านได้",
+   "en": "Namwan... of course I remember. Small appetite, endless work. I hired her myself. She showed me her card once — half-torn, but still readable.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-10-004",
+   "speaker": "ต้น",
+   "th": "แม่จำชื่อเต็มได้ไหมครับ",
+   "en": "Do you remember the full name?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-10-005",
+   "speaker": "ชาวบ้านหญิง",
+   "th": "จำได้แม่นเลย เพราะข้าเคยล้อว่าชื่อหวานเกินคน 'น้ำหวานใจดี' — น้ำหวาน สุขใจดี น้ำหวาน คือชื่อจริง สุขใจดี คือนามสกุล เด็กคนนั้นเขาอธิบายว่าพ่อตั้งให้ หวังให้ชีวิตหวานและใจดี",
+   "en": "I remember it solid, because I teased her that her name was sweeter than she was. 'Namwan Sukjaidee' — Namwan is her real first name. Sukjaidee the family name. She told me her father named her, wishing her a sweet life and a kind heart.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-12": [
+  {
+   "id": "C2A2-12-001",
+   "speaker": "ผู้ดูแลศาลา",
+   "th": "ทั้งตาล่างรู้แล้วว่าพวกเอ็งเจอชื่อ คนมารอเต็มสะพานไม้ ไม่ใช่เพราะกลัวนะ เพราะเขาอยากเห็นมีคนได้ชื่อคืนสักครั้ง",
+   "en": "All of Ta Lang knows you found the name. They're waiting along the plank bridge — not out of fear. They want to see somebody get a name back, for once.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-12-002",
+   "speaker": "เจ้าของบ้าน",
+   "th": "ที่นี่คนเคยชินกับการตายแบบไม่มีใครรู้ ถ้าคืนนี้มันสำเร็จ ต่อไปหลุมไร้ชื่อทุกหลุมอาจมีคนถามหา",
+   "en": "Here, people got used to dying unknown. If tonight works, maybe every nameless grave gets someone asking after it.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-12-003",
+   "speaker": "ต้น",
+   "th": "ระวังนะครับ เราไม่รู้ว่าผีที่ไม่ถูกเรียกมาปีกว่าจะตอบยังไง ของเก่าในคลองก็ยังเฝ้าอยู่",
+   "en": "Careful. We don't know how a ghost uncalled for a year answers. And the old thing in the canal still watches.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-12-004",
+   "speaker": "อ้อม",
+   "th": "ครั้งนี้กูจะไม่สู้ ไม่ปลด ไม่ขับ กูจะแค่เรียกชื่อเขา ผีไม่ใช่สิ่งที่ต้องกำจัดเสมอไป บางตัวคือคนที่รอการยอมรับ",
+   "en": "This time I won't fight, won't unbind, won't exorcise. I'll just call her name. Ghosts aren't always things to destroy. Some are people waiting to be acknowledged.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-13": [
+  {
+   "id": "C2A2-13-001",
+   "speaker": "อ้อม",
+   "th": "น้ำหวาน สุขใจดี! เรารู้ชื่อเธอแล้ว ของเธออยู่ตรงนี้ เข็มกลัด กระเป๋า สร้อยแดง ไม่มีใครเอาไปอีกแล้ว",
+   "en": "Namwan Sukjaidee! We know your name. Your things are here — the pin, the purse, the red necklace. Nobody will take them again.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-13-002",
+   "speaker": "เสียงผีผู้หญิง",
+   "th": "...นานแล้วนะ ที่มีคนเรียกข้าด้วยชื่อนั้น พ่อข้าเป็นคนสุดท้ายที่เรียก ก่อนข้าออกจากสุพรรณมาหางาน",
+   "en": "...It's been so long since anyone called me that. My father was the last. Before I left Suphan for work.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-13-003",
+   "speaker": "ต้น",
+   "th": "เธอตามมากับของมาตลอดไม่ใช่เพราะโกรธ ใช่ไหม",
+   "en": "You followed the belongings all this way — not out of anger, right?",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-13-004",
+   "speaker": "เสียงผีผู้หญิง",
+   "th": "ข้ากลัวมันลอยหายไปเหมือนที่ข้าเคยหายไป ข้าแค่อยากให้ของของข้ามีคนเก็บไว้ เหมือนที่ข้าเคยฝากไว้ คนที่รับฝากเขากลายเป็นคนผูกข้า",
+   "en": "I feared they'd drift away like I did. I only wanted someone to keep my things — the way I once asked. The one who kept them became the one who bound me.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-13-005",
+   "speaker": "ขิม",
+   "th": "ไม่มีแล้ว ต่อจากนี้ของเธอจะอยู่กับคนที่รักเธอ และชื่อเธอจะถูกจดในสมุดทำบุญด้วยตัวอักษรเต็ม ไม่ใช่แค่ชื่อเล่น",
+   "en": "Not anymore. Your things will stay with people who care for you. And your name goes in the merit book in full letters — not just a nickname.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-13-006",
+   "speaker": "เสียงผีผู้หญิง",
+   "th": "ขอบใจ ...ข้าเหนื่อยแล้ว บอกคนที่รับข้าขึ้นเรือคืนนั้นด้วย ว่าข้าไม่ได้โกรธที่เขาพาไม่ทัน ข้าเลือกลงเอง",
+   "en": "Thank you... I'm tired now. Tell the one who took me on his boat that night: I never blamed him for not turning back. I chose to get off.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-14": [
+  {
+   "id": "C2A2-14-001",
+   "speaker": "เอก",
+   "th": "ดูน้ำสิ ตั้งแต่เรียกชื่อเสร็จ ระดับน้ำในคลองลดลงนิ้วกว่าแล้ว ไม่ใช่เพราะฝนหยุด มันเหมือน ...คลองปล่อยของที่มันกักไว้",
+   "en": "Look at the water. Since the naming, the canal level dropped over an inch. Not because the rain stopped. It's like... the canal let go of something it was holding.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-14-002",
+   "speaker": "อ้อม",
+   "th": "ของเก่าไม่ได้เก็บเธอไว้หรอก มันเฝ้าเธอไว้ต่างหาก รอให้มีคนมารับ นานแค่ไหนมันก็รอ เพราะมันเคยสัญญากับคลองไว้แบบนั้น",
+   "en": "The old thing wasn't holding her. It was watching over her — waiting for someone to come. However long it took, because that's the promise it made the canal long ago.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-14-003",
+   "speaker": "ต้น",
+   "th": "แล้วหลุมไร้ชื่อที่เหลือล่ะ อีกห้าหลุม",
+   "en": "And the other nameless graves? Five more.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-14-004",
+   "speaker": "ขิม",
+   "th": "ทีละชื่อต้น คืนนี้เราทำได้หนึ่ง ไม่ใช่ทั้งหมด แต่ต่อจากนี้ไม่มีใครในตาล่างเรียกหลุมพวกนั้นว่าหลุมไร้ชื่อแบบเฉยๆ อีกแล้ว",
+   "en": "One name at a time, Ton. Tonight we did one. Not all. But from now on, nobody in Ta Lang will ever call those graves nameless like it's nothing again.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-15": [
+  {
+   "id": "C2A2-15-001",
+   "speaker": "กล้า",
+   "th": "เขาไม่ได้โกรธผม พวกพี่ได้ยินตัวเอง เขาไม่ได้โกรธเลย",
+   "en": "She wasn't angry at me. You heard it yourselves. She was never angry.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-15-002",
+   "speaker": "ต้น",
+   "th": "มึงแบกเรื่องนั้นมาปีกว่า คนที่เลือกลงเรือคือเขา คนที่เลือกกลับไปเอาของก็คือเขา มึงเป็นแค่คนพายเรือที่ทำหน้าที่สุดแล้ว",
+   "en": "You carried that for over a year. She chose to get off. She chose to go back for her things. You were just the boatman who did everything he could.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-15-003",
+   "speaker": "กล้า",
+   "th": "ผมอยากทำอย่างที่เขาทำให้เขา ผมอยากเรียกชื่อคนที่ไม่มีใครเรียก อีกห้าหลุมนั่น ผมขอเป็นคนไล่ถามเอง",
+   "en": "I want to do for others what you did for her. I want to call the names nobody calls. Those five graves — let me be the one who goes asking.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-15-004",
+   "speaker": "อ้อม",
+   "th": "เด็กที่ซ่อนตัวปีกว่า ตอนนี้อาสาจะไล่ถามชื่อคนตาย ...พวกเราเปลี่ยนอะไรบางอย่างแล้วจริงๆ",
+   "en": "The kid who hid for a year now volunteers to hunt the names of the dead. We've really changed something.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-15-005",
+   "speaker": "ต้น",
+   "th": "งั้นบทต่อไปของเราไม่ใช่การสู้กับผี แต่เป็นการไล่ถามชื่อคนเป็นๆ ยากกว่าเยอะ แล้วก็คุ้มกว่าเยอะ",
+   "en": "Then our next chapter isn't fighting ghosts. It's asking the living for names. Harder by far — and worth more.",
+   "voice_context": null
+  }
+ ],
+ "C2A2-11": [
+  {
+   "id": "C2A2-11-001",
+   "speaker": "อ้อม",
+   "th": "น้ำหวาน สุขใจดี ...เธอมีชื่อว่าหวานและใจดี แต่ตายทั้งที่ไม่มีใครเรียกมันปีกว่า",
+   "en": "Namwan Sukjaidee. Named sweet and kind-hearted — and she died with nobody calling it for over a year.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-11-002",
+   "speaker": "กล้า",
+   "th": "คืนนั้นผมได้ยินเขาเรียกใครอยู่ตรงแพไม้ก่อนลงเรือ ตอนนั้นนึกว่าเสียงลม เสียงมันบอก 'ของฉันเอาไว้ก่อนเถอะ เดี๋ยวฉันกลับมาเอา'",
+   "en": "That night I heard her calling out by the raft before she got off. I thought it was wind. The voice said: 'Keep my things for me — I'll come back for them.'",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-11-003",
+   "speaker": "ต้น",
+   "th": "แล้วใครเก็บของไว้ให้ ...พ่อครูเพ็งไง เก็บไปผูก ของที่เขาฝากไว้กลายเป็นเชือกมัดตัวเขาเอง",
+   "en": "And who kept them... Por Khru Pheng. Kept them for binding. The things she entrusted became the cord that tied her.",
+   "voice_context": null
+  },
+  {
+   "id": "C2A2-11-004",
+   "speaker": "ขิม",
+   "th": "เรามีชื่อแล้ว มีของแล้ว มีคนพร้อมเรียกแล้ว คืนนี้ไปหาเขาที่ต้นตะเคียนเถอะ ทำให้จบ",
+   "en": "We have the name. We have the things. We have people ready to call it. Tonight we go to her at the teak. Let's finish this.",
+   "voice_context": null
+  }
  ]
 }
