@@ -18,7 +18,9 @@ Done: ch2 trigger system complete — done-page ch2_begin entry, opening chain C
 
 CHAPTER 2 COMPLETE 2026-12-21: acts 1-3 authored (45 scenes) and fully wired/tested. Tests: ch2_act1 15/15, ch2_act2 5/5, ch2_act3 8/8, walkthrough 483/483, dialogue 256 checks green. Game totals 239 scenes / 1063 lines.
 
-Next concrete action: EXPANSION-PLAN phase 4 (motorbike + road network) or polish items — VO synth for 212 new lines (synth.py pipeline proven on ch1 retakes), Ta Lang villager rig upgrade (capsule figures -> rigged), chapter 2 ending state (act 3 close currently just ends — consider ch2 done page + save continuity). Verify walkthrough after every commit.
+Done: phase 4 motorbike — procedural bike, organic-lane ride path, 4 destinations (market/lane head/shrine/school), save/interact/zone-canon guards mirrored from boat. tests/moto_ride.gd 21/21, walkthrough 483/483. Road-to-town extension deferred: needs new geometry north like Ta Lang south.
+
+Next concrete action: polish items — VO synth for 212 new lines (synth.py pipeline proven on ch1 retakes), Ta Lang villager rig upgrade (capsule figures -> rigged), chapter 2 ending state (act 3 close currently just ends — consider ch2 done page + save continuity). Verify walkthrough after every commit.
 
 Open after that: pump house workbench + Ek interactions; more enterable village houses; Phase 3 chapter 2 NEEDS owner story-outline approval before writing (docs/EXPANSION-PLAN.md).
 
