@@ -6,6 +6,7 @@ var yaw := 0.0
 var pitch := 0.0
 var touch_look := -1
 var touch_walk := -1
+var carrying_heavy := false
 var ignore_look_until := 0
 var look_scale := 1.0
 var touch_origin := Vector2.ZERO
@@ -122,6 +123,8 @@ func _physics_process(dt):
 	d = d.limit_length()
 	var v := transform.basis * Vector3(d.x,0,d.y)
 	var speed := 5.5 if Input.is_key_pressed(KEY_SHIFT) else 3.85
+	# a dead person's bundle rides on the shoulder, not in the pocket — no sprinting with it
+	if carrying_heavy: speed *= 0.72
 	# light-feet skill: a tested walker moves faster through mud and panic alike
 	var host := get_parent()
 	if host and host.has_method("has_skill") and host.has_skill(3):

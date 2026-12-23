@@ -20,7 +20,12 @@ func run():
 	game.inv.stage="ch2a1"
 	ck(game.ch2plus_guide_target()=="boat_hire","act1 starts at the boat")
 	game.set_meta("canon_C2A1_06",true)
-	ck(game.ch2plus_guide_target()=="c2_shed1","after arrival: first shed")
+	ck(game.ch2plus_guide_target()=="c2_crate","after arrival: the crate")
+	# carrying a bundle points at its family
+	game.ui.add_inventory("bundle_fan","test fan bundle")
+	ck(game.ch2plus_guide_target()=="c2_shed1","carrying the fan: first shed")
+	game.ui.remove_inventory("bundle_fan")
+	ck(game.ch2plus_guide_target()=="c2_crate","empty-handed again: the crate")
 	game.set_meta("canon_C2A1_07",true)
 	game.set_meta("canon_C2A1_08",true)
 	game.set_meta("canon_C2A1_09",true)

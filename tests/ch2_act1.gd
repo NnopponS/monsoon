@@ -67,17 +67,55 @@ func run():
 	ck(game.p.global_position.distance_to(Vector3(3.4,0.18,76.0))<1.5,"arrived at Ta Lang pier (got %s)"%str(game.p.global_position))
 	await drain_canon(game)
 	ck(game.has_meta("canon_C2A1_06"),"arrival chain fired (C2A1-05+06)")
-	# trigger points in order — teleport, face, drain
-	var pts:={"c2_shed1":"canon_C2A1_07","c2_shed2":"canon_C2A1_08","c2_sala":"canon_C2A1_09","c2_teak":"canon_C2A1_11","c2_graves":"canon_C2A1_13"}
-	var pos:={"c2_shed1":Vector3(8.5,0.5,70.5),"c2_shed2":Vector3(9.5,0.5,76.8),"c2_sala":Vector3(7.6,0.3,77.8),"c2_teak":Vector3(10.5,0.4,88.5),"c2_graves":Vector3(9.8,0.2,92.5)}
-	for key in pts:
+	# the returns quest: deliverables are physical bundles fetched from the pier crate.
+	# prove the gates: empty-handed delivery must NOT fire canon; wrong bundle must not either.
+	var pos:={"c2_crate":Vector3(4.2,0.3,74.6),"c2_shed1":Vector3(8.5,0.5,70.5),"c2_shed2":Vector3(9.5,0.5,76.8),"c2_sala":Vector3(7.6,0.3,77.8),"c2_teak":Vector3(10.5,0.4,88.5),"c2_graves":Vector3(9.8,0.2,92.5)}
+	var go_hit=func(key):
 		game.p.global_position=pos[key]+Vector3(0,-0.4,1.2)
 		game.p.face(pos[key])
+	# empty-handed at shed1 — canon must not fire
+	go_hit.call("c2_shed1")
+	for i in 8: await process_frame
+	game.interact()
+	for i in 8: await process_frame
+	await drain_canon(game)
+	ck(not game.has_meta("canon_C2A1_07"),"empty-handed delivery blocked")
+	# fetch the fan bundle through the real crate sheet
+	var deliveries:=[["bundle_fan","c2_shed1","canon_C2A1_07"],["bundle_clothes","c2_shed2","canon_C2A1_08"],["bundle_blue","c2_sala","canon_C2A1_09"]]
+	for d in deliveries:
+		go_hit.call("c2_crate")
+		for i in 8: await process_frame
+		game.interact()
+		for i in 8: await process_frame
+		ck(game.allowed_choices.has("bundle_pick_"+d[0]),"crate sheet offers "+d[0])
+		game.act("bundle_pick_"+d[0])
+		for i in 6: await process_frame
+		ck(game.ui.inv_items.has(d[0]),"carrying "+d[0])
+		# wrong destination first for the fan only: shed2 must refuse it
+		if d[0]=="bundle_fan":
+			go_hit.call("c2_shed2")
+			for i in 8: await process_frame
+			game.interact()
+			for i in 8: await process_frame
+			await drain_canon(game)
+			ck(not game.has_meta("canon_C2A1_08"),"wrong bundle refused at shed2")
+			ck(game.ui.inv_items.has("bundle_fan"),"wrong delivery keeps the bundle")
+		go_hit.call(d[1])
 		for i in 8: await process_frame
 		game.interact()
 		for i in 8: await process_frame
 		await drain_canon(game)
-		ck(game.has_meta(pts[key]),key+" fired its canon")
+		ck(game.has_meta(d[2]),d[1]+" accepted its bundle and fired canon")
+		ck(not game.ui.inv_items.has(d[0]),"delivered bundle consumed")
+	# teak and graves stay exploration beats
+	var pts2:={"c2_teak":"canon_C2A1_11","c2_graves":"canon_C2A1_13"}
+	for key in pts2:
+		go_hit.call(key)
+		for i in 8: await process_frame
+		game.interact()
+		for i in 8: await process_frame
+		await drain_canon(game)
+		ck(game.has_meta(pts2[key]),key+" fired its canon")
 	# mill closeout back in Khlong Tan
 	game.p.global_position=Vector3(-8.2,-0.3,22.5)
 	game.p.face(Vector3(-8.2,0.4,21.5))

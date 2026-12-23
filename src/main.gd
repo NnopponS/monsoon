@@ -547,12 +547,15 @@ func item_name(k:String)->String:
 	if k=="motorbike": return t("มอเตอร์ไซค์ประจำทีม","the party motorbike")
 	var c2_names:={"c2_temple":["ศาลาวัดคลองตาล สมุดทำบุญ","the temple sala — the merit book"],"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
 	if c2_names.has(k): return t(c2_names[k][0],c2_names[k][1])
+	if k=="c2_crate": return t("ลังของคนตายที่ท่าตาล่าง","the crate of the dead at Ta Lang pier")
+	var bundle_names:={"bundle_fan":["มัดของมีพัดไม้ หูพัดเขียนชื่อจางๆ","the bundle with a wooden fan, faded name on its handle"],"bundle_clothes":["มัดเสื้อผ้าคนงาน ผูกด้ายคราม","a workman's clothes bundle, tied with indigo thread"],"bundle_blue":["ผ้าห่อสีฟ้า ไม่มีชื่อเขียนไว้","the blue wrap — no name written on it"]}
+	if bundle_names.has(k): return t(bundle_names[k][0],bundle_names[k][1])
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
 func targets()->Array:
 	var stage_targets:Array=[]
 	match inv.stage:
-		"ch2a1": stage_targets=["boat_hire","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
+		"ch2a1": stage_targets=["boat_hire","c2_crate","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
 		"ch2a2": stage_targets=["q_relay","chamber_hatch","c2_temple","boat_hire","c2_shed1","c2_teak","camp_spot","radio","item_heal","shrine"]
 		"ch2a3": stage_targets=["c2_sala","sluice","c2_graves","q_relay","c2_temple","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
 		"ch3": stage_targets=["c2_temple","c2_graves","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
@@ -1076,15 +1079,37 @@ func _update_chamber_glows():
 		var near:bool=gi3.global_position.distance_squared_to(p.global_position)<14.0*14.0
 		if gi3.visible!=near: gi3.visible=near
 
+func carrying_bundle()->String:
+	for b in ["bundle_fan","bundle_clothes","bundle_blue"]:
+		if ui.inv_items.has(b): return b
+	return ""
+
+func wrong_delivery(spot:String):
+	# the family knows their own dead — a wrong bundle gets a gentle correction,
+	# and after two misses Aom spells it out rather than letting the player wander
+	var key:="wrongtry_"+spot
+	var tries:=int(get_meta(key,0))+1
+	set_meta(key,tries)
+	var correct:String={"c2_shed1":"bundle_fan","c2_shed2":"bundle_clothes","c2_sala":"bundle_blue"}[spot]
+	if tries>=2:
+		var answer:String={"bundle_fan":t("พัดไม้หูเขียนชื่อ","the fan bundle"),"bundle_clothes":t("มัดเสื้อผ้าผูกด้ายคราม","the indigo-tied clothes"),"bundle_blue":t("ผ้าห่อสีฟ้า","the blue wrap")}[correct]
+		ui.say(t("อ้อม: ไม่ใช่มัดนี้ต้น ที่นี่รอ%s กลับไปดูที่ลังอีกทีเถอะ","Aom: not this bundle, Ton — this house waits for %s. Check the crate again.")%answer)
+	else:
+		ui.say(t("เขาไม่รับไว้ — ของมัดนี้ไม่ใช่ของบ้านนี้ ลองนึกจากสิ่งที่เขาเล่าแล้วกลับไปดูที่ลังอีกที","They don't take it — this bundle doesn't belong to this house. Recall what they told you, then look at the crate again."))
+
 func ch2plus_guide_target()->String:
 	# next un-fired trigger in the chapter 2-4 chains, mirroring the interact
 	# gates exactly — the beacon always points at what actually advances the story
 	match inv.stage:
 		"ch2a1":
 			if not has_meta("canon_C2A1_06"): return "boat_hire"
-			if not has_meta("canon_C2A1_07"): return "c2_shed1"
-			if not has_meta("canon_C2A1_08"): return "c2_shed2"
-			if not has_meta("canon_C2A1_09"): return "c2_sala"
+			# the returns quest — the beacon walks the fetch loop with the player:
+			# crate while empty-handed, the right family while carrying their parcel
+			if not has_meta("canon_C2A1_07") or not has_meta("canon_C2A1_08") or not has_meta("canon_C2A1_09"):
+				if ui.inv_items.has("bundle_fan") and not has_meta("canon_C2A1_07"): return "c2_shed1"
+				if ui.inv_items.has("bundle_clothes") and not has_meta("canon_C2A1_08"): return "c2_shed2"
+				if ui.inv_items.has("bundle_blue") and not has_meta("canon_C2A1_09"): return "c2_sala"
+				return "c2_crate"
 			if not has_meta("canon_C2A1_11"): return "c2_teak"
 			if not has_meta("canon_C2A1_13"): return "c2_graves"
 			if not has_meta("canon_C2A1_14"): return "q_mill"
@@ -1149,7 +1174,11 @@ func update_objective():
 			for f in ["canon_C2A1_07","canon_C2A1_08","canon_C2A1_09","canon_C2A1_11","canon_C2A1_13"]:
 				if has_meta(f): seen+=1
 			if seen>=5: obj=t("ครบแล้ว — กลับไปที่โรงสีคลองตาล","All five done — return to the Khlong Tan mill")
-			else: obj=t("คืนของให้ครอบครัวที่ตาล่าง แล้วสำรวจศาลา ตะเคียน และหลุม","Return the belongings to Ta Lang families; visit the sala, the teak and the graves")+"   %d / 5"%seen
+			elif carrying_bundle()!="":
+				obj=t("แบก%s — เอาไปส่งให้เจ้าของที่รอมัน","Carrying %s — take it to the one waiting for it")%item_name(carrying_bundle())+"   %d / 5"%seen
+			elif not has_meta("canon_C2A1_07") or not has_meta("canon_C2A1_08") or not has_meta("canon_C2A1_09"):
+				obj=t("หยิบของจากลังที่ท่าน้ำตาล่าง เอาไปคืนเจ้าของทีละมัด","Fetch bundles from the pier crate — return each to its owner")+"   %d / 5"%seen
+			else: obj=t("สำรวจศาลา ตะเคียน และหลุมไร้ชื่อ","Visit the sala, the teak and the nameless graves")+"   %d / 5"%seen
 		else: obj=t("กลับไปที่โรงสีคลองตาล","Return to the Khlong Tan mill")
 	elif inv.stage=="ch2a2":
 		if not has_meta("canon_C2A2_02"): obj=t("หานพที่หอส่งเสียง","Find Nop at the relay tower")
@@ -1431,6 +1460,23 @@ func sheet(id:String,feedback:String=""):
 			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
+		"c2crate":
+			tag=t("ตาล่าง  /  ท่าน้ำ","TA LANG  /  THE PIER")
+			title=t("ลังของที่เหลือ","The crate of what is left")
+			body=t("ลังไม้ฝาเฉไฉ เชือกขาดครึ่งเส้น ข้างในมัดผ้าเรียงกันเงียบๆ ป้ายกระดาษหลุดไปครึ่ง แต่ละมัดเคยเป็นของใครบ้านหนึ่ง","A slat-sided wooden crate, the rope half-rotted. Inside, cloth bundles wait in rows. The paper tags are half-gone — but each bundle used to belong to someone.")
+			opts=[]
+			var carried:=carrying_bundle()
+			if carried!="":
+				body+="\n\n"+t("ตอนนี้มึงแบก%sอยู่","You are carrying %s right now")%item_name(carried)
+				opts.append(["bundle_putback",t("วางมัดที่แบกคืนลัง","Put the carried bundle back")])
+			else:
+				if not has_meta("canon_C2A1_07"):
+					opts.append(["bundle_pick_bundle_fan",t("หยิบมัดที่มีพัดไม้ หูพัดเขียนชื่อจางๆ","Take the bundle with the wooden fan — faded name on the handle")])
+				if not has_meta("canon_C2A1_08"):
+					opts.append(["bundle_pick_bundle_clothes",t("หยิบมัดเสื้อผ้าคนงาน ผูกด้ายคราม","Take the work clothes bundle, tied with indigo thread")])
+				if not has_meta("canon_C2A1_09"):
+					opts.append(["bundle_pick_bundle_blue",t("หยิบผ้าห่อสีฟ้า ไม่มีชื่อ","Take the blue wrap — no name")])
+			opts.append(["back_game",t("ปิดฝาลังไว้ก่อน","Close the crate for now")])
 		"ch2_done":
 			if has_meta("canon_C4A3_04"):
 				tag=t("ตอนจบ    /    คลองตาล","SERIES FINALE    /    KHLONG TAN")
@@ -1698,10 +1744,38 @@ func setup_examine():
 		"c2_teak":Vector3(10.5,0.4,88.5),
 		"c2_graves":Vector3(9.8,0.2,92.5),
 		"c2_temple":Vector3(6.6,0.5,44.6),
+		"c2_crate":Vector3(4.2,0.3,74.6),
 	}
 	for c2id in c2_nodes:
 		var c2m:=Node3D.new();c2m.name=c2id;c2m.position=c2_nodes[c2id]
 		add_child(c2m);marks[c2id]=c2m
+	# the returns crate on the Ta Lang pier — weathered wood, rope-lashed,
+	# small enough to carry pieces of, heavy enough that nobody did
+	if marks.has("c2_crate"):
+		var crate:=MeshInstance3D.new()
+		var cb:=BoxMesh.new();cb.size=Vector3(0.85,0.52,0.62)
+		crate.mesh=cb
+		var cmat:=StandardMaterial3D.new();cmat.albedo_color=Color(0.36,0.24,0.13);cmat.roughness=0.9
+		crate.material_override=cmat
+		crate.position=marks["c2_crate"].position+Vector3(0,0.26,0)
+		add_child(crate)
+		var lid:=MeshInstance3D.new()
+		var lb:=BoxMesh.new();lb.size=Vector3(0.9,0.07,0.67)
+		lid.mesh=lb
+		lid.material_override=cmat
+		lid.position=marks["c2_crate"].position+Vector3(0.04,0.55,0.02)
+		lid.rotation.y=0.06
+		add_child(lid)
+		var glim:=MeshInstance3D.new()
+		var gsm:=SphereMesh.new();gsm.radius=0.09;gsm.height=0.18
+		glim.mesh=gsm
+		var gmat:=StandardMaterial3D.new()
+		gmat.albedo_color=Color(1.0,0.75,0.35,0.0)
+		gmat.emission_enabled=true;gmat.emission=Color(1.0,0.72,0.3);gmat.emission_energy_multiplier=1.6
+		gmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;gmat.albedo_color.a=0.55
+		glim.material_override=gmat
+		glim.position=marks["c2_crate"].position+Vector3(0,0.72,0)
+		add_child(glim)
 	for qid in quest_nodes:
 		var qm:=Node3D.new();qm.name=qid;qm.position=quest_nodes[qid][0]
 		add_child(qm);marks[qid]=qm
@@ -1985,6 +2059,23 @@ func act(code:String):
 	# Never allow a stale UI signal or malformed input to perform another page's action.
 	if not ui.modal or not allowed_choices.has(code):return
 	if coop_play and coop_play.intercept_act(code):return
+	if code.begins_with("bundle_pick_"):
+		var bid:=code.trim_prefix("bundle_pick_")
+		ui.add_inventory(bid,item_name(bid))
+		p.carrying_heavy=true
+		save_game()
+		back_from_sheet()
+		ui.say(t("มัดนั้นหนักกว่าที่คิด ของคนตายไม่เคยเบา","The bundle is heavier than it looks. The dead's things never are light."))
+		return
+	if code=="bundle_putback":
+		var carried2:=carrying_bundle()
+		if carried2!="":
+			ui.remove_inventory(carried2)
+			p.carrying_heavy=false
+			save_game()
+		back_from_sheet()
+		ui.say(t("วางมัดคืนลังอย่างระวัง","You set the bundle back in the crate, carefully."))
+		return
 	if code.begins_with("boat_") and code.length()>5:
 		boat_travel(code.trim_prefix("boat_"))
 		back_from_sheet()
@@ -2688,10 +2779,29 @@ func interact():
 				else: ui.say(t("เรือยังไม่แล่น คนขับบอกให้รอ","The boat isn't running yet — the boatman says wait."))
 			else:
 				sheet("boat")
+		"c2_crate":
+			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_09"):
+				var any_left:bool=not has_meta("canon_C2A1_07") or not has_meta("canon_C2A1_08") or not has_meta("canon_C2A1_09")
+				var carried:=carrying_bundle()
+				if any_left or carried!="":
+					sheet("c2crate")
+				else:
+					ui.say(t("ลังว่างแล้ว ของทุกชิ้นกลับไปอยู่กับเจ้าของมัน","The crate stands empty. Everything is back with its owner."))
+			elif inv.stage=="ch2a1":
+				ui.say(t("ลังว่างแล้ว เหลือแต่กลิ่นไม้โดนน้ำ","The crate is empty now. Just wet wood smell."))
 		"c2_shed1":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_07"):
-				set_meta("canon_C2A1_07",true)
-				start_canon(["C2A1-07"],"plain")
+				if ui.inv_items.has("bundle_fan"):
+					ui.remove_inventory("bundle_fan")
+					p.carrying_heavy=false
+					set_meta("canon_C2A1_07",true)
+					save_game()
+					start_canon(["C2A1-07"],"plain")
+				elif carrying_bundle()!="":
+					wrong_delivery("c2_shed1")
+				else:
+					ui.say(t("เสียงในบ้าน: ถ้ามันยังอยู่ในลังนั่น พัดไม้ใบเดิมของลูกข้า หูพัดเขียนชื่อไว้ ช่วยเอามาให้แม่มันเถอะ","A voice inside: if it is still in that crate — my girl's wooden fan, her name written on the handle — please bring it to her mother."))
+					ui.say(t("(ของของเขาควรอยู่ในลังที่ท่าน้ำ หยิบมาทีละมัด)","(their things should be in the pier crate — fetch one bundle at a time)"))
 			elif inv.stage=="ch2a2" and has_meta("canon_C2A2_08") and not has_meta("canon_C2A2_10"):
 				set_meta("canon_C2A2_10",true)
 				var cook_seq:Array=[]
@@ -2701,15 +2811,33 @@ func interact():
 				start_canon(cook_seq,"plain")
 		"c2_shed2":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_08"):
-				set_meta("canon_C2A1_08",true)
-				start_canon(["C2A1-08"],"plain")
+				if ui.inv_items.has("bundle_clothes"):
+					ui.remove_inventory("bundle_clothes")
+					p.carrying_heavy=false
+					set_meta("canon_C2A1_08",true)
+					save_game()
+					start_canon(["C2A1-08"],"plain")
+				elif carrying_bundle()!="":
+					wrong_delivery("c2_shed2")
+				else:
+					ui.say(t("คนงานที่นั่งอยู่หน้ากระท่อม: เสื้อผ้าเขาอะ มัดผูกด้ายคราม ของที่เขาใส่ขุดคลองมาตั้งแต่หนุ่ม ...เอามาสิ ข้าจะเก็บไว้ให้เขาเอง","The workman by the shed: his clothes, yes — the bundle tied with indigo thread, what he wore digging canals since he was young. Bring it. I will keep them for him myself."))
+					ui.say(t("(ของของเขาควรอยู่ในลังที่ท่าน้ำ หยิบมาทีละมัด)","(his things should be in the pier crate — fetch one bundle at a time)"))
 		"c2_sala":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_09"):
-				set_meta("canon_C2A1_09",true)
-				var sala_seq:Array=[]
-				for cid in ["C2A1-09","C2A1-10"]:
-					if canon_scene_exists(cid): sala_seq.append(cid)
-				start_canon(sala_seq,"plain")
+				if ui.inv_items.has("bundle_blue"):
+					ui.remove_inventory("bundle_blue")
+					p.carrying_heavy=false
+					set_meta("canon_C2A1_09",true)
+					var sala_seq:Array=[]
+					for cid in ["C2A1-09","C2A1-10"]:
+						if canon_scene_exists(cid): sala_seq.append(cid)
+					save_game()
+					start_canon(sala_seq,"plain")
+				elif carrying_bundle()!="":
+					wrong_delivery("c2_sala")
+				else:
+					ui.say(t("ขิม: มัดสุดท้าย ผ้าห่อสีฟ้าใบนั้น มันไม่ควรค้างอยู่ในลังนะต้น เอามาเปิดที่ศาลานี่เถอะ ที่นี่เงียบดี","Khim: the last bundle — that blue wrap — it should not sit in the crate, Ton. Bring it and open it here at the sala. It is quiet here."))
+					ui.say(t("(ผ้าห่อสีฟ้าอยู่ในลังที่ท่าน้ำ)","(the blue wrap is in the pier crate)"))
 			elif inv.stage=="ch2a3" and not has_meta("canon_C2A3_01"):
 				set_meta("canon_C2A3_01",true)
 				var open3_seq:Array=[]
@@ -3162,6 +3290,7 @@ func restore_save()->bool:
 	for id in data.get("items",[]):
 		var label:String=item_name(str(id)) if item_name(str(id))!="" else str(id)
 		ui.add_inventory(str(id),label)
+	if p!=null: p.carrying_heavy=carrying_bundle()!=""
 	# hide props for items that are carried or already delivered
 	for id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe"]:
 		var carried:bool=ui.inv_items.has(id)
