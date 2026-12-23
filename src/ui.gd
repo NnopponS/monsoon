@@ -346,15 +346,29 @@ func clear_modal():
 	dim.hide(); falloff.hide(); frame.hide(); field_falloff.show(); hud.show(); dot.show(); prompt.hide()
 	if caption_age>0: caption.show()
 
+var say_queue:Array=[]
+
 func say(line:String):
+	# consecutive says must not erase each other: the second line of a pair
+	# (the parenthetical hint, the family voice) is exactly what players need.
+	# queue up to 3 behind the live caption; a flood keeps only the freshest.
+	if caption.visible and caption_age>0.4:
+		say_queue.append(line)
+		if say_queue.size()>3: say_queue.pop_front()
+		return
 	caption.text=line
-	caption_age=5.0
+	caption_age=4.5
 	caption.visible=not modal
 
 func _process(dt):
 	if modal:return
 	caption_age-=dt
-	if caption_age<=0: caption.hide()
+	if caption_age<=0:
+		if say_queue.size()>0:
+			caption.text=say_queue.pop_front()
+			caption_age=4.5
+			caption.visible=true
+		else: caption.hide()
 
 func layout_active():
 	if active_style!="":visual_mode(active_style)

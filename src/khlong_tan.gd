@@ -834,20 +834,23 @@ func _water() -> void:
 	shader.code="""
 shader_type spatial;
 render_mode cull_disabled;
+uniform float surge=0.0;
 varying vec3 wp;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
  vec2 p=wp.xz;
- float phase=dot(p,vec2(.39,5.42))+.59*sin(p.x*1.7+p.y*.51)+TIME*.86;
- float wave=sin(phase)+.49*sin(dot(p,vec2(-1.53,9.3))-TIME*.56);
- float ripple=smoothstep(.82,1.33,wave)*(.53+.47*sin(p.x*1.37+.43*p.y));
+ float phase=dot(p,vec2(.39,5.42))+.59*sin(p.x*1.7+p.y*.51)+TIME*(.86+surge*2.2);
+ float wave=sin(phase)+.49*sin(dot(p,vec2(-1.53,9.3))-TIME*(.56+surge*1.4));
+ float ripple=smoothstep(.82-surge*.25,1.33,wave)*(.53+.47*sin(p.x*1.37+.43*p.y));
  // Only the lamp on the booth's canal face and the open northern sky leave trails.
  // World-space ripples break each trail. No mirror pass, screen read or extra plane.
  float drift=.28*sin(p.y*.53+TIME*.19);
  float lamp=(1.-smoothstep(.18,1.7,abs(p.x-3.8+drift)))*(1.-smoothstep(.7,8.,abs(p.y+17.2)));
  float gap=(1.-smoothstep(.3,3.6,abs(p.x+8.3+drift)))*(1.-smoothstep(1.,13.,abs(p.y+19.8)));
  vec3 body=mix(vec3(.016,.043,.055),vec3(.038,.072,.085),.48+.22*wave);
- ALBEDO=body; EMISSION=ripple*(lamp*vec3(.23,.128,.047)+gap*vec3(.026,.048,.062));
+ // surge water is floodwater: silt-brown, bright with torn foam
+ body=mix(body,vec3(.052,.038,.024),surge*.62);
+ ALBEDO=body; EMISSION=ripple*(lamp*vec3(.23,.128,.047)+gap*vec3(.026,.048,.062))+surge*ripple*vec3(.030,.033,.030);
  ROUGHNESS=.62-.12*ripple; METALLIC=.04;
  NORMAL=normalize(NORMAL+vec3(.019*cos(phase),.0,.028*sin(p.y*4.3+TIME)));
 }"""

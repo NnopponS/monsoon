@@ -819,10 +819,14 @@ func tick_surge(dt):
 			if surge_clock>=float(mark) and not surge_bark_marks.has(mark):
 				surge_bark_marks.append(mark)
 				ui.say(barks[mark])
-		if ambience: ambience.set_rain_intensity(clampf(0.45+surge_clock/360.0*0.5,0.45,0.95))
+		if ambience: ambience.set_rain_intensity(clampf(0.45+surge_clock/360.0*0.55,0.45,1.0))
+		# the clock survives save+quit: facts persist with the save, so the water
+		# does not forget how close it was
+		inv.facts["surge_clock"]=snappedf(surge_clock,1.0)
 	elif surge_clock>=0.0 and has_meta("canon_C2A3_07"):
 		surge_clock=-1.0
 		surge_bark_marks=[]
+		if inv!=null and inv.facts.has("surge_clock"): inv.facts.erase("surge_clock")
 	# coffin props follow story state — cheap enough to check per frame
 	refresh_coffin_props()
 
@@ -904,9 +908,31 @@ func _process(dt):
 			if inv.stage=="ch2a3" and has_meta("canon_C2A3_04"):
 				if not has_meta("canon_C2A3_07"):
 					# the surge climbs in real time while the coffins are carried
-					target_y=lerpf(-0.30,-0.13,clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0))
+					target_y=lerpf(-0.30,-0.11,clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0))
 				else:
 					target_y=-0.33
+			var surge_f:=0.0
+			if inv.stage=="ch2a3" and has_meta("canon_C2A3_04") and not has_meta("canon_C2A3_07"):
+				surge_f=clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0)
+			# uniforms read back null until first written — track what we applied ourselves
+			var wmat:ShaderMaterial=water.material_override as ShaderMaterial
+			if wmat and absf(get_meta("surge_applied",-1.0)-surge_f)>0.02:
+				wmat.set_shader_parameter("surge",surge_f)
+			# the evacuation happens on the southern canal — same surge, same rise
+			var tl=world.find_child("TaLang_current",true,false)
+			if tl:
+				var tmat:ShaderMaterial=tl.material_override as ShaderMaterial
+				if tmat and absf(get_meta("surge_applied",-1.0)-surge_f)>0.02:
+					tmat.set_shader_parameter("surge",surge_f)
+				var tl_target:float=-0.38
+				if inv.stage=="ch2a3" and has_meta("canon_C2A3_04"):
+					if not has_meta("canon_C2A3_07"):
+						tl_target=lerpf(-0.38,-0.13,clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0))
+					else:
+						tl_target=-0.34
+				tl.position.y=lerpf(tl.position.y,tl_target,minf(1.0,dt*0.08))
+			if wmat and absf(get_meta("surge_applied",-1.0)-surge_f)>0.02:
+				set_meta("surge_applied",surge_f)
 			water.position.y=lerpf(water.position.y,target_y,minf(1.0,dt*0.08))
 		if inv.stage!=_last_saved_stage and inv.stage not in ["","entry"]:
 			_last_saved_stage=inv.stage
@@ -1290,7 +1316,8 @@ func update_objective():
 		elif has_meta("canon_C2A3_06") and coffins_done()<3:
 			if carrying_coffin()!="": obj=t("แบกโลงขึ้นเนินดินแดง น้ำกำลังขึ้น","Carry the coffin up the red mound — the water is rising")+"   %d / 3"%coffins_done()
 			else: obj=t("ขนโลงขึ้นเนินก่อนน้ำมา — หยิบที่หลุมเก่า ทีละใบ","Move the coffins up before the water — fetch them one by one")+"   %d / 3"%coffins_done()
-		elif not has_meta("canon_C2A3_10"): obj=t("อพยพคนและขนศพขึ้นเนินก่อนน้ำมา","Evacuate people and move the dead up the mound before the water")
+		elif has_meta("canon_C2A3_07") and not has_meta("canon_C2A3_09"): obj=t("ไปที่หอส่งเสียง รับเรื่องการสอบสวน","Go to the relay tower for the inquest")
+		elif not has_meta("canon_C2A3_10"): obj=t("ไปที่ศาลาวัด สมุดทำบุญกับจดหมาย","Go to the temple sala — the merit book and the letter")
 		else: obj=t("ปิดท้ายที่ตะเคียนกับที่พัก","Close the chapter at the teak and the camp")
 	elif inv.stage=="ch3":
 		if not has_meta("canon_C3A1_01"): obj=t("พบทีมประเมินที่ศาลาวัด","Meet the assessment team at the temple sala")
@@ -3460,11 +3487,15 @@ func restore_save()->bool:
 	if inv.stage in ["fight","rope","rally"]:
 		boatman.begin()
 	set_meta("offerings_placed",int(data.get("offerings",0)))
+	if inv.stage=="ch2a3" and inv.facts.has("surge_clock"):
+		surge_clock=float(inv.facts.get("surge_clock",0.0))
+		for msec in [120,270,360]:
+			if surge_clock>=float(msec) and not surge_bark_marks.has(msec): surge_bark_marks.append(msec)
 	# rebuild inventory, hide already-taken world props
 	for id in data.get("items",[]):
 		var label:String=item_name(str(id)) if item_name(str(id))!="" else str(id)
 		ui.add_inventory(str(id),label)
-	if p!=null: p.carrying_heavy=carrying_bundle()!=""
+	if p!=null: p.carrying_heavy=carrying_bundle()!="" or carrying_coffin()!=""
 	# hide props for items that are carried or already delivered
 	for id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe"]:
 		var carried:bool=ui.inv_items.has(id)

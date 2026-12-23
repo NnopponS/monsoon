@@ -39,3 +39,6 @@ func _process(_dt: float) -> void:
 		var hp := host.global_position
 		global_position = Vector3(hp.x, hp.y + 9.5, hp.z)
 	amount_ratio = clampf(intensity, 0.25, 1.0)
+	# heavier rain reads heavier: streaks go from misty threads to full monsoon ropes
+	var qm := draw_pass_1.material as StandardMaterial3D
+	if qm: qm.albedo_color.a = 0.16 + 0.30 * clampf(intensity, 0.0, 1.0)

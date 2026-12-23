@@ -62,15 +62,18 @@ func build(world: Node3D) -> void:
 	shader.code = """
 shader_type spatial;
 render_mode cull_disabled;
+uniform float surge=0.0;
 varying vec3 wp;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
  vec2 p=wp.xz;
- float phase=dot(p,vec2(.41,4.9))+.55*sin(p.x*1.9+p.y*.47)+TIME*.66;
- float wave=sin(phase)+.45*sin(dot(p,vec2(-1.4,8.1))-TIME*.44);
- float ripple=smoothstep(.86,1.36,wave)*.5;
+ float phase=dot(p,vec2(.41,4.9))+.55*sin(p.x*1.9+p.y*.47)+TIME*(.66+surge*2.0);
+ float wave=sin(phase)+.45*sin(dot(p,vec2(-1.4,8.1))-TIME*(.44+surge*1.3));
+ float ripple=smoothstep(.86-surge*.28,1.36,wave)*.5;
  vec3 body=mix(vec3(.014,.038,.05),vec3(.033,.064,.076),.48+.22*wave);
- ALBEDO=body; EMISSION=ripple*vec3(.018,.034,.042);
+ // surge floodwater: silt-choked, dark, torn foam on the crests
+ body=mix(body,vec3(.048,.034,.02),surge*.6);
+ ALBEDO=body; EMISSION=ripple*vec3(.018,.034,.042)+surge*ripple*vec3(.026,.028,.026);
  ROUGHNESS=.64-.1*ripple; METALLIC=.03;
  NORMAL=normalize(NORMAL+vec3(.016*cos(phase),.0,.024*sin(p.y*3.9+TIME)));
 }"""
