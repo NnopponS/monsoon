@@ -48,7 +48,25 @@ func run():
 	# graves exhumation 06
 	await poke(game,Vector3(9.8,0.2,92.5))
 	ck(game.has_meta("canon_C2A3_06"),"exhumation fired")
-	# sluice surge climax 07-08
+	# the evacuation: the water gate refuses until the coffins are up the mound
+	await poke(game,Vector3(-3.6,0.1,-14.8))
+	ck(not game.has_meta("canon_C2A3_07"),"sluice refuses before the evacuation")
+	# coffin carry loop — one at a time, through the real interact chain
+	var coffin_pos:={"c2_coffin_a":Vector3(9.2,0.35,91.6),"c2_coffin_b":Vector3(10.4,0.35,92.2),"c2_coffin_c":Vector3(9.6,0.35,93.3)}
+	var drop_pos:=Vector3(16.5,1.35,92.2)
+	for cid in ["c2_coffin_a","c2_coffin_b","c2_coffin_c"]:
+		for i in 6: await process_frame
+		ck(game.marks.has(cid),"coffin "+cid+" is in the world")
+		await poke(game,coffin_pos[cid])
+		var cinv:String=cid.trim_prefix("c2_")
+		ck(game.ui.inv_items.has(cinv),"carrying "+cinv)
+		# a second coffin must refuse while carrying
+		ck(game.p.carrying_heavy,"coffin carry is heavy")
+		await poke(game,drop_pos)
+		ck(not game.ui.inv_items.has(cinv),"coffin delivered at the mound")
+		ck(game.has_meta("sq_"+cinv),"delivery flag set for "+cinv)
+	ck(game.coffins_done()==3,"all three coffins moved")
+	# sluice surge climax 07-08 — now the gate answers
 	await poke(game,Vector3(-3.6,0.1,-14.8))
 	ck(game.has_meta("canon_C2A3_07"),"surge climax fired")
 	# tower inquest 09

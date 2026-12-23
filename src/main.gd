@@ -550,6 +550,8 @@ func item_name(k:String)->String:
 	if k=="c2_crate": return t("ลังของคนตายที่ท่าตาล่าง","the crate of the dead at Ta Lang pier")
 	var bundle_names:={"bundle_fan":["มัดของมีพัดไม้ หูพัดเขียนชื่อจางๆ","the bundle with a wooden fan, faded name on its handle"],"bundle_clothes":["มัดเสื้อผ้าคนงาน ผูกด้ายคราม","a workman's clothes bundle, tied with indigo thread"],"bundle_blue":["ผ้าห่อสีฟ้า ไม่มีชื่อเขียนไว้","the blue wrap — no name written on it"]}
 	if bundle_names.has(k): return t(bundle_names[k][0],bundle_names[k][1])
+	if k.begins_with("coffin_"): return t("โลงไม้ไร้ชื่อ ห่อผ้าขาว","a nameless palm-wood coffin, white cloth strip")
+	if k=="c2_mound_drop": return t("หลุมใหม่บนเนินดินแดง","the fresh plots up the red mound")
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
 	return ""
 func targets()->Array:
@@ -557,7 +559,7 @@ func targets()->Array:
 	match inv.stage:
 		"ch2a1": stage_targets=["boat_hire","c2_crate","c2_shed1","c2_shed2","c2_sala","c2_teak","c2_graves","q_mill","camp_spot","radio","item_heal","item_heal2","shrine"]
 		"ch2a2": stage_targets=["q_relay","chamber_hatch","c2_temple","boat_hire","c2_shed1","c2_teak","camp_spot","radio","item_heal","shrine"]
-		"ch2a3": stage_targets=["c2_sala","sluice","c2_graves","q_relay","c2_temple","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
+		"ch2a3": stage_targets=["c2_sala","sluice","c2_graves","c2_coffin_a","c2_coffin_b","c2_coffin_c","c2_mound_drop","q_relay","c2_temple","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
 		"ch3": stage_targets=["c2_temple","c2_graves","c2_teak","boat_hire","camp_spot","radio","item_heal","shrine"]
 		"ch4": stage_targets=["camp_spot","shrine","boat_hire","radio","item_heal"]
 		"entry": stage_targets=["barrier"]
@@ -615,6 +617,9 @@ func nearest_to_player()->String:
 		if not marks.has(k):continue
 		if k in ["mali","ledger"] and not shop_visible(k):continue
 		if k=="chamber_valve" and has_meta("canon_A4_done"):continue
+		# once the exhumation is agreed the old graves stop being a target — the
+		# coffins beside them are the interactable now, and proximity would steal it
+		if k=="c2_graves" and inv.stage=="ch2a3" and has_meta("canon_C2A3_06"):continue
 		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
 		var diff:Vector3=focus.global_position-p.global_position
 		var flat:=Vector2(diff.x,diff.z)
@@ -801,10 +806,31 @@ func update_party_followers(dt:float):
 			var ap2=a.find_child("AnimationPlayer",true,false)
 			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
 
+func tick_surge(dt):
+	# the second surge runs on a real clock: from the moment Ek opens the water
+	# gate the canal starts climbing. pressure is escalation, never a fail state —
+	# the dead cannot lose, but the living remember how close it was
+	if inv==null or ui==null: return
+	if inv.stage=="ch2a3" and has_meta("canon_C2A3_04") and not has_meta("canon_C2A3_07"):
+		if surge_clock<0.0: surge_clock=0.0
+		surge_clock+=dt
+		var barks:={120:t("กล้า: น้ำขึ้นแล้วนะ เร็วกว่าที่นพคาดไว้ ขยับเข้า!","Kla: the water is up already — faster than Nop reckoned. Move!"),270:t("ขิม: ต้น น้ำเลียขอบคลองแล้วข้างล่าง ครึ่งทางของคืนนี้ผ่านไปแล้ว","Khim: Ton — the water is licking the canal lip down there. Half this night is spent."),360:t("เสียงน้ำเปลี่ยนไปทั้งคลอง — คลื่นถึงเขื่อนแล้ว ของที่ยังไม่ได้ขน จะไม่มีใครได้ขนอีก","The canal's voice changes end to end — the surge is at the dam. Whatever is not moved by now, no one will move again.")}
+		for mark in barks:
+			if surge_clock>=float(mark) and not surge_bark_marks.has(mark):
+				surge_bark_marks.append(mark)
+				ui.say(barks[mark])
+		if ambience: ambience.set_rain_intensity(clampf(0.45+surge_clock/360.0*0.5,0.45,0.95))
+	elif surge_clock>=0.0 and has_meta("canon_C2A3_07"):
+		surge_clock=-1.0
+		surge_bark_marks=[]
+	# coffin props follow story state — cheap enough to check per frame
+	refresh_coffin_props()
+
 func _process(dt):
 	tick_boat_ride(dt)
 	tick_moto_ride(dt)
 	tick_naming_lanterns(dt)
+	tick_surge(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -875,6 +901,12 @@ func _process(dt):
 		var water=world.find_child("Khlong_current",true,false) if world else null
 		if water:
 			var target_y:float={"entry":-0.36,"meet":-0.35,"investigate":-0.33,"compare":-0.29,"decide":-0.27,"listen":-0.22,"rally":-0.16,"fight":-0.12,"rope":-0.12}.get(inv.stage,-0.30)
+			if inv.stage=="ch2a3" and has_meta("canon_C2A3_04"):
+				if not has_meta("canon_C2A3_07"):
+					# the surge climbs in real time while the coffins are carried
+					target_y=lerpf(-0.30,-0.13,clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0))
+				else:
+					target_y=-0.33
 			water.position.y=lerpf(water.position.y,target_y,minf(1.0,dt*0.08))
 		if inv.stage!=_last_saved_stage and inv.stage not in ["","entry"]:
 			_last_saved_stage=inv.stage
@@ -1079,6 +1111,10 @@ func _update_chamber_glows():
 		var near:bool=gi3.global_position.distance_squared_to(p.global_position)<14.0*14.0
 		if gi3.visible!=near: gi3.visible=near
 
+var surge_clock:=-1.0
+var surge_bark_marks:=[]
+var coffin_nodes:={}
+
 func carrying_bundle()->String:
 	for b in ["bundle_fan","bundle_clothes","bundle_blue"]:
 		if ui.inv_items.has(b): return b
@@ -1096,6 +1132,64 @@ func wrong_delivery(spot:String):
 		ui.say(t("อ้อม: ไม่ใช่มัดนี้ต้น ที่นี่รอ%s กลับไปดูที่ลังอีกทีเถอะ","Aom: not this bundle, Ton — this house waits for %s. Check the crate again.")%answer)
 	else:
 		ui.say(t("เขาไม่รับไว้ — ของมัดนี้ไม่ใช่ของบ้านนี้ ลองนึกจากสิ่งที่เขาเล่าแล้วกลับไปดูที่ลังอีกที","They don't take it — this bundle doesn't belong to this house. Recall what they told you, then look at the crate again."))
+
+func coffins_done()->int:
+	var n:=0
+	for f in ["sq_coffin_a","sq_coffin_b","sq_coffin_c"]:
+		if has_meta(f): n+=1
+	return n
+
+func carrying_coffin()->String:
+	for c in ["coffin_a","coffin_b","coffin_c"]:
+		if ui.inv_items.has(c): return c
+	return ""
+
+func refresh_coffin_props():
+	# the three plain coffins wait by the old graves once the village agrees to
+	# move them; delivered ones rest on the mound, carried ones ride the shoulder
+	if not is_inside_tree(): return
+	var active:bool=inv.stage=="ch2a3" and has_meta("canon_C2A3_06") and coffins_done()<3
+	var grave_pos:={"coffin_a":Vector3(9.2,0.35,91.6),"coffin_b":Vector3(10.4,0.35,92.2),"coffin_c":Vector3(9.6,0.35,93.3)}
+	for cid in ["coffin_a","coffin_b","coffin_c"]:
+		var flag:String="sq_"+cid
+		var node:Node3D=coffin_nodes.get(cid)
+		if node==null or not is_instance_valid(node):
+			node=Node3D.new();node.name="c2_"+cid
+			node.position=grave_pos[cid]
+			add_child(node)
+			coffin_nodes[cid]=node
+			# a simple palm-wood coffin: long low box, rope lashings, white cloth strip
+			var body:=MeshInstance3D.new()
+			var bm:=BoxMesh.new();bm.size=Vector3(0.55,0.32,1.7)
+			body.mesh=bm
+			var bmat:=StandardMaterial3D.new();bmat.albedo_color=Color(0.48,0.36,0.2);bmat.roughness=0.85
+			body.material_override=bmat
+			body.position.y=0.16
+			node.add_child(body)
+			var cloth:=MeshInstance3D.new()
+			var cm:=BoxMesh.new();cm.size=Vector3(0.57,0.05,0.4)
+			cloth.mesh=cm
+			var cmat2:=StandardMaterial3D.new();cmat2.albedo_color=Color(0.9,0.88,0.8)
+			cloth.material_override=cmat2
+			cloth.position=Vector3(0,0.33,0.2)
+			node.add_child(cloth)
+		var should:bool=active and not has_meta(flag) and not ui.inv_items.has(cid)
+		node.visible=should
+		if should:
+			marks["c2_"+cid]=node
+		elif marks.has("c2_"+cid):
+			marks.erase("c2_"+cid)
+	# the mound delivery point exists whenever the evacuation is on
+	var drop:Node3D=coffin_nodes.get("drop")
+	if drop==null or not is_instance_valid(drop):
+		drop=Node3D.new();drop.name="c2_mound_drop"
+		drop.position=Vector3(16.5,1.35,92.2)
+		add_child(drop)
+		coffin_nodes["drop"]=drop
+	if active:
+		marks["c2_mound_drop"]=drop
+	elif marks.has("c2_mound_drop"):
+		marks.erase("c2_mound_drop")
 
 func ch2plus_guide_target()->String:
 	# next un-fired trigger in the chapter 2-4 chains, mirroring the interact
@@ -1123,6 +1217,12 @@ func ch2plus_guide_target()->String:
 			if not has_meta("canon_C2A3_01"): return "c2_sala"
 			if not has_meta("canon_C2A3_04"): return "sluice"
 			if not has_meta("canon_C2A3_06"): return "c2_graves"
+			# the evacuation fetch loop — coffins before the water gate answer
+			if coffins_done()<3:
+				if carrying_coffin()!="": return "c2_mound_drop"
+				for cf in ["a","b","c"]:
+					if not has_meta("sq_coffin_"+cf) and not ui.inv_items.has("coffin_"+cf): return "c2_coffin_"+cf
+				return "c2_mound_drop"
 			if not has_meta("canon_C2A3_07"): return "sluice"
 			if not has_meta("canon_C2A3_10"): return "c2_temple"
 			if not has_meta("canon_C2A3_14"): return "c2_teak"
@@ -1187,6 +1287,9 @@ func update_objective():
 		else: obj=t("ไปที่ต้นตะเคียน เรียกชื่อคนที่รอ","Go to the teak and call the waiting one's name")
 	elif inv.stage=="ch2a3":
 		if not has_meta("canon_C2A3_04"): obj=t("เตรียมรับน้ำคลื่นสอง: ศาลา ประตูน้ำ หลุมศพ","Prepare for the second surge: the sala, the water gate, the graves")
+		elif has_meta("canon_C2A3_06") and coffins_done()<3:
+			if carrying_coffin()!="": obj=t("แบกโลงขึ้นเนินดินแดง น้ำกำลังขึ้น","Carry the coffin up the red mound — the water is rising")+"   %d / 3"%coffins_done()
+			else: obj=t("ขนโลงขึ้นเนินก่อนน้ำมา — หยิบที่หลุมเก่า ทีละใบ","Move the coffins up before the water — fetch them one by one")+"   %d / 3"%coffins_done()
 		elif not has_meta("canon_C2A3_10"): obj=t("อพยพคนและขนศพขึ้นเนินก่อนน้ำมา","Evacuate people and move the dead up the mound before the water")
 		else: obj=t("ปิดท้ายที่ตะเคียนกับที่พัก","Close the chapter at the teak and the camp")
 	elif inv.stage=="ch3":
@@ -2926,6 +3029,39 @@ func interact():
 				inv.stage="ch3"
 				save_game()
 				start_canon(close_seq,"ch2_done")
+		"c2_coffin_a","c2_coffin_b","c2_coffin_c":
+			if inv.stage=="ch2a3":
+				if carrying_coffin()!="" or carrying_bundle()!="":
+					ui.say(t("แบกอยู่แล้ว — ทีละชิ้น ของคนตายไม่ควรแบกซ้อน","Already carrying — one at a time. The dead should not be stacked."))
+				else:
+					var cid2:=nearest.trim_prefix("c2_")
+					ui.add_inventory(cid2,t("โลงไม้ไร้ชื่อ ห่อผ้าขาว","a nameless palm-wood coffin, white cloth strip"))
+					p.carrying_heavy=true
+					refresh_coffin_props()
+					save_game()
+					ui.say(t("โลงเบากว่าที่คิด — กล้าเคยพูดไว้ เบาเพราะมีคนช่วยแบกเยอะ แต่ตอนนี้มึงแบกคนเดียว ขึ้นเนินไปทีละก้าว","The coffin is lighter than expected — Kla once said it is light because many hands share it. Right now it is yours alone. Up the mound, one step at a time."))
+		"c2_mound_drop":
+			if inv.stage=="ch2a3":
+				var carried_c:=carrying_coffin()
+				if carried_c=="":
+					ui.say(t("หลุมใหม่รออยู่บนเนิน พร้อมป้ายไม้ที่ยังว่าง — ไปหยิบโลงที่หลุมเก่าก่อน","The fresh plots wait up here, blank wooden boards beside them — fetch a coffin from the old graves first."))
+				else:
+					ui.remove_inventory(carried_c)
+					p.carrying_heavy=false
+					set_meta("sq_"+carried_c,true)
+					var moved:=coffins_done()
+					refresh_coffin_props()
+					if moved>=3:
+						var fast:bool=surge_clock>=0.0 and surge_clock<300.0
+						if fast:
+							inv.trust+=1
+							ui.say(t("ครบสามแล้ว น้ำยังไม่ทันขึ้นถึงข้อเท้าเลย กล้าหอบยืนมอง: ทันเว้ย ทั้งหมู่บ้านขึ้นเนินก่อนน้ำ ครั้งแรกในประวัติศาสตร์ของตาล่าง","All three — and the water has not even reached your ankles. Kla stands panting: made it. The whole village up the mound before the water. First time in Ta Lang history."))
+						else:
+							ui.say(t("ครบสามแล้ว น้ำเลียรอยเท้าอยู่ข้างล่าง อีกนิดเดียว — แต่ของทุกชิ้นอยู่บนเนินแล้ว ไม่มีใครนอนค้างใต้น้ำอีกต่อไป","All three — the water is licking at footprints below. Close — but everything that matters is up the mound now. Nobody sleeps under the water again."))
+						ui.say(t("(น้ำกำลังมา — กลับไปที่ประตูน้ำ)","(the water is coming — get back to the water gate)"))
+					else:
+						ui.say(t("วางโลงลงหลุมใหม่ ข้างๆป้ายไม้ที่รอเขียนชื่อ ยังเหลืออีก %d ใบที่หลุมเก่า"%(3-moved),"You lower the coffin into the fresh plot beside a blank name board. %d more wait at the old graves."%(3-moved)))
+					save_game()
 		"c2_graves":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_13"):
 				set_meta("canon_C2A1_13",true)
@@ -3084,6 +3220,9 @@ func interact():
 					if canon_scene_exists(cid): sluice_seq.append(cid)
 				save_game()
 				start_canon(sluice_seq,"plain")
+			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_06") and not has_meta("canon_C2A3_07") and coffins_done()<3:
+				ui.say(t("เอกส่ายหน้า: ประตูน้ำรอได้อีกนิด แต่หลุมรอไม่ได้ — ขนโลงขึ้นเนินให้หมดก่อน น้ำมันไม่เลือกว่าจะท่วมใคร","Ek shakes his head: the gate can wait a little — the graves cannot. Move the coffins up the mound first. The water does not choose who it covers."))
+				ui.say(t("(ขนโลงทั้งสามขึ้นเนินดินแดงก่อน แล้วค่อยกลับมา)","(move all three coffins up the red mound first, then come back)"))
 			elif inv.stage=="ch2a3" and has_meta("canon_C2A3_06") and not has_meta("canon_C2A3_07"):
 				set_meta("canon_C2A3_07",true)
 				var surge_seq:Array=[]
