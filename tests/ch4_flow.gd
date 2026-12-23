@@ -43,6 +43,15 @@ func run():
 	await poke_mark(game,"shrine")
 	ck(game.has_meta("canon_C4A2_01"),"asking fired")
 	await poke_mark(game,"shrine")
+	ck(game.allowed_choices.has("name_watcher_correct"),"naming night offers the choice sheet")
+	# the player's own name is the trap answer — it must be refused
+	game.act("name_watcher_wrong_a")
+	for i in 8: await process_frame
+	ck(not game.has_meta("canon_C4A3_01"),"own-name trap refused")
+	await poke_mark(game,"shrine")
+	game.act("name_watcher_correct")
+	for i in 8: await process_frame
+	await drain_canon(game)
 	ck(game.has_meta("canon_C4A3_01"),"naming fired")
 	await poke_mark(game,"camp_spot")
 	ck(game.has_meta("canon_C4A3_04"),"series close fired")

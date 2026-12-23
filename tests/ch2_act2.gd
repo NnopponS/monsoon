@@ -53,8 +53,21 @@ func run():
 	# cook at Ta Lang: 10-11 — needs second shed1 visit in ch2a2
 	await poke(game,Vector3(8.5,0.5,70.5))
 	ck(game.has_meta("canon_C2A2_10"),"cook fired the name")
-	# teak climax: 12-15
+	# teak climax: the naming is the player's act, not a cutscene
 	await poke(game,Vector3(10.5,0.4,88.5))
+	ck(game.allowed_choices.has("name_teak_correct"),"teak offers the naming sheet")
+	# wrong name first: refused, no canon, game continues
+	game.act("name_teak_wrong_a")
+	for i in 8: await process_frame
+	ck(not game.has_meta("canon_C2A2_12"),"wrong name refused at the teak")
+	ck(game.inv.stage=="ch2a2","wrong name does not advance the act")
+	# correct name: the climax chain fires
+	await poke(game,Vector3(10.5,0.4,88.5))
+	ck(game.allowed_choices.has("name_teak_correct"),"teak naming retryable after a wrong name")
+	game.act("name_teak_correct")
+	for i in 8: await process_frame
+	await drain_canon(game)
 	ck(game.has_meta("canon_C2A2_12"),"teak climax fired the naming")
+	ck(game.inv.stage=="ch2a3","correct name advances to act 3")
 	print("CH2 ACT2: ",asserts," checks; ",errors.size()," failed. ",errors)
 	quit(1 if errors.size()>0 else 0)

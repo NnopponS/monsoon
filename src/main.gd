@@ -1460,6 +1460,16 @@ func sheet(id:String,feedback:String=""):
 			for dest in dests:
 				opts.append(["boat_"+dest[0],t(dest[1],dest[2])])
 			opts.append(["back_game",t("ไม่ไปไหน อยู่นี่แหละ","Nowhere — staying here")])
+		"naming_teak":
+			tag=t("ตาล่าง  /  ต้นตะเคียน","TA LANG  /  THE OLD TEAK")
+			title=t("เรียกชื่อคนที่รอ","Speak the waiting one's name")
+			body=t("น้ำในคลองนิ่งสนิท เงาตรงโคนตะเคียนหันมาช้าๆ ทั้งปาร์ตี้จ้องมึง — ทุกเบาะที่เก็บมา ตอนนี้คือคำตอบเดียวที่มันรอ เรียกผิด มันจะไม่โกรธ แต่มันจะรอต่อไปอีก","The canal goes dead still. The shape by the teak turns slowly. The whole party is watching you — every clue you gathered comes down to the one answer it waits for. A wrong name will not anger it. It will simply wait on.")
+			opts=[["name_teak_correct",t("น้ำหวาน สุขใจดี","Namwan Sukjaidee")],["name_teak_wrong_a",t("น้ำผึ้ง สุขใจดี","Namphueng Sukjaidee")],["name_teak_wrong_b",t("น้ำหวาน ใจแก้ว","Namwan Jaikaew")],["name_teak_wrong_c",t("น้ำพริ้ม สุขใจดี","Namphrim Sukjaidee")],["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")]]
+		"naming_watcher":
+			tag=t("คืนเรียกชื่อ  /  ศาลาริมคลอง","NAMING NIGHT  /  THE CANAL SHRINE")
+			title=t("ชื่อของสิ่งที่เฝ้าคลอง","The name of what watches the canal")
+			body=t("ตะเกียงลอยเต็มคลอง ทั้งตำบลเงียบ ของเก่ายืนอยู่กลางวงแสง ร้อยปีที่มันเฝ้าคลองนี้โดยไม่มีใครเรียกมัน — เบาะจากทั้งตำบลรวมกันเป็นชื่อเดียว พูดมันออกไปให้คลองได้ยิน","Lanterns crowd the canal. The whole district holds its breath. The old one stands in the ring of light — a hundred years watching this water, unnamed. The clues from every house gather into one name. Say it so the canal can hear.")
+			opts=[["name_watcher_correct",t("ช่างตาล","Tan the woodworker")],["name_watcher_wrong_a",t("ช่างต้น","Ton the woodworker")],["name_watcher_wrong_b",t("ช่างทอง","Thong the woodworker")],["name_watcher_wrong_c",t("ช่างถนอม","Thanom the woodworker")],["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")]]
 		"c2crate":
 			tag=t("ตาล่าง  /  ท่าน้ำ","TA LANG  /  THE PIER")
 			title=t("ลังของที่เหลือ","The crate of what is left")
@@ -2075,6 +2085,42 @@ func act(code:String):
 			save_game()
 		back_from_sheet()
 		ui.say(t("วางมัดคืนลังอย่างระวัง","You set the bundle back in the crate, carefully."))
+		return
+	if code.begins_with("name_teak_") or code.begins_with("name_watcher_"):
+		var site:="teak" if code.begins_with("name_teak_") else "watcher"
+		if code.ends_with("_correct"):
+			back_from_sheet()
+			if site=="teak":
+				set_meta("canon_C2A2_12",true)
+				var climax_seq:Array=[]
+				for cid in ["C2A2-12","C2A2-13","C2A2-14","C2A2-15"]:
+					if canon_scene_exists(cid): climax_seq.append(cid)
+				inv.trust+=2
+				inv.stage="ch2a3"
+				save_game()
+				start_canon(climax_seq,"plain")
+			else:
+				set_meta("canon_C4A3_01",true)
+				var naming_seq:Array=[]
+				for cid in ["C4A3-01","C4A3-02","C4A3-03"]:
+					if canon_scene_exists(cid): naming_seq.append(cid)
+				inv.trust+=2
+				save_game()
+				spawn_naming_lanterns()
+				start_canon(naming_seq,"plain")
+			return
+		# a wrong name is not a failure state — the dead are patient, the water is not
+		var wkey:="namewrong_"+site
+		var wtries:=int(get_meta(wkey,0))+1
+		set_meta(wkey,wtries)
+		back_from_sheet()
+		if code=="name_watcher_wrong_a":
+			ui.say(t("เงานั้นสั่นเบาๆ แล้วนิ่งไป ขิมกระซิบ: นั่นชื่อมึงต้น ไม่ใช่ของมัน ชื่อของมันอยู่ในสิ่งที่หมู่บ้านนี้ตั้งไว้ทุกวัน","The shape shivers, then stills. Khim whispers: that is YOUR name, Ton, not its name. Its name hides in what this village built every single day."))
+		elif wtries>=2:
+			var hint2:=t("อ้อม: ต้น ระวังๆ — นึกจากเบาะก่อน ครึ่งแรกของชื่ออยู่ในสมุดรหัสช่าง ครึ่งหลังพ่อเขาตั้งไว้","Aom: Ton, careful — recall the clues first. Half the name is in the locker ledger; the other half her father gave her.") if site=="teak" else t("อ้อม: ลองนึกสิ หมู่บ้านนี้ชื่ออะไร คลองนี้ชื่ออะไร ชื่อมันอยู่ตรงหน้าเรามาร้อยปีแล้ว","Aom: think — what is this village called, what is this canal called. Its name has been in front of us for a hundred years.")
+			ui.say(hint2)
+		else:
+			ui.say(t("เงานั้นหดลงเล็กน้อย เหมือนคนถูกเรียกผิดชื่อแล้วได้แต่ยืนรอ น้ำในคลองสั่นเป็นระลอก ไม่มีใครกล้าหายใจ","The shape shrinks a little, like someone called by the wrong name who can only wait on. The canal shivers in rings. Nobody dares breathe."))
 		return
 	if code.begins_with("boat_") and code.length()>5:
 		boat_travel(code.trim_prefix("boat_"))
@@ -2860,14 +2906,9 @@ func interact():
 					if canon_scene_exists(cid): teak_seq.append(cid)
 				start_canon(teak_seq,"plain")
 			elif inv.stage=="ch2a2" and has_meta("canon_C2A2_10") and not has_meta("canon_C2A2_12"):
-				set_meta("canon_C2A2_12",true)
-				var climax_seq:Array=[]
-				for cid in ["C2A2-12","C2A2-13","C2A2-14","C2A2-15"]:
-					if canon_scene_exists(cid): climax_seq.append(cid)
-				inv.trust+=2
-				inv.stage="ch2a3"
-				save_game()
-				start_canon(climax_seq,"plain")
+				# canon: the unnamed dead cannot be fought — they are named.
+				# the name is the player's to speak; the clues were the chapter.
+				sheet("naming_teak")
 			elif inv.stage=="ch3" and has_meta("canon_C3A1_04") and not has_meta("canon_C3A2_01"):
 				set_meta("canon_C3A2_01",true)
 				var commun_seq:Array=[]
@@ -3032,14 +3073,8 @@ func interact():
 				save_game()
 				start_canon(ask_seq,"plain")
 			elif inv.stage=="ch4" and has_meta("canon_C4A2_01") and not has_meta("canon_C4A3_01"):
-				set_meta("canon_C4A3_01",true)
-				var naming_seq:Array=[]
-				for cid in ["C4A3-01","C4A3-02","C4A3-03"]:
-					if canon_scene_exists(cid): naming_seq.append(cid)
-				inv.trust+=2
-				save_game()
-				spawn_naming_lanterns()
-				start_canon(naming_seq,"plain")
+				# the last naming of the series — the player speaks it themselves
+				sheet("naming_watcher")
 			else:try_offer_at_shrine()
 		"sluice":
 			if inv.stage=="ch2a3" and has_meta("canon_C2A3_01") and not has_meta("canon_C2A3_04"):
