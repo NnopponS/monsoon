@@ -10,6 +10,10 @@ var carrying_heavy := false
 var ignore_look_until := 0
 var look_scale := 1.0
 var touch_origin := Vector2.ZERO
+var touch_sprint := false
+var external_touch_pad := false
+var invert_y := false
+var deadzone := 0.15
 
 func _ready():
 	collision_layer = 2
@@ -67,7 +71,7 @@ func _unhandled_input(ev):
 		if Time.get_ticks_msec()>ignore_look_until and ev.relative.length()<200.0: look_delta(ev.relative)
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			if ev.position.x < get_viewport().get_visible_rect().size.x * 0.46 and touch_walk == -1:
+			if not external_touch_pad and ev.position.x < get_viewport().get_visible_rect().size.x * 0.46 and touch_walk == -1:
 				touch_walk = ev.index
 				touch_origin = ev.position
 			elif touch_look == -1: touch_look = ev.index
@@ -78,7 +82,7 @@ func _unhandled_input(ev):
 			if touch_look == ev.index: touch_look = -1
 	if ev is InputEventScreenDrag:
 		if touch_look == ev.index: look_delta(ev.relative * 2.0)
-		if touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
+		if not external_touch_pad and touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
 
 var step_player:AudioStreamPlayer=null
 var _lantern:SpotLight3D=null
@@ -114,16 +118,27 @@ func _physics_process(dt):
 	if keyturn!=0.0: look_delta(Vector2(keyturn*dt*750.0,0))
 	var d := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))) + stick
 	d += Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	var pad_sprint := false
 	var ids := Input.get_connected_joypads()
 	if not ids.is_empty():
 		var id:int=ids[0]
+		var dz:=clampf(deadzone,0.05,0.45)
 		var move := Vector2(Input.get_joy_axis(id,JOY_AXIS_LEFT_X),Input.get_joy_axis(id,JOY_AXIS_LEFT_Y))
-		if move.length()>0.2: d += move
+		var mlen:=move.length()
+		if mlen>dz:
+			d += move.normalized() * clampf((mlen-dz)/(1.0-dz),0.0,1.0)
 		var look := Vector2(Input.get_joy_axis(id,JOY_AXIS_RIGHT_X),Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y))
-		if look.length()>0.18: look_delta(look*dt*700.0)
+		var llen:=look.length()
+		if llen>dz:
+			var mag:=clampf((llen-dz)/(1.0-dz),0.0,1.0)
+			var curved:=look.normalized() * (mag * mag)
+			if invert_y: curved.y = -curved.y
+			look_delta(curved*dt*920.0)
+		if host_game!=null and host_game.get("input_cfg")!=null:
+			pad_sprint=host_game.input_cfg.is_held("sprint")
 	d = d.limit_length()
 	var v := transform.basis * Vector3(d.x,0,d.y)
-	var speed := 5.5 if Input.is_key_pressed(KEY_SHIFT) else 3.85
+	var speed := 5.5 if (Input.is_key_pressed(KEY_SHIFT) or touch_sprint or pad_sprint) else 3.85
 	var host := get_parent()
 	var rpg_ref = host.get("rpg") if host else null
 	# a dead person's bundle rides on the shoulder, not in the pocket — no sprinting with it

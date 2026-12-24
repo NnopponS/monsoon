@@ -1,9 +1,8 @@
-[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://bptyij1a5bomi"]
 
 [sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_master"]
 ceiling_db = -1.0
 threshold_db = -3.0
-soft_clip_db = 2.0
 
 [sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_vo"]
 threshold = -18.0
@@ -19,7 +18,6 @@ band_db/10000_hz = -6.0
 
 [sub_resource type="AudioEffectReverb" id="AudioEffectReverb_ghost"]
 room_size = 0.52
-damping = 0.5
 dry = 0.94
 wet = 0.16
 

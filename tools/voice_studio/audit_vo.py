@@ -130,7 +130,7 @@ def main() -> None:
 
         missing = [r["id"] for r in res if r.get("missing")]
         errors = [(r["id"], r.get("error")) for r in res if r.get("error")]
-        bad_fmt = [(r["id"], r.get("sr"), r.get("ch"), r.get("fmt")) for r in res if not r.get("missing") and not r.get("error") and (r["sr"] != 48000 or r["ch"] != 1 or r["fmt"] != "OGG")]
+        bad_fmt = [(r["id"], r.get("sr"), r.get("ch"), r.get("fmt")) for r in res if not r.get("missing") and not r.get("error") and (r["sr"] not in (32000, 48000) or r["ch"] != 1 or r["fmt"] != "OGG")]
         valid = [r for r in res if not r.get("missing") and not r.get("error")]
         silent = [(r["id"], round(r["dur"], 2), round(r["rms_db"], 1)) for r in valid if r["rms_db"] <= -25.0 or r["dur"] < 0.28]
         clipped = [(r["id"], round(r["pk_db"], 2)) for r in valid if r["pk_db"] > -0.8]

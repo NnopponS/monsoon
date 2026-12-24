@@ -28,8 +28,10 @@ func _ready() -> void:
 	emitting = true
 
 var host: Node3D = null
+var quality_scale: float = 1.0
 
 func _process(_dt: float) -> void:
 	if host:
 		var hp := host.global_position
 		global_position = Vector3(hp.x, hp.y + 0.06, hp.z)
+	amount_ratio = clampf(quality_scale, 0.15, 1.0)

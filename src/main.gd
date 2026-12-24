@@ -107,6 +107,14 @@ var look_step:=1
 var quality_step:=1  # 0 low, 1 standard, 2 high
 var menu_parent:="cover"
 var controls_parent:="pause"
+const InputConfigScript = preload("res://src/input_config.gd")
+const ControlsUIScript = preload("res://src/controls_ui.gd")
+const TouchControlsScript = preload("res://src/touch_controls.gd")
+var input_cfg:InputConfig=null
+var controls_ui=null
+var touch_controls=null
+var _controls_return_page:=""
+var _touch_return_page:=""
 var synth:AudioStreamPlayer
 var field_effect:OmniLight3D
 var busy:=false
@@ -117,7 +125,9 @@ var banter_clock:=40.0
 var cinematics=null
 
 func _ready():
+	input_cfg=InputConfigScript.new()
 	combat_pad=not Input.get_connected_joypads().is_empty()
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	get_window().size_changed.connect(sync_scale)
 	sync_scale()
 	world=load("res://src/khlong_tan.gd").new()
@@ -145,6 +155,7 @@ func _ready():
 	splash.host=p
 	add_child(splash)
 	set_meta("rain_fall",rain)
+	set_meta("rain_splash",splash)
 	p.host_game=self
 	var shrine_mark:=Node3D.new();shrine_mark.name="shrine";shrine_mark.position=Vector3(0,0.45,36.95)
 	add_child(shrine_mark);marks["shrine"]=shrine_mark
@@ -460,6 +471,15 @@ func _ready():
 	add_child(melee_player)
 	ensure_viewmodel()
 	setup_knock_sound()
+	ui.input_cfg_ref=input_cfg
+	controls_ui=ControlsUIScript.new()
+	controls_ui.name="ControlsUI"
+	add_child(controls_ui)
+	controls_ui.setup(self)
+	touch_controls=TouchControlsScript.new()
+	touch_controls.name="TouchControls"
+	add_child(touch_controls)
+	touch_controls.setup(self)
 	load_options()
 	if ResourceLoader.exists(ROOM_CLIENT_PATH):
 		room_client=load(ROOM_CLIENT_PATH).new()
@@ -879,7 +899,12 @@ func _process(dt):
 		var any_vo:bool=(vo_player!=null and vo_player.playing) or (opening!=null and opening.vo_pl!=null and opening.vo_pl.playing)
 		audio_mix.set_vo_playing(any_vo)
 		audio_mix.tick(dt)
-	_update_chamber_glows()
+	if input_cfg!=null:
+		for trig_tok in input_cfg.poll_trigger_edges():
+			combat_pad=true
+			var taid:String=input_cfg.action_for_token(trig_tok)
+			if taid!="": handle_pad_action(taid)
+	_update_chamber_glows(dt)
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
 	# interact buffer: a press fired a hair too early still counts when the target
@@ -1096,10 +1121,11 @@ func _process(dt):
 		ui.prompt.visible=false
 	elif climb_wins:
 		ui.prompt.visible=true
-		ui.prompt.text=("[ E ]   "+(t("ปีนลง","Climb down") if cp.get("down",false) else t("ปีนขึ้นบ้าน","Climb up")))
+		var c_cue:String=t("แตะ · ","Tap · ") if (DisplayServer.is_touchscreen_available() or (touch_controls!=null and touch_controls.is_play_hud_active())) else ((input_cfg.glyph_for("interact")+"   ") if (combat_pad and input_cfg!=null) else "[ E ]   ")
+		ui.prompt.text=(c_cue+(t("ปีนลง","Climb down") if cp.get("down",false) else t("ปีนขึ้นบ้าน","Climb up")))
 	elif nearest!="":
 		ui.prompt.visible=true
-		var cue:String=t("แตะสำรวจ · ","Tap · ") if DisplayServer.is_touchscreen_available() else "[ E ]   "
+		var cue:String=t("แตะสำรวจ · ","Tap · ") if (DisplayServer.is_touchscreen_available() or (touch_controls!=null and touch_controls.is_play_hud_active())) else ((input_cfg.glyph_for("interact")+"   ") if (combat_pad and input_cfg!=null) else "[ E ]   ")
 		ui.prompt.text=cue+item_name(nearest)
 	else:
 		ui.prompt.visible=false
@@ -1148,18 +1174,28 @@ func climb_house(cp:Dictionary):
 
 var _chamber_glows:Array=[]
 var _item_glows:Array=[]
+var _dist_lights:Array=[]
 var _glow_scan_done:=false
 var _surface_nodes:Array=[]
 var _surface_scan_done:=false
 var _surface_hidden:=false
+var _cull_clock:=0.0
 
-func _update_chamber_glows():
+func _update_chamber_glows(dt:float=0.05):
 	if not _glow_scan_done:
 		_glow_scan_done=true
 		for gl2 in find_children("chamber_candle_glow","OmniLight3D",true,false):
 			_chamber_glows.append(gl2)
 		for gi2 in find_children("item_pickup_glow","OmniLight3D",true,false):
 			_item_glows.append(gi2)
+		if is_instance_valid(world):
+			for dname in ["Outskirts","TaLang"]:
+				var dn:=world.find_child(dname,true,false)
+				if dn:
+					for dl in dn.find_children("*","OmniLight3D",true,false):
+						if dl is OmniLight3D and dl not in _chamber_glows and dl not in _item_glows:
+							_dist_lights.append(dl)
+	_cull_clock-=dt
 	var underground:bool=p.global_position.y<-1.2
 	# milestone B culling: underground the chamber is fully enclosed, so every
 	# surface district mesh is provably invisible — hide the lot and restore on
@@ -1175,12 +1211,37 @@ func _update_chamber_glows():
 		_surface_hidden=underground
 		for sn in _surface_nodes:
 			if is_instance_valid(sn):sn.visible=not underground
+	if _cull_clock>0.0:
+		return
+	_cull_clock=0.20
+	# Pause rain GPU particles while underground or inside Ton's prologue room.
+	var want_rain:bool=(not underground) and (page!="p00")
+	for rk in ["rain_fall","rain_splash"]:
+		if has_meta(rk):
+			var rp=get_meta(rk)
+			if is_instance_valid(rp) and rp is GPUParticles3D:
+				if (rp as GPUParticles3D).emitting!=want_rain:
+					(rp as GPUParticles3D).emitting=want_rain
+	# Hide TaLang settlement when far north unless riding the canal boat.
+	if not underground and is_instance_valid(world):
+		var tl:=world.find_child("TaLang",true,false) as Node3D
+		if tl:
+			var show_tl:bool=(p.global_position.z>=34.0) or boat_riding
+			if tl.visible!=show_tl:
+				tl.visible=show_tl
 	for gl3 in _chamber_glows:
 		if is_instance_valid(gl3) and gl3.visible!=underground: gl3.visible=underground
+	var max_item_sq:float=14.0*14.0
 	for gi3 in _item_glows:
 		if not is_instance_valid(gi3): continue
-		var near:bool=gi3.global_position.distance_squared_to(p.global_position)<14.0*14.0
+		var near:bool=(not underground) and gi3.global_position.distance_squared_to(p.global_position)<max_item_sq
 		if gi3.visible!=near: gi3.visible=near
+	var light_dist:float=[24.0,36.0,58.0][clampi(quality_step,0,2)]
+	var max_light_sq:float=light_dist*light_dist
+	for dl3 in _dist_lights:
+		if not is_instance_valid(dl3): continue
+		var lnear:bool=(not underground) and dl3.global_position.distance_squared_to(p.global_position)<max_light_sq
+		if dl3.visible!=lnear: dl3.visible=lnear
 
 var surge_clock:=-1.0
 var surge_bark_marks:=[]
@@ -1410,22 +1471,77 @@ func load_options():
 	if config.load(OPTIONS_FILE)==OK:
 		ui.th=bool(config.get_value("player","thai",true))
 		knock_audio=bool(config.get_value("player","knocks",true))
-		quality_step=int(config.get_value("player","quality",1))
+		quality_step=clampi(int(config.get_value("player","quality",1)),0,2)
 		look_step=clampi(int(config.get_value("player","look",1)),0,2)
 		reduced_motion=bool(config.get_value("player","reduced_motion",false))
+		if input_cfg!=null: input_cfg.load_from_config(config)
+		if touch_controls!=null: touch_controls.load_from_config(config)
+	elif OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+		quality_step=0
 	apply_quality()
 	p.look_scale=LOOK_STEPS[look_step]
 	ui.reduced_motion=reduced_motion
+	refresh_control_prompts()
+
+func _on_joy_connection_changed(dev_id:int, connected:bool):
+	if input_cfg!=null:
+		if connected:
+			input_cfg.note_device(dev_id)
+			combat_pad=true
+		else:
+			input_cfg.refresh_connected()
+			if Input.get_connected_joypads().is_empty():
+				combat_pad=false
+	refresh_control_prompts()
+
+func refresh_control_prompts():
+	if input_cfg!=null and p!=null:
+		p.deadzone=input_cfg.deadzone()
+		p.invert_y=input_cfg.invert_y
+	if ui!=null and ui.has_method("invalidate_controls_legend"):
+		ui.invalidate_controls_legend()
+		if page=="controls":
+			ui.show_controls_legend(get_viewport().get_visible_rect().size.y<=520 or get_viewport().get_visible_rect().size.x<get_viewport().get_visible_rect().size.y)
+	if rpg_ui!=null and rpg_ui.has_method("refresh_hud"):
+		rpg_ui.refresh_hud()
+	if inv!=null and inv.stage=="fight" and not ui.modal:
+		combat_hud()
 
 func apply_quality():
-	# low: upscale harder and dim far detail; high: full resolution with every shadow.
-	# the viewport scaler is the cheapest large win on weak GPUs (audit milestone B)
+	# low: upscale harder, sparse rain, no dynamic shadows; high: full resolution with shadows.
+	quality_step=clampi(quality_step,0,2)
 	var vp:=get_viewport()
-	vp.scaling_3d_scale=[0.6,0.75,1.0][quality_step]
+	vp.scaling_3d_scale=[0.62,0.80,1.0][quality_step]
+	var rain_scales:Array[float]=[0.35,0.70,1.0]
+	var splash_scales:Array[float]=[0.25,0.60,1.0]
+	if has_meta("rain_fall"):
+		var rf=get_meta("rain_fall")
+		if is_instance_valid(rf): rf.set("quality_scale",rain_scales[quality_step])
+	if has_meta("rain_splash"):
+		var rs=get_meta("rain_splash")
+		if is_instance_valid(rs): rs.set("quality_scale",splash_scales[quality_step])
 	if world:
+		var sun:=world.get("_sun") as DirectionalLight3D if "_sun" in world else null
+		if sun==null:
+			for dl in world.find_children("*","DirectionalLight3D",true,false):
+				sun=dl as DirectionalLight3D;break
+		if sun!=null:
+			sun.shadow_enabled=(quality_step>0)
+			if quality_step>0:
+				sun.directional_shadow_max_distance=18.0 if quality_step==1 else 28.0
 		for n in world.find_children("*","OmniLight3D",true,false):
 			var lamp:=n as OmniLight3D
 			if lamp.omni_range<7.0:lamp.shadow_enabled=(quality_step==2)
+		var vrange:float=[62.0,95.0,150.0][quality_step]
+		for dname in ["Outskirts","TaLang"]:
+			var dn:=world.find_child(dname,true,false)
+			if dn:
+				for mi in dn.find_children("*","MeshInstance3D",true,false):
+					var m:=mi as MeshInstance3D
+					if m.name=="TaLang_current" or "water" in m.name.to_lower():
+						m.visibility_range_end=0.0
+					else:
+						m.visibility_range_end=vrange
 		set_meta("quality",quality_step)
 
 func save_options():
@@ -1435,6 +1551,8 @@ func save_options():
 	config.set_value("player","knocks",knock_audio)
 	config.set_value("player","look",look_step)
 	config.set_value("player","reduced_motion",reduced_motion)
+	if input_cfg!=null: input_cfg.save_to_config(config)
+	if touch_controls!=null: touch_controls.save_to_config(config)
 	var status:=config.save(OPTIONS_FILE)
 	if status!=OK:push_warning("Could not save MONSOON preferences: "+error_string(status))
 
@@ -1496,6 +1614,7 @@ func cancel_latch_view():
 func finish_latch_view():
 	if not latch_return:return
 	cancel_latch_view()
+	if input_cfg!=null: input_cfg.rumble(0.28,0.22,0.12)
 	if page=="":
 		ui.dot.show()
 		ui.say(t("เอก: สลักหลุดแล้ว","Ek: The bolt’s free."))
@@ -1702,22 +1821,29 @@ func sheet(id:String,feedback:String=""):
 			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=feedback
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")],["dossier",t("แฟ้มภาคสนาม · แผนที่ / เควสต์ / สกิล","Field Dossier · Map / Quests / Skills")]]
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")],["dossier",t("แฟ้มภาคสนาม · แผนที่ / เควสต์ / สกิล","Field Dossier · Map / Quests / Skills")],["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)")],["touch_editor",t("จัดปุ่มมือถือ","Edit Mobile Buttons")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
+			var tm_id:String=touch_controls.touch_mode if touch_controls!=null else "auto"
+			var tm_lbl:String={"auto":t("อัตโนมัติ","Auto"),"on":t("เปิด","On"),"off":t("ปิด","Off")}[tm_id]
+			var gm_id:String=input_cfg.glyph_mode if input_cfg!=null else "auto"
+			var gm_lbl:String={"auto":t("อัตโนมัติ","Auto"),"xbox":"Xbox","ps":"PS"}[gm_id]
 			opts=[
 				["sound",t("เสียงเคาะและระฆัง","Knocks and bell"),t("เปิด","On") if knock_audio else t("ปิด","Off"),int(knock_audio)],
 				["sensitivity",t("ความไวการมอง","Look sensitivity"),[t("ต่ำ","Low"),t("ปกติ","Normal"),t("สูง","High")][look_step]+"  ·  %d/3"%(look_step+1),look_step],
 				["motion",t("การเคลื่อนไหวเมนู","Menu motion"),t("ลดลง","Reduced") if reduced_motion else t("เต็ม","Full"),int(not reduced_motion)],
 				["quality",t("คุณภาพภาพ","Visual quality"),[t("ต่ำ","Low"),t("มาตรฐาน","Standard"),t("สูง","High")][quality_step]+"  ·  %d/3"%(quality_step+1),quality_step],
 				["lang",t("ภาษา","Language"),"ไทย" if ui.th else "English"],
+				["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)"),gm_lbl],
+				["touch_mode",t("ปุ่มสัมผัสมือถือ","Mobile touch HUD"),tm_lbl],
+				["touch_editor",t("จัดตำแหน่งปุ่มมือถือ","Edit mobile buttons")],
 				["controls",t("วิธีควบคุม","Controls")],
 				["back_menu",t("ย้อนกลับ","Back")]]
 		"controls":
 			tag=t("คู่มือภาคสนาม","FIELD GUIDE")
 			title=t("วิธีควบคุม","Controls")
-			opts=[["back_controls",t("ย้อนกลับ","Back")]]
+			opts=[["controller_cfg",t("ตั้งค่าจอย / เปลี่ยนปุ่ม","Remap controller (Xbox / PS)")],["touch_editor",t("จัดตำแหน่งปุ่มมือถือ","Edit mobile buttons")],["back_controls",t("ย้อนกลับ","Back")]]
 		"restart_confirm":
 			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("เริ่มบทใหม่?","Restart the chapter?")
@@ -2335,6 +2461,23 @@ func act(code:String):
 			controls_parent=page
 			if page=="pause":menu_parent="pause"
 			sheet("controls");return
+		"controller_cfg":
+			if controls_ui!=null:
+				_controls_return_page=page
+				controls_ui.open(_controls_return_page)
+			return
+		"touch_mode":
+			if touch_controls!=null:
+				touch_controls.cycle_touch_mode()
+				save_options()
+				sheet(page)
+				ui.focus_choice(code)
+			return
+		"touch_editor":
+			if touch_controls!=null:
+				_touch_return_page=page
+				touch_controls.open_editor(_touch_return_page)
+			return
 		"back_pause":sheet("pause");return
 		"back_menu":sheet(menu_parent);return
 		"back_controls":sheet(controls_parent);return
@@ -3377,15 +3520,136 @@ func interact():
 			elif inv.finish():
 				sheet("ending_pick")
 
+func handle_pad_action(action_id:String, raw_ev:InputEvent=null)->bool:
+	if action_id=="": return false
+	if is_instance_valid(room_exit) and room_exit.visible: return false
+	if in_online_game():
+		if action_id=="pause":
+			ask_leave_online(); return true
+	if rpg_ui!=null and rpg_ui.dossier_open:
+		return rpg_ui.handle_dossier_pad(action_id)
+	if rpg_ui!=null and rpg_ui.wheel_open:
+		return rpg_ui.handle_wheel_pad(action_id, raw_ev)
+	if page=="p00" and opening:
+		if action_id=="pause":
+			request_pause(); return true
+		if action_id=="interact":
+			var focused:=get_viewport().gui_get_focus_owner()
+			if focused is Button:
+				(focused as Button).pressed.emit()
+			else:
+				act("p00_next")
+			return true
+		if action_id=="back":
+			request_pause(); return true
+		return false
+	if inv.stage=="fight" and not ui.modal:
+		if action_id=="bell_strike":
+			combat_action("bell"); return true
+		if action_id=="brace_ward":
+			combat_action("guard"); return true
+	if page=="tune" and ui.modal:
+		if action_id=="melee":
+			register_tap(); return true
+		if action_id=="interact":
+			var focused:=get_viewport().gui_get_focus_owner()
+			if focused is Button:
+				(focused as Button).pressed.emit(); return true
+		if action_id in ["back","pause"]:
+			back_from_sheet(); return true
+		return false
+	if page=="shutter":
+		if action_id=="interact":
+			var chosen:=get_viewport().gui_get_focus_owner()
+			act(str(chosen.get_meta("choice","lift")) if chosen else "lift")
+			return true
+		if action_id in ["back","pause"]:
+			back_from_sheet(); return true
+		return false
+	if ui.modal:
+		if action_id=="interact":
+			var focused:=get_viewport().gui_get_focus_owner()
+			if focused is Button:
+				(focused as Button).pressed.emit()
+				return true
+		if action_id in ["back","pause"] and page not in ["cover","done"]:
+			back_from_sheet(); return true
+		return false
+	# Free-roam actions
+	if action_id=="interact" and not latch_return:
+		if nearest_to_player()=="": set_meta("ibuf",0.18)
+		interact(); return true
+	if action_id=="back" and hidden_in!="":
+		interact(); return true
+	if action_id=="pause":
+		sheet("pause"); return true
+	if canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"]:
+		match action_id:
+			"bell_strike","melee":
+				try_melee_swing(); return true
+			"flare":
+				try_fire_flare(); return true
+			"heal":
+				try_heal(); return true
+			"brace_ward":
+				try_place_ward(); return true
+			"use_tool":
+				if rpg!=null:
+					rpg.use_active_tool(self)
+					if rpg_ui!=null: rpg_ui.refresh_hud()
+				return true
+			"tool_prev","tool_next":
+				if rpg!=null:
+					var order:=["tape","bell","lantern","thread"]
+					var idx:=order.find(rpg.active_tool)
+					var step:=-1 if action_id=="tool_prev" else 1
+					rpg.select_tool(order[posmod(idx+step,order.size())],self)
+					if rpg_ui!=null: rpg_ui.refresh_hud()
+				return true
+			"command_wheel":
+				if rpg_ui!=null: rpg_ui.toggle_command_wheel()
+				return true
+			"dossier":
+				if rpg_ui!=null: rpg_ui.open_dossier("map")
+				return true
+	return false
+
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
+	if controls_ui!=null and controls_ui.is_open:
+		if controls_ui.handle_input(ev):
+			get_viewport().set_input_as_handled()
+		return
+	if touch_controls!=null and touch_controls.edit_mode:
+		if touch_controls.handle_input(ev):
+			get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventScreenTouch and touch_controls!=null:
+		touch_controls.note_touch()
 	if rpg_ui!=null and rpg_ui.dossier_open:
 		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ESCAPE,KEY_TAB]:
 			rpg_ui.close_dossier();get_viewport().set_input_as_handled()
+			return
+		if (ev is InputEventJoypadButton and ev.pressed) or (ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]):
+			if input_cfg!=null:
+				var dtok:String=input_cfg.token_from_event(ev)
+				var daid:String=input_cfg.action_for_token(dtok)
+				if daid!="" and rpg_ui.handle_dossier_pad(daid):
+					get_viewport().set_input_as_handled()
 		return
 	if rpg_ui!=null and rpg_ui.wheel_open:
 		if ev is InputEventKey and ev.pressed and not ev.echo and rpg_ui.handle_wheel_key(ev.keycode):
 			get_viewport().set_input_as_handled()
+			return
+		if (ev is InputEventJoypadButton and ev.pressed) or (ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]):
+			if input_cfg!=null:
+				var wtok:String=input_cfg.token_from_event(ev)
+				var waid:String=input_cfg.action_for_token(wtok)
+				if rpg_ui.handle_wheel_pad(waid,ev):
+					get_viewport().set_input_as_handled()
+		return
+	if touch_controls!=null and touch_controls.handle_input(ev):
+		get_viewport().set_input_as_handled()
 		return
 	# TEMP-QA-ONLY: keyboard teleports for round-4 visual inspection; revert after test.
 	var qa_spots:={
@@ -3415,7 +3679,6 @@ func _input(ev):
 	if is_instance_valid(room_exit) and room_exit.visible:return
 	if in_online_game():
 		var wants_exit:bool=ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_ESCAPE
-		wants_exit=wants_exit or (ev is InputEventJoypadButton and ev.pressed and ev.button_index==JOY_BUTTON_START)
 		if wants_exit:
 			ask_leave_online();get_viewport().set_input_as_handled();return
 	if ev is InputEventJoypadButton and ev.pressed:combat_pad=true
@@ -3442,10 +3705,6 @@ func _input(ev):
 			combat_pad=false
 			if ev.keycode==KEY_F:button="bell"
 			if ev.keycode==KEY_G:button="guard"
-		elif ev is InputEventJoypadButton and ev.pressed:
-			combat_pad=true
-			if ev.button_index==JOY_BUTTON_X:button="bell"
-			if ev.button_index==JOY_BUTTON_LEFT_SHOULDER:button="guard"
 		if button!="":
 			combat_action(button);get_viewport().set_input_as_handled();return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
@@ -3473,29 +3732,20 @@ func _input(ev):
 			interact();get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_ESCAPE and inv.stage!="done":
 			back_from_sheet();get_viewport().set_input_as_handled()
-	if ev is InputEventJoypadButton and ev.pressed:
-		if ev.button_index==JOY_BUTTON_A and page=="shutter":
-			var chosen:=get_viewport().gui_get_focus_owner()
-			act(str(chosen.get_meta("choice","lift")) if chosen else "lift")
-			get_viewport().set_input_as_handled()
-		elif ev.button_index==JOY_BUTTON_A and ui.modal:
-			# project input map does not bind joypad A to ui_accept, so a focused
-			# sheet option never receives it — activate it exactly like a click
-			var focused:=get_viewport().gui_get_focus_owner()
-			if focused is Button:
-				(focused as Button).pressed.emit()
-				get_viewport().set_input_as_handled()
-		elif ev.button_index==JOY_BUTTON_A and not ui.modal and not latch_return:
-			interact();get_viewport().set_input_as_handled()
-		elif ev.button_index==JOY_BUTTON_START and not ui.modal:
-			sheet("pause");get_viewport().set_input_as_handled()
-		elif (ev.button_index==JOY_BUTTON_B or ev.button_index==JOY_BUTTON_START) and ui.modal and page not in ["cover","done"]:
-			back_from_sheet();get_viewport().set_input_as_handled()
+	if (ev is InputEventJoypadButton and ev.pressed) or (ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]):
+		if input_cfg!=null:
+			var tok:String=input_cfg.token_from_event(ev)
+			var aid:String=input_cfg.action_for_token(tok)
+			if tok!="":
+				combat_pad=true
+				if handle_pad_action(aid,ev):
+					get_viewport().set_input_as_handled()
+					return
 	if page=="shutter" and ((ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT) or ev is InputEventScreenTouch):
 		if ev.pressed and grip_hit(ev.position):
 			act("lift");get_viewport().set_input_as_handled()
 			return
-	if ev is InputEventMouseButton and ev.pressed and not ui.modal and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and not DisplayServer.is_touchscreen_available():
+	if ev is InputEventMouseButton and ev.pressed and not ui.modal and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and not DisplayServer.is_touchscreen_available() and not (touch_controls!=null and touch_controls.is_play_hud_active()):
 		p.ignore_look_until=Time.get_ticks_msec()+330
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
@@ -4013,6 +4263,7 @@ func try_fire_flare():
 	# the shot: white-red flash, bang, burning flare lands ahead and lights the dark
 	if ResourceLoader.exists("res://assets/audio/flare_bang.ogg"):
 		var bp:=AudioStreamPlayer.new();bp.bus=AudioMix.bus_name("SFX");bp.stream=load("res://assets/audio/flare_bang.ogg");bp.volume_db=-3.0;add_child(bp);bp.play()
+	if input_cfg!=null: input_cfg.rumble(0.75,0.65,0.22)
 	if horror:
 		horror.flash_rect.color=Color(1.0,0.75,0.6,0.85)
 		horror.dread=maxf(0.0,horror.dread-0.35)
@@ -4060,6 +4311,7 @@ func try_melee_swing():
 	swing_cd=melee_cooldown()
 	swing_anim=0.30
 	swing_hit_pending=true
+	if input_cfg!=null: input_cfg.rumble(0.30,0.45,0.12)
 	if melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
 		melee_player.stream=load("res://assets/audio/swing_whoosh.ogg")
 		melee_player.volume_db=-8.0
@@ -4470,12 +4722,15 @@ func combat_action(action:String):
 	if coop_play and coop_play.intercept_combat(action):return
 	if inv.stage!="fight" or ui.modal:return
 	if action=="guard":
-		if boatman.guard():combat_hud()
+		if boatman.guard():
+			if input_cfg!=null: input_cfg.rumble(0.35,0.20,0.12)
+			combat_hud()
 		return
 	if not can_reach_post():
 		ui.say(t("ขิม: มายืนใกล้เสาระฆังก่อน","Khim: Come closer to the bell post."));return
 	if boatman.ring(boatman_view.to_local(p.global_position)):
 		if knock_audio:boatman_view.bell_strike.play()
+		if input_cfg!=null: input_cfg.rumble(0.65,0.85,0.28)
 		ui.say(t("เสียงระฆังตัดจังหวะ คนลากเรือปล่อยเชือก","The bell breaks his rhythm. His hands let go."))
 	elif boatman.outcome=="early":
 		ui.say(t("ขิม: ยังตึงอยู่ รอให้เชือกตกก่อน","Khim: Still taut. Wait for the rope to drop."))
@@ -4502,9 +4757,11 @@ func combat_hud():
 	nearest="";ui.combat_prompt_mode(true)
 	var cue:=""
 	var line:=""
-	var touch:=DisplayServer.is_touchscreen_available()
-	var brace_key:="" if touch else ("  [LB]" if combat_pad else "  [RMB / G]")
-	var bell_key:="" if touch else ("  [X]" if combat_pad else "  [LMB / F]")
+	var touch:bool=DisplayServer.is_touchscreen_available() or (touch_controls!=null and touch_controls.is_play_hud_active())
+	var b_glyph:String=input_cfg.glyph_for("brace_ward") if input_cfg!=null else "[LB]"
+	var x_glyph:String=input_cfg.glyph_for("bell_strike") if input_cfg!=null else "[X]"
+	var brace_key:="" if touch else (("  "+b_glyph) if combat_pad else "  [RMB / G]")
+	var bell_key:="" if touch else (("  "+x_glyph) if combat_pad else "  [LMB / F]")
 	match boatman.phase:
 		"approach":
 			line=t("กันคนลากเรือออกจากสมุด","Keep the boatman away from the ledger")

@@ -410,11 +410,35 @@ func _relayout() -> void:
 		wheel_canvas.queue_redraw()
 
 
+var _last_pad_mode := false
+var _last_pad_sig := ""
+
 func _process(dt: float) -> void:
 	if host == null:
 		return
+	var touch_play: bool = host.get("touch_controls") != null and host.touch_controls.is_play_hud_active()
 	var show_hud: bool = not host.ui.modal and host.canon == null and host.page not in ["cover", "online", "p00", "done"] and not dossier_open and not wheel_open and host.inv.stage not in ["", "entry"]
 	hud_layer.visible = show_hud
+	hotbar.visible = not touch_play
+	if wheel_open:
+		var ids := Input.get_connected_joypads()
+		if not ids.is_empty():
+			var sv := Vector2(Input.get_joy_axis(ids[0], JOY_AXIS_LEFT_X), Input.get_joy_axis(ids[0], JOY_AXIS_LEFT_Y))
+			if sv.length() < 0.35:
+				sv = Vector2(Input.get_joy_axis(ids[0], JOY_AXIS_RIGHT_X), Input.get_joy_axis(ids[0], JOY_AXIS_RIGHT_Y))
+			if sv.length() >= 0.45:
+				var ang := fposmod(atan2(sv.y, sv.x) + PI * 0.5 + TAU / 16.0, TAU)
+				var nh := int(floor(ang / (TAU / 8.0))) % 8
+				if nh != wheel_hover:
+					wheel_hover = nh
+					wheel_canvas.queue_redraw()
+	if dossier_open:
+		var ids2 := Input.get_connected_joypads()
+		if not ids2.is_empty():
+			var ry := Input.get_joy_axis(ids2[0], JOY_AXIS_RIGHT_Y)
+			var dz: float = host.input_cfg.deadzone() if host.get("input_cfg") != null else 0.15
+			if absf(ry) > dz:
+				dossier_content.scroll_vertical = maxi(0, dossier_content.scroll_vertical + int(round(ry * dt * 520.0)))
 	if toast_age > 0.0:
 		toast_age -= dt
 		toast_panel.modulate.a = clampf(toast_age * 1.4, 0.0, 1.0)
@@ -440,6 +464,22 @@ func refresh_hud() -> void:
 	district_badge.text = "%s  ·  %s  ·  %s" % [host.t(d["th"], d["en"]), w_lbl, fl_lbl]
 	for mid in _hud_members:
 		(_hud_members[mid] as Control).queue_redraw()
+	var ic = host.get("input_cfg")
+	var pad_on: bool = bool(host.combat_pad) and ic != null
+	var psig: String = (ic.resolved_family() + ":" + ic.binding_of("command_wheel") + ":" + ic.binding_of("dossier")) if pad_on else "kb"
+	if pad_on != _last_pad_mode or psig != _last_pad_sig:
+		_last_pad_mode = pad_on
+		_last_pad_sig = psig
+		var children := hotbar.get_children()
+		if children.size() >= 6:
+			var w_btn := children[4] as Button
+			var d_btn := children[5] as Button
+			for ch in w_btn.get_children():
+				if ch is Label:
+					(ch as Label).text = ic.token_label(ic.binding_of("command_wheel")) if pad_on else "C"
+			for ch in d_btn.get_children():
+				if ch is Label:
+					(ch as Label).text = ic.token_label(ic.binding_of("dossier")) if pad_on else "TAB"
 	for tid in _tool_btns:
 		var btn: Button = _tool_btns[tid]
 		var active: bool = host.rpg.active_tool == tid
@@ -570,8 +610,47 @@ func _on_wheel_input(ev: InputEvent) -> void:
 			wheel_canvas.queue_redraw()
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		_commit_wheel_order(wheel_hover)
+	elif ev is InputEventScreenDrag:
+		var d2: Vector2 = ev.position - center
+		if d2.length() > 24.0:
+			var ang2 := fposmod(atan2(d2.y, d2.x) + PI * 0.5 + TAU / 16.0, TAU)
+			wheel_hover = int(floor(ang2 / (TAU / 8.0))) % 8
+			wheel_canvas.queue_redraw()
+	elif ev is InputEventScreenTouch:
+		var d3: Vector2 = ev.position - center
+		var r_out := minf(wheel_overlay.size.x, wheel_overlay.size.y) * 0.38
+		if d3.length() > 24.0 and d3.length() <= r_out:
+			var ang3 := fposmod(atan2(d3.y, d3.x) + PI * 0.5 + TAU / 16.0, TAU)
+			wheel_hover = int(floor(ang3 / (TAU / 8.0))) % 8
+			wheel_canvas.queue_redraw()
+			if not ev.pressed:
+				_commit_wheel_order(wheel_hover)
+		elif ev.pressed and d3.length() > r_out:
+			close_command_wheel()
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		handle_wheel_key(ev.keycode)
+
+
+func handle_wheel_pad(action_id: String, ev: InputEvent) -> bool:
+	if not wheel_open:
+		return false
+	if action_id in ["back", "command_wheel"]:
+		close_command_wheel()
+		return true
+	if action_id == "interact":
+		_commit_wheel_order(wheel_hover)
+		return true
+	if ev is InputEventJoypadButton and ev.pressed:
+		var bi := int((ev as InputEventJoypadButton).button_index)
+		if bi == JOY_BUTTON_DPAD_RIGHT or bi == JOY_BUTTON_DPAD_DOWN:
+			wheel_hover = (wheel_hover + 1) % 8
+			wheel_canvas.queue_redraw()
+			return true
+		elif bi == JOY_BUTTON_DPAD_LEFT or bi == JOY_BUTTON_DPAD_UP:
+			wheel_hover = posmod(wheel_hover - 1, 8)
+			wheel_canvas.queue_redraw()
+			return true
+	return false
 
 
 func handle_wheel_key(keycode: int) -> bool:
@@ -621,6 +700,48 @@ func _draw_wheel() -> void:
 		wheel_canvas.draw_line(line_st, line_end, Color(PAPER.r, PAPER.g, PAPER.b, 0.25), 1.2)
 	var sel_ord: Dictionary = RPGStateScript.COMMAND_ORDERS[wheel_hover]
 	wheel_canvas.draw_string(FONT_DISPLAY, c + Vector2(-70, 6), str(sel_ord["th"] if host and host.ui.th else sel_ord["en"]), HORIZONTAL_ALIGNMENT_CENTER, 140, 17, IVORY)
+	if host != null and bool(host.combat_pad) and host.get("input_cfg") != null:
+		var ic = host.input_cfg
+		var hint := "%s %s  ·  %s %s" % [ic.glyph_for("interact"), host.t("ยืนยัน", "Confirm"), ic.glyph_for("back"), host.t("ปิด", "Close")]
+		wheel_canvas.draw_string(FONT_MONO, Vector2(c.x - 160, c.y + r_out + 34), hint, HORIZONTAL_ALIGNMENT_CENTER, 320, 13, PAPER)
+
+
+const DOSSIER_TAB_ORDER: Array[String] = ["map", "quests", "inventory", "party", "evidence"]
+
+func handle_dossier_pad(action_id: String) -> bool:
+	if not dossier_open:
+		return false
+	if action_id in ["back", "dossier"]:
+		close_dossier()
+		return true
+	if action_id == "brace_ward":
+		var idx := posmod(DOSSIER_TAB_ORDER.find(dossier_tab) - 1, DOSSIER_TAB_ORDER.size())
+		dossier_tab = DOSSIER_TAB_ORDER[idx]
+		dossier_msg.visible = false
+		_rebuild_dossier()
+		return true
+	if action_id == "command_wheel":
+		var idx := (DOSSIER_TAB_ORDER.find(dossier_tab) + 1) % DOSSIER_TAB_ORDER.size()
+		dossier_tab = DOSSIER_TAB_ORDER[idx]
+		dossier_msg.visible = false
+		_rebuild_dossier()
+		return true
+	if action_id == "interact":
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused is Button:
+			(focused as Button).pressed.emit()
+			return true
+	return false
+
+
+func _find_first_enabled_btn(n: Node) -> Button:
+	for ch in n.get_children():
+		if ch is Button and not (ch as Button).disabled and (ch as Button).is_visible_in_tree():
+			return ch as Button
+		var sub := _find_first_enabled_btn(ch)
+		if sub != null:
+			return sub
+	return null
 
 
 # ---------- 5-Tab Field Dossier ----------
@@ -681,6 +802,7 @@ func _rebuild_dossier() -> void:
 		["evidence", "หลักฐาน/ผี", "Clues & Ghosts", "tab_evidence"],
 	]
 	var narrow_tabs := dossier_panel.size.x < 560.0
+	var active_tab_btn: Button = null
 	for tb in tabs:
 		var tid: String = tb[0]
 		var b := Button.new()
@@ -690,6 +812,8 @@ func _rebuild_dossier() -> void:
 			b.expand_icon = false
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_style_btn(b, dossier_tab == tid, true)
+		if dossier_tab == tid:
+			active_tab_btn = b
 		b.pressed.connect(func():
 			dossier_tab = tid
 			dossier_msg.visible = false
@@ -703,6 +827,17 @@ func _rebuild_dossier() -> void:
 		"inventory": _render_inventory_tab()
 		"party": _render_party_tab()
 		"evidence": _render_evidence_tab()
+
+	var fb := _find_first_enabled_btn(dossier_body)
+	if fb != null:
+		_focus_later.call_deferred(fb)
+	elif active_tab_btn != null:
+		_focus_later.call_deferred(active_tab_btn)
+
+
+func _focus_later(b: Button) -> void:
+	if is_instance_valid(b) and b.is_inside_tree() and b.is_visible_in_tree() and dossier_open:
+		b.grab_focus()
 
 
 func _render_map_tab() -> void:

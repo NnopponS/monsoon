@@ -382,3 +382,20 @@ func _unhandled_key_input(event:InputEvent):
 	if visible and not closing and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		request_back()
+
+func _input(event:InputEvent):
+	if not visible or closing: return
+	if event is InputEventJoypadButton and event.pressed:
+		var jb:=event as InputEventJoypadButton
+		var cfg=get_tree().root.find_child("main",true,false)
+		var ic=cfg.get("input_cfg") if cfg else null
+		var tok:="btn:%d"%int(jb.button_index)
+		var aid:String=ic.action_for_token(tok) if ic!=null else ""
+		if aid=="back" or jb.button_index==JOY_BUTTON_B:
+			get_viewport().set_input_as_handled()
+			request_back()
+		elif aid=="interact" or jb.button_index==JOY_BUTTON_A:
+			var focused:=get_viewport().gui_get_focus_owner()
+			if focused is Button:
+				(focused as Button).pressed.emit()
+				get_viewport().set_input_as_handled()

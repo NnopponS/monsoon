@@ -54,6 +54,8 @@ const PAPER_HIGHLIGHT=preload("res://assets/ch1_menu/selected-paper.svg")
 const COVER_RAIN=preload("res://assets/ch1_menu/cover_rain.gdshader")
 var legend_density:=-1
 var legend_th:=false
+var legend_sig:=""
+var input_cfg_ref=null
 const FRONT := ["cover","online","pause","settings","controls","restart_confirm"]
 
 func _ready():
@@ -768,17 +770,34 @@ func layout_front(id:String,area:Vector2,previous:String):
 		front_tween.kill()
 		panel.modulate=Color.WHITE
 
+func invalidate_controls_legend():
+	legend_sig=""
+	legend_density=-1
+
 func show_controls_legend(compact:bool):
-	if legend_density==int(compact) and legend_th==th:
+	var fam:="xbox"
+	var i_lbl:="A"
+	var p_lbl:="Start"
+	var w_lbl:="RB"
+	var m_lbl:="View"
+	if input_cfg_ref!=null:
+		fam=input_cfg_ref.resolved_family()
+		i_lbl=input_cfg_ref.token_label(input_cfg_ref.binding_of("interact"),fam)
+		p_lbl=input_cfg_ref.token_label(input_cfg_ref.binding_of("pause"),fam)
+		w_lbl=input_cfg_ref.token_label(input_cfg_ref.binding_of("command_wheel"),fam)
+		m_lbl=input_cfg_ref.token_label(input_cfg_ref.binding_of("dossier"),fam)
+	var sig:=fam+"|"+i_lbl+"|"+p_lbl+"|"+w_lbl+"|"+m_lbl
+	if legend_density==int(compact) and legend_th==th and legend_sig==sig:
 		control_legend.show();return
-	legend_density=int(compact);legend_th=th
+	legend_density=int(compact);legend_th=th;legend_sig=sig
 	for item in control_legend.get_children():
 		control_legend.remove_child(item);item.queue_free()
 	control_legend.add_theme_constant_override("separation",8)
+	var pad_hdr:=pair("จอย (PS)","CONTROLLER (PS)") if fam=="ps" else pair("จอย (Xbox)","CONTROLLER (Xbox)")
 	var inputs:=[
-		[pair("คีย์บอร์ด","KEYBOARD"),pair("WASD  เดิน","WASD  Move"),pair("เมาส์  มอง","Mouse  Look"),pair("E  สำรวจ","E  Inspect"),pair("Esc  พัก","Esc  Pause")],
-		[pair("จอย","CONTROLLER"),pair("ก้านซ้าย  เดิน","L stick  Move"),pair("ก้านขวา  มอง","R stick  Look"),pair("A  สำรวจ","A  Inspect"),pair("Start  พัก","Start  Pause")],
-		[pair("จอสัมผัส","TOUCH"),pair("ลากซ้าย  เดิน","Drag left  Move"),pair("ลากขวา  มอง","Drag right  Look"),pair("แตะ  สำรวจ","Tap  Inspect"),pair("แตะพัก","Tap pause")]
+		[pair("คีย์บอร์ด","KEYBOARD"),pair("WASD  เดิน","WASD  Move"),pair("เมาส์  มอง","Mouse  Look"),pair("E  สำรวจ","E  Inspect"),pair("Tab / C  แผนที่·ทีม","Tab / C  Map·Team")],
+		[pad_hdr,pair("ก้านซ้าย/ขวา  เดิน·มอง","L/R stick  Move·Look"),i_lbl+"  "+pair("สำรวจ","Inspect"),w_lbl+" / "+m_lbl+"  "+pair("ทีม·แผนที่","Team·Map"),p_lbl+"  "+pair("พัก","Pause")],
+		[pair("จอสัมผัส","TOUCH"),pair("จอยซ้าย  เดิน","Stick  Move"),pair("ลากขวา  มอง","Drag right  Look"),pair("ปุ่มขวา  สำรวจ·สู้","Buttons  Act·Fight"),pair("จัดตำแหน่งได้","Editable layout")]
 	]
 	for index in inputs.size():
 		var group:=VBoxContainer.new()
@@ -859,7 +878,7 @@ func draw_menu_choice(b:Button,active:bool):
 		else:
 			b.draw_polyline(PackedVector2Array([Vector2(x-4,h-4),Vector2(x,h),Vector2(x-4,h+4)]),ink,1.4,true)
 		b.draw_line(Vector2(28,b.size.y-1),Vector2(b.size.x-12,b.size.y-1),Color(0.75,0.69,0.52,0.16),1.0)
-	elif code in ["settings","controls","restart_confirm"]:
+	elif code in ["settings","controls","controller_cfg","touch_editor","restart_confirm"]:
 		b.draw_polyline(PackedVector2Array([Vector2(x-4,h-4),Vector2(x,h),Vector2(x-4,h+4)]),ink,1.2,true)
 
 # GENERATED THAI WORD BOUNDARIES (tests/segment_thai.cjs)

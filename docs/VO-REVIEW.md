@@ -1,5 +1,14 @@
 # MONSOON voice review queue
 
+> **2026-12-24 Voice Studio Resolution (`audit_vo.py` — 0 failures):**
+> All **1,182/1,182 Thai** and **1,182/1,182 English** canon lines were re-synthesized, acted, sculpted (Praat formants/pitch + Pedalboard diegetic FX), and 2-pass `ebur128` loudness-mastered via `tools/voice_studio/`, then Web-optimized to **32 kHz mono Ogg Vorbis (`-q:a 2`)** (`104.86 MB → 78.00 MB`, saving 25.6%).
+> - `vo/th`: `1182/1182` · `missing=0` · `silent=0` · `clipped=0` · active-RMS `p5–p95 = 1.35 dB` · `ebur128` `-16.3..-15.5 LUFS` (med **`-16.0 LUFS`**)
+> - `vo/en`: `1182/1182` · `missing=0` · `silent=0` · `clipped=0` · active-RMS `p5–p95 = 1.61 dB` · `ebur128` `-16.2..-15.5 LUFS` (med **`-16.0 LUFS`**)
+> - Godot 7-bus broadcast mix: `Master` (Limiter), `BGM`, `Ambience`, `SFX`, `VO` (Compressor), `VO_Radio` (EQ6), `VO_Ghost` (Reverb) with `81` non-clean routed lines in `data/vo_routing.json`.
+> - The table below is retained strictly as the historical pre-overhaul audit baseline (`5417815`).
+
+---
+
 Source: `5417815`, both locales, 851 OGGs each. Sorted by decoded peak below -15 dBFS (strict). This is a listening queue, not an instruction to normalize every whisper. Start at the top, then check P00 and P02 in scene. Compare each clip with its neighbors and the subtitle before deciding keep, edit or retake. Speaker labels come from the Thai source.
 
 Recheck a source with `ffmpeg -hide_banner -i vo/th/SCN-P00-001.ogg -af volumedetect -f null -` and read `max_volume`. No bus gain included.

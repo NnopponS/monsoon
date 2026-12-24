@@ -127,18 +127,18 @@ func run() -> void:
 		c_lbls.append(sp[0])
 	_stitch("characters_sheet", c_imgs, c_lbls, 4)
 
-	# 2. Ghosts contact sheet (full silhouettes)
+	# 2. Ghosts contact sheet (full silhouettes — Blender export faces +Z)
 	var ghosts := [
-		["g01_phrai", "res://assets/models/enemies/ghosts/g01_phrai_nam.glb", Vector3(0, 0.92, 0), Vector3(0.45, 0.15, -2.9)],
-		["g02_preta", "res://assets/models/enemies/ghosts/g02_preta.glb", Vector3(0, 1.45, 0), Vector3(0.65, 0.2, -4.6)],
-		["g03_stepsire", "res://assets/models/enemies/ghosts/g03_drowned_stepsire.glb", Vector3(0, 0.92, 0), Vector3(0.5, 0.15, -2.9)],
-		["g03_khomot", "res://assets/models/enemies/ghosts/g03_phi_khomot.glb", Vector3(0, 0.15, 0), Vector3(0.45, 0.22, -1.45)],
-		["g04_hands", "res://assets/models/enemies/ghosts/g04_shadow_many_hands.glb", Vector3(0, 1.2, 0), Vector3(0.45, 0.15, -3.5)],
-		["g05_krahang", "res://assets/models/enemies/ghosts/g05_krahang.glb", Vector3(0, 1.1, 0), Vector3(0.65, 0.25, -3.9)],
-		["g07_guardian", "res://assets/models/enemies/ghosts/g07_mae_ya_nang.glb", Vector3(0, 0.98, 0), Vector3(0.45, 0.15, -3.0)],
+		["g01_phrai", "res://assets/models/enemies/ghosts/g01_phrai_nam.glb", Vector3(0, 0.92, 0), Vector3(0.45, 0.15, 2.9)],
+		["g02_preta", "res://assets/models/enemies/ghosts/g02_preta.glb", Vector3(0, 1.55, 0), Vector3(0.75, 0.25, 4.9)],
+		["g03_stepsire", "res://assets/models/enemies/ghosts/g03_drowned_stepsire.glb", Vector3(0, 0.94, 0), Vector3(0.5, 0.15, 2.9)],
+		["g03_khomot", "res://assets/models/enemies/ghosts/g03_phi_khomot.glb", Vector3(0, 0.45, 0), Vector3(0.55, 0.25, 1.75)],
+		["g04_hands", "res://assets/models/enemies/ghosts/g04_shadow_many_hands.glb", Vector3(0, 1.18, 0), Vector3(0.55, 0.15, 3.6)],
+		["g05_krahang", "res://assets/models/enemies/ghosts/g05_krahang.glb", Vector3(0, 1.25, 0), Vector3(0.75, 0.25, 4.2)],
+		["g07_guardian", "res://assets/models/enemies/ghosts/g07_mae_ya_nang.glb", Vector3(0, 1.10, 0), Vector3(0.45, 0.15, 3.2)],
 		["g09_hauler", "res://assets/ch1_boatman/boat_hauler.glb", Vector3(0, 0.95, 0), Vector3(0.48, 0.2, -3.0)],
-		["belle", "res://assets/models/enemies/ghosts/belle.glb", Vector3(0, 0.92, 0), Vector3(0.45, 0.15, -2.9)],
-		["g10_watcher", "res://assets/models/enemies/ghosts/g10_unnamed_watcher.glb", Vector3(0, 0.94, 0), Vector3(0.45, 0.15, -2.9)],
+		["belle", "res://assets/models/enemies/ghosts/belle.glb", Vector3(0, 0.92, 0), Vector3(0.45, 0.15, 2.9)],
+		["g10_watcher", "res://assets/models/enemies/ghosts/g10_unnamed_watcher.glb", Vector3(0, 0.94, 0), Vector3(0.45, 0.15, 2.9)],
 	]
 	var g_imgs := []
 	var g_lbls := []
@@ -168,7 +168,7 @@ func run() -> void:
 		h_lbls.append(sp[0])
 	_stitch("houses_sheet", h_imgs, h_lbls, 3)
 
-	# 4. Ta Lang contact sheet (key assets + full assembled TaLang diorama)
+	# 4. Ta Lang contact sheet
 	var tl_specs := [
 		["pier", "res://assets/models/talang/talang_pier.glb", Vector3(0, 0.2, 0), Vector3(4.5, 2.8, 5.2)],
 		["shed_a", "res://assets/models/talang/talang_shed_a.glb", Vector3(0, 1.5, 0), Vector3(4.8, 2.4, 5.5)],
@@ -189,6 +189,31 @@ func run() -> void:
 		t_imgs.append(await _snap("talang_" + sp[0], sp[2], sp[3]))
 		t_lbls.append(sp[0])
 	_stitch("talang_sheet", t_imgs, t_lbls, 3)
+
+	# 5. Unified world & landmark showcase sheet (Blender-unified architecture, props & flora)
+	var world_specs := [
+		["stilt_house", "res://assets/models/props/stilt_house.glb", Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5)],
+		["house_v1", "res://assets/models/props/house_v1.glb", Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5)],
+		["temple", "res://assets/models/props/temple.glb", Vector3(0, 2.8, 0), Vector3(10.5, 5.5, 11.5)],
+		["school", "res://assets/models/props/school.glb", Vector3(0, 2.2, 0), Vector3(9.5, 4.8, 10.5)],
+		["pump_house", "res://assets/models/props/pump_house.glb", Vector3(0, 1.8, 0), Vector3(6.2, 3.2, 6.8)],
+		["spirit_house", "res://assets/models/props/spirit_house.glb", Vector3(0, 1.2, 0), Vector3(2.8, 1.3, 3.0)],
+		["boat_hull", "res://assets/models/props/boat_hull.glb", Vector3(0, 0.4, 0), Vector3(4.2, 2.0, 4.4)],
+		["talang_pier", "res://assets/models/talang/talang_pier.glb", Vector3(0, 0.2, 0), Vector3(4.5, 2.8, 5.2)],
+		["talang_sala", "res://assets/models/talang/talang_sala.glb", Vector3(0, 1.6, 0), Vector3(4.8, 2.6, 5.0)],
+		["talang_teak", "res://assets/models/talang/talang_teak.glb", Vector3(0, 2.8, 0), Vector3(6.8, 2.5, 7.6)],
+		["cc0_cart", "res://assets/models/props/cc0_cart.glb", Vector3(0, 0.6, 0), Vector3(2.5, 1.4, 2.6)],
+		["palm_v0", "res://assets/models/flora/palm_v0.glb", Vector3(0, 3.8, 0), Vector3(7.5, 2.2, 8.2)],
+	]
+	var w_imgs := []
+	var w_lbls := []
+	for sp in world_specs:
+		_clear_holder()
+		await process_frame
+		_load_inst(sp[1])
+		w_imgs.append(await _snap("world_" + sp[0], sp[2], sp[3]))
+		w_lbls.append(sp[0])
+	_stitch("world_sheet", w_imgs, w_lbls, 4)
 
 	print("RENDER SHEETS COMPLETE")
 	quit(0)

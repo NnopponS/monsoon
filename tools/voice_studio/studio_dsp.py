@@ -316,7 +316,7 @@ def _rms_limit_encode(audio: np.ndarray, target_rms_dbfs: float, out_path: Path)
         subprocess.run(
             [
                 "ffmpeg", "-y", "-v", "error", "-i", str(wav_path),
-                "-ar", str(SR), "-ac", "1", "-c:a", "libvorbis", "-q:a", "5",
+                "-ar", "32000", "-ac", "1", "-c:a", "libvorbis", "-q:a", "2",
                 "-f", "ogg", str(tmp_ogg),
             ],
             check=True,
@@ -381,7 +381,7 @@ def _loudnorm_encode(audio: np.ndarray, target_lufs: float, short_rms_dbfs: floa
             [
                 "ffmpeg", "-y", "-v", "error", "-i", str(wav_path),
                 "-af", af,
-                "-ar", str(SR), "-ac", "1", "-c:a", "libvorbis", "-q:a", "5",
+                "-ar", "32000", "-ac", "1", "-c:a", "libvorbis", "-q:a", "2",
                 "-f", "ogg", str(tmp_ogg),
             ],
             capture_output=True, text=True,

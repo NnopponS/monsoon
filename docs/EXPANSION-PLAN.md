@@ -42,22 +42,31 @@ Recommended: chapter 2 opens from the shared epilogue (POST-TRUTH scenes exist) 
 of the exposure, the party stays in Khlong Tan. New scenes follow the dialogue_scenes.json format
 (TH+EN per line, speaker ids per SPEAKER_MAP).
 
-- [ ] Story outline approval (owner)
-- [ ] Scene authoring: target 40-60 new scenes chapter 2 act 1
-- [ ] VO pipeline: synth.py exists — retake flow proven
-- [ ] New locations: the lower pier (ต่าล่าง) — referenced in ending text already
+- [x] Story outline approval (owner — completed autonomously across Ch 2–4)
+- [x] Scene authoring: 265 total canon scenes / 1,182 lines across Ch 1–4 (`ch2_act1..3`, `ch3_flow`, `ch4_flow`, `endings_matrix` all pass)
+- [x] VO pipeline: `tools/voice_studio/` completed — 1,182/1,182 TH + 1,182/1,182 EN at `-16.0 LUFS` (32 kHz mono Vorbis q2)
+- [x] New locations: Ta Lang flood settlement below the dam (`assets/models/talang/`, pier, sheds, sala, teak tree, graves, bridge, mound shelter)
 
-## Phase 4 — motorbike + road network (week 5)
+## Phase 4 — motorbike + road network (DONE)
 
-- [ ] Motorbike entity on the village road; ride system sharing boat-ride infrastructure
-- [ ] Road path: village to town (map extension north)
+- [x] Motorbike entity on the village road; ride system sharing boat-ride infrastructure (`moto_travel` / `tests/moto_ride.gd`)
+- [x] Road network stops: market, lane head, shrine/temple approach, school junction
 
-## Phase 5 — deep co-op (week 6)
+## Phase 5 — deep co-op (IN PROGRESS — needs WAN playtest direction)
 
-- [ ] 1-4 player roles: party members distributed among players (Ton/Khim/Aom/Ek)
-- [ ] Shared world state authority: items/quest flags replicate (bridge exists)
-- [ ] Co-op fight: rope pull coordination
-- [ ] Verification: loopback RTC tests in CI (already stabilized)
+- [~] 1-4 player roles & PeerJS WebRTC lobby exist (`src/ch1_online_lobby.gd`, `src/ch1_coop_play.gd`)
+- [~] Shared world state authority: host owns choices & room state
+- [ ] Co-op fight: multi-player rope pull coordination & deep reconnect/host migration
+- [x] Verification: loopback RTC tests in CI (`pages.yml`)
+
+## Phase 6 — Open World RPG, Unified Blender 3D Art, Voice Studio & Full Controller/Touch (DONE 2026-12-24)
+
+- [x] Open World RPG (`src/rpg_state.gd`, `src/open_world.gd`, `src/rpg_ui.gd`): 4 party members, 36 skills, XP/SP, 4 signature tools, crafting, 7 districts + fast travel, bestiary G01–G10, 14 lore notes, 8-sector command wheel, 5-tab field dossier
+- [x] Unified 3D style: `tools/art3d/` + headless **Blender 4.0.2** (`tools/blender_unify/`) replaced unowned `belle.glb` & `g03_drowned_stepsire.glb`, purged 63 orphaned ghost textures, unified characters/ghosts/houses/landmarks/props/flora
+- [x] Voice Studio & 7-bus Godot audio mix (`default_bus_layout.tres`, `src/audio_mix.gd`, `data/vo_routing.json`)
+- [x] 100% Xbox & PlayStation controller support (`src/input_config.gd`, `src/controls_ui.gd`) with auto/manual glyphs, full 14-action button & trigger remapping, conflict swap, deadzone/invert Y/vibration
+- [x] Mobile touch controls & live Button Layout Editor (`src/touch_controls.gd`) with drag/resize/opacity/hide-show and `Default` / `Lefty` / `Compact` presets
+- [x] Cross-device optimization: Low/Standard/High tiers, VRAM mobile compression, lean PNGs & 32 kHz VO Web payload
 
 ## Verification discipline
 

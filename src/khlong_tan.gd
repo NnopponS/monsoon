@@ -1363,23 +1363,24 @@ void sky(){
  float scud=smoothstep(.45,.9,noise2(scud_uv))*(1.-smoothstep(.03,.3,d.y));
  float bank = smoothstep(.30,.74,n);
  float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),8.);
- vec3 horizon=vec3(.225,.292,.364)+west*vec3(.064,.058,.042);
- vec3 cloud=mix(vec3(.079,.116,.185),vec3(.193,.258,.338),bank);
- cloud=mix(cloud,vec3(.042,.058,.082),scud*.72);
- vec3 c=mix(horizon,cloud,smoothstep(-.025,.42,d.y));
- COLOR=c;
+	vec3 horizon=vec3(.135,.225,.252)+west*vec3(.058,.046,.032);
+	vec3 cloud=mix(vec3(.048,.088,.102),vec3(.125,.198,.220),bank);
+	cloud=mix(cloud,vec3(.028,.046,.056),scud*.72);
+	vec3 c=mix(horizon,cloud,smoothstep(-.025,.42,d.y));
+	COLOR=c;
 }
 """
 	var sky_mat:=ShaderMaterial.new();sky_mat.shader=skyshader; sky.sky_material=sky_mat;sky.radiance_size=Sky.RADIANCE_SIZE_64; env.sky=sky
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#7d92a8"); env.ambient_light_energy=.46
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#4d6e76"); env.ambient_light_energy=.44
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_exposure=1.05
 	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin=22.;env.fog_depth_end=150.;env.fog_depth_curve=1.6
-	env.fog_density=.66;env.fog_light_color=Color("#485a70");env.fog_sky_affect=0.0
+	env.fog_density=.66;env.fog_light_color=Color("#1f3338");env.fog_sky_affect=0.0
 	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
 	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
-	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#93a9c4"); _sun.light_energy=.38; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
+	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#8fb0c8"); _sun.light_energy=.38; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
 	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=26.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
 
