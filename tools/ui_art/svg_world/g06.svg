@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#e0cba0"/>
+  <rect x="6" y="6" width="308" height="188" fill="#d3ba8a" stroke="#172627" stroke-width="2.4"/>
+  <g opacity="0.2" stroke="#172627" stroke-width="1">
+    <line x1="6" y1="40" x2="314" y2="40"/><line x1="6" y1="80" x2="314" y2="80"/>
+    <line x1="6" y1="120" x2="314" y2="120"/><line x1="6" y1="160" x2="314" y2="160"/>
+  </g>
+  
+      <path d="M0 0 H320 V200 H0 Z" fill="#0f1c1d" fill-opacity="0.22"/>
+      <!-- Bamboo bedframe & sleeping mat -->
+      <rect x="34" y="138" width="252" height="32" rx="3" fill="#316360" stroke="#172627" stroke-width="2.6"/>
+      <rect x="44" y="170" width="12" height="22" fill="#172627"/><rect x="264" y="170" width="12" height="22" fill="#172627"/>
+      <ellipse cx="86" cy="130" rx="22" ry="11" fill="#e0cba0" stroke="#172627" stroke-width="2.2"/>
+      <path d="M62 136 C126 116 206 116 268 138" fill="none" stroke="#b89f6f" stroke-width="12" stroke-linecap="round"/>
+      <!-- Heavy ink-shadow figure crouching on sleeper's chest -->
+      <path d="M116 124 C104 72 128 32 166 32 C204 32 228 72 214 124 Z" fill="#172627"/>
+      <path d="M132 124 L118 144 M200 124 L214 144" stroke="#172627" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="150" cy="76" rx="7" ry="4" fill="#7ba8b0"/>
+      <ellipse cx="182" cy="76" rx="7" ry="4" fill="#7ba8b0"/>
+      <path d="M40 50 H102 M224 44 H284 M36 86 H88" stroke="#9c4831" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 5"/>
+  <rect x="6" y="6" width="308" height="188" fill="none" stroke="#172627" stroke-width="2.4"/>
+  <rect x="10" y="10" width="300" height="180" fill="none" stroke="#9c4831" stroke-width="1" stroke-opacity="0.6"/>
+</svg>

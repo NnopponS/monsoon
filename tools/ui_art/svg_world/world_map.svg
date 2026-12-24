@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1280" viewBox="0 0 1024 1280">
+  <defs>
+    <radialGradient id="parch" cx="0.5" cy="0.46" r="0.72">
+      <stop offset="0%" stop-color="#f5ecd4"/>
+      <stop offset="55%" stop-color="#e0cba0"/>
+      <stop offset="100%" stop-color="#b89f6f"/>
+    </radialGradient>
+    <linearGradient id="canalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#316360"/>
+      <stop offset="50%" stop-color="#5b8d87"/>
+      <stop offset="100%" stop-color="#316360"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1280" fill="url(#parch)"/>
+  <line x1="78.8" y1="0" x2="78.8" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="236.3" y1="0" x2="236.3" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="393.8" y1="0" x2="393.8" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="551.4" y1="0" x2="551.4" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="708.9" y1="0" x2="708.9" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="866.5" y1="0" x2="866.5" y2="1280" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="57.3" x2="1024" y2="57.3" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="171.9" x2="1024" y2="171.9" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="286.6" x2="1024" y2="286.6" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="401.2" x2="1024" y2="401.2" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="515.8" x2="1024" y2="515.8" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="630.4" x2="1024" y2="630.4" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="745.1" x2="1024" y2="745.1" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="859.7" x2="1024" y2="859.7" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="974.3" x2="1024" y2="974.3" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="1089.0" x2="1024" y2="1089.0" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/><line x1="0" y1="1203.6" x2="1024" y2="1203.6" stroke="#172627" stroke-opacity="0.11" stroke-width="1"/>
+
+  <!-- Subtle paddy field hatches (west & east lowlands) -->
+  <g stroke="#316360" stroke-opacity="0.22" stroke-width="1.4" stroke-dasharray="10 6">
+    <rect x="610.4615384615385" y="458.5074626865671" width="315.0769230769231" height="210.14925373134326" fill="#316360" fill-opacity="0.06"/>
+    <rect x="59.07692307692308" y="382.08955223880594" width="236.30769230769226" height="248.35820895522386" fill="#316360" fill-opacity="0.06"/>
+    <rect x="39.38461538461539" y="745.0746268656717" width="374.1538461538462" height="420.29850746268653" fill="#316360" fill-opacity="0.09"/>
+  </g>
+
+  <!-- Flood contour rings around low bank & Ta Lang -->
+  <ellipse cx="797.5384615384615" cy="1165.3731343283582" rx="108" ry="62" fill="#9c4831" fill-opacity="0.16" stroke="#9c4831" stroke-width="2" stroke-dasharray="6 4"/>
+  <ellipse cx="240.24615384615385" cy="231.16417910447763" rx="96" ry="52" fill="#172627" fill-opacity="0.08" stroke="#9c4831" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <ellipse cx="732.5538461538462" cy="90.74626865671641" rx="90" ry="44" fill="#172627" fill-opacity="0.07" stroke="#316360" stroke-width="1.6"/>
+
+  <!-- Main canal channel -->
+  <path d="M 315.1 19.1 L 393.8 114.6 L 443.1 162.4 L 488.4 229.3 L 515.9 343.9 L 523.8 477.6 L 515.9 611.3 L 512.0 745.1 L 519.9 878.8 L 521.8 1012.5 L 527.8 1165.4 L 535.6 1270.4" fill="none" stroke="#172627" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32"/>
+  <path d="M 315.1 19.1 L 393.8 114.6 L 443.1 162.4 L 488.4 229.3 L 515.9 343.9 L 523.8 477.6 L 515.9 611.3 L 512.0 745.1 L 519.9 878.8 L 521.8 1012.5 L 527.8 1165.4 L 535.6 1270.4" fill="none" stroke="#316360" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 315.1 19.1 L 393.8 114.6 L 443.1 162.4 L 488.4 229.3 L 515.9 343.9 L 523.8 477.6 L 515.9 611.3 L 512.0 745.1 L 519.9 878.8 L 521.8 1012.5 L 527.8 1165.4 L 535.6 1270.4" fill="none" stroke="#7ba8b0" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.45"/>
+
+  <!-- Village footpath & motorbike track -->
+  <path d="M 472.6 401.2 L 472.6 534.9 L 472.6 630.4 L 590.8 706.9 L 768.0 792.8" fill="none" stroke="#6f4a2e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/>
+  <path d="M 472.6 401.2 L 472.6 534.9 L 472.6 630.4 L 590.8 706.9 L 768.0 792.8" fill="none" stroke="#f5ecd4" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round"/>
+
+  <!-- Market precinct -->
+  <rect x="319.0153846153846" y="195.82089552238807" width="295.38461538461536" height="200.59701492537312" rx="4" fill="#c79e65" fill-opacity="0.38" stroke="#172627" stroke-width="2.4"/>
+  <!-- Mali Grocery Shop -->
+  <rect x="265.84615384615387" y="234.02985074626866" width="98.46153846153845" height="47.76119402985074" fill="#9c4831" fill-opacity="0.65" stroke="#172627" stroke-width="2.4"/>
+  <!-- Pump House 2 -->
+  <rect x="187.07692307692307" y="202.50746268656715" width="104.36923076923077" height="49.67164179104478" fill="#172627" fill-opacity="0.35" stroke="#9c4831" stroke-width="2.5"/>
+  <!-- Wat Khlong Tan Temple -->
+  <rect x="561.2307692307693" y="692.5373134328357" width="151.63076923076926" height="64.00000000000011" fill="#9c4831" fill-opacity="0.42" stroke="#172627" stroke-width="2.4"/>
+  <!-- School -->
+  <rect x="718.7692307692307" y="768.955223880597" width="157.53846153846155" height="66.8656716417911" fill="#316360" fill-opacity="0.38" stroke="#172627" stroke-width="2.4"/>
+  <!-- Rice Mill -->
+  <rect x="259.9384615384615" y="468.05970149253733" width="102.39999999999998" height="47.761194029850685" fill="#8d6844" fill-opacity="0.58" stroke="#172627" stroke-width="2.2"/>
+  <!-- Loudspeaker Tower -->
+  <circle cx="732.5538461538462" cy="90.74626865671641" r="15" fill="#9c4831" stroke="#172627" stroke-width="2.4"/>
+  <circle cx="732.5538461538462" cy="90.74626865671641" r="26" fill="none" stroke="#9c4831" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <!-- Village Spirit Shrine -->
+  <polygon points="472.61538461538464,625.044776119403 484.61538461538464,639.044776119403 472.61538461538464,653.044776119403 460.61538461538464,639.044776119403" fill="#d79841" stroke="#172627" stroke-width="2"/>
+  <!-- Ta Lang Old Teak -->
+  <circle cx="679.3846153846154" cy="1131.9402985074628" r="18" fill="#2c4a32" fill-opacity="0.72" stroke="#172627" stroke-width="2.2"/>
+  <!-- Ta Lang Pier -->
+  <rect x="512.0" y="1001.0746268656716" width="74.83076923076919" height="26.746268656716552" fill="#5e3d29" stroke="#172627" stroke-width="2"/>
+
+  <rect x="324.9" y="422.2" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="324.9" y="479.5" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="324.9" y="536.8" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="324.9" y="584.6" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="541.5" y="441.3" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="541.5" y="498.6" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="541.5" y="555.9" width="78.8" height="34.4" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="#172627" stroke-width="1.8"/><rect x="604.6" y="945.7" width="70.9" height="28.7" fill="#7f573b" fill-opacity="0.6" stroke="#172627" stroke-width="1.8"/><rect x="624.2" y="1005.9" width="70.9" height="28.7" fill="#7f573b" fill-opacity="0.6" stroke="#172627" stroke-width="1.8"/><rect x="594.7" y="1069.9" width="70.9" height="28.7" fill="#7f573b" fill-opacity="0.6" stroke="#172627" stroke-width="1.8"/>
+
+  <!-- Compass rose top-right -->
+  <g transform="translate(896, 134)">
+    <circle r="54" fill="#f5ecd4" fill-opacity="0.55" stroke="#172627" stroke-width="2.4"/>
+    <circle r="46" fill="none" stroke="#9c4831" stroke-width="1.2"/>
+    <polygon points="0,-42 9,0 0,42 -9,0" fill="#172627"/>
+    <polygon points="0,-42 9,0 0,0" fill="#9c4831"/>
+    <polygon points="-40,0 0,-8 40,0 0,8" fill="#172627" fill-opacity="0.55"/>
+    <text x="0" y="-60" text-anchor="middle" font-family="Norasi, serif" font-weight="700" font-size="22" fill="#9c4831">น / N</text>
+  </g>
+
+  <!-- Double ruled outer survey border -->
+  <rect x="20" y="20" width="984" height="1240" fill="none" stroke="#172627" stroke-width="4.2"/>
+  <rect x="30" y="30" width="964" height="1220" fill="none" stroke="#9c4831" stroke-width="1.6"/>
+
+  <!-- Archive stamp bottom-left (widened to fit text cleanly inside) -->
+  <g transform="translate(208, 1170) rotate(-3)">
+    <rect x="-156" y="-44" width="312" height="88" fill="#9c4831" fill-opacity="0.1" stroke="#9c4831" stroke-width="3.2"/>
+    <rect x="-148" y="-36" width="296" height="72" fill="none" stroke="#9c4831" stroke-width="1.2"/>
+  </g>
+</svg>

@@ -1,0 +1,1149 @@
+extends CanvasLayer
+## Unified 2004 Thai Flood Noir Open World RPG Interface:
+##  - Top-center compass strip with pinned objective & district/weather/flood badge
+##  - Bottom-left party cards (Ton HP/Stamina/Dread/Lv + Khim/Aom/Ek portraits, trust & orders)
+##  - Bottom-right 4-tool signature hotbar (Tape, Bell, Lantern, Sacred Thread)
+##  - 8-sector Radial Party Command Wheel ([C])
+##  - 5-Tab Field Dossier ([Tab] / [M] / [J] / [I] / [K] / [B]):
+##      Map (Fast Travel), Quests, Inventory & Craft, Party & 36-Skill Trees, Evidence & Bestiary
+##  - District discovery & level-up editorial toast banner
+## Strictly stays hidden during ui.modal / canon / title / opening / done screens.
+
+const RPGStateScript = preload("res://src/rpg_state.gd")
+
+const INK := Color("#172627")
+const DEEP := Color("#0e1819")
+const TEAL := Color("#316360")
+const OXIDE := Color("#9c4831")
+const BRASS := Color("#d79841")
+const PAPER := Color("#e0cba0")
+const IVORY := Color("#f5ecd4")
+const MIST := Color("#7ba8b0")
+
+const WORLD_X_MIN := -24.0
+const WORLD_X_MAX := 28.0
+const WORLD_Z_MIN := -30.0
+const WORLD_Z_MAX := 104.0
+
+var FONT_DISPLAY: Font
+var FONT_BODY: Font
+var FONT_MONO: Font
+
+var host = null
+var root := Control.new()
+
+# HUD nodes
+var hud_layer := Control.new()
+var compass := Control.new()
+var compass_label := Label.new()
+var district_badge := Label.new()
+var party_strip := VBoxContainer.new()
+var hotbar := HBoxContainer.new()
+var toast_panel := PanelContainer.new()
+var toast_label := Label.new()
+var toast_age := 0.0
+
+# Radial Command Wheel
+var wheel_open := false
+var wheel_overlay := Control.new()
+var wheel_canvas := Control.new()
+var wheel_hover := 0
+
+# Field Dossier
+var dossier_open := false
+var dossier_tab := "map"
+var dossier_sub := "evidence"  # evidence | bestiary
+var selected_member := "ton"
+var selected_ghost := "g01"
+var dossier_backdrop := ColorRect.new()
+var dossier_panel := PanelContainer.new()
+var dossier_tabs_bar := HFlowContainer.new()
+var dossier_content := ScrollContainer.new()
+var dossier_body := VBoxContainer.new()
+var dossier_title := Label.new()
+var dossier_close := Button.new()
+var dossier_msg := Label.new()
+var _prev_locked := false
+var _prev_mouse := Input.MOUSE_MODE_VISIBLE
+
+# Cached textures
+var _portrait_cache: Dictionary = {}
+var _icon_cache: Dictionary = {}
+var _bestiary_cache: Dictionary = {}
+var _map_tex: Texture2D = null
+var _map_ctrl: Control = null
+var _last_hud_sync := 0.0
+var _hud_members: Dictionary = {}
+var _tool_btns: Dictionary = {}
+
+
+func setup(game) -> void:
+	host = game
+	layer = 12
+	FONT_DISPLAY = _load_font("res://assets/fonts/Norasi-Bold.ttf")
+	FONT_BODY = _load_font("res://assets/fonts/Laksaman.ttf")
+	FONT_MONO = _load_font("res://assets/fonts/TlwgTypewriter.ttf")
+	if ResourceLoader.exists("res://assets/ui/world_map.png"):
+		_map_tex = load("res://assets/ui/world_map.png")
+
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var th := Theme.new()
+	th.default_font = FONT_BODY
+	th.default_font_size = 15
+	root.theme = th
+
+	_build_hud()
+	_build_toast()
+	_build_command_wheel()
+	_build_dossier()
+	get_viewport().size_changed.connect(_relayout)
+	_relayout()
+
+
+func _load_font(path: String) -> Font:
+	if ResourceLoader.exists(path):
+		return load(path)
+	return load("res://assets/fonts/Waree.ttf")
+
+
+func _get_portrait(cid: String) -> Texture2D:
+	if _portrait_cache.has(cid):
+		return _portrait_cache[cid]
+	var p := "res://assets/ui/portraits/%s.png" % cid
+	if not ResourceLoader.exists(p):
+		p = "res://assets/ui/portraits/villager.png"
+	var t: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_portrait_cache[cid] = t
+	return t
+
+
+func _get_icon(name: String) -> Texture2D:
+	if _icon_cache.has(name):
+		return _icon_cache[name]
+	var p := "res://assets/ui/icons/%s.svg" % name
+	var t: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_icon_cache[name] = t
+	return t
+
+
+func _get_bestiary_tex(gid: String) -> Texture2D:
+	if _bestiary_cache.has(gid):
+		return _bestiary_cache[gid]
+	var p := "res://assets/ui/bestiary/%s.png" % gid
+	var t: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_bestiary_cache[gid] = t
+	return t
+
+
+func _box(bg: Color, border: Color, bw: int = 2, pad: int = 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad * 0.7
+	s.content_margin_bottom = pad * 0.7
+	return s
+
+
+func _style_btn(b: Button, active: bool = false, compact: bool = false) -> void:
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_stylebox_override("normal", _box(OXIDE if active else Color(0.11, 0.17, 0.17, 0.94), BRASS if active else Color("#5e6d68"), 2 if active else 1, 7 if compact else 10))
+	b.add_theme_stylebox_override("hover", _box(Color("#316360"), BRASS, 2, 7 if compact else 10))
+	b.add_theme_stylebox_override("pressed", _box(OXIDE, IVORY, 2, 7 if compact else 10))
+	b.add_theme_stylebox_override("focus", _box(Color(0.20, 0.34, 0.32, 0.95), Color("#ffe5a3"), 2, 7 if compact else 10))
+	b.add_theme_color_override("font_color", IVORY if active else PAPER)
+	b.add_theme_color_override("font_hover_color", IVORY)
+	b.add_theme_font_size_override("font_size", 13 if compact else 15)
+	b.custom_minimum_size.y = 34 if compact else 40
+
+
+func _build_hud() -> void:
+	root.add_child(hud_layer)
+	hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Top-center compass bar
+	compass.name = "CompassStrip"
+	compass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	compass.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	compass.offset_left = 260
+	compass.offset_right = -260
+	compass.offset_top = 8
+	compass.offset_bottom = 46
+	compass.draw.connect(_draw_compass)
+	hud_layer.add_child(compass)
+
+	district_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	district_badge.add_theme_font_override("font", FONT_MONO)
+	district_badge.add_theme_font_size_override("font_size", 12)
+	district_badge.add_theme_color_override("font_color", PAPER)
+	district_badge.add_theme_color_override("font_shadow_color", DEEP)
+	district_badge.add_theme_constant_override("shadow_offset_y", 1)
+	district_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	district_badge.offset_top = 42
+	district_badge.offset_bottom = 62
+	district_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(district_badge)
+
+	# Bottom-left Party Strip
+	party_strip.name = "PartyStrip"
+	party_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	party_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	party_strip.offset_left = 14
+	party_strip.offset_bottom = -14
+	party_strip.offset_top = -180
+	party_strip.offset_right = 268
+	party_strip.alignment = BoxContainer.ALIGNMENT_END
+	party_strip.add_theme_constant_override("separation", 4)
+	hud_layer.add_child(party_strip)
+
+	for mid in ["ton", "khim", "aom", "ek"]:
+		var card := Control.new()
+		card.custom_minimum_size = Vector2(215 if mid == "ton" else 188, 52 if mid == "ton" else 30)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.draw.connect(func(): _draw_party_card(card, mid))
+		party_strip.add_child(card)
+		_hud_members[mid] = card
+
+	# Bottom-right 4-Tool Tactical Hotbar
+	hotbar.name = "ToolHotbar"
+	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hotbar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hotbar.offset_right = -14
+	hotbar.offset_bottom = -14
+	hotbar.offset_top = -76
+	hotbar.offset_left = -352
+	hotbar.alignment = BoxContainer.ALIGNMENT_END
+	hotbar.add_theme_constant_override("separation", 5)
+	hud_layer.add_child(hotbar)
+
+	var tools := [
+		["tape", "1", "tool_tape"],
+		["bell", "2", "tool_bell"],
+		["lantern", "3", "tool_lantern"],
+		["thread", "4", "tool_thread"],
+	]
+	for tspec in tools:
+		var tid: String = tspec[0]
+		var slot := Button.new()
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.custom_minimum_size = Vector2(56, 56)
+		slot.icon = _get_icon(tspec[2])
+		slot.expand_icon = true
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.pressed.connect(func():
+			if host and host.rpg:
+				if host.rpg.active_tool == tid:
+					host.rpg.use_active_tool(host)
+				else:
+					host.rpg.select_tool(tid, host)
+				refresh_hud()
+		)
+		var lbl := Label.new()
+		lbl.name = "Qty"
+		lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		lbl.offset_left = -52
+		lbl.offset_top = -18
+		lbl.offset_right = -3
+		lbl.offset_bottom = -1
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lbl.add_theme_font_override("font", FONT_MONO)
+		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_color_override("font_color", IVORY)
+		lbl.add_theme_color_override("font_shadow_color", DEEP)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(lbl)
+		var keyl := Label.new()
+		keyl.text = tspec[1]
+		keyl.position = Vector2(4, 2)
+		keyl.add_theme_font_override("font", FONT_MONO)
+		keyl.add_theme_font_size_override("font_size", 10)
+		keyl.add_theme_color_override("font_color", BRASS)
+		keyl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(keyl)
+		hotbar.add_child(slot)
+		_tool_btns[tid] = slot
+
+	# Quick Dossier & Command Wheel pill buttons
+	for extra in [["wheel", "C", "tab_party"], ["dossier", "TAB", "tab_map"]]:
+		var eb := Button.new()
+		eb.focus_mode = Control.FOCUS_NONE
+		eb.custom_minimum_size = Vector2(44, 56)
+		eb.icon = _get_icon(extra[2])
+		eb.expand_icon = true
+		eb.tooltip_text = extra[1]
+		var act_id: String = extra[0]
+		eb.pressed.connect(func():
+			if act_id == "wheel": toggle_command_wheel()
+			else: open_dossier("map")
+		)
+		var kl := Label.new()
+		kl.text = extra[1]
+		kl.position = Vector2(3, 2)
+		kl.add_theme_font_override("font", FONT_MONO)
+		kl.add_theme_font_size_override("font_size", 9)
+		kl.add_theme_color_override("font_color", PAPER)
+		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		eb.add_child(kl)
+		_style_btn(eb, false, true)
+		hotbar.add_child(eb)
+
+
+func _build_toast() -> void:
+	toast_panel.visible = false
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_panel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.14, 0.14, 0.94), BRASS, 2, 12))
+	toast_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	toast_panel.offset_left = 340
+	toast_panel.offset_right = -340
+	toast_panel.offset_top = 74
+	toast_panel.offset_bottom = 114
+	root.add_child(toast_panel)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	toast_label.add_theme_font_override("font", FONT_DISPLAY)
+	toast_label.add_theme_font_size_override("font_size", 18)
+	toast_label.add_theme_color_override("font_color", IVORY)
+	toast_panel.add_child(toast_label)
+
+
+func show_toast(text: String, kind: String = "xp") -> void:
+	toast_label.text = text
+	var bcol := BRASS if kind == "district" else (Color("#a8d4a0") if kind == "level" else MIST)
+	toast_panel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.14, 0.14, 0.95), bcol, 2, 12))
+	toast_panel.visible = true
+	toast_age = 3.4
+
+
+func _build_command_wheel() -> void:
+	wheel_overlay.visible = false
+	wheel_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wheel_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(wheel_overlay)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.06, 0.06, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wheel_overlay.add_child(bg)
+
+	wheel_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wheel_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wheel_canvas.draw.connect(_draw_wheel)
+	wheel_overlay.add_child(wheel_canvas)
+	wheel_overlay.gui_input.connect(_on_wheel_input)
+
+
+func _build_dossier() -> void:
+	dossier_backdrop.visible = false
+	dossier_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dossier_backdrop.color = Color(0.04, 0.07, 0.07, 0.86)
+	dossier_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(dossier_backdrop)
+
+	dossier_panel.visible = false
+	dossier_panel.add_theme_stylebox_override("panel", _box(Color("#162323"), BRASS, 2, 14))
+	root.add_child(dossier_panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	dossier_panel.add_child(col)
+
+	# Header row
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	col.add_child(hdr)
+	dossier_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dossier_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dossier_title.add_theme_font_override("font", FONT_DISPLAY)
+	dossier_title.add_theme_font_size_override("font_size", 24)
+	dossier_title.add_theme_color_override("font_color", IVORY)
+	hdr.add_child(dossier_title)
+	dossier_close.text = "✕"
+	dossier_close.custom_minimum_size = Vector2(44, 38)
+	_style_btn(dossier_close, false, true)
+	dossier_close.pressed.connect(close_dossier)
+	hdr.add_child(dossier_close)
+
+	# Tabs row
+	dossier_tabs_bar.add_theme_constant_override("h_separation", 5)
+	dossier_tabs_bar.add_theme_constant_override("v_separation", 4)
+	col.add_child(dossier_tabs_bar)
+
+	# Status feedback strip
+	dossier_msg.visible = false
+	dossier_msg.add_theme_font_override("font", FONT_MONO)
+	dossier_msg.add_theme_font_size_override("font_size", 13)
+	dossier_msg.add_theme_color_override("font_color", BRASS)
+	col.add_child(dossier_msg)
+
+	# Scrollable body
+	dossier_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dossier_content.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dossier_content.follow_focus = true
+	col.add_child(dossier_content)
+	dossier_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dossier_body.add_theme_constant_override("separation", 8)
+	dossier_content.add_child(dossier_body)
+
+
+func _relayout() -> void:
+	var area := root.get_viewport_rect().size
+	var narrow := area.x < 640
+	compass.offset_left = 20 if narrow else 260
+	compass.offset_right = -64 if narrow else -260
+	party_strip.visible = not narrow
+	hotbar.offset_left = -(area.x - 16) if narrow else -352
+	toast_panel.offset_left = 18 if narrow else clampf(area.x * 0.22, 120, 340)
+	toast_panel.offset_right = -18 if narrow else -clampf(area.x * 0.22, 120, 340)
+	var pad := 10.0 if narrow else 32.0
+	dossier_title.add_theme_font_size_override("font_size", 17 if narrow else 24)
+	dossier_panel.add_theme_stylebox_override("panel", _box(Color("#162323"), BRASS, 2, 10 if narrow else 14))
+	dossier_panel.custom_minimum_size = Vector2.ZERO
+	dossier_panel.position = Vector2(pad, 10 if narrow else 24)
+	dossier_panel.size = Vector2(area.x - pad * 2.0, area.y - (20 if narrow else 48))
+	if wheel_open:
+		wheel_canvas.queue_redraw()
+
+
+func _process(dt: float) -> void:
+	if host == null:
+		return
+	var show_hud: bool = not host.ui.modal and host.canon == null and host.page not in ["cover", "online", "p00", "done"] and not dossier_open and not wheel_open and host.inv.stage not in ["", "entry"]
+	hud_layer.visible = show_hud
+	if toast_age > 0.0:
+		toast_age -= dt
+		toast_panel.modulate.a = clampf(toast_age * 1.4, 0.0, 1.0)
+		if toast_age <= 0.0:
+			toast_panel.visible = false
+	if show_hud:
+		_last_hud_sync += dt
+		if _last_hud_sync >= 0.08:
+			_last_hud_sync = 0.0
+			refresh_hud()
+
+
+func refresh_hud() -> void:
+	if host == null or host.rpg == null:
+		return
+	compass.queue_redraw()
+	var d: Dictionary = host.rpg.district_at(host.p.global_position)
+	var w_lbl := "ฝนปรอย" if host.ui.th else "Rain"
+	if host.get("open_world") != null:
+		var wi: Dictionary = host.open_world.current_weather()
+		w_lbl = wi["th"] if host.ui.th else wi["en"]
+	var fl_lbl := ("น้ำระดับ %d" if host.ui.th else "Flood Lv.%d") % host.rpg.flood_phase
+	district_badge.text = "%s  ·  %s  ·  %s" % [host.t(d["th"], d["en"]), w_lbl, fl_lbl]
+	for mid in _hud_members:
+		(_hud_members[mid] as Control).queue_redraw()
+	for tid in _tool_btns:
+		var btn: Button = _tool_btns[tid]
+		var active: bool = host.rpg.active_tool == tid
+		var cd := float(host.rpg.tool_cd.get(tid, 0.0))
+		btn.add_theme_stylebox_override("normal", _box(Color("#316360") if active else Color(0.08, 0.13, 0.13, 0.88), BRASS if active else Color("#52635e"), 2 if active else 1, 6))
+		btn.modulate.a = 0.55 if cd > 0.0 else 1.0
+		var ql: Label = btn.get_node("Qty")
+		match tid:
+			"tape": ql.text = "%d" % host.rpg.batteries if cd <= 0 else "%.0fs" % cd
+			"bell": ql.text = "●" if cd <= 0 else "%.0fs" % cd
+			"lantern": ql.text = "%d%%" % int(round(host.rpg.lamp_oil))
+			"thread": ql.text = "%d/%d" % [host.rpg.sacred_thread, host.rpg.copper_wire]
+
+
+func _draw_compass() -> void:
+	if host == null or host.p == null:
+		return
+	var w := compass.size.x
+	var cy := 18.0
+	compass.draw_rect(Rect2(0, 4, w, 28), Color(0.06, 0.11, 0.11, 0.72), true)
+	compass.draw_line(Vector2(0, 32), Vector2(w, 32), Color(BRASS.r, BRASS.g, BRASS.b, 0.55), 1.5)
+	var yaw := float(host.p.yaw)
+	var cardinals := [["น" if host.ui.th else "N", 0.0], ["อ" if host.ui.th else "E", -PI * 0.5], ["ต" if host.ui.th else "S", PI], ["ตต" if host.ui.th else "W", PI * 0.5]]
+	for c in cardinals:
+		var rel := wrapf(float(c[1]) - yaw, -PI, PI)
+		if absf(rel) < 1.35:
+			var x := w * 0.5 - (rel / 1.35) * (w * 0.45)
+			compass.draw_line(Vector2(x, 6), Vector2(x, 12), PAPER, 1.4)
+			compass.draw_string(FONT_MONO, Vector2(x - 10, 26), str(c[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, PAPER)
+	# Quest pin marker (honors user-pinned side quests from Dossier)
+	var tid := ""
+	if host.has_method("pinned_target"):
+		tid = host.pinned_target()
+	if tid == "" and host.guide != null:
+		tid = host.guide.pick_target(host.inv.stage, host.inv, host.marks)
+	if tid != "" and host.marks.has(tid):
+		var target_pos: Vector3 = host.marks[tid].global_position
+		var delta: Vector3 = target_pos - host.p.global_position
+		var dist := Vector2(delta.x, delta.z).length()
+		var ang := atan2(-delta.x, -delta.z)
+		var rel2 := clampf(wrapf(ang - yaw, -PI, PI), -1.3, 1.3)
+		var qx := w * 0.5 - (rel2 / 1.35) * (w * 0.45)
+		compass.draw_colored_polygon(PackedVector2Array([Vector2(qx, 8), Vector2(qx + 6, 15), Vector2(qx, 22), Vector2(qx - 6, 15)]), BRASS)
+		compass.draw_string(FONT_MONO, Vector2(qx - 22, 31), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_CENTER, 44, 10, IVORY)
+	# Center notch
+	compass.draw_line(Vector2(w * 0.5, 2), Vector2(w * 0.5, 9), OXIDE, 2.0)
+
+
+func _draw_party_card(c: Control, mid: String) -> void:
+	if host == null or host.rpg == null:
+		return
+	var is_ton := mid == "ton"
+	var w := c.size.x
+	var h := c.size.y
+	c.draw_rect(Rect2(0, 0, w, h), Color(0.07, 0.12, 0.12, 0.86), true)
+	c.draw_rect(Rect2(0, 0, 3, h), BRASS if is_ton else TEAL, true)
+	c.draw_rect(Rect2(0, 0, w, h), Color(PAPER.r, PAPER.g, PAPER.b, 0.22), false, 1.0)
+	var ptex := _get_portrait(mid)
+	var ps := h - 6
+	if ptex:
+		c.draw_texture_rect(ptex, Rect2(5, 3, ps, ps), false)
+	var tx := ps + 12
+	var meta: Dictionary = RPGStateScript.PARTY_META[mid]
+	var name_s := str(meta["name_th"] if host.ui.th else meta["name_en"])
+	if is_ton:
+		c.draw_string(FONT_DISPLAY, Vector2(tx, 16), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 4, 14, IVORY)
+		if host.rpg.skill_points > 0:
+			c.draw_string(FONT_MONO, Vector2(w - 50, 15), "+%dSP" % host.rpg.skill_points, HORIZONTAL_ALIGNMENT_RIGHT, 44, 11, BRASS)
+		var hp_f := clampf(float(host.hp) / maxf(1.0, float(host.hp_max)), 0.0, 1.0)
+		var st_f := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
+		var dr_f := clampf(float(host.horror.dread), 0.0, 1.0) if host.horror else 0.0
+		var bw := w - tx - 10
+		# HP bar
+		c.draw_rect(Rect2(tx, 22, bw, 7), Color("#2a1916"), true)
+		c.draw_rect(Rect2(tx, 22, bw * hp_f, 7), OXIDE.lightened(0.18), true)
+		# Stamina bar
+		c.draw_rect(Rect2(tx, 32, bw, 5), Color("#152a26"), true)
+		c.draw_rect(Rect2(tx, 32, bw * st_f, 5), MIST, true)
+		# Dread bar
+		c.draw_rect(Rect2(tx, 40, bw, 4), Color("#19181d"), true)
+		c.draw_rect(Rect2(tx, 40, bw * dr_f, 4), BRASS, true)
+	else:
+		var tval := int(host.rpg.member_trust.get(mid, 50))
+		var band: Dictionary = host.rpg.trust_band(tval)
+		c.draw_string(FONT_BODY, Vector2(tx, 19), name_s, HORIZONTAL_ALIGNMENT_LEFT, 74, 13, PAPER)
+		c.draw_circle(Vector2(w - 14, 15), 4.5, Color(str(band["col"])))
+		var ord := str(host.rpg.member_order.get(mid, "follow"))
+		c.draw_string(FONT_MONO, Vector2(tx + 54, 18), ord.to_upper().left(6), HORIZONTAL_ALIGNMENT_LEFT, 64, 10, MIST)
+
+
+# ---------- 8-Way Radial Command Wheel ----------
+func toggle_command_wheel() -> void:
+	if dossier_open:
+		return
+	if wheel_open:
+		close_command_wheel()
+		return
+	if host == null or host.ui.modal or host.canon != null or host.inv.stage in ["", "entry", "fight"]:
+		return
+	wheel_open = true
+	_prev_locked = host.p.locked
+	_prev_mouse = Input.mouse_mode
+	host.p.locked = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	wheel_overlay.visible = true
+	wheel_canvas.queue_redraw()
+
+
+func close_command_wheel() -> void:
+	if not wheel_open:
+		return
+	wheel_open = false
+	wheel_overlay.visible = false
+	if host and host.p:
+		host.p.locked = _prev_locked
+		Input.mouse_mode = _prev_mouse
+
+
+func _on_wheel_input(ev: InputEvent) -> void:
+	if not wheel_open:
+		return
+	var center := wheel_overlay.size * 0.5
+	if ev is InputEventMouseMotion:
+		var d: Vector2 = ev.position - center
+		if d.length() > 28.0:
+			var ang := fposmod(atan2(d.y, d.x) + PI * 0.5 + TAU / 16.0, TAU)
+			wheel_hover = int(floor(ang / (TAU / 8.0))) % 8
+			wheel_canvas.queue_redraw()
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_commit_wheel_order(wheel_hover)
+	elif ev is InputEventKey and ev.pressed and not ev.echo:
+		handle_wheel_key(ev.keycode)
+
+
+func handle_wheel_key(keycode: int) -> bool:
+	if not wheel_open:
+		return false
+	if keycode == KEY_ESCAPE or keycode == KEY_C:
+		close_command_wheel()
+		return true
+	if keycode >= KEY_1 and keycode <= KEY_8:
+		_commit_wheel_order(keycode - KEY_1)
+		return true
+	return false
+
+
+func _commit_wheel_order(idx: int) -> void:
+	var ord: Dictionary = RPGStateScript.COMMAND_ORDERS[clampi(idx, 0, 7)]
+	if host and host.rpg:
+		host.rpg.set_order(str(ord["id"]), host)
+		show_toast(host.t("คำสั่งทีม: %s" % ord["th"], "ORDER: %s" % ord["en"]), "xp")
+	close_command_wheel()
+
+
+func _draw_wheel() -> void:
+	var c := wheel_canvas.size * 0.5
+	var r_out := minf(wheel_canvas.size.x, wheel_canvas.size.y) * 0.34
+	var r_in := r_out * 0.38
+	wheel_canvas.draw_circle(c, r_out + 12, Color(0.05, 0.09, 0.09, 0.90))
+	wheel_canvas.draw_arc(c, r_out + 12, 0, TAU, 48, BRASS, 2.2)
+	wheel_canvas.draw_circle(c, r_in, INK)
+	wheel_canvas.draw_arc(c, r_in, 0, TAU, 36, PAPER, 1.4)
+	for i in 8:
+		var a0 := -PI * 0.5 + i * (TAU / 8.0) - TAU / 16.0
+		var a_mid := -PI * 0.5 + i * (TAU / 8.0)
+		var ord: Dictionary = RPGStateScript.COMMAND_ORDERS[i]
+		var is_sel := i == wheel_hover
+		var p := c + Vector2(cos(a_mid), sin(a_mid)) * ((r_in + r_out) * 0.52)
+		if is_sel:
+			wheel_canvas.draw_circle(p, 42, Color(OXIDE.r, OXIDE.g, OXIDE.b, 0.55))
+			wheel_canvas.draw_arc(p, 42, 0, TAU, 24, BRASS, 2.2)
+		var ic := _get_icon(str(ord["icon"]))
+		if ic:
+			wheel_canvas.draw_texture_rect(ic, Rect2(p - Vector2(16, 22), Vector2(32, 32)), false)
+		var lbl := str(ord["th"] if host and host.ui.th else ord["en"])
+		wheel_canvas.draw_string(FONT_BODY, p + Vector2(-46, 22), lbl, HORIZONTAL_ALIGNMENT_CENTER, 92, 13, IVORY if is_sel else PAPER)
+		var line_end := c + Vector2(cos(a0), sin(a0)) * r_out
+		var line_st := c + Vector2(cos(a0), sin(a0)) * r_in
+		wheel_canvas.draw_line(line_st, line_end, Color(PAPER.r, PAPER.g, PAPER.b, 0.25), 1.2)
+	var sel_ord: Dictionary = RPGStateScript.COMMAND_ORDERS[wheel_hover]
+	wheel_canvas.draw_string(FONT_DISPLAY, c + Vector2(-70, 6), str(sel_ord["th"] if host and host.ui.th else sel_ord["en"]), HORIZONTAL_ALIGNMENT_CENTER, 140, 17, IVORY)
+
+
+# ---------- 5-Tab Field Dossier ----------
+func open_dossier(tab: String = "map") -> void:
+	if host == null or host.inv.stage in ["", "entry"] or host.page in ["cover", "online", "p00", "done"]:
+		return
+	if wheel_open:
+		close_command_wheel()
+	if not dossier_open:
+		_prev_locked = host.p.locked
+		_prev_mouse = Input.mouse_mode
+	dossier_open = true
+	dossier_tab = tab
+	host.p.locked = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	dossier_backdrop.visible = true
+	dossier_panel.visible = true
+	dossier_msg.visible = false
+	_relayout()
+	_rebuild_dossier()
+
+
+func close_dossier() -> void:
+	if not dossier_open:
+		return
+	dossier_open = false
+	dossier_backdrop.visible = false
+	dossier_panel.visible = false
+	if host and host.p and not host.ui.modal and host.canon == null:
+		host.p.locked = false
+		if not DisplayServer.is_touchscreen_available():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	refresh_hud()
+
+
+func _dossier_note(msg: String) -> void:
+	dossier_msg.text = msg
+	dossier_msg.visible = true
+
+
+func _clear_node(n: Node) -> void:
+	while n.get_child_count() > 0:
+		var ch := n.get_child(0)
+		n.remove_child(ch)
+		ch.queue_free()
+
+
+func _rebuild_dossier() -> void:
+	dossier_title.text = host.t("แฟ้มภาคสนาม · คลองตาล ๒๕๔๗", "FIELD DOSSIER · KHLONG TAN 2004")
+	_clear_node(dossier_tabs_bar)
+	_clear_node(dossier_body)
+
+	var tabs := [
+		["map", "แผนที่", "Map", "tab_map"],
+		["quests", "ภารกิจ", "Quests", "tab_quests"],
+		["inventory", "กระเป๋า/คราฟต์", "Gear & Craft", "tab_inventory"],
+		["party", "ทีม/สกิล", "Party & Skills", "tab_party"],
+		["evidence", "หลักฐาน/ผี", "Clues & Ghosts", "tab_evidence"],
+	]
+	var narrow_tabs := dossier_panel.size.x < 560.0
+	for tb in tabs:
+		var tid: String = tb[0]
+		var b := Button.new()
+		b.text = host.t(tb[1], tb[2])
+		if not narrow_tabs:
+			b.icon = _get_icon(tb[3])
+			b.expand_icon = false
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_btn(b, dossier_tab == tid, true)
+		b.pressed.connect(func():
+			dossier_tab = tid
+			dossier_msg.visible = false
+			_rebuild_dossier()
+		)
+		dossier_tabs_bar.add_child(b)
+
+	match dossier_tab:
+		"map": _render_map_tab()
+		"quests": _render_quests_tab()
+		"inventory": _render_inventory_tab()
+		"party": _render_party_tab()
+		"evidence": _render_evidence_tab()
+
+
+func _render_map_tab() -> void:
+	var narrow := dossier_panel.size.x < 680
+	var layout := BoxContainer.new()
+	layout.vertical = narrow
+	layout.add_theme_constant_override("separation", 12)
+	dossier_body.add_child(layout)
+
+	# Interactive Survey Map
+	var mc := Control.new()
+	mc.custom_minimum_size = Vector2(minf(380.0, maxf(220.0, root.get_viewport_rect().size.x - 56.0)), 475 if not narrow else 340)
+	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mc.draw.connect(func(): _draw_survey_map(mc))
+	_map_ctrl = mc
+	layout.add_child(mc)
+
+	# District Fast-Travel Ledger
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", 6)
+	layout.add_child(side)
+	var hdr := Label.new()
+	hdr.text = host.t("เขตพื้นที่และการเดินทางเร็ว (%d / %d)" % [host.rpg.discovered_districts.size(), RPGStateScript.DISTRICTS.size()], "DISTRICTS & FAST TRAVEL (%d / %d)" % [host.rpg.discovered_districts.size(), RPGStateScript.DISTRICTS.size()])
+	hdr.add_theme_font_override("font", FONT_DISPLAY)
+	hdr.add_theme_font_size_override("font_size", 18)
+	hdr.add_theme_color_override("font_color", BRASS)
+	side.add_child(hdr)
+
+	for d in RPGStateScript.DISTRICTS:
+		var did: String = d["id"]
+		var found: bool = host.rpg.discovered_districts.has(did)
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _box(Color("#1e2e2d") if found else Color("#141c1c"), TEAL if found else Color("#354240"), 1, 9))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tx)
+		var nm := Label.new()
+		nm.text = host.t(d["th"], d["en"]) if found else host.t("??? (ยังไม่ค้นพบ)", "??? (Undiscovered)")
+		nm.add_theme_font_override("font", FONT_DISPLAY)
+		nm.add_theme_font_size_override("font_size", 16)
+		nm.add_theme_color_override("font_color", IVORY if found else Color("#6e7a78"))
+		tx.add_child(nm)
+		var ds := Label.new()
+		ds.text = host.t(d["desc_th"], d["desc_en"]) if found else host.t("เดินสำรวจเพื่อปลดล็อกจุดเดินทาง", "Explore this area to unlock fast travel.")
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.add_theme_font_size_override("font_size", 12)
+		ds.add_theme_color_override("font_color", PAPER)
+		tx.add_child(ds)
+		var btn := Button.new()
+		btn.text = host.t("เดินทาง", "Travel")
+		btn.disabled = not found
+		_style_btn(btn, found, true)
+		btn.pressed.connect(func():
+			var gate: Dictionary = host.rpg.can_fast_travel(did, host)
+			if gate["ok"]:
+				host.rpg.fast_travel(did, host)
+				close_dossier()
+			else:
+				_dossier_note(host.t(gate["reason_th"], gate["reason_en"]))
+		)
+		row.add_child(btn)
+		side.add_child(card)
+
+
+func _draw_survey_map(mc: Control) -> void:
+	if _map_tex == null:
+		return
+	var r := Rect2(Vector2.ZERO, mc.size)
+	# Preserve aspect ratio
+	var aspect := float(_map_tex.get_width()) / float(_map_tex.get_height())
+	var dw := minf(r.size.x, r.size.y * aspect)
+	var dh := dw / aspect
+	var ox := (r.size.x - dw) * 0.5
+	var oy := (r.size.y - dh) * 0.5
+	var mrect := Rect2(ox, oy, dw, dh)
+	mc.draw_texture_rect(_map_tex, mrect, false)
+	mc.draw_rect(mrect, BRASS, false, 2.0)
+
+	# Helper to project world XZ -> map pixels
+	var proj := func(wp: Vector3) -> Vector2:
+		var u := clampf((wp.x - WORLD_X_MIN) / (WORLD_X_MAX - WORLD_X_MIN), 0.0, 1.0)
+		var v := clampf((wp.z - WORLD_Z_MIN) / (WORLD_Z_MAX - WORLD_Z_MIN), 0.0, 1.0)
+		return Vector2(mrect.position.x + u * mrect.size.x, mrect.position.y + v * mrect.size.y)
+
+	# District discovery badges
+	for d in RPGStateScript.DISTRICTS:
+		var dp: Vector2 = proj.call(d["travel"])
+		var found: bool = host.rpg.discovered_districts.has(d["id"])
+		mc.draw_circle(dp, 6.0, TEAL if found else Color(0.15, 0.2, 0.2, 0.6))
+		mc.draw_arc(dp, 6.0, 0, TAU, 16, IVORY if found else PAPER, 1.4)
+
+	# Active objective pin
+	var tid := ""
+	if host.has_method("pinned_target"):
+		tid = host.pinned_target()
+	if tid == "" and host.guide != null:
+		tid = host.guide.pick_target(host.inv.stage, host.inv, host.marks)
+	if tid != "" and host.marks.has(tid):
+		var qp: Vector2 = proj.call(host.marks[tid].global_position)
+		mc.draw_colored_polygon(PackedVector2Array([qp + Vector2(0, -10), qp + Vector2(8, 0), qp + Vector2(0, 10), qp + Vector2(-8, 0)]), OXIDE)
+		mc.draw_arc(qp, 11.0, 0, TAU, 20, IVORY, 1.5)
+
+	# Player position + facing marker
+	if host.p != null:
+		var pp: Vector2 = proj.call(host.p.global_position)
+		mc.draw_circle(pp, 7.5, BRASS)
+		mc.draw_arc(pp, 7.5, 0, TAU, 18, INK, 2.0)
+		var fwd := Vector2(-sin(host.p.yaw), -cos(host.p.yaw)) * 15.0
+		mc.draw_line(pp, pp + fwd, INK, 2.6)
+
+
+func _render_quests_tab() -> void:
+	var quests: Array = host.rpg.get_quests(host)
+	for q in quests:
+		var is_main: bool = q["kind"] == "main"
+		var done: bool = q["status"] == "done"
+		var pinned: bool = host.rpg.pinned_quest_id == q["id"]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _box(Color("#253634") if is_main else Color("#1b2928"), BRASS if pinned else (OXIDE if is_main else Color("#4a5d59")), 2 if pinned or is_main else 1, 9))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tx)
+		var badge := "✓ " if done else ("◆ " if is_main else "◇ ")
+		var lbl := Label.new()
+		lbl.text = badge + host.t(q["title_th"], q["title_en"])
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_override("font", FONT_DISPLAY if is_main else FONT_BODY)
+		lbl.add_theme_font_size_override("font_size", 17 if is_main else 15)
+		lbl.add_theme_color_override("font_color", Color("#9ecaa0") if done else (IVORY if is_main else PAPER))
+		tx.add_child(lbl)
+		var dlabel := Label.new()
+		dlabel.text = host.t(q["desc_th"], q["desc_en"])
+		dlabel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dlabel.add_theme_font_size_override("font_size", 13)
+		dlabel.add_theme_color_override("font_color", MIST)
+		tx.add_child(dlabel)
+		if not done and str(q["target"]) != "":
+			var pb := Button.new()
+			pb.text = host.t("ปักหมุด" if not pinned else "กำลังตาม", "Pin" if not pinned else "Pinned")
+			_style_btn(pb, pinned, true)
+			pb.pressed.connect(func():
+				host.rpg.pinned_quest_id = q["id"]
+				_dossier_note(host.t("ปักหมุดเข็มทิศไปยัง: %s" % q["title_th"], "Compass pinned to: %s" % q["title_en"]))
+				_rebuild_dossier()
+			)
+			row.add_child(pb)
+		dossier_body.add_child(card)
+
+
+func _render_inventory_tab() -> void:
+	# Tactical Resources Summary
+	var res_panel := PanelContainer.new()
+	res_panel.add_theme_stylebox_override("panel", _box(Color("#1f2e2d"), BRASS, 1, 10))
+	var rl := Label.new()
+	rl.text = host.t(
+		"ถ่าน AA: %d   ·   น้ำมันตะเกียง: %d%% (สำรอง %d)   ·   สายสิญจน์: %d   ·   ลวดทองแดง: %d   ·   สมุนไพร: %d" % [host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock],
+		"Batteries: %d   ·   Lamp Oil: %d%% (%d cans)   ·   Thread: %d   ·   Copper: %d   ·   Herbs: %d" % [host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock]
+	)
+	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rl.add_theme_font_override("font", FONT_MONO)
+	rl.add_theme_font_size_override("font_size", 13)
+	rl.add_theme_color_override("font_color", IVORY)
+	res_panel.add_child(rl)
+	dossier_body.add_child(res_panel)
+
+	var h_craft := Label.new()
+	h_craft.text = host.t("คราฟต์ภาคสนาม (Field Crafting)", "FIELD CRAFTING")
+	h_craft.add_theme_font_override("font", FONT_DISPLAY)
+	h_craft.add_theme_font_size_override("font_size", 18)
+	h_craft.add_theme_color_override("font_color", BRASS)
+	dossier_body.add_child(h_craft)
+
+	for r in RPGStateScript.CRAFT_RECIPES:
+		var ok: bool = host.rpg.can_craft(r["id"], host)
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _box(Color("#1b2b29"), TEAL if ok else Color("#3b4745"), 1, 8))
+		var row := HBoxContainer.new()
+		card.add_child(row)
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tx)
+		var nm := Label.new()
+		nm.text = host.t(r["th"], r["en"])
+		nm.add_theme_font_override("font", FONT_DISPLAY)
+		nm.add_theme_font_size_override("font_size", 16)
+		nm.add_theme_color_override("font_color", IVORY if ok else Color("#8a9592"))
+		tx.add_child(nm)
+		var ds := Label.new()
+		ds.text = host.t(r["desc_th"], r["desc_en"])
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.add_theme_font_size_override("font_size", 12)
+		ds.add_theme_color_override("font_color", PAPER)
+		tx.add_child(ds)
+		var cb := Button.new()
+		cb.text = host.t("สร้าง", "Craft")
+		cb.disabled = not ok
+		_style_btn(cb, ok, true)
+		var rid: String = r["id"]
+		cb.pressed.connect(func():
+			if host.rpg.craft(rid, host):
+				_dossier_note(host.t("สร้างสำเร็จ: %s" % r["th"], "Crafted: %s" % r["en"]))
+				_rebuild_dossier()
+		)
+		row.add_child(cb)
+		dossier_body.add_child(card)
+
+	var h_inv := Label.new()
+	h_inv.text = host.t("สิ่งของที่พกติดตัว (%d)" % host.ui.inv_items.size(), "CARRIED ITEMS (%d)" % host.ui.inv_items.size())
+	h_inv.add_theme_font_override("font", FONT_DISPLAY)
+	h_inv.add_theme_font_size_override("font_size", 18)
+	h_inv.add_theme_color_override("font_color", BRASS)
+	dossier_body.add_child(h_inv)
+	if host.ui.inv_items.is_empty():
+		var empty := Label.new()
+		empty.text = host.t("ยังไม่มีสิ่งของพิเศษในกระเป๋า", "No field items collected yet.")
+		empty.add_theme_color_override("font_color", MIST)
+		dossier_body.add_child(empty)
+	else:
+		for iid in host.ui.inv_items:
+			var it := Label.new()
+			var src_lbl = host.ui.inv_items[iid]
+			it.text = "◈  " + (src_lbl.text if src_lbl is Label else str(iid))
+			it.add_theme_color_override("font_color", PAPER)
+			dossier_body.add_child(it)
+
+
+func _render_party_tab() -> void:
+	# Character selector buttons
+	var sel_row := HBoxContainer.new()
+	sel_row.add_theme_constant_override("separation", 6)
+	dossier_body.add_child(sel_row)
+	for mid in RPGStateScript.PARTY_ORDER:
+		var meta: Dictionary = RPGStateScript.PARTY_META[mid]
+		var mb := Button.new()
+		mb.text = host.t(meta["name_th"], meta["name_en"])
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_btn(mb, selected_member == mid, true)
+		var id_cap: String = mid
+		mb.pressed.connect(func():
+			selected_member = id_cap
+			_rebuild_dossier()
+		)
+		sel_row.add_child(mb)
+
+	# Selected character dossier card
+	var m: Dictionary = RPGStateScript.PARTY_META[selected_member]
+	var tval := int(host.rpg.member_trust.get(selected_member, 50))
+	var band: Dictionary = host.rpg.trust_band(tval)
+	var header := PanelContainer.new()
+	header.add_theme_stylebox_override("panel", _box(Color("#1d2c2b"), BRASS, 1, 10))
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 12)
+	header.add_child(hr)
+	var port := TextureRect.new()
+	port.texture = _get_portrait(selected_member)
+	port.custom_minimum_size = Vector2(92, 92)
+	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hr.add_child(port)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hr.add_child(info)
+	var nm := Label.new()
+	nm.text = "%s (%d)  —  %s" % [host.t(m["name_th"], m["name_en"]), int(m["age"]), host.t(m["role_th"], m["role_en"])]
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.add_theme_font_override("font", FONT_DISPLAY)
+	nm.add_theme_font_size_override("font_size", 19)
+	nm.add_theme_color_override("font_color", IVORY)
+	info.add_child(nm)
+	var bio := Label.new()
+	bio.text = host.t(m["bio_th"], m["bio_en"])
+	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bio.add_theme_font_size_override("font_size", 13)
+	bio.add_theme_color_override("font_color", PAPER)
+	info.add_child(bio)
+	var stats := Label.new()
+	stats.text = host.t(
+		"ระดับทีม: Lv.%d (%d/%d XP)  ·  แต้มสกิลคงเหลือ: %d  ·  ความไว้ใจ: %d (%s)" % [host.rpg.level, host.rpg.insight_xp, host.rpg.xp_for_next_level(), host.rpg.skill_points, tval, band["th"]],
+		"Insight Lv.%d (%d/%d XP)  ·  Skill Points: %d  ·  Trust: %d (%s)" % [host.rpg.level, host.rpg.insight_xp, host.rpg.xp_for_next_level(), host.rpg.skill_points, tval, band["en"]]
+	)
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats.add_theme_font_override("font", FONT_MONO)
+	stats.add_theme_font_size_override("font_size", 12)
+	stats.add_theme_color_override("font_color", BRASS)
+	info.add_child(stats)
+	dossier_body.add_child(header)
+
+	# 3-Branch Skill Tree Grid
+	var skills: Array = host.rpg.all_skills_for(selected_member)
+	var branches := {}
+	for sk in skills:
+		var bid := str(sk["branch"])
+		if not branches.has(bid):
+			branches[bid] = []
+		branches[bid].append(sk)
+	var grid: BoxContainer = HBoxContainer.new() if dossier_panel.size.x >= 680 else VBoxContainer.new()
+	grid.add_theme_constant_override("separation", 8)
+	dossier_body.add_child(grid)
+	for bid in branches:
+		var bcol := VBoxContainer.new()
+		bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bcol.add_theme_constant_override("separation", 6)
+		grid.add_child(bcol)
+		var first_sk: Dictionary = branches[bid][0]
+		var bl := Label.new()
+		bl.text = host.t(first_sk["b_th"], first_sk["b_en"])
+		bl.add_theme_font_override("font", FONT_DISPLAY)
+		bl.add_theme_font_size_override("font_size", 16)
+		bl.add_theme_color_override("font_color", BRASS)
+		bcol.add_child(bl)
+		for sk in branches[bid]:
+			var sid: String = sk["id"]
+			var owned: bool = host.rpg.has_skill_id(sid)
+			var ready: bool = host.rpg.can_unlock_skill(sid)
+			var scard := PanelContainer.new()
+			scard.add_theme_stylebox_override("panel", _box(Color("#254541") if owned else Color("#192625"), BRASS if owned else (MIST if ready else Color("#3c4b49")), 2 if owned or ready else 1, 8))
+			var scol := VBoxContainer.new()
+			scard.add_child(scol)
+			var sn := Label.new()
+			sn.text = ("✓ " if owned else ("◆ " if ready else "· ")) + "T%d  %s" % [int(sk["tier"]), host.t(sk["th"], sk["en"])]
+			sn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sn.add_theme_font_size_override("font_size", 14)
+			sn.add_theme_color_override("font_color", IVORY if owned or ready else Color("#7d8b88"))
+			scol.add_child(sn)
+			var sd := Label.new()
+			sd.text = host.t(sk["desc_th"], sk["desc_en"])
+			sd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sd.add_theme_font_size_override("font_size", 11)
+			sd.add_theme_color_override("font_color", PAPER)
+			scol.add_child(sd)
+			if not owned:
+				var ub := Button.new()
+				ub.text = host.t("ปลดล็อก (1 แต้ม)" if ready else "ต้องปลดล็อกขั้นก่อน/มีแต้ม", "Unlock (1 SP)" if ready else "Locked")
+				ub.disabled = not ready
+				_style_btn(ub, ready, true)
+				ub.pressed.connect(func():
+					if host.rpg.unlock_skill(sid, host):
+						_dossier_note(host.t("ปลดล็อกสกิล: %s" % sk["th"], "Skill unlocked: %s" % sk["en"]))
+						_rebuild_dossier()
+				)
+				scol.add_child(ub)
+			bcol.add_child(scard)
+
+
+func _render_evidence_tab() -> void:
+	var sub := HBoxContainer.new()
+	sub.add_theme_constant_override("separation", 6)
+	dossier_body.add_child(sub)
+	for sp in [["evidence", "กระดานหลักฐาน", "Evidence Board"], ["bestiary", "สารานุกรมผี (G01–G10)", "Ghost Bestiary (G01–G10)"]]:
+		var b := Button.new()
+		b.text = host.t(sp[1], sp[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_btn(b, dossier_sub == sp[0], true)
+		var sv: String = sp[0]
+		b.pressed.connect(func():
+			dossier_sub = sv
+			_rebuild_dossier()
+		)
+		sub.add_child(b)
+
+	if dossier_sub == "evidence":
+		var eb: Dictionary = host.rpg.get_evidence_board(host)
+		var sum := Label.new()
+		sum.text = host.t("บันทึกพื้นที่ที่พบ: %d / %d  ·  เบาะแสขัดแย้งจะถูกเน้นขอบสีแดงอิฐ" % [eb["lore_count"], eb["lore_total"]], "Field Notes Found: %d / %d  ·  Time contradictions highlighted in oxide red." % [eb["lore_count"], eb["lore_total"]])
+		sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sum.add_theme_font_override("font", FONT_MONO)
+		sum.add_theme_font_size_override("font_size", 12)
+		sum.add_theme_color_override("font_color", MIST)
+		dossier_body.add_child(sum)
+		if (eb["cards"] as Array).is_empty():
+			var empty := Label.new()
+			empty.text = host.t("ยังไม่มีหลักฐาน — ออกสำรวจร้านป้ามะลิ ท่าเรือ และบันทึกตามหมู่บ้าน", "No clues pinned yet. Explore Mali's shop, the pier, and village lore notes.")
+			empty.add_theme_color_override("font_color", PAPER)
+			dossier_body.add_child(empty)
+		for card_d in eb["cards"]:
+			var c := PanelContainer.new()
+			var conflict := bool(card_d["conflict"])
+			c.add_theme_stylebox_override("panel", _box(Color("#2a221c") if conflict else Color("#1c2b29"), OXIDE if conflict else BRASS, 2 if conflict else 1, 9))
+			var v := VBoxContainer.new()
+			c.add_child(v)
+			var tag := Label.new()
+			tag.text = "[%s]  %s" % [card_d["time"], card_d["tag"]]
+			tag.add_theme_font_override("font", FONT_MONO)
+			tag.add_theme_font_size_override("font_size", 12)
+			tag.add_theme_color_override("font_color", Color("#f2a38a") if conflict else BRASS)
+			v.add_child(tag)
+			var bd := Label.new()
+			bd.text = host.t(card_d["th"], card_d["en"])
+			bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bd.add_theme_font_size_override("font_size", 14)
+			bd.add_theme_color_override("font_color", IVORY)
+			v.add_child(bd)
+			dossier_body.add_child(c)
+	else:
+		for g in RPGStateScript.BESTIARY:
+			var gid: String = g["id"]
+			var known: bool = host.rpg.discovered_bestiary.has(gid)
+			var c := PanelContainer.new()
+			c.add_theme_stylebox_override("panel", _box(Color("#1d2a29"), BRASS if known else Color("#3c4846"), 1, 9))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			c.add_child(row)
+			var pic := TextureRect.new()
+			pic.texture = _get_bestiary_tex(gid)
+			pic.custom_minimum_size = Vector2(128, 80)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.modulate = Color.WHITE if known else Color(0.25, 0.30, 0.30, 0.85)
+			row.add_child(pic)
+			var v := VBoxContainer.new()
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(v)
+			var title := Label.new()
+			title.text = "%s · %s" % [g["code"], host.t(g["th"], g["en"]) if known else host.t("ยังไม่พบข้อมูล", "Undocumented Entity")]
+			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title.add_theme_font_override("font", FONT_DISPLAY)
+			title.add_theme_font_size_override("font_size", 16)
+			title.add_theme_color_override("font_color", IVORY if known else Color("#788683"))
+			v.add_child(title)
+			if known:
+				var meta_l := Label.new()
+				meta_l.text = host.t(
+					"พื้นที่: %s\nสัญญาณเตือน: %s\nวิธีรับมือ: %s\n%s" % [g["zone_th"], g["tell_th"], g["counter_th"], g["lore_th"]],
+					"Zone: %s\nTell: %s\nCounter: %s\n%s" % [g["zone_en"], g["tell_en"], g["counter_en"], g["lore_en"]]
+				)
+				meta_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				meta_l.add_theme_font_size_override("font_size", 12)
+				meta_l.add_theme_color_override("font_color", PAPER)
+				v.add_child(meta_l)
+			else:
+				var hint := Label.new()
+				hint.text = host.t("สำรวจพื้นที่คลองตาลหรือบันทึกภาคสนามเพื่อเปิดแฟ้ม", "Explore Khlong Tan and inspect field notes to document this entity.")
+				hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				hint.add_theme_font_size_override("font_size", 12)
+				hint.add_theme_color_override("font_color", MIST)
+				v.add_child(hint)
+			dossier_body.add_child(c)

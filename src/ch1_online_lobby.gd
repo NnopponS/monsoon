@@ -2,10 +2,10 @@ extends Control
 ## Radio desk, Lower Pier. List membership is confirmed by the room host, never simulated.
 signal back_requested
 
-const PAPER := Color("#f1e7d3")
-const META := Color("#c9c9bb")
-const AMBER := Color("#efbd78")
-const WARN := Color("#ffb6a4")
+const PAPER := Color("#f5ecd4")
+const META := Color("#c6c8be")
+const AMBER := Color("#d79841")
+const WARN := Color("#f2a38a")
 
 var runtime: Node
 var thai := true
@@ -46,12 +46,12 @@ func setup(client:Node, th:bool, invite_code:String="", public_base_url:String="
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var desk_theme:=Theme.new()
-	desk_theme.default_font=preload("res://assets/fonts/Waree.ttf")
+	desk_theme.default_font=load("res://assets/fonts/Laksaman.ttf") if ResourceLoader.exists("res://assets/fonts/Laksaman.ttf") else preload("res://assets/fonts/Waree.ttf")
 	desk_theme.default_font_size=17
 	theme=desk_theme
 	add_child(shade)
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	shade.color=Color(0.035,0.052,0.047,0.94)
+	shade.color=Color(0.055,0.094,0.094,0.95)
 	add_child(scroll)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus=true

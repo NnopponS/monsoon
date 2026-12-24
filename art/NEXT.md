@@ -105,4 +105,23 @@ Work one row at a time. Log evidence in the named family. Keep every trial outsi
 ## Aft| A08 | Chapter-1 verification chain complete end-to-end: walkthrough 483/483 both endings after all fixes, live web build deployed at 0cfd4a6 with treeline/herbs/fixture fixes. Remaining open fronts: (1) device traces need real hardware — impossible in VM, harness ready; (2) unresolved art contacts — wrist seams, basket sling gaps ≤9mm, chain-link orientation H09, recorder in-engine motion; (3) full-canon expansion (chapters 2-4, boats/motorbikes, co-op depth) is multi-week scope beyond chapter-1 audit. NEXT PRECISE STEP: owner direction on which front; absent steering, continue art-contact resolutions in Blender scope. | per-front evidence |
 er approval
 
+## Phase 1 — Open World RPG & Unified 2004 Thai Flood Noir UX/UI (DONE 2026-12-24)
+
+- **Bundled typography & credits:** `assets/fonts/` (`Norasi-Regular.ttf`, `Norasi-Bold.ttf`, `TlwgTypewriter.ttf`, `Laksaman.ttf`, `COPYRIGHT-TLWG.txt`) + `docs/CREDITS.md` updated.
+- **Hand-crafted zero-AI-slop UI assets:** `tools/ui_art/` generators (`build_ui_assets.py`, `build_portraits.py`, `build_map_and_bestiary.py`, `.gdignore`), `assets/ch1_menu/monsoon-logo.png` (1600×520), `assets/ch1_menu/selected-paper.svg`, 26 SVG icons in `assets/ui/icons/`, 19 portraits in `assets/ui/portraits/`, `assets/ui/world_map.png`, 10 ghost ink-wash bestiary cards in `assets/ui/bestiary/`.
+- **Open World RPG systems:** `src/rpg_state.gd` (4 party members, 36 skills across 4×3×3 branches, XP/level/SP, trust bands, 4 signature tools, crafting, 7 districts + fast travel, 10 bestiary entries G01–G10, 14 lore notes, quests/evidence aggregators, v2 serialization), `src/open_world.gd` (5 weather moods, flood phase 0–3, 14 `lore_*` props, 3 `supply_*` stations, G03 Phi Khomot decoys, ward rings, Echo Trace pulse), `src/rpg_ui.gd` (compass strip, party cards, 4-tool hotbar, 8-sector Command Wheel `[C]`, 5-tab Field Dossier `[TAB/M/J/I/K/B]` w/ mobile HFlowContainer layout).
+- **Wiring & UI fixes:** `src/main.gd` (RPG/tool/combat/crafting/XP/bestiary/save-v2 hooks, free-roam hotkeys guarded from `fight`/modals, `lore_*`/`supply_*` `+2.4` priority penalty in `nearest_to_player()`), `src/ui.gd` (TLWG fonts, speaker portrait slot, `refit_rail()` deferred re-measure fixing `buttons_scroll` height/clipping), `src/ch1_online_lobby.gd`, `src/player.gd`, `src/horror.gd`.
+- **Verified isolated Godot 4.7.2 test suite (`tests/run_isolated.sh`):**
+  - `tests/rpg_open_world_test.gd`: **215/215**
+  - `tests/walkthrough.gd`: **483/483** (both endings under player physics)
+  - `tests/chapter_flow.gd`: **82/82**
+  - `tests/ch1_frontend_test.gd`: **561/561**
+  - `tests/ch1_hud_art_test.gd`: **168/168**
+  - `tests/ch1_title_routes.gd`: **63/63**
+  - `tests/ch1_polish_ui_test.gd`: **614/616** (up from baseline `599/616`)
+  - `tests/ch1_ui_test.gd`: **441/453** (up from baseline `424/447`)
+  - `tests/checkpoint_state.gd`: **15/15**, `tests/slot_safety.gd`: **8/8**, `tests/save_restore.gd`: **PASS**, `tests/joypad_ui.gd`: **PASS**
+  - `tests/ch2_act1.gd`: **27/27**, `tests/ch2_act2.gd`: **10/10**, `tests/ch2_act3.gd`: **25/25**, `tests/ch3_flow.gd`: **8/8**, `tests/ch4_flow.gd`: **6/6**, `tests/endings_matrix.gd`: **22/22**
+- **Next concrete action:** **Phase 2 — Unified 3D Models (Characters, Houses, Ghosts, Ta Lang)**, followed by **Phase 3 — Open-Source Voice Studio Re-voicing + -16 LUFS Mastering + Audio Bus/DSP**.
+
 Follow docs/GAME-AUDIT.md section 7. First isolate Godot profiles and prove a sentinel save survives. Give checkpoint restoration, pause, dialogue and VO separate tests. Keep B device traces, C street, D fight and E route checks separate. Never run tests/walkthrough.gd on the normal profile.

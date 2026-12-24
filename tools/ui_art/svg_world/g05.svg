@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#e0cba0"/>
+  <rect x="6" y="6" width="308" height="188" fill="#d3ba8a" stroke="#172627" stroke-width="2.4"/>
+  <g opacity="0.2" stroke="#172627" stroke-width="1">
+    <line x1="6" y1="40" x2="314" y2="40"/><line x1="6" y1="80" x2="314" y2="80"/>
+    <line x1="6" y1="120" x2="314" y2="120"/><line x1="6" y1="160" x2="314" y2="160"/>
+  </g>
+  
+      <path d="M0 154 Q100 138 200 156 T320 146 L320 200 L0 200 Z" fill="#316360" fill-opacity="0.45"/>
+      <!-- Moon behind storm clouds -->
+      <circle cx="160" cy="84" r="52" fill="#f5ecd4" fill-opacity="0.42"/>
+      <!-- Woven winnowing-basket wings (กระด้ง) -->
+      <path d="M156 84 C118 42 62 46 34 86 C64 114 112 114 152 98 Z" fill="#172627" stroke="#d79841" stroke-width="2"/>
+      <path d="M164 84 C202 42 258 46 286 86 C256 114 208 114 168 98 Z" fill="#172627" stroke="#d79841" stroke-width="2"/>
+      <path d="M62 78 L128 88 M72 94 L132 96 M258 78 L192 88 M248 94 L188 96" stroke="#d79841" stroke-opacity="0.45" stroke-width="1.5"/>
+      <!-- Silhouette torso + pestle -->
+      <path d="M150 76 C150 62 170 62 170 76 L172 138 L148 138 Z" fill="#172627"/>
+      <path d="M150 138 L138 176 M170 138 L182 176" stroke="#9c4831" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M24 128 Q160 112 296 130" fill="none" stroke="#7ba8b0" stroke-width="2" stroke-dasharray="12 6"/>
+  <rect x="6" y="6" width="308" height="188" fill="none" stroke="#172627" stroke-width="2.4"/>
+  <rect x="10" y="10" width="300" height="180" fill="none" stroke="#9c4831" stroke-width="1" stroke-opacity="0.6"/>
+</svg>

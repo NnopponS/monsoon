@@ -23,6 +23,12 @@ const Case = preload("res://src/investigation.gd")
 const Horror = preload("res://src/horror.gd")
 const Player = preload("res://src/player.gd")
 const Display = preload("res://src/ui.gd")
+const RPGStateScript = preload("res://src/rpg_state.gd")
+const OpenWorldScript = preload("res://src/open_world.gd")
+const RPGUIScript = preload("res://src/rpg_ui.gd")
+var rpg = RPGStateScript.new()
+var open_world = null
+var rpg_ui = null
 const ACTORS = {"mali":"characters/mali","party_khim":"characters/party_khim","party_aom":"characters/party_aom","party_ek":"characters/party_ek","ghost":"enemies/ghosts/g01_phrai_nam"}
 var inv=Case.new()
 var boatman=inv.boatman
@@ -436,6 +442,15 @@ func _ready():
 	horror=Horror.new()
 	add_child(horror)
 	horror.setup(self)
+	open_world=OpenWorldScript.new()
+	open_world.name="OpenWorldDirector"
+	add_child(open_world)
+	open_world.setup(self)
+	rpg_ui=RPGUIScript.new()
+	rpg_ui.name="RPGInterface"
+	add_child(rpg_ui)
+	rpg_ui.setup(self)
+	rpg.apply_stat_bonuses(self)
 	melee_player=AudioStreamPlayer.new()
 	add_child(melee_player)
 	ensure_viewmodel()
@@ -553,6 +568,8 @@ func item_name(k:String)->String:
 	if k.begins_with("coffin_"): return t("โลงไม้ไร้ชื่อ ห่อผ้าขาว","a nameless palm-wood coffin, white cloth strip")
 	if k=="c2_mound_drop": return t("หลุมใหม่บนเนินดินแดง","the fresh plots up the red mound")
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
+	if open_world!=null and (k.begins_with("lore_") or k.begins_with("supply_")):
+		return open_world.label_for_interact(k)
 	return ""
 func targets()->Array:
 	var stage_targets:Array=[]
@@ -570,6 +587,10 @@ func targets()->Array:
 		"rally": stage_targets=["dock","sluice","chamber_exit","chamber_valve","chamber_bundles","chamber_tapes","item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_flaregun","item_flare_a","item_flare_b","item_pipe","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife","shrine"]
 	for id in examine_defs:
 		stage_targets.append(id)
+	if inv.stage not in ["","entry","fight"]:
+		for mk in marks:
+			if str(mk).begins_with("lore_") or str(mk).begins_with("supply_"):
+				stage_targets.append(mk)
 	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
 		for k in marks:
 			if k.begins_with("npc_"): stage_targets.append(k)
@@ -623,7 +644,7 @@ func nearest_to_player()->String:
 		var focus:=shop_marks.get(k+"_sight",marks[k]) as Node3D
 		var diff:Vector3=focus.global_position-p.global_position
 		var flat:=Vector2(diff.x,diff.z)
-		var reach:float=3.65+(0.45 if has_skill(4) else 0.0)
+		var reach:float=3.65+(0.45 if has_skill(4) else 0.0)+(rpg.interact_reach_bonus() if rpg!=null else 0.0)
 		if flat.length()>reach or absf(diff.y)>3.4:continue
 		var ahead:Vector3=-p.global_transform.basis.z
 		var facing:=Vector2(ahead.x,ahead.z).dot(flat.normalized())
@@ -655,6 +676,7 @@ func nearest_to_player()->String:
 		elif k=="chamber_valve": value-=1.1
 		elif k.begins_with("item_") or k.begins_with("q_"): value+=0.5
 		if k.begins_with("q_"): value+=1.0
+		if k.begins_with("lore_") or k.begins_with("supply_"): value+=2.4
 		if value<score: best=k;score=value
 	return best
 
@@ -710,11 +732,22 @@ func update_party_followers(dt:float):
 		gaps={"party_khim":0.9,"party_aom":1.3,"party_ek":1.7}
 	elif order_mode=="attack":
 		gaps={"party_khim":1.1,"party_aom":1.5,"party_ek":1.9}
+	elif order_mode=="heal":
+		gaps={"party_khim":1.5,"party_aom":3.2,"party_ek":4.2}
+		if not downed and hp<hp_max*0.75:
+			hp=minf(hp_max*0.75,hp+2.5*dt)
+	elif order_mode=="investigate":
+		gaps={"party_khim":2.5,"party_aom":1.8,"party_ek":3.8}
+	elif order_mode=="retreat":
+		gaps={"party_khim":3.2,"party_aom":4.2,"party_ek":5.2}
+	if actors.has("party_aom") and is_instance_valid(actors["party_aom"]):
+		var aom_lamp:=actors["party_aom"].find_child("aom_lantern_light",true,false) as OmniLight3D
+		if aom_lamp: aom_lamp.light_energy=2.2 if order_mode=="investigate" else 1.7
 	for k in gaps:
 		if not actors.has(k):continue
 		var a:Node3D=actors[k]
 		if not a.is_inside_tree():continue
-		if a.get_meta("order","follow")=="hold":continue
+		if a.get_meta("order","follow")=="hold" or order_mode=="hold":continue
 		# walk the trail backwards from the leader accumulating arc length
 		var target:Vector3=p.global_position
 		var need:float=gaps[k]
@@ -835,6 +868,8 @@ func _process(dt):
 	tick_moto_ride(dt)
 	tick_naming_lanterns(dt)
 	tick_surge(dt)
+	if rpg!=null: rpg.tick(dt,self)
+	if open_world!=null: open_world.tick(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -856,7 +891,8 @@ func _process(dt):
 	var talang_node=world.find_child("TaLang",true,false) if world else null
 	if talang_node and talang_node.has_method("tick"): talang_node.tick(dt)
 	if guide and ui:
-		guide.forced_target=ch2plus_guide_target()
+		var pt:=pinned_target()
+		guide.forced_target=pt if pt!="" else ch2plus_guide_target()
 		guide.update_guide(p.global_position,p.yaw,inv.stage,inv,marks,ui.modal,dt,not ui.inv_items.has("item_pipe") and not ui.inv_items.has("item_knife"))
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
@@ -1216,6 +1252,15 @@ func refresh_coffin_props():
 		marks["c2_mound_drop"]=drop
 	elif marks.has("c2_mound_drop"):
 		marks.erase("c2_mound_drop")
+
+func pinned_target()->String:
+	if rpg==null or inv.stage in ["entry","fight"]: return ""
+	if rpg.pinned_quest_id=="main_story": return ""
+	for q in rpg.get_quests(self):
+		if q["id"]==rpg.pinned_quest_id and q["status"]!="done":
+			var tgt:=str(q["target"])
+			if tgt!="" and marks.has(tgt): return tgt
+	return ""
 
 func ch2plus_guide_target()->String:
 	# next un-fired trigger in the chapter 2-4 chains, mirroring the interact
@@ -1648,7 +1693,7 @@ func sheet(id:String,feedback:String=""):
 			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=feedback
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")]]
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")],["dossier",t("แฟ้มภาคสนาม · แผนที่ / เควสต์ / สกิล","Field Dossier · Map / Quests / Skills")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
@@ -1974,6 +2019,10 @@ func try_offer_at_shrine():
 	if placed>=3:
 		ui.say(t("ออม: ...เทียนติดแล้ว ดูสิ ควันธูปลอยตรงขึ้นเลย ทางนี้ยังมีคนดูแลอยู่นะ","Aom: ...the candle is lit. Look — the smoke rises straight. Someone still tends this path."))
 		inv.trust+=1
+		if rpg!=null:
+			rpg.add_xp(50,self,t("ดูแลศาลเพียงตา","Tended Shrine"))
+			rpg.discover_bestiary("g07",self)
+			rpg.sync_trust_from_inv(inv.trust)
 		ui.add_inventory("blessing",t("ศาลที่ได้รับไหว้","Tended shrine"))
 		# canon MID01: binding ritual objects draws attention — the team notices the pattern
 		if not has_meta("canon_MID01") and canon_scene_exists("SCN-MID01"):
@@ -2044,6 +2093,8 @@ func show_canon_line():
 	allowed_choices["canon_skip"]=true
 	ui.show_sheet("",canon_kicker(),canon.current_text(),[["canon_next",t("ต่อไป","Go on")],["canon_skip",t("ข้ามฉากนี้","Skip scene")]])
 	ui.visual_mode("p00")
+	var portrait_id:String=str(DBScript.new().character_of(canon.lines[canon.index])) if canon and canon.index<canon.lines.size() else ""
+	ui.set_speaker_portrait(portrait_id)
 	play_canon_voice()
 
 func finish_canon():
@@ -2074,6 +2125,11 @@ func finish_canon():
 		boatman.recovery_bonus=side_quest_count()*0.35
 		open_fight();return
 	if canon_after=="rope_done":
+		if rpg!=null:
+			rpg.discover_bestiary("g09",self)
+			if not has_meta("rpg_rope_xp"):
+				set_meta("rpg_rope_xp",true)
+				rpg.add_xp(75,self,t("ผ่านการเผชิญหน้าผู้เฝ้าบานเบี่ยง","Gate Warden Encounter"))
 		if canon_scene_exists("SCN-A301") and not has_meta("canon_A3_done"):
 			inv.stage="act3"
 			save_game()
@@ -2226,6 +2282,10 @@ func act(code:String):
 				for cid in ["C2A2-12","C2A2-13","C2A2-14","C2A2-15"]:
 					if canon_scene_exists(cid): climax_seq.append(cid)
 				inv.trust+=2
+				if rpg!=null:
+					rpg.add_xp(75,self,t("คืนชื่อให้วิญญาณตะเคียน","Teak Spirit Named"))
+					rpg.discover_bestiary("g08",self)
+					rpg.sync_trust_from_inv(inv.trust)
 				inv.stage="ch2a3"
 				save_game()
 				start_canon(climax_seq,"plain")
@@ -2235,6 +2295,10 @@ func act(code:String):
 				for cid in ["C4A3-01","C4A3-02","C4A3-03"]:
 					if canon_scene_exists(cid): naming_seq.append(cid)
 				inv.trust+=2
+				if rpg!=null:
+					rpg.add_xp(100,self,t("เรียกชื่อผู้ไร้ชื่อในท้องน้ำ","Unnamed Spirit Pacified"))
+					rpg.discover_bestiary("g10",self)
+					rpg.sync_trust_from_inv(inv.trust)
 				save_game()
 				spawn_naming_lanterns()
 				start_canon(naming_seq,"plain")
@@ -2353,6 +2417,10 @@ func act(code:String):
 		"skills":
 			sheet("skills")
 			return
+		"dossier":
+			reopen_world()
+			if rpg_ui!=null: rpg_ui.open_dossier("map")
+			return
 		"save2":
 			save_slot=2
 			save_game()
@@ -2406,6 +2474,9 @@ func act(code:String):
 			return
 		"meet":
 			if inv.meet():
+				if rpg!=null:
+					rpg.add_xp(30,self,t("พบป้ามะลิ","Met Aunt Mali"))
+					rpg.sync_trust_from_inv(inv.trust)
 				if not has_meta("canon_M02"):
 					set_meta("canon_M02",true)
 					start_canon(["SCN-M02"],"plain")
@@ -2416,6 +2487,7 @@ func act(code:String):
 		if code=="take_"+page:
 			animate_evidence_pickup(page)
 			ui.add_inventory(page,item_name(page))
+			if rpg!=null: rpg.add_xp(25,self,item_name(page))
 			code=inv.CORRECT[page]
 		if inv.mark_fact(page,code):
 			var scn:String={"ledger":"SCN-PM03","notice":"SCN-PM01","crate":"SCN-PM02"}[source]
@@ -2434,6 +2506,7 @@ func act(code:String):
 	if page=="compare":
 		place_evidence_on_counter()
 		if inv.deduce(code):
+			if rpg!=null: rpg.add_xp(60,self,t("ปะติดปะต่อหลักฐาน","Case Deduction"))
 			if not has_meta("canon_PM04"):
 				set_meta("canon_PM04",true)
 				start_canon(["SCN-PM04"],"decide")
@@ -2442,6 +2515,9 @@ func act(code:String):
 		return
 	if page=="decide":
 		if inv.decide(code):
+			if rpg!=null:
+				rpg.add_xp(60,self,t("ตัดสินใจเก็บหลักฐาน","Evidence Decision"))
+				rpg.sync_trust_from_inv(inv.trust)
 			if not has_meta("canon_PM05"):
 				set_meta("canon_PM05",true)
 				start_canon(["SCN-PM05","SCN-P05"],"knock")
@@ -2453,6 +2529,9 @@ func act(code:String):
 		if recorder_view:recorder_view.set_group(knocks_in_group(),inv.pulse_index,inv.stage=="rally")
 		if not pass_step:wave_clock=0.0;last_bell=-1
 		if inv.stage=="rally":
+			if rpg!=null:
+				rpg.add_xp(55,self,t("ถอดรหัสจังหวะเคาะท่าน้ำ","Decoded Pier Knock Pattern"))
+				rpg.discover_bestiary("g01",self)
 			if actors.has("party_khim"):
 				var khim:Node3D=actors.party_khim
 				khim.global_position=boatman_view.to_global(Vector3(1.49,.03,2.40))
@@ -2556,6 +2635,7 @@ func take_world_item(id:String):
 
 func place_greased_gear():
 	set_meta("sluice_fixed",true)
+	if rpg!=null: rpg.add_xp(50,self,t("ซ่อมเฟืองประตูระบายน้ำ","Backup Sluice Repaired"))
 	for cid in ["greased_gear","item_gear","item_oil"]:
 		ui.remove_inventory(cid)
 	# mount the gear visibly on the sluice post
@@ -2614,6 +2694,11 @@ func is_player_hidden()->bool:
 
 func enter_chamber():
 	ui.say(t("บันไดเหล็กลื่น กลิ่นน้ำเน่าและเทียนลอยขึ้นมา","The iron ladder is slick. A smell of stagnant water and candle wax rises."))
+	if rpg!=null:
+		rpg.discover_bestiary("g08",self)
+		if not has_meta("rpg_chamber_xp"):
+			set_meta("rpg_chamber_xp",true)
+			rpg.add_xp(40,self,t("พบห้องลับใต้โรงสูบ","Hidden Chamber Discovered"))
 	if not has_meta("canon_S06") and canon_scene_exists("SCN-S06"):
 		set_meta("canon_S06",true)
 		start_canon(["SCN-S06"],"plain")
@@ -2693,6 +2778,7 @@ func ghost_extras_tick(dt:float):
 			if dd<2.2 or has_meta("canon_A4_done"):
 				g03.visible=false
 				if dd<2.2 and horror:
+					if rpg!=null: rpg.discover_bestiary("g08",self)
 					horror.jumpscare(0.75,"sting2")
 					ui.say(t("เงาบวมเปลื่อยตรงมุมห้อง—หายไปกับลมหายใจที่ติดคอ","The bloated shape in the corner—gone with the breath caught in your throat."))
 	# many-hands shadow: pulses onto village walls through the listen stage
@@ -2708,6 +2794,7 @@ func ghost_extras_tick(dt:float):
 				var pd2:float=g04.global_position.distance_to(p.global_position)
 				if pd2<16.0 and pd2>4.0:
 					g04.visible=true
+					if rpg!=null: rpg.discover_bestiary("g04",self)
 					if horror: horror.dread=minf(1.0,horror.dread+0.08)
 					await get_tree().create_timer(randf_range(2.5,4.5)).timeout
 					if is_instance_valid(g04): g04.visible=false
@@ -2722,6 +2809,7 @@ func ghost_extras_tick(dt:float):
 			var tog:Vector3=g02.global_position-p.global_position
 			if tog.length()<11.0 and fwd2.dot(tog.normalized())>0.7:
 				set_meta("preta_seen",true)
+				if rpg!=null: rpg.discover_bestiary("g02",self)
 				if horror: horror.jumpscare(0.6,"sting")
 				g02.visible=false
 				ui.say(t("ร่างสูงผอมแหลมระหว่างต้นไม้—พริบตาเดียวก็ไม่มีแล้ว","The gaunt spire of a figure among the trees—one blink and it is gone."))
@@ -2783,6 +2871,9 @@ func interact():
 				return
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
+		return
+	if open_world!=null and (nearest.begins_with("lore_") or nearest.begins_with("supply_")):
+		open_world.try_interact(nearest)
 		return
 	# chapter 2: the rice mill holds the Namwan thread — once the graves scene
 	# has fired, the mill owner is the act-1 closeout instead of the ch1 side quest
@@ -3284,6 +3375,14 @@ func interact():
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
+	if rpg_ui!=null and rpg_ui.dossier_open:
+		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ESCAPE,KEY_TAB]:
+			rpg_ui.close_dossier();get_viewport().set_input_as_handled()
+		return
+	if rpg_ui!=null and rpg_ui.wheel_open:
+		if ev is InputEventKey and ev.pressed and not ev.echo and rpg_ui.handle_wheel_key(ev.keycode):
+			get_viewport().set_input_as_handled()
+		return
 	# TEMP-QA-ONLY: keyboard teleports for round-4 visual inspection; revert after test.
 	var qa_spots:={
 		KEY_F1:[Vector3(0,0.2,14.0),Vector3(0,0.2,30.0)],
@@ -3349,6 +3448,20 @@ func _input(ev):
 		if page=="tune" and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3]:
 			var idx:int=([KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3].find(ev.keycode) % 3)+1
 			act("band"+str(idx));get_viewport().set_input_as_handled()
+		elif rpg_ui!=null and rpg!=null and not ui.modal and canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"] and ev.keycode in [KEY_TAB,KEY_M,KEY_J,KEY_I,KEY_K,KEY_B,KEY_C,KEY_1,KEY_2,KEY_3,KEY_4,KEY_F]:
+			match ev.keycode:
+				KEY_TAB,KEY_M: rpg_ui.open_dossier("map")
+				KEY_J: rpg_ui.open_dossier("quests")
+				KEY_I: rpg_ui.open_dossier("inventory")
+				KEY_K: rpg_ui.open_dossier("party")
+				KEY_B: rpg_ui.open_dossier("evidence")
+				KEY_C: rpg_ui.toggle_command_wheel()
+				KEY_1: rpg.select_tool("tape",self)
+				KEY_2: rpg.select_tool("bell",self)
+				KEY_3: rpg.select_tool("lantern",self)
+				KEY_4: rpg.select_tool("thread",self)
+				KEY_F: rpg.use_active_tool(self)
+			get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and page=="canon":act("canon_next");get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and page=="shutter":act("lift");get_viewport().set_input_as_handled()
 		elif ev.keycode==KEY_E and not ui.modal and not latch_return:
@@ -3423,6 +3536,7 @@ func save_game():
 		"pulse_index":inv.pulse_index,"items":ui.inv_items.keys(),
 		"offerings":int(get_meta("offerings_placed",0)),
 		"hp":hp,
+		"rpg":rpg.serialize() if rpg!=null else {},
 		"flags":[],
 	}
 	# progression flags persist as written: canon beats never replay after a restore,
@@ -3479,7 +3593,12 @@ func restore_save()->bool:
 	inv.choice=str(data.get("choice",""))
 	inv.rope_choice=str(data.get("rope_choice",""))
 	inv.pulse_index=int(data.get("pulse_index",0))
-	hp=float(data.get("hp",100.0))
+	if rpg!=null:
+		var rpg_data=data.get("rpg",{})
+		if typeof(rpg_data)==TYPE_DICTIONARY:
+			rpg.deserialize(rpg_data)
+		rpg.apply_stat_bonuses(self)
+	hp=clampf(float(data.get("hp",100.0)),0.0,hp_max)
 	for f in data.get("flags",[]):
 		set_meta(str(f),true)
 	# a fight checkpoint never resumes mid-swing: the boatman waits at a readable
@@ -3532,6 +3651,7 @@ func restore_save()->bool:
 	return true
 
 func open_fight():
+	if rpg!=null: rpg.discover_bestiary("g09",self)
 	reopen_world();boatman_view.show()
 	boatman_view.present(boatman.phase,boatman.progress())
 	ui.say(t("ขิม: มันมองสมุดอยู่! ต้น บอกให้เราตีระฆังตอนเชือกตกนะ","Khim: It wants the ledger! Ton, call for the bell when the rope drops."))
@@ -3559,6 +3679,7 @@ func melee_cooldown()->float:
 	if ui.inv_items.has("item_knife") and not ui.inv_items.has("item_pipe"): cd=0.42
 	elif not ui.inv_items.has("item_pipe"): cd=0.55
 	if inv.trust>=3: cd*=0.78
+	if rpg!=null: cd*=rpg.melee_cd_mult()
 	return cd
 
 func boat_travel(dest:String):
@@ -4045,21 +4166,25 @@ func tick_swim():
 func tick_combat(dt:float):
 	ensure_combat_hud_bars()
 	if hp_bar:
-		var show:bool=inv.stage in ["listen","fight","act3","rally"]
+		var show:bool=inv.stage in ["listen","fight","act3","rally"] and rpg_ui==null
 		hp_bar.visible=show; st_bar.visible=show
 		hp_bar.value=hp; st_bar.value=stamina
 	if ui.modal or canon!=null:
 		return
 	# stamina regen
-	stamina=minf(stamina_max,stamina+9.0*dt)
+	var st_regen:float=11.5 if (rpg!=null and rpg.has_skill_id("ek_eng_1")) else 9.0
+	stamina=minf(stamina_max,stamina+st_regen*dt)
+	var wr:float=rpg.ward_radius() if rpg!=null else 4.5
+	var wp_mult:float=rpg.ward_push_mult() if rpg!=null else 1.0
 	# ghost contact hurts — canon SYS-HP-LOW / downed / revive; never a softlock
 	if not downed and inv.stage in ["listen","act3","rally"] and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible and not is_player_hidden():
 		var gd:float=actors.ghost.global_position.distance_to(p.global_position)
 		var ward_safe:=false
 		for w in ward_positions:
-			if actors.ghost.global_position.distance_to(w)<4.5: ward_safe=true
+			if actors.ghost.global_position.distance_to(w)<wr: ward_safe=true
 		if gd<1.35 and not ward_safe:
-			hp-=13.0*dt
+			var dmg_m:float=rpg.spirit_damage_mult() if rpg!=null else 1.0
+			hp-=13.0*dmg_m*dt
 			if horror: horror.dread=minf(1.0,horror.dread+0.5*dt)
 			if hp<=30.0 and not hp_low_barked:
 				hp_low_barked=true
@@ -4072,9 +4197,10 @@ func tick_combat(dt:float):
 				ui.say(t("คุณล้มลง หายใจแฮ่กๆ—แก๊งวิ่งเข้ามาหาม","You collapse, wheezing — the gang rushes to you."))
 	if downed:
 		revive_progress+=dt
-		if revive_progress>3.5:
+		var fast_rev:bool=rpg!=null and rpg.has_skill_id("khim_med_2")
+		if revive_progress>(2.3 if fast_rev else 3.5):
 			downed=false
-			hp=hp_max*0.4
+			hp=hp_max*(0.6 if fast_rev else 0.4)
 			hp_low_barked=false
 			play_scene_barks("SYS-REVIVE-SUCCESS")
 			ui.say(t("ขิมพยุงคุณลุกขึ้น “ยังไม่ตายนะต้น”","Khim hauls you upright. \u201cNot dead yet, Ton.\u201d"))
@@ -4085,11 +4211,12 @@ func tick_combat(dt:float):
 	if not ward_positions.is_empty() and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible:
 		for w in ward_positions:
 			var to_w:Vector3=actors.ghost.global_position-w
-			if to_w.length()<4.5:
-				actors.ghost.global_position+=to_w.normalized()*1.4*dt
+			if to_w.length()<wr:
+				actors.ghost.global_position+=to_w.normalized()*1.4*wp_mult*dt
 
 func damage_player(amount:float):
 	if downed: return
+	if rpg!=null: amount*=rpg.spirit_damage_mult()
 	# oneshot protection: a single hit never takes a healthy player from over half
 	# to zero — being deleted without a reaction window reads as unfair, not scary
 	if hp>=hp_max*0.5 and amount>=hp:
@@ -4101,9 +4228,14 @@ func try_heal():
 	var hid:=""
 	for cand in ["item_heal","item_heal2","item_heal3","item_heal4","item_heal5"]:
 		if ui.inv_items.has(cand): hid=cand; break
+	if hid=="":
+		for k in ui.inv_items.keys():
+			if str(k).begins_with("item_poultice_"):
+				hid=str(k); break
 	if hid!="":
 		ui.remove_inventory(hid)
-		hp=minf(hp_max,hp+45.0)
+		var bonus:float=rpg.heal_bonus() if rpg!=null else 0.0
+		hp=minf(hp_max,hp+45.0+bonus)
 		hp_low_barked=false
 		play_scene_barks("SYS-HEAL-SUCCESS")
 	elif canon_scene_exists("SYS-HEAL-NO-MEDS") and hp<hp_max*0.6:
@@ -4233,6 +4365,7 @@ func melee_power()->float:
 	elif ui.inv_items.has("item_knife"): pw=0.6
 	if inv.trust>=5: pw*=1.5
 	elif inv.trust>=3: pw*=1.25
+	if rpg!=null: pw*=rpg.melee_power_mult()
 	return pw
 
 func _delayed_guardian_barks():

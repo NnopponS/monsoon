@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bgGlow" cx="0.22" cy="0.28" r="0.9">
+      <stop offset="0%" stop-color="#d79841" stop-opacity="0.28"/>
+      <stop offset="48%" stop-color="#0f1f22"/>
+      <stop offset="100%" stop-color="#0f1c1d"/>
+    </radialGradient>
+    <clipPath id="frameClip">
+      <rect x="6" y="6" width="244" height="244" rx="4"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frameClip)">
+    <rect x="0" y="0" width="256" height="256" fill="url(#bgGlow)"/>
+    <!-- Woodblock horizontal ink background hatch -->
+    <g stroke="#172627" stroke-opacity="0.22" stroke-width="1.2">
+      <line x1="0" y1="36" x2="256" y2="36"/><line x1="0" y1="68" x2="256" y2="68"/>
+      <line x1="0" y1="100" x2="256" y2="100"/><line x1="0" y1="132" x2="256" y2="132"/>
+      <line x1="0" y1="164" x2="256" y2="164"/><line x1="0" y1="196" x2="256" y2="196"/>
+    </g>
+    <!-- Soft lantern rim arc -->
+    <circle cx="52" cy="112" r="92" fill="#d79841" fill-opacity="0.08"/>
+
+    <path d="M80 78 C66 130 62 200 72 248 L184 248 C194 200 186 130 176 78 Z" fill="#0e1618" stroke="#172627" stroke-width="3"/>
+        <path d="M74 120 Q82 180 68 232 M182 115 Q172 175 186 226" fill="none" stroke="#34565c" stroke-width="2.2"/>
+
+    <!-- Shoulders & 2004 period shirt -->
+    <path d="M54 256 C50 206 66 178 102 172 L154 172 C190 178 206 206 202 256 Z"
+          fill="#264b4b" stroke="#172627" stroke-width="3.2" stroke-linejoin="round"/>
+    <!-- Shadow plane right side of torso -->
+    <path d="M132 172 L154 172 C190 178 206 206 202 256 L132 256 Z" fill="#172627" fill-opacity="0.24"/>
+    <!-- Shirt collar -->
+    <path d="M100 170 L128 202 L156 170 L144 164 L128 184 L112 164 Z" fill="#173030" stroke="#172627" stroke-width="2.4" stroke-linejoin="round"/>
+
+    <!-- Neck (natural length, tapered slightly) -->
+    <path d="M111 146 L112 176 Q128 186 144 176 L145 146 Z" fill="#9fb8ba" stroke="#172627" stroke-width="2.6"/>
+    <!-- Soft chin cast shadow onto neck -->
+    <path d="M112 150 Q128 168 144 150 L144 164 Q128 175 112 164 Z" fill="#587a7e" fill-opacity="0.78"/>
+
+    <!-- Ears -->
+    <ellipse cx="94" cy="118" rx="6.5" ry="11" fill="#9fb8ba" stroke="#172627" stroke-width="2.6"/>
+    <ellipse cx="162" cy="118" rx="6.5" ry="11" fill="#587a7e" stroke="#172627" stroke-width="2.6"/>
+
+    <!-- Stylized planar head silhouette -->
+    <path d="M94 96 C94 64 106 54 128 54 C150 54 162 64 162 96
+             C162 126 153 148 128 154
+             C103 148 94 126 94 96 Z"
+          fill="#9fb8ba" stroke="#172627" stroke-width="3.0" stroke-linejoin="round"/>
+    <!-- Right-side cool noir half-shadow plane -->
+    <path d="M128 54 C150 54 162 64 162 96 C162 126 153 148 128 154 L128 144 Q134 128 130 112 L134 96 Z"
+          fill="#316360" fill-opacity="0.20"/>
+    <!-- Warm cheekbone blush / plane accent -->
+    <ellipse cx="108" cy="128" rx="7" ry="3.5" fill="#7ba8b0" fill-opacity="0.16"/>
+    <!-- Left lantern rim highlight -->
+    <path d="M97 94 C97 74 106 66 108 62" fill="none" stroke="#f5ecd4" stroke-width="2.8" stroke-opacity="0.65" stroke-linecap="round"/>
+
+    <!-- Nose bridge & base plane -->
+    <path d="M127 108 L124 128 L131 130" fill="none" stroke="#587a7e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <ellipse cx="111" cy="116" rx="7" ry="9" fill="#0f1c1d"/>
+        <ellipse cx="145" cy="116" rx="7" ry="9" fill="#0f1c1d"/>
+        <circle cx="111" cy="115" r="2.2" fill="#f5ecd4" fill-opacity="0.75"/>
+        <circle cx="145" cy="115" r="2.2" fill="#f5ecd4" fill-opacity="0.75"/>
+    <path d="M98 104 Q110 99 121 104" fill="none" stroke="#0e1618" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M135 104 Q146 99 158 104" fill="none" stroke="#0e1618" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M120 142 Q128 139 136 142 Q128 148 120 142 Z" fill="#0f1c1d"/>
+    <path d="M84 96 C82 52 104 42 128 44 C154 42 174 54 172 96 L168 188 L156 154 L152 94
+        C142 78 134 86 128 108 C122 86 112 78 104 94 L100 156 L88 186 Z" fill="#0e1618" stroke="#172627" stroke-width="2.6"/>
+        <path d="M96 64 Q112 108 92 172 M160 66 Q146 112 166 172" fill="none" stroke="#34565c" stroke-width="2.2"/>
+    <path d="M24 226 Q88 210 144 228 T242 222" fill="none" stroke="#7ba8b0" stroke-width="6" stroke-opacity="0.45"/><path d="M16 244 Q98 228 164 244 T244 238" fill="none" stroke="#316360" stroke-width="8" stroke-opacity="0.5"/>
+  </g>
+
+  <!-- Crisp outer ledger portrait frame -->
+  <rect x="6" y="6" width="244" height="244" rx="4" fill="none" stroke="#d79841" stroke-width="2.4"/>
+  <rect x="11" y="11" width="234" height="234" rx="2" fill="none" stroke="#e0cba0" stroke-opacity="0.32" stroke-width="1"/>
+  <!-- Corner brass registration ticks -->
+  <path d="M6 22 V6 H22 M234 6 H250 V22 M250 234 V250 H234 M22 250 H6 V234" fill="none" stroke="#9c4831" stroke-width="4"/>
+</svg>

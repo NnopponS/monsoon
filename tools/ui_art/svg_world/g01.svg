@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#e0cba0"/>
+  <rect x="6" y="6" width="308" height="188" fill="#d3ba8a" stroke="#172627" stroke-width="2.4"/>
+  <g opacity="0.2" stroke="#172627" stroke-width="1">
+    <line x1="6" y1="40" x2="314" y2="40"/><line x1="6" y1="80" x2="314" y2="80"/>
+    <line x1="6" y1="120" x2="314" y2="120"/><line x1="6" y1="160" x2="314" y2="160"/>
+  </g>
+  
+      <path d="M0 0 H320 V146 H0 Z" fill="#0f1c1d" fill-opacity="0.14"/>
+      <g stroke="#172627" stroke-opacity="0.18" stroke-width="1.2">
+        <line x1="28" y1="0" x2="14" y2="146"/><line x1="92" y1="0" x2="80" y2="146"/>
+        <line x1="234" y1="0" x2="220" y2="146"/><line x1="286" y1="0" x2="274" y2="146"/>
+      </g>
+      <circle cx="160" cy="78" r="56" fill="#7ba8b0" fill-opacity="0.34"/>
+      <!-- Water ripples -->
+      <path d="M0 148 Q64 134 128 148 T256 144 T320 150 L320 200 L0 200 Z" fill="#316360"/>
+      <path d="M0 164 Q80 154 160 166 T320 160 L320 200 L0 200 Z" fill="#172627" fill-opacity="0.45"/>
+      <!-- Flowing drowned silk/hair & ragged sleeves -->
+      <path d="M138 56 C106 72 86 108 66 156 L92 152 C104 120 122 98 136 90 Z" fill="#172627"/>
+      <path d="M180 54 C214 70 232 108 250 156 L222 150 C210 118 194 98 180 90 Z" fill="#172627"/>
+      <path d="M136 74 L126 154 L196 154 L184 74 C174 62 146 62 136 74 Z" fill="#316360" stroke="#172627" stroke-width="2.5"/>
+      <path d="M142 74 L136 154 M156 80 L152 154 M172 78 L178 154 M182 82 L188 154" stroke="#172627" stroke-width="2.5"/>
+      <!-- Long wet hair crowning pale face -->
+      <path d="M138 66 C136 36 184 36 182 66 L190 122 L176 92 L172 64 C166 56 154 56 148 64 L144 96 L130 124 Z" fill="#172627"/>
+      <ellipse cx="160" cy="64" rx="12" ry="15" fill="#7ba8b0" stroke="#172627" stroke-width="2"/>
+      <ellipse cx="155" cy="63" rx="2.6" ry="3.8" fill="#0f1c1d"/>
+      <ellipse cx="165" cy="63" rx="2.6" ry="3.8" fill="#0f1c1d"/>
+      <circle cx="155" cy="62" r="0.9" fill="#f5ecd4"/>
+      <circle cx="165" cy="62" r="0.9" fill="#f5ecd4"/>
+      <path d="M110 154 Q160 144 212 154 M88 172 Q160 162 232 172" fill="none" stroke="#f5ecd4" stroke-opacity="0.58" stroke-width="2"/>
+  <rect x="6" y="6" width="308" height="188" fill="none" stroke="#172627" stroke-width="2.4"/>
+  <rect x="10" y="10" width="300" height="180" fill="none" stroke="#9c4831" stroke-width="1" stroke-opacity="0.6"/>
+</svg>

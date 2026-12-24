@@ -42,6 +42,11 @@ var front_left: GradientTexture2D
 var front_ground: GradientTexture2D
 var control_legend:=HBoxContainer.new()
 var brand_logo:=TextureRect.new()
+var speaker_portrait:=TextureRect.new()
+var portrait_cache:Dictionary={}
+var _font_display:Font
+var _font_body:Font
+var _font_mono:Font
 var title_weather:=ColorRect.new()
 var rain_material:=ShaderMaterial.new()
 const BRAND_LOGO=preload("res://assets/ch1_menu/monsoon-logo.png")
@@ -55,8 +60,11 @@ func _ready():
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_font_display = load("res://assets/fonts/Norasi-Bold.ttf") if ResourceLoader.exists("res://assets/fonts/Norasi-Bold.ttf") else load("res://assets/fonts/Waree.ttf")
+	_font_body = load("res://assets/fonts/Laksaman.ttf") if ResourceLoader.exists("res://assets/fonts/Laksaman.ttf") else load("res://assets/fonts/Waree.ttf")
+	_font_mono = load("res://assets/fonts/TlwgTypewriter.ttf") if ResourceLoader.exists("res://assets/fonts/TlwgTypewriter.ttf") else load("res://assets/fonts/Waree.ttf")
 	var theme := Theme.new()
-	theme.default_font = load("res://assets/fonts/Waree.ttf")
+	theme.default_font = _font_body
 	theme.default_font_size=19
 	root.theme=theme
 	rain_material.shader=COVER_RAIN
@@ -151,7 +159,21 @@ func _ready():
 	brand_logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	brand_logo.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	brand_logo.hide()
-	reading.add_child(folio);folio.add_child(eyebrow);folio.add_child(title);reading.add_child(body)
+	reading.add_child(folio)
+	speaker_portrait.custom_minimum_size=Vector2(66,66)
+	speaker_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	speaker_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	speaker_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	speaker_portrait.hide()
+	folio.add_child(eyebrow);folio.add_child(title)
+	var body_row:=HBoxContainer.new()
+	body_row.name="BodyRow"
+	body_row.add_theme_constant_override("separation",10)
+	body_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	body_row.add_child(speaker_portrait)
+	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	body_row.add_child(body)
+	reading.add_child(body_row)
 	reading.add_child(control_legend)
 	control_legend.hide()
 	panel.resized.connect(align_rail)
@@ -169,6 +191,9 @@ func _ready():
 	reading.add_theme_constant_override("separation",1)
 	actions.add_theme_constant_override("separation",2)
 	label_style(eyebrow,15,Color("#dbb58a")); label_style(title,29,Color("#fff3d9")); label_style(body,19,Color("#deded0"))
+	eyebrow.add_theme_font_override("font",_font_mono)
+	title.add_theme_font_override("font",_font_display)
+	body.add_theme_font_override("font",_font_body)
 	for lab in [eyebrow,title,body]:
 		lab.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	buttons.add_theme_constant_override("h_separation",6)
@@ -176,11 +201,29 @@ func _ready():
 	get_viewport().size_changed.connect(layout_active)
 	fit(); clear_modal()
 
+func set_speaker_portrait(char_id:String):
+	if char_id=="":
+		speaker_portrait.texture=null
+		speaker_portrait.hide()
+		return
+	var tex:Texture2D=portrait_cache.get(char_id,null)
+	if tex==null:
+		var path:="res://assets/ui/portraits/%s.png"%char_id
+		if not ResourceLoader.exists(path):
+			path="res://assets/ui/portraits/villager.png"
+		if ResourceLoader.exists(path):
+			tex=load(path)
+			portrait_cache[char_id]=tex
+	speaker_portrait.texture=tex
+	var area:=root.get_viewport_rect().size
+	speaker_portrait.visible=(tex!=null and area.x>=640 and area.y>=520)
+
 func clamp_button_scroll():
 	var area:=root.get_viewport_rect().size
 	var content_h:float=buttons.get_combined_minimum_size().y
 	var avail:float=maxf(96.0,area.y-272.0)
-	buttons_scroll.custom_minimum_size.y=minf(content_h+8.0,avail)
+	var pad_h:float=2.0 if active_style=="tune" else 8.0
+	buttons_scroll.custom_minimum_size.y=minf(content_h+pad_h,avail)
 
 func fit():
 	var area:=root.get_viewport_rect().size
@@ -336,6 +379,7 @@ func show_title_weather(visible_in_menu:bool):
 func clear_modal():
 	show_title_weather(false)
 	brand_logo.hide()
+	speaker_portrait.hide()
 	modal=false
 	active_style=""
 	if front_tween:front_tween.kill()
@@ -388,8 +432,13 @@ func flat_stock(fill:Color,l:float,r:float,t:float,b:float)->StyleBoxFlat:
 func align_rail():
 	if active_style=="":return
 	if active_style not in ["tune","pause","settings","controls","restart_confirm"]:
-		panel.position.y=frame.size.y-panel.size.y
+		panel.position.y=clampf(frame.size.y-panel.size.y,0.0,maxf(0.0,frame.size.y-panel.size.y))
 	position_falloff()
+
+func refit_rail():
+	if active_style!="" and active_style not in FRONT:
+		clamp_button_scroll()
+	align_rail()
 
 func light_falloff(top:bool)->GradientTexture2D:
 	var g:=Gradient.new()
@@ -539,8 +588,12 @@ func visual_mode(id:String):
 	frame.offset_bottom=0 if tune or id=="pause" else (-18 if menu else (-16 if portrait else -10))
 	frame.alignment=BoxContainer.ALIGNMENT_BEGIN if tune else (BoxContainer.ALIGNMENT_CENTER if id=="pause" else BoxContainer.ALIGNMENT_END)
 	panel.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN if title_card else Control.SIZE_SHRINK_CENTER
-	var padding:=12.0 if compact else 16.0
-	var pad_y:=3 if tune and compact else (6 if compact else 9)
+	if id=="talk" or id=="ask" or id=="decide":
+		set_speaker_portrait("mali")
+	elif id!="p00":
+		set_speaker_portrait("")
+	var padding:=10.0 if compact else 14.0
+	var pad_y:=2 if tune and compact else (4 if compact else 7)
 	var stock:=flat_stock(Color.TRANSPARENT,padding,padding,pad_y,pad_y)
 	panel.add_theme_stylebox_override("panel",stock)
 	dim.color=Color(0.0,0.009,0.006,0.40 if id=="pause" else 0.04 if menu else 0.0)
@@ -555,12 +608,12 @@ func visual_mode(id:String):
 	control_legend.hide()
 	decision_label.visible=doc
 	decision_label.text=("ข้อสรุปของต้น" if th else "Ton’s reading") if doc else ""
-	eyebrow.add_theme_font_size_override("font_size",(19 if compact else 22) if tune else 16)
-	var title_size:=(31 if compact else 40) if id in ["cover","done"] else (25 if id=="pause" else (18 if compact else 21))
+	eyebrow.add_theme_font_size_override("font_size",(18 if compact else 21) if tune else 15)
+	var title_size:=(28 if compact else 36) if id in ["cover","done"] else (23 if id=="pause" else (18 if compact else 21))
 	if dialog:title_size=14 if compact else 15
 	title.add_theme_font_size_override("font_size",title_size)
 	var body_size:=16 if compact else 18
-	if dialog:body_size=18 if compact else 22
+	if dialog:body_size=17 if compact else 21
 	if tune:body_size=16
 	body.add_theme_font_size_override("font_size",body_size)
 	for l in [eyebrow,title,body,decision_label]:
@@ -570,7 +623,7 @@ func visual_mode(id:String):
 	title.add_theme_color_override("font_color",HUD_BONE if menu or doc else HUD_HONEY)
 	body.add_theme_color_override("font_color",Color("#202822") if record else HUD_BONE)
 	if record:body.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
-	body.add_theme_constant_override("line_spacing",-3)
+	body.add_theme_constant_override("line_spacing",-4 if compact else -3)
 	body.text=source_copy
 	# Only the transcription itself sits on paper. Actions and deduction feedback
 	# cannot be mistaken for part of the original record.
@@ -602,10 +655,11 @@ func visual_mode(id:String):
 		if parts.size()>1:note="คลื่นขาด · เริ่มนับใหม่" if th else "Signal lost · Start again"
 		body.text=note+"  "+progress
 	if id in FRONT:layout_front(id,area,previous)
+	clamp_button_scroll()
 	body.queue_redraw()
 	panel.queue_redraw()
 	position_falloff()
-	align_rail.call_deferred()
+	refit_rail.call_deferred()
 
 # The front end leaves the real scene in frame. The printed register, scale ticks
 # and reed-shaped focus marker borrow their shapes from the game's recorder.

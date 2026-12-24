@@ -123,12 +123,16 @@ func _physics_process(dt):
 	d = d.limit_length()
 	var v := transform.basis * Vector3(d.x,0,d.y)
 	var speed := 5.5 if Input.is_key_pressed(KEY_SHIFT) else 3.85
-	# a dead person's bundle rides on the shoulder, not in the pocket — no sprinting with it
-	if carrying_heavy: speed *= 0.72
-	# light-feet skill: a tested walker moves faster through mud and panic alike
 	var host := get_parent()
+	var rpg_ref = host.get("rpg") if host else null
+	# a dead person's bundle rides on the shoulder, not in the pocket — no sprinting with it
+	if carrying_heavy:
+		speed *= 0.72 * (rpg_ref.carry_speed_mult() if rpg_ref != null and rpg_ref.has_method("carry_speed_mult") else 1.0)
+	# light-feet skill: a tested walker moves faster through mud and panic alike
 	if host and host.has_method("has_skill") and host.has_skill(3):
 		speed *= 1.08
+	if rpg_ref != null and rpg_ref.has_method("move_speed_mult"):
+		speed *= rpg_ref.move_speed_mult()
 	velocity.x = move_toward(velocity.x,v.x*speed,dt*24)
 	velocity.z = move_toward(velocity.z,v.z*speed,dt*24)
 	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)

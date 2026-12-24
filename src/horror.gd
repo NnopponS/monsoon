@@ -285,7 +285,10 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		target = maxf(target, 0.65)
 	if ghost_dist < 7.0:
 		target = maxf(target, 0.85 - ghost_dist * 0.05)
-	dread = lerpf(dread, target, minf(1.0, dt * 0.7))
+	var d_rate := 0.7
+	if g != null and g.get("rpg") != null:
+		d_rate *= g.rpg.dread_build_mult() if target > dread else g.rpg.dread_decay_mult()
+	dread = lerpf(dread, target, minf(1.0, dt * d_rate))
 	# vignette + pulse with heartbeat cadence
 	if vig_rect and vig_rect.material:
 		var pulse := 0.5 + 0.5 * sin(g.elapsed * (2.0 + dread * 4.0))

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#e0cba0"/>
+  <rect x="6" y="6" width="308" height="188" fill="#d3ba8a" stroke="#172627" stroke-width="2.4"/>
+  <g opacity="0.2" stroke="#172627" stroke-width="1">
+    <line x1="6" y1="40" x2="314" y2="40"/><line x1="6" y1="80" x2="314" y2="80"/>
+    <line x1="6" y1="120" x2="314" y2="120"/><line x1="6" y1="160" x2="314" y2="160"/>
+  </g>
+  
+      <path d="M0 0 H320 V194 H0 Z" fill="#0f1c1d" fill-opacity="0.18"/>
+      <!-- Wall planks -->
+      <g stroke="#172627" stroke-opacity="0.25" stroke-width="1.6">
+        <line x1="60" y1="6" x2="60" y2="194"/><line x1="120" y1="6" x2="120" y2="194"/>
+        <line x1="180" y1="6" x2="180" y2="194"/><line x1="240" y1="6" x2="240" y2="194"/>
+      </g>
+      <!-- Wall shadow aura & reaching hands -->
+      <path d="M120 188 C108 110 128 32 162 28 C196 32 214 110 198 188 Z" fill="#172627" fill-opacity="0.72"/>
+      <path d="M128 112 L74 88 M74 88 L60 76 M74 88 L56 88 M74 88 L62 102" fill="none" stroke="#172627" stroke-width="5" stroke-linecap="round"/>
+      <path d="M192 106 L246 80 M246 80 L258 68 M246 80 L264 82 M246 80 L254 96" fill="none" stroke="#172627" stroke-width="5" stroke-linecap="round"/>
+      <!-- Head & hanging viscera silhouette (stylized ink-wash, tasteful folklore horror) -->
+      <circle cx="160" cy="72" r="36" fill="#9c4831" fill-opacity="0.24"/>
+      <path d="M140 68 C140 42 180 42 180 68 C184 92 172 102 160 102 C148 102 136 92 140 68 Z" fill="#e0cba0" stroke="#172627" stroke-width="2.6"/>
+      <path d="M136 68 C134 38 186 38 184 68 L188 108 L174 82 C166 56 154 56 146 82 L132 108 Z" fill="#172627"/>
+      <circle cx="152" cy="72" r="2.8" fill="#9c4831"/><circle cx="168" cy="72" r="2.8" fill="#9c4831"/>
+      <path d="M148 102 C142 132 156 148 144 182 M160 104 C168 136 150 156 162 186 M172 102 C182 132 172 152 184 178"
+            fill="none" stroke="#9c4831" stroke-width="4" stroke-linecap="round"/>
+  <rect x="6" y="6" width="308" height="188" fill="none" stroke="#172627" stroke-width="2.4"/>
+  <rect x="10" y="10" width="300" height="180" fill="none" stroke="#9c4831" stroke-width="1" stroke-opacity="0.6"/>
+</svg>
