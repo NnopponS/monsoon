@@ -244,6 +244,9 @@ class GLBEditor:
                     bad_nodes.add(ni)
         if not bad_nodes:
             return
+        for ni in bad_nodes:
+            self.d["nodes"][ni].pop("mesh", None)
+            self.d["nodes"][ni].pop("skin", None)
         for n in self.d.get("nodes", []):
             if "children" in n:
                 n["children"] = [c for c in n["children"] if c not in bad_nodes]
