@@ -62,12 +62,12 @@ void fragment(){
 	heartbeat = _player("res://assets/audio/heartbeat.ogg", true)
 	breath_player = _player("res://assets/audio/breath_fear.ogg", true)
 	scare_player = AudioStreamPlayer.new()
-	scare_player.bus = "Master"
+	scare_player.bus = AudioMix.bus_name("SFX")
 	add_child(scare_player)
 	# positional whisper channel: the stalking figure must be audible IN SPACE —
 	# a flat 2D hiss gives no direction and the grab reads as cheating
 	ghost_voice = AudioStreamPlayer3D.new()
-	ghost_voice.bus = "Master"
+	ghost_voice.bus = AudioMix.bus_name("VO_Ghost")
 	ghost_voice.unit_size = 5.0
 	ghost_voice.max_distance = 30.0
 	add_child(ghost_voice)
@@ -79,6 +79,7 @@ func _player(path: String, loop: bool) -> AudioStreamPlayer:
 		if st is AudioStreamOggVorbis:
 			st.loop = loop
 		pl.stream = st
+	pl.bus = AudioMix.bus_name("Ambience")
 	pl.volume_db = -80.0
 	add_child(pl)
 	return pl

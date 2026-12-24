@@ -111,6 +111,7 @@ var synth:AudioStreamPlayer
 var field_effect:OmniLight3D
 var busy:=false
 var ambience=null
+var audio_mix:AudioMix=null
 var guide=null
 var banter_clock:=40.0
 var cinematics=null
@@ -451,7 +452,11 @@ func _ready():
 	add_child(rpg_ui)
 	rpg_ui.setup(self)
 	rpg.apply_stat_bonuses(self)
+	audio_mix=AudioMix.new()
+	audio_mix.name="AudioMix"
+	add_child(audio_mix)
 	melee_player=AudioStreamPlayer.new()
+	melee_player.bus=AudioMix.bus_name("SFX")
 	add_child(melee_player)
 	ensure_viewmodel()
 	setup_knock_sound()
@@ -870,6 +875,10 @@ func _process(dt):
 	tick_surge(dt)
 	if rpg!=null: rpg.tick(dt,self)
 	if open_world!=null: open_world.tick(dt)
+	if audio_mix!=null:
+		var any_vo:bool=(vo_player!=null and vo_player.playing) or (opening!=null and opening.vo_pl!=null and opening.vo_pl.playing)
+		audio_mix.set_vo_playing(any_vo)
+		audio_mix.tick(dt)
 	_update_chamber_glows()
 	if p==null or not is_instance_valid(p) or not p.is_inside_tree():return
 	elapsed+=dt
@@ -1863,6 +1872,7 @@ func play_banter_voice(lid:String):
 	if not ResourceLoader.exists(path):return
 	if vo_player==null:
 		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	vo_player.bus=AudioMix.vo_bus_for_line(lid)
 	vo_player.stream=load(path)
 	vo_player.play()
 
@@ -2033,18 +2043,9 @@ func try_offer_at_shrine():
 		ui.say(t("วางของไหว้ลงบนศาล (%d/3)"%placed,"You rest the offering on the shrine (%d/3)."%placed))
 
 func _set_duck(on:bool):
-	# audio ducking: dialogue owns the mix while canon plays — the rain bed and
-	# music step back instead of fighting the voices
-	if ambience:
-		for pp in ambience.find_children("*","AudioStreamPlayer",true,false):
-			var pl:=pp as AudioStreamPlayer
-			if on:
-				if not pl.has_meta("preduck"):
-					pl.set_meta("preduck",pl.volume_db)
-					pl.volume_db-=7.0
-			elif pl.has_meta("preduck"):
-				pl.volume_db=float(pl.get_meta("preduck"))
-				pl.remove_meta("preduck")
+	# audio ducking: delegate to AudioMix smooth bus ducking so gains never stack
+	if audio_mix!=null:
+		audio_mix.set_canon_duck(on)
 
 func start_canon(scene_ids:Array, after:String):
 	canon_queue=scene_ids.duplicate()
@@ -2070,6 +2071,7 @@ func play_canon_voice():
 	if not ResourceLoader.exists(path):return
 	if vo_player==null:
 		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	vo_player.bus=AudioMix.vo_bus_for_line(lid)
 	vo_player.stream=load(path)
 	vo_player.play()
 
@@ -2652,6 +2654,7 @@ func place_greased_gear():
 	spin.tween_property(gear,"rotation:y",TAU*2,2.6).set_delay(.6)
 	if ambience and ResourceLoader.exists("res://assets/audio/flood_water.ogg"):
 		var flush:=AudioStreamPlayer.new()
+		flush.bus=AudioMix.bus_name("SFX")
 		flush.stream=load("res://assets/audio/flood_water.ogg")
 		flush.volume_db=-8.0
 		add_child(flush)
@@ -2832,6 +2835,7 @@ func mimic_tick(dt:float):
 		horror.dread=minf(1.0,horror.dread+0.12)
 	if ResourceLoader.exists("res://assets/audio/whisper_close.ogg"):
 		var wp:=AudioStreamPlayer3D.new()
+		wp.bus=AudioMix.bus_name("SFX")
 		wp.stream=load("res://assets/audio/whisper_close.ogg")
 		wp.unit_size=6.0
 		world.add_child(wp)
@@ -3803,6 +3807,7 @@ func start_moto_ride(target:Vector3):
 	moto_t=0.0
 	if ResourceLoader.exists("res://assets/audio/boat_engine.ogg"):
 		var ap:=AudioStreamPlayer3D.new()
+		ap.bus=AudioMix.bus_name("SFX")
 		ap.stream=load("res://assets/audio/boat_engine.ogg")
 		if ap.stream is AudioStreamOggVorbis: ap.stream.loop=true
 		ap.volume_db=-14.0
@@ -3894,6 +3899,7 @@ func start_boat_ride(target:Vector3):
 	for aid in ["res://assets/audio/boat_engine.ogg","res://assets/audio/canal_water.ogg"]:
 		if ResourceLoader.exists(aid):
 			var ap:=AudioStreamPlayer3D.new()
+			ap.bus=AudioMix.bus_name("SFX")
 			ap.stream=load(aid)
 			if ap.stream is AudioStreamOggVorbis: ap.stream.loop=true
 			ap.volume_db=-9.0 if "engine" in aid else -12.0
@@ -4000,13 +4006,13 @@ func try_fire_flare():
 	if shell=="":
 		ui.say(t("คลิกแห้งๆ — ลูกพลุหมดแล้ว","A dry click — no flare shells left."))
 		if ResourceLoader.exists("res://assets/audio/dry_click.ogg"):
-			var dp:=AudioStreamPlayer.new();dp.stream=load("res://assets/audio/dry_click.ogg");dp.volume_db=-4.0;add_child(dp);dp.play()
+			var dp:=AudioStreamPlayer.new();dp.bus=AudioMix.bus_name("SFX");dp.stream=load("res://assets/audio/dry_click.ogg");dp.volume_db=-4.0;add_child(dp);dp.play()
 		return
 	ui.remove_inventory(shell)
 	save_game()
 	# the shot: white-red flash, bang, burning flare lands ahead and lights the dark
 	if ResourceLoader.exists("res://assets/audio/flare_bang.ogg"):
-		var bp:=AudioStreamPlayer.new();bp.stream=load("res://assets/audio/flare_bang.ogg");bp.volume_db=-3.0;add_child(bp);bp.play()
+		var bp:=AudioStreamPlayer.new();bp.bus=AudioMix.bus_name("SFX");bp.stream=load("res://assets/audio/flare_bang.ogg");bp.volume_db=-3.0;add_child(bp);bp.play()
 	if horror:
 		horror.flash_rect.color=Color(1.0,0.75,0.6,0.85)
 		horror.dread=maxf(0.0,horror.dread-0.35)
@@ -4020,6 +4026,7 @@ func try_fire_flare():
 	world.add_child(flare_light)
 	if ResourceLoader.exists("res://assets/audio/flare_hiss.ogg"):
 		var hiss:=AudioStreamPlayer3D.new()
+		hiss.bus=AudioMix.bus_name("SFX")
 		hiss.stream=load("res://assets/audio/flare_hiss.ogg")
 		hiss.global_position=land
 		hiss.unit_size=5.0
@@ -4538,7 +4545,7 @@ func setup_knock_sound():
 		var val:=0.30*sin(TAU*173.0*sec)*exp(-sec*35.0)+0.16*sin(TAU*427.0*sec)*exp(-sec*62.0)+0.13*rng.randf_range(-1.,1.)*exp(-sec*240.0)
 		samples.encode_s16(i*2,roundi(val*32767.0))
 	stream.data=samples
-	synth=AudioStreamPlayer.new();synth.stream=stream;synth.volume_db=-5.0;add_child(synth)
+	synth=AudioStreamPlayer.new();synth.bus=AudioMix.bus_name("SFX");synth.stream=stream;synth.volume_db=-5.0;add_child(synth)
 
 var tap_counts:Array=[0,0,0]
 var tap_window_done:Array=[false,false,false]

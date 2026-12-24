@@ -90,6 +90,7 @@ func _step_audio(dt,moving:bool):
 	if host_game==null:return
 	if step_player==null:
 		step_player=AudioStreamPlayer.new()
+		step_player.bus=AudioMix.bus_name("SFX")
 		step_player.volume_db=-12.0
 		add_child(step_player)
 	if moving and is_on_floor():

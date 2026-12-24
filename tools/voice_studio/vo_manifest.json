@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "engine": "edge-tts+praat+pedalboard+loudnorm",
+  "th_voices": [
+    "th-TH-NiwatNeural",
+    "en-US-BrianMultilingualNeural",
+    "en-US-AvaMultilingualNeural",
+    "en-US-EmmaMultilingualNeural"
+  ],
+  "target_lufs": -16.0,
+  "intimate_lufs": -17.2,
+  "sample_rate": 48000,
+  "channels": 1,
+  "codec": "libvorbis -q:a 5",
+  "total_lines": 1182,
+  "vo_th_count": 1182,
+  "vo_en_count": 1182,
+  "routed_non_clean_lines": 81,
+  "channel_counts": {
+    "clean": 2202,
+    "ghost": 46,
+    "inner": 18,
+    "radio": 66,
+    "tape": 24,
+    "whisper": 8
+  },
+  "emotion_counts": {
+    "angry_confront": 58,
+    "ghost_haunt": 46,
+    "grief_tender": 477,
+    "inner_memory": 20,
+    "question_doubt": 198,
+    "tense_noir": 1290,
+    "terror_urgent": 267,
+    "whisper_hushed": 8
+  }
+}

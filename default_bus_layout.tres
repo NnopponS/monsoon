@@ -1,0 +1,70 @@
+[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+
+[sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_master"]
+ceiling_db = -1.0
+threshold_db = -3.0
+soft_clip_db = 2.0
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_vo"]
+threshold = -18.0
+ratio = 2.2
+attack_us = 15000.0
+release_ms = 140.0
+
+[sub_resource type="AudioEffectEQ6" id="AudioEffectEQ6_radio"]
+band_db/32_hz = -6.0
+band_db/1000_hz = 2.0
+band_db/3200_hz = 1.5
+band_db/10000_hz = -6.0
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_ghost"]
+room_size = 0.52
+damping = 0.5
+dry = 0.94
+wet = 0.16
+
+[resource]
+bus/0/effect/0/effect = SubResource("AudioEffectLimiter_master")
+bus/0/effect/0/enabled = true
+bus/1/name = &"BGM"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"Ambience"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/3/name = &"SFX"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"VO"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.5
+bus/4/send = &"Master"
+bus/4/effect/0/effect = SubResource("AudioEffectCompressor_vo")
+bus/4/effect/0/enabled = true
+bus/5/name = &"VO_Radio"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"VO"
+bus/5/effect/0/effect = SubResource("AudioEffectEQ6_radio")
+bus/5/effect/0/enabled = true
+bus/6/name = &"VO_Ghost"
+bus/6/solo = false
+bus/6/mute = false
+bus/6/bypass_fx = false
+bus/6/volume_db = 0.0
+bus/6/send = &"VO"
+bus/6/effect/0/effect = SubResource("AudioEffectReverb_ghost")
+bus/6/effect/0/enabled = true

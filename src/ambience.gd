@@ -39,6 +39,7 @@ func add_positional(path: String, pos: Vector3, vol: float, host: Node) -> void:
 	var pl := AudioStreamPlayer3D.new()
 	pl.stream = load(path)
 	pl.volume_db = vol
+	pl.bus = AudioMix.bus_name("Ambience")
 	pl.unit_size = 5.0
 	pl.max_distance = 30.0
 	pl.autoplay = false
@@ -53,6 +54,7 @@ func play_event(path: String, vol: float = -8.0) -> void:
 	var pl := AudioStreamPlayer.new()
 	pl.stream = load(path)
 	pl.volume_db = vol
+	pl.bus = AudioMix.bus_name("SFX")
 	add_child(pl)
 	pl.play()
 	pl.finished.connect(pl.queue_free)
@@ -61,14 +63,14 @@ func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -9.0)
 	wind = _loop("res://assets/audio/wind.ogg", -15.0)
 	bgm = AudioStreamPlayer.new()
-	bgm.bus = "Master"
+	bgm.bus = AudioMix.bus_name("BGM")
 	bgm.stream = load("res://assets/audio/bgm_main.ogg")
 	bgm.volume_db = -17.5
 	add_child(bgm)
 	bgm.play()
 	bgm.finished.connect(_rotate_track)
 	thunder_player = AudioStreamPlayer.new()
-	thunder_player.bus = "Master"
+	thunder_player.bus = AudioMix.bus_name("SFX")
 	thunder_player.volume_db = -9.0
 	add_child(thunder_player)
 	lightning = DirectionalLight3D.new()
@@ -85,7 +87,7 @@ func _loop(path: String, vol: float) -> AudioStreamPlayer:
 	if ResourceLoader.exists(path):
 		pl.stream = load(path)
 	pl.volume_db = vol
-	pl.bus = "Master"
+	pl.bus = AudioMix.bus_name("Ambience")
 	pl.autoplay = false
 	add_child(pl)
 	if pl.stream:

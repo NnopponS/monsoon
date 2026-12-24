@@ -109,6 +109,7 @@ func _fixture() -> void:
 	bell_strike.stream=preload("res://assets/ch1_boatman/brass_bell_strike.ogg")
 	bell_strike.max_polyphony=1;bell_strike.unit_size=3.;bell_strike.max_distance=18.
 	bell_strike.volume_db=-6.;bell_strike.position=Vector3(0,-.15,0)
+	bell_strike.bus=AudioMix.bus_name("SFX")
 	bell_pivot.add_child(bell_strike)
 	# Lathed reverse profile leaves a true hollow mouth, not a solid cylinder cap.
 	var sections=[Vector2(.017,0),Vector2(.020,-.035),Vector2(.062,-.048),Vector2(.072,-.083),Vector2(.084,-.15),Vector2(.115,-.206),Vector2(.132,-.218),Vector2(.131,-.231),Vector2(.12,-.237),Vector2(.106,-.211),Vector2(.076,-.16),Vector2(.057,-.09),Vector2(.033,-.07)]

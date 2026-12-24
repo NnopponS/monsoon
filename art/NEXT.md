@@ -140,4 +140,23 @@ er approval
   - `tests/walkthrough.gd`: **483/483** (both evidence endings under player physics)
 - **Next concrete action:** **Phase 3 — MONSOON Open-Source Voice Studio Re-voicing + -16 LUFS Broadcast Mastering + Dedicated Godot Audio Buses & Diegetic DSP**.
 
+## Phase 3 — MONSOON Open-Source Voice Studio & Broadcast Audio Mix (DONE 2026-12-24)
+
+- **Pipeline:** `tools/voice_studio/` (`cast_profiles.py` covering all 44 canon speakers, `emotion_director.py` stripping 12 stage directions + 8 acting archetypes + beat splitting + diegetic channel classification, `studio_dsp.py` Praat formant/pitch sculpting + Pedalboard EQ/grit/FX + 2-pass `loudnorm` w/ `alimiter=level=disabled:limit=0.7943` & short-clip RMS guard, `voice_studio.py` w/ `--resume`/`--start`/`--end`/`--finalize`, `audit_vo.py`, `vo_manifest.json`, `.gdignore`), isolated Python 3.12 venv at `/home/antigravity/.venvs/voice_studio`.
+- **Voice roster upgrade:** `th-TH-PremwadeeNeural` dropped ~75% of connections (code 1006); upgraded Thai cast to 4 100%-reliable neural voices (`th-TH-NiwatNeural`, `en-US-BrianMultilingualNeural`, `en-US-AvaMultilingualNeural`, `en-US-EmmaMultilingualNeural`) plus 18+ distinct English neural voices, all sculpted with Praat vocal-tract formants & pitch ranges.
+- **Before → After acoustic audit (`audit_vo.py`, 0 failures):**
+  - Coverage: `vo/th` `1175/1182` → **`1182/1182`**, `vo/en` `1174/1182` → **`1182/1182`** (restored all 7 TH / 8 EN finale lines + fixed 5 silent `-70 LUFS` clips per language).
+  - Format: `192 kHz` mono Vorbis → **`48000 Hz` mono Ogg Vorbis (`-q:a 5`)**, `missing=0`, `errors=0`, `bad_fmt=0`, `silent=0`, `clipped=0`.
+  - Loudness spread: `vo/th` LUFS `43.9 dB` spread → active-RMS **`p5–p95 1.31 dB` / total `3.92 dB`**, `ebur128` 60-clip **`-16.3..-15.5 LUFS` (med `-15.9`)**; `vo/en` LUFS `39.0 dB` spread → active-RMS **`p5–p95 1.57 dB` / total `3.75 dB`**, `ebur128` 60-clip **`-16.2..-15.5 LUFS` (med `-16.0`)**.
+  - TH character F0 separation: พ่อครูเพ็ง `108.0 Hz`, เสียงผีชาย `117.8 Hz`, ลุงฤทธิ์ `121.5 Hz`, เอก `130.3 Hz`, ต้น `134.0 Hz`, กล้า `149.5 Hz`, ป้ามะลิ `174.4 Hz`, ขิม `185.2 Hz`, ฝน `191.7 Hz`, อ้อม `193.4 Hz`, เด็กชายโอ๊ต `229.1 Hz`.
+- **Godot 7-bus broadcast mix:** `default_bus_layout.tres` (`Master`+Limiter, `BGM`, `Ambience`, `SFX`, `VO`+Compressor, `VO_Radio`+EQ6, `VO_Ghost`+Reverb), `project.godot`, `src/audio_mix.gd` (`data/vo_routing.json` — 81 non-clean routed lines + smooth non-stacking ducking + `_exit_tree` bus reset), wired across `src/ambience.gd`, `src/horror.gd`, `src/player.gd`, `src/ch1_boatman_visual.gd`, `src/ch1_opening.gd`, `src/main.gd`.
+- **Verified isolated Godot 4.7.2 test suite (`tests/run_isolated.sh`):**
+  - `tests/vo_audio_mix_test.gd`: **58/58**
+  - `tests/ch1_boatman_bell_audio.gd` (`MONSOON_BELL_MIX` Master capture): **10/10** (peak `0.891`, RMS `0.121`)
+  - `tests/dialogue_db_test.gd`: **282/282**, `tests/ch1_pulse_controls.gd`: **50/50**, `tests/ch1_frontend_test.gd`: **561/561**
+  - `tests/art3d_assets_test.gd`: **166/166**, `tests/rpg_open_world_test.gd`: **215/215**, `tests/chapter_flow.gd`: **82/82**
+  - `tests/ch2_act1.gd`: **27/27**, `tests/ch2_act2.gd`: **10/10**, `tests/ch2_act3.gd`: **25/25**, `tests/ch3_flow.gd`: **8/8**, `tests/ch4_flow.gd`: **6/6**, `tests/endings_matrix.gd`: **22/22**
+  - `tests/walkthrough.gd`: **483/483** (both evidence endings under player physics)
+- **Next concrete action:** All 3 overhaul phases (Open World RPG + Unified UX/UI, Unified 3D Models, Voice Studio & Broadcast Audio Mix) are complete and committed locally (`2abecc6`, `473d8b2`, Phase 3 commit). Awaiting owner playtest feedback (incl. optional listening check on Thai MultilingualNeural accents and co-op networking direction) and push approval.
+
 Follow docs/GAME-AUDIT.md section 7. First isolate Godot profiles and prove a sentinel save survives. Give checkpoint restoration, pause, dialogue and VO separate tests. Keep B device traces, C street, D fight and E route checks separate. Never run tests/walkthrough.gd on the normal profile.

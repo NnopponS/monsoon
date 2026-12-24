@@ -100,7 +100,10 @@ func _play_beat_vo(b: String) -> void:
 	_vo_step()
 
 func _vo_step() -> void:
-	if vo_queue.is_empty(): return
+	if vo_queue.is_empty():
+		if host != null and host.get("audio_mix") != null:
+			host.audio_mix.set_vo_playing(false)
+		return
 	var lid: String = vo_queue.pop_front()
 	var path := "res://vo/%s/%s.ogg" % ["th" if host.ui.th else "en", lid]
 	if not ResourceLoader.exists(path):
@@ -110,8 +113,11 @@ func _vo_step() -> void:
 		vo_pl = AudioStreamPlayer.new()
 		add_child(vo_pl)
 		vo_pl.finished.connect(_vo_step)
+	vo_pl.bus = AudioMix.vo_bus_for_line(lid)
 	vo_pl.stream = load(path)
 	vo_pl.play()
+	if host != null and host.get("audio_mix") != null:
+		host.audio_mix.set_vo_playing(true)
 
 func show_beat():
 	active=true
