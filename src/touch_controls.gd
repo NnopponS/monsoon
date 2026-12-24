@@ -669,26 +669,34 @@ func _draw_canvas() -> void:
 		var is_down: bool = _pressed_ids.has(cid) or (cid == "sprint" and host != null and host.p != null and bool(host.p.touch_sprint))
 
 		if str(m["kind"]) == "stick":
-			_canvas.draw_circle(c, rad, Color(DEEP.r, DEEP.g, DEEP.b, 0.45 * alpha))
-			_canvas.draw_arc(c, rad, 0.0, TAU, 36, Color(PAPER.r, PAPER.g, PAPER.b, 0.65 * alpha), 2.0, true)
-			_canvas.draw_arc(c, rad * 0.55, 0.0, TAU, 24, Color(MIST.r, MIST.g, MIST.b, 0.28 * alpha), 1.0, true)
+			_canvas.draw_circle(c + Vector2(2.5, 2.5), rad + 2.0, Color(0.03, 0.05, 0.06, 0.72 * alpha))
+			_canvas.draw_circle(c, rad, Color(DEEP.r, DEEP.g, DEEP.b, 0.56 * alpha))
+			_canvas.draw_arc(c, rad + 2.0, 0.0, TAU, 36, Color(0.03, 0.05, 0.06, 0.92 * alpha), 4.0, true)
+			_canvas.draw_arc(c, rad, 0.0, TAU, 36, Color(PAPER.r, PAPER.g, PAPER.b, 0.80 * alpha), 2.2, true)
+			_canvas.draw_arc(c, rad * 0.55, 0.0, TAU, 24, Color(MIST.r, MIST.g, MIST.b, 0.36 * alpha), 1.4, true)
 			var knob := c + _stick_vec * (rad * 0.52)
-			_canvas.draw_circle(knob, rad * 0.32, Color(TEAL.r, TEAL.g, TEAL.b, 0.85 * alpha))
-			_canvas.draw_arc(knob, rad * 0.32, 0.0, TAU, 24, Color(BRASS.r, BRASS.g, BRASS.b, 0.90 * alpha), 2.0, true)
+			_canvas.draw_circle(knob + Vector2(2, 2), rad * 0.32 + 1.5, Color(0.03, 0.05, 0.06, 0.85 * alpha))
+			_canvas.draw_circle(knob, rad * 0.32, Color(TEAL.r, TEAL.g, TEAL.b, 0.92 * alpha))
+			_canvas.draw_arc(knob, rad * 0.32 + 1.5, 0.0, TAU, 24, Color(0.03, 0.05, 0.06, 0.95 * alpha), 3.6, true)
+			_canvas.draw_arc(knob, rad * 0.32, 0.0, TAU, 24, Color(BRASS.r, BRASS.g, BRASS.b, 0.95 * alpha), 2.2, true)
 		else:
-			var fill_c := OXIDE if is_down else (TEAL if cid == "interact" else DEEP)
-			_canvas.draw_circle(c, rad, Color(fill_c.r, fill_c.g, fill_c.b, (0.78 if is_down else 0.56) * alpha))
-			_canvas.draw_arc(c, rad, 0.0, TAU, 28, Color(BRASS.r, BRASS.g, BRASS.b, (1.0 if (is_sel or is_down or cid == "interact") else 0.72) * alpha), 2.2 if (is_sel or is_down) else 1.5, true)
+			var fill_c := Color("#c94a30") if is_down else (Color("#2c6e69") if cid == "interact" else DEEP)
+			_canvas.draw_circle(c + Vector2(2.5, 2.5), rad + 2.0, Color(0.03, 0.05, 0.06, 0.78 * alpha))
+			_canvas.draw_circle(c, rad, Color(fill_c.r, fill_c.g, fill_c.b, (0.88 if is_down else 0.68) * alpha))
+			_canvas.draw_arc(c, rad + 2.0, 0.0, TAU, 28, Color(0.03, 0.05, 0.06, 0.95 * alpha), 4.0, true)
+			_canvas.draw_arc(c, rad, 0.0, TAU, 28, Color(BRASS.r, BRASS.g, BRASS.b, (1.0 if (is_sel or is_down or cid == "interact") else 0.86) * alpha), 2.6 if (is_sel or is_down) else 1.8, true)
 			var lbl := str(m["short_th" if th else "short_en"])
 			if in_fight and cid == "strike":
 				lbl = "ระฆัง" if th else "BELL"
 			elif in_fight and cid == "brace":
 				lbl = "ยันตัว" if th else "BRACE"
 			var fsz := clampi(int(round(rad * 0.42)), 11, 18)
+			_canvas.draw_string(_font_body if th else _font_mono, c + Vector2(-rad + 1.5, fsz * 0.36 + 1.5), lbl, HORIZONTAL_ALIGNMENT_CENTER, rad * 2.0, fsz, Color(0.03, 0.05, 0.06, 0.92 * alpha))
 			_canvas.draw_string(_font_body if th else _font_mono, c + Vector2(-rad, fsz * 0.36), lbl, HORIZONTAL_ALIGNMENT_CENTER, rad * 2.0, fsz, Color(IVORY.r, IVORY.g, IVORY.b, alpha))
 
 		if is_sel:
-			_canvas.draw_arc(c, rad + 5.0, 0.0, TAU, 36, BRASS, 2.5, true)
+			_canvas.draw_arc(c, rad + 6.0, 0.0, TAU, 36, Color(0.03, 0.05, 0.06, 0.92), 5.0, true)
+			_canvas.draw_arc(c, rad + 6.0, 0.0, TAU, 36, Color("#ffd257"), 2.6, true)
 
 
 # ---------- ConfigFile Persistence ----------

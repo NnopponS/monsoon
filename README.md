@@ -32,8 +32,11 @@ A stylized **2004 Thai Flood Noir Open-World Horror RPG** built with **Godot 4.7
 - **4 Signature Tools (`1–4` / `F` or `Y/△`):** Tape Recorder, Brass Bell, Storm Lantern, and Sacred Thread/Copper Ward Rings.
 - **Online Co-op (1–4 Players):** Static PeerJS + WebRTC data-channel rooms directly on GitHub Pages — zero account or backend server required.
 
-### Unified 3D Art Style (Blender 4.0.2 · 2004 Thai Flood Noir)
-All characters, ghosts, stilt houses, landmarks, CC0 props, flora, and UI share one cohesive palette (`#172627` ink, `#0e1819` canal, `#316360` teal, `#9c4831` oxide rust, `#d79841` turmeric brass, `#e0cba0` rice paper, `#f5ecd4` warm ivory, `#7ba8b0` spirit mist). Unowned high-detail third-party ghost meshes (`belle.glb`, `g03_drowned_stepsire.glb`, and 63 orphaned textures) were completely removed and replaced with original stylized **Blender 4.0.2** sculpts (`tools/blender_unify/`, masters in `art/blender_unified/`).
+### Unified 3D Art Style (Phase 5 · Retro-Comic Thai Flood Noir · Blender 4.0.2)
+All characters, ghosts, stilt houses, landmarks, CC0 props, flora, shaders, viewmodels, and RPG HUD share one bold **POSTAL: Brain Damaged–inspired** retro-comic **2004 Thai Flood Noir** visual language (*visual study reference only — 100% original art, zero extracted assets*):
+- **Comic Ink Outlines & 3-Step Cel Shading:** Shared inverted-hull outline pass (`assets/shaders/pbd_outline.gdshader`), `PbdStyle` (`src/pbd_style.gd`, `DIFFUSE_TOON`/`SPECULAR_TOON`/`NEAREST_WITH_MIPMAPS`/rim), snapped retro world-space texels (`detail_surface.gdshader`, `foliage.gdshader`), stepped storm clouds, and crisp contrast/saturation grading (`1.12× / 1.18×`). At `Low` quality, world outlines toggle off while character, ghost, boatman, and weapon outlines stay crisp.
+- **Hand-Crafted Cast & Blender 4.0.2 Ghosts/World:** Zero-blur angular inked faces (`tools/art3d/glb_lib.py`, `mali.glb` rig preserved), crisp panel/stitch cloth atlases, 9 original Blender 4.0.2 sculpted spirits (`serene`/`tragic`/`fierce` facial moods, glowing spectral eyes, clean cylindrical dress UVs, Krahang's rice pestle `sak`, Watcher mist cloak & ribbons), Sobel-inked landmarks (`market_walk.glb` signs kept sharp), and UV-unwrapped painted CC0 props (`art/blender_unified/` masters excluded from Web export).
+- **Punchy Combat & Ink-Bordered HUD:** Forged-steel pipe viewmodel with oxide grip collar, retro-FPS walk bob/sway (`reduced_motion`-aware), diagonal slash arc, `+4°` melee FOV kick, bold `#080d0e` ink borders & hard offset drop-shadows across the RPG compass, party strip, hotbar, command wheel, and mobile touch rings.
 
 <table>
   <tr>

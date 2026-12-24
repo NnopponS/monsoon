@@ -40,6 +40,21 @@ def _fill_cell(canvas: Image.Image, c0: int, r0: int, cw: int, rh: int, tile: Im
     canvas.paste(tile.resize((tw, th), Image.BICUBIC), (c0 * 128, r0 * 128))
 
 
+def _comic_panel_lines(im: Image.Image, c0: int, r0: int, cw: int, rh: int, accent: str | None = None) -> None:
+    """Draw bold dark ink panel/seam/pocket lines onto a clothing atlas cell."""
+    d = ImageDraw.Draw(im, "RGBA")
+    x0, y0 = c0 * 128, r0 * 128
+    x1, y1 = x0 + cw * 128, y0 + rh * 128
+    ink = (13, 20, 22, 235)
+    d.rectangle((x0 + 2, y0 + 2, x1 - 3, y1 - 3), outline=ink, width=2)
+    if rh >= 4:
+        d.line([(x0 + 22, y0 + 6), (x0 + 22, y1 - 6)], fill=ink, width=4)
+        for yy in range(y0 + 36, y1 - 24, 64):
+            d.ellipse((x0 + 16, yy - 5, x0 + 28, yy + 5), fill=hex_rgb(accent) if accent else (215, 152, 65), outline=ink, width=2)
+    else:
+        d.line([(x0 + 10, (y0 + y1) // 2), (x1 - 10, (y0 + y1) // 2)], fill=ink, width=3)
+
+
 def build_standard_atlas(
     face_kwargs: dict,
     skin_hex: str,
@@ -54,7 +69,7 @@ def build_standard_atlas(
     seed: int = 1,
 ) -> Image.Image:
     im = Image.new("RGB", (1024, 1024), hex_rgb(shirt_hex))
-    # Top-left 512x512: stylized hand-painted Thai face
+    # Top-left 512x512: punchy comic-noir Thai face
     face = paint_stylized_face(512, **face_kwargs)
     im.paste(face, (0, 0))
     # Top-right 4x4 grid (128px per cell)
@@ -62,15 +77,20 @@ def build_standard_atlas(
     _fill_cell(im, 5, 0, 1, 2, paint_fabric(256, hair_hex, "#2c3236", seed + 2))     # hair
     _fill_cell(im, 6, 0, 1, 2, paint_fabric(256, shirt_hex, shirt_stripe, seed + 3)) # shirt / sleeves
     _fill_cell(im, 7, 0, 1, 2, paint_fabric(256, trim_hex, None, seed + 4))          # collar / trim
+    _comic_panel_lines(im, 7, 0, 1, 2, accent_hex)
     _fill_cell(im, 4, 2, 1, 2, paint_fabric(256, pants_hex, None, seed + 5))         # pants / lower
     _fill_cell(im, 5, 2, 1, 2, paint_fabric(256, shoe_hex, None, seed + 6))          # boots / shoes
     _fill_cell(im, 6, 2, 1, 2, paint_fabric(256, strap_hex, None, seed + 7))         # belt / brass
-    _fill_cell(im, 7, 2, 1, 2, paint_fabric(256, pants_hex, "#1d2629", seed + 8))    # dark cuff trim
+    _comic_panel_lines(im, 6, 2, 1, 2, BRASS)
+    _fill_cell(im, 7, 2, 1, 2, paint_fabric(256, pants_hex, "#0d1416", seed + 8))    # dark cuff trim
     # Bottom-left 4 tall strips (rows 4..7)
     _fill_cell(im, 0, 4, 1, 4, paint_fabric(256, trim_hex, None, seed + 9))          # linen trim
+    _comic_panel_lines(im, 0, 4, 1, 4, accent_hex)
     _fill_cell(im, 1, 4, 1, 4, paint_fabric(256, pants_hex, None, seed + 10))        # trousers
     _fill_cell(im, 2, 4, 1, 4, paint_fabric(256, shirt_hex, None, seed + 11))        # shirt panel
+    _comic_panel_lines(im, 2, 4, 1, 4, BRASS)
     _fill_cell(im, 3, 4, 1, 4, paint_fabric(256, trim_hex, None, seed + 12))         # sleeve / pocket
+    _comic_panel_lines(im, 3, 4, 1, 4, accent_hex)
     # Bottom-right 4 tall strips (rows 4..7)
     _fill_cell(im, 4, 4, 1, 4, paint_fabric(256, strap_hex, None, seed + 13))        # khaki / bag
     _fill_cell(im, 5, 4, 1, 4, paint_fabric(256, shirt_hex, shirt_stripe, seed + 14, plaid=True))  # shirt weave
@@ -84,7 +104,7 @@ def build_mali_atlas() -> Image.Image:
     face = paint_stylized_face(
         512,
         skin_hex="#c69574",
-        shadow_hex="#8a5a42",
+        shadow_hex="#735847",
         hair_hex="#43474a",
         lip_hex="#92504c",
         brow_w=10,
@@ -92,15 +112,16 @@ def build_mali_atlas() -> Image.Image:
         elder=True,
         feminine=True,
     )
-    # Soft silver streaks in Mali's hair band
+    # Crisp silver comic streaks in Mali's hair band
     d = ImageDraw.Draw(face, "RGBA")
-    for i in range(0, 512, 22):
-        d.line([(i, 0), (i + 12, 82)], fill=(192, 198, 196, 120), width=4)
+    for i in range(0, 512, 20):
+        d.line([(i, 0), (i + 10, 76)], fill=(214, 224, 220, 175), width=4)
     im.paste(face, (0, 0))
-    _fill_cell(im, 4, 0, 1, 2, paint_fabric(256, "#884a45", None, 21))         # mauve-oxide blouse
-    _fill_cell(im, 5, 0, 1, 2, paint_fabric(256, "#3f4345", "#a4aba8", 22))    # silver-streaked hair
+    _fill_cell(im, 4, 0, 1, 2, paint_fabric(256, "#9e4942", None, 21))         # punched mauve-oxide blouse
+    _fill_cell(im, 5, 0, 1, 2, paint_fabric(256, "#3f4345", "#c2cac6", 22))    # silver-streaked hair
     _fill_cell(im, 6, 0, 1, 2, paint_fabric(256, "#635b52", None, 23))         # shadow / collar
-    _fill_cell(im, 7, 0, 1, 2, paint_fabric(256, "#98574c", None, 24))         # blouse trim
+    _comic_panel_lines(im, 6, 0, 1, 2, BRASS)
+    _fill_cell(im, 7, 0, 1, 2, paint_fabric(256, "#ae5448", None, 24))         # blouse trim
     _fill_cell(im, 4, 2, 1, 2, paint_fabric(256, TEAL_DK, None, 25))           # apron dark
     _fill_cell(im, 5, 2, 1, 2, paint_fabric(256, "#452e22", None, 26))         # sandals
     _fill_cell(im, 6, 2, 1, 2, paint_fabric(256, BRASS, None, 27))             # brass
@@ -108,19 +129,20 @@ def build_mali_atlas() -> Image.Image:
     # Bottom half matching Mali UV map
     _fill_cell(im, 0, 4, 2, 2, paint_fabric(256, "#c29170", None, 29))         # skin
     _fill_cell(im, 0, 6, 1, 2, paint_fabric(256, "#bc8b6a", None, 30))         # ear/skin detail
-    _fill_cell(im, 1, 6, 1, 2, paint_fabric(256, "#3c3e40", "#9ba3a0", 31))    # hair
-    _fill_cell(im, 2, 4, 2, 4, paint_fabric(256, TEAL, "#1d3d3b", 32))         # canal-teal apron
-    _fill_cell(im, 4, 4, 1, 4, paint_fabric(256, "#3f4345", "#adb4b0", 33))    # hair panel
-    # Pha-sin traditional sarong (teal with warm gold dots & bottom hem border)
-    sarong = paint_fabric(256, "#2c5b59", "#204342", 34)
+    _fill_cell(im, 1, 6, 1, 2, paint_fabric(256, "#3c3e40", "#b8c0bc", 31))    # hair
+    _fill_cell(im, 2, 4, 2, 4, paint_fabric(256, "#2c6d69", "#173332", 32))    # canal-teal apron
+    _comic_panel_lines(im, 2, 4, 2, 4, BRASS)
+    _fill_cell(im, 4, 4, 1, 4, paint_fabric(256, "#3f4345", "#c8d0cc", 33))    # hair panel
+    # Pha-sin traditional sarong (punchy teal + crisp ink/gold diamonds & border)
+    sarong = paint_fabric(256, "#286461", "#183b3a", 34)
     sd = ImageDraw.Draw(sarong, "RGBA")
     for yy in range(12, 256, 22):
         for xx in range(10, 256, 24):
-            sd.ellipse((xx - 2, yy - 2, xx + 2, yy + 2), fill=(224, 203, 160, 175))
-    sd.rectangle((0, 224, 256, 238), fill=(156, 72, 49, 220))
-    sd.rectangle((0, 238, 256, 246), fill=(215, 152, 65, 220))
+            sd.polygon([(xx, yy - 4), (xx + 4, yy), (xx, yy + 4), (xx - 4, yy)], fill=(238, 210, 148, 235), outline=(13, 20, 22, 210))
+    sd.rectangle((0, 222, 256, 238), fill=(180, 68, 44, 255), outline=(13, 20, 22, 255), width=2)
+    sd.rectangle((0, 238, 256, 248), fill=(232, 162, 58, 255), outline=(13, 20, 22, 255), width=2)
     _fill_cell(im, 5, 4, 1, 4, sarong)
-    _fill_cell(im, 6, 4, 2, 4, paint_fabric(256, "#8d4f49", "#c9a87c", 35))    # blouse / tie
+    _fill_cell(im, 6, 4, 2, 4, paint_fabric(256, "#9e4d45", "#d7a968", 35))    # blouse / tie
     return im
 
 
@@ -166,18 +188,18 @@ def add_hair_bob(ed: GLBEditor, cx: float, y0: float, y1: float, cz: float, fz: 
     h = y1 - y0
     # Crown shell shifted up and back so forehead/eyes stay 100% open
     mb.add_sphere((cx, y0 + h * 0.84, cz + 0.042), (0.104, h * 0.28, 0.096), 14, 8)
-    # Side locks draping outside cheekbones to jaw/collar
+    # Side locks draping cleanly against cheekbones to jaw/collar
     for sx in (-1, 1):
         for k in range(3):
-            ox = sx * (0.092 + k * 0.008)
+            ox = sx * (0.084 + k * 0.006)
             oz = cz + 0.008 + k * 0.032
             pts = [
-                (cx + ox * 0.92, y1 - 0.025, oz),
-                (cx + ox * 1.12, y0 + h * 0.56, oz + 0.012),
-                (cx + ox * 1.10, y0 + h * 0.16, oz + 0.020),
-                (cx + ox * 0.95, y0 - 0.045, oz + 0.018),
+                (cx + ox * 0.90, y1 - 0.025, oz),
+                (cx + ox * 1.03, y0 + h * 0.56, oz + 0.012),
+                (cx + ox * 1.01, y0 + h * 0.16, oz + 0.020),
+                (cx + ox * 0.92, y0 - 0.045, oz + 0.018),
             ]
-            mb.add_tube(pts, [0.026, 0.032, 0.028, 0.014], sides=6)
+            mb.add_tube(pts, [0.026, 0.030, 0.026, 0.014], sides=6)
     # Back curtain of hair
     for bi in range(-2, 3):
         bx = cx + bi * 0.036
@@ -225,34 +247,48 @@ def add_hair_ponytail(ed: GLBEditor, cx: float, y0: float, y1: float, cz: float,
     ed.add_skinned_buf(0, tie, tie_mat, "head")
 
 
-def add_hair_short_styled(ed: GLBEditor, cx: float, y0: float, y1: float, cz: float, fz: float, color_hex: str, headband: str | None = None, windswept: bool = False) -> None:
-    """Sculpted stylized short hair sitting cleanly above brows."""
-    mat = ed.add_material("Stylized Short Hair", tex_img=paint_fabric(128, color_hex, "#14181a", 104), roughness=0.75)
+def add_hair_short_styled(ed: GLBEditor, cx: float, y0: float, y1: float, cz: float, fz: float, color_hex: str, headband: str | None = None, windswept: bool = False, crown_spikes: bool = True) -> None:
+    """Sculpted comic-noir angular short hair sitting cleanly above brows."""
+    mat = ed.add_material("Stylized Short Hair", tex_img=paint_fabric(128, color_hex, "#0d1416", 104), roughness=0.72)
     mb = MeshBuf()
     h = y1 - y0
-    mb.add_sphere((cx, y0 + h * 0.85, cz + 0.044), (0.102, h * 0.25, 0.094), 12, 8)
-    lean = 0.016 if windswept else 0.004
-    for i, off in enumerate((-0.062, -0.032, -0.002, 0.028, 0.058)):
+    dome_y = y0 + h * (0.85 if crown_spikes else 0.79)
+    dome_ry = h * (0.27 if crown_spikes else 0.21)
+    mb.add_sphere((cx, dome_y, cz + 0.044), (0.104 if not crown_spikes else 0.106, dome_ry, 0.096 if not crown_spikes else 0.098), 10, 7)
+    lean = 0.022 if windswept else 0.008
+    for i, off in enumerate((-0.068, -0.036, -0.002, 0.032, 0.066)):
         mb.add_tube(
             [
-                (cx + off * 0.7, y1 + 0.006, cz + 0.01),
-                (cx + off + lean, y1 - 0.018 - (i % 2) * 0.006, fz + 0.042),
-                (cx + off + lean * 1.5, y1 - 0.038 - (i % 2) * 0.006, fz + 0.038),
+                (cx + off * 0.68, y1 + (0.010 if crown_spikes else -0.002), cz + 0.01),
+                (cx + off + lean, y1 - 0.016 - (i % 2) * 0.008, fz + 0.042),
+                (cx + off + lean * 1.7, y1 - 0.042 - (i % 2) * 0.008, fz + 0.034),
             ],
-            [0.022, 0.018, 0.008],
-            sides=5,
+            [0.026, 0.022, 0.007],
+            sides=4,
         )
+    if crown_spikes:
+        # Angular crown spikes for bold comic silhouette (omitted under ngob hat)
+        for sx in (-1, 1):
+            mb.add_tube(
+                [
+                    (cx + sx * 0.042, y1 + 0.004, cz + 0.05),
+                    (cx + sx * 0.072, y1 + 0.036, cz + 0.07),
+                    (cx + sx * 0.096, y1 + 0.048, cz + 0.09),
+                ],
+                [0.024, 0.016, 0.006],
+                sides=4,
+            )
     ed.add_skinned_buf(0, mb, mat, "head")
     if headband:
-        hb_mat = ed.add_material("Cloth Headband", tex_img=paint_fabric(64, headband, BRASS, 105), roughness=0.86)
+        hb_mat = ed.add_material("Cloth Headband", tex_img=paint_fabric(64, headband, BRASS, 105), roughness=0.84)
         hb = MeshBuf()
         hb.add_lathe(
-            [(0.102, y0 + h * 0.77), (0.106, y0 + h * 0.82), (0.102, y0 + h * 0.86)],
+            [(0.105, y0 + h * 0.77), (0.110, y0 + h * 0.82), (0.105, y0 + h * 0.86)],
             center=(cx, 0.0, cz + 0.008),
-            sides=16,
+            sides=12,
         )
         for sx in (-1, 1):
-            hb.add_tube([(cx + sx * 0.01, y0 + h * 0.80, cz + 0.11), (cx + sx * 0.038, y0 + h * 0.56, cz + 0.135)], [0.011, 0.007], sides=4)
+            hb.add_tube([(cx + sx * 0.01, y0 + h * 0.80, cz + 0.11), (cx + sx * 0.042, y0 + h * 0.54, cz + 0.142)], [0.014, 0.008], sides=4)
         ed.add_skinned_buf(0, hb, hb_mat, "head")
 
 
@@ -441,7 +477,7 @@ def rebuild_all() -> None:
         elif hkind == "short":
             add_hair_short_styled(ed, cx, y0, y1, cz, fz, hcol, hband, hwind)
         elif hkind == "ngob":
-            add_hair_short_styled(ed, cx, y0, y1, cz, fz, hcol, None, False)
+            add_hair_short_styled(ed, cx, y0, y1, cz, fz, hcol, None, False, crown_spikes=False)
             add_ngob_hat(ed, cx, y0, y1, cz)
         elif hkind == "bun":
             add_hair_bun(ed, cx, y0, y1, cz, fz, hcol)

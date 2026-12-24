@@ -19,10 +19,12 @@ func point(where:Vector2,method:String):
 	else:
 		var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.position=where;e.pressed=true;g._input(e)
 func run():
+	preload("res://tests/profile_guard.gd").enforce(self)
 	for variant in ["key","mouse","touch","pad"]:
 		g=load("res://main.tscn").instantiate();root.add_child(g)
 		await physics_frame;await physics_frame
-		g.act("begin");await preload("res://tests/support/ch1_enter_market.gd").proceed(g);key(KEY_E)
+		g.act("begin");if g.page=="replace_confirm": g.act("replace_begin")
+		await preload("res://tests/support/ch1_enter_market.gd").proceed(g);key(KEY_E)
 		var origin:Transform3D=g.p.global_transform
 		check(g.page=="shutter" and g.p.locked,variant+" approach opens latch")
 		check(g.view_cam.current and not g.p.cam.current,variant+" physical close-up")

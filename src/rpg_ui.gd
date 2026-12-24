@@ -141,7 +141,10 @@ func _box(bg: Color, border: Color, bw: int = 2, pad: int = 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.set_border_width_all(bw)
+	s.set_border_width_all(maxi(2, bw))
+	s.shadow_color = Color(0.03, 0.05, 0.06, 0.92)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(3, 3)
 	s.content_margin_left = pad
 	s.content_margin_right = pad
 	s.content_margin_top = pad * 0.7
@@ -151,10 +154,10 @@ func _box(bg: Color, border: Color, bw: int = 2, pad: int = 10) -> StyleBoxFlat:
 
 func _style_btn(b: Button, active: bool = false, compact: bool = false) -> void:
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_stylebox_override("normal", _box(OXIDE if active else Color(0.11, 0.17, 0.17, 0.94), BRASS if active else Color("#5e6d68"), 2 if active else 1, 7 if compact else 10))
-	b.add_theme_stylebox_override("hover", _box(Color("#316360"), BRASS, 2, 7 if compact else 10))
-	b.add_theme_stylebox_override("pressed", _box(OXIDE, IVORY, 2, 7 if compact else 10))
-	b.add_theme_stylebox_override("focus", _box(Color(0.20, 0.34, 0.32, 0.95), Color("#ffe5a3"), 2, 7 if compact else 10))
+	b.add_theme_stylebox_override("normal", _box(Color("#b8432b") if active else Color(0.08, 0.14, 0.15, 0.96), Color("#f4c24f") if active else Color("#080d0e"), 2, 7 if compact else 10))
+	b.add_theme_stylebox_override("hover", _box(Color("#2d736e"), Color("#f4c24f"), 2, 7 if compact else 10))
+	b.add_theme_stylebox_override("pressed", _box(Color("#c94a30"), IVORY, 3, 7 if compact else 10))
+	b.add_theme_stylebox_override("focus", _box(Color(0.18, 0.36, 0.34, 0.98), Color("#ffe57f"), 3, 7 if compact else 10))
 	b.add_theme_color_override("font_color", IVORY if active else PAPER)
 	b.add_theme_color_override("font_hover_color", IVORY)
 	b.add_theme_font_size_override("font_size", 13 if compact else 15)
@@ -498,18 +501,20 @@ func _draw_compass() -> void:
 	if host == null or host.p == null:
 		return
 	var w := compass.size.x
-	var cy := 18.0
-	compass.draw_rect(Rect2(0, 4, w, 28), Color(0.06, 0.11, 0.11, 0.72), true)
-	compass.draw_line(Vector2(0, 32), Vector2(w, 32), Color(BRASS.r, BRASS.g, BRASS.b, 0.55), 1.5)
+	var ink := Color("#080d0e")
+	compass.draw_rect(Rect2(3, 7, w, 28), Color(0.03, 0.05, 0.06, 0.90), true)
+	compass.draw_rect(Rect2(0, 4, w, 28), Color(0.06, 0.11, 0.12, 0.92), true)
+	compass.draw_rect(Rect2(0, 4, w, 28), ink, false, 2.5)
+	compass.draw_line(Vector2(0, 32), Vector2(w, 32), Color("#f4c24f"), 2.0)
 	var yaw := float(host.p.yaw)
 	var cardinals := [["น" if host.ui.th else "N", 0.0], ["อ" if host.ui.th else "E", -PI * 0.5], ["ต" if host.ui.th else "S", PI], ["ตต" if host.ui.th else "W", PI * 0.5]]
 	for c in cardinals:
 		var rel := wrapf(float(c[1]) - yaw, -PI, PI)
 		if absf(rel) < 1.35:
 			var x := w * 0.5 - (rel / 1.35) * (w * 0.45)
-			compass.draw_line(Vector2(x, 6), Vector2(x, 12), PAPER, 1.4)
-			compass.draw_string(FONT_MONO, Vector2(x - 10, 26), str(c[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, PAPER)
-	# Quest pin marker (honors user-pinned side quests from Dossier)
+			compass.draw_line(Vector2(x, 5), Vector2(x, 12), PAPER, 2.0)
+			compass.draw_string(FONT_MONO, Vector2(x - 9, 27), str(c[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, ink)
+			compass.draw_string(FONT_MONO, Vector2(x - 10, 26), str(c[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, IVORY)
 	var tid := ""
 	if host.has_method("pinned_target"):
 		tid = host.pinned_target()
@@ -522,10 +527,11 @@ func _draw_compass() -> void:
 		var ang := atan2(-delta.x, -delta.z)
 		var rel2 := clampf(wrapf(ang - yaw, -PI, PI), -1.3, 1.3)
 		var qx := w * 0.5 - (rel2 / 1.35) * (w * 0.45)
-		compass.draw_colored_polygon(PackedVector2Array([Vector2(qx, 8), Vector2(qx + 6, 15), Vector2(qx, 22), Vector2(qx - 6, 15)]), BRASS)
+		var tri := PackedVector2Array([Vector2(qx, 7), Vector2(qx + 7, 15), Vector2(qx, 23), Vector2(qx - 7, 15)])
+		compass.draw_colored_polygon(tri, Color("#ffd257"))
+		compass.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[3], tri[0]]), ink, 2.0)
 		compass.draw_string(FONT_MONO, Vector2(qx - 22, 31), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_CENTER, 44, 10, IVORY)
-	# Center notch
-	compass.draw_line(Vector2(w * 0.5, 2), Vector2(w * 0.5, 9), OXIDE, 2.0)
+	compass.draw_line(Vector2(w * 0.5, 1), Vector2(w * 0.5, 10), Color("#ff5538"), 3.0)
 
 
 func _draw_party_card(c: Control, mid: String) -> void:
@@ -534,40 +540,48 @@ func _draw_party_card(c: Control, mid: String) -> void:
 	var is_ton := mid == "ton"
 	var w := c.size.x
 	var h := c.size.y
-	c.draw_rect(Rect2(0, 0, w, h), Color(0.07, 0.12, 0.12, 0.86), true)
-	c.draw_rect(Rect2(0, 0, 3, h), BRASS if is_ton else TEAL, true)
-	c.draw_rect(Rect2(0, 0, w, h), Color(PAPER.r, PAPER.g, PAPER.b, 0.22), false, 1.0)
+	var ink := Color("#080d0e")
+	c.draw_rect(Rect2(3, 3, w - 3, h - 3), Color(0.03, 0.05, 0.06, 0.90), true)
+	c.draw_rect(Rect2(0, 0, w - 3, h - 3), Color(0.07, 0.12, 0.13, 0.94), true)
+	c.draw_rect(Rect2(0, 0, 5, h - 3), Color("#ffd257") if is_ton else Color("#3b968e"), true)
+	c.draw_rect(Rect2(0, 0, w - 3, h - 3), ink, false, 2.5)
 	var ptex := _get_portrait(mid)
-	var ps := h - 6
+	var ps := h - 9
 	if ptex:
-		c.draw_texture_rect(ptex, Rect2(5, 3, ps, ps), false)
-	var tx := ps + 12
+		c.draw_rect(Rect2(7, 3, ps, ps), ink, false, 2.0)
+		c.draw_texture_rect(ptex, Rect2(7, 3, ps, ps), false)
+	var tx := ps + 14
 	var meta: Dictionary = RPGStateScript.PARTY_META[mid]
 	var name_s := str(meta["name_th"] if host.ui.th else meta["name_en"])
 	if is_ton:
-		c.draw_string(FONT_DISPLAY, Vector2(tx, 16), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 4, 14, IVORY)
+		c.draw_string(FONT_DISPLAY, Vector2(tx + 1, 16), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 6, 14, ink)
+		c.draw_string(FONT_DISPLAY, Vector2(tx, 15), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 6, 14, IVORY)
 		if host.rpg.skill_points > 0:
-			c.draw_string(FONT_MONO, Vector2(w - 50, 15), "+%dSP" % host.rpg.skill_points, HORIZONTAL_ALIGNMENT_RIGHT, 44, 11, BRASS)
+			c.draw_string(FONT_MONO, Vector2(w - 54, 15), "+%dSP" % host.rpg.skill_points, HORIZONTAL_ALIGNMENT_RIGHT, 44, 11, Color("#ffd257"))
 		var hp_f := clampf(float(host.hp) / maxf(1.0, float(host.hp_max)), 0.0, 1.0)
 		var st_f := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
 		var dr_f := clampf(float(host.horror.dread), 0.0, 1.0) if host.horror else 0.0
-		var bw := w - tx - 10
-		# HP bar
-		c.draw_rect(Rect2(tx, 22, bw, 7), Color("#2a1916"), true)
-		c.draw_rect(Rect2(tx, 22, bw * hp_f, 7), OXIDE.lightened(0.18), true)
-		# Stamina bar
-		c.draw_rect(Rect2(tx, 32, bw, 5), Color("#152a26"), true)
-		c.draw_rect(Rect2(tx, 32, bw * st_f, 5), MIST, true)
-		# Dread bar
-		c.draw_rect(Rect2(tx, 40, bw, 4), Color("#19181d"), true)
-		c.draw_rect(Rect2(tx, 40, bw * dr_f, 4), BRASS, true)
+		var bw := w - tx - 12
+		# HP bar (vivid comic crimson-oxide w/ ink border)
+		c.draw_rect(Rect2(tx, 20, bw, 8), Color("#1f0f0d"), true)
+		c.draw_rect(Rect2(tx, 20, bw * hp_f, 8), Color("#e64833"), true)
+		c.draw_rect(Rect2(tx, 20, bw, 8), ink, false, 1.5)
+		# Stamina bar (electric cyan-teal)
+		c.draw_rect(Rect2(tx, 30, bw, 6), Color("#0d2224"), true)
+		c.draw_rect(Rect2(tx, 30, bw * st_f, 6), Color("#5ee3e8"), true)
+		c.draw_rect(Rect2(tx, 30, bw, 6), ink, false, 1.5)
+		# Dread bar (fiery marigold)
+		c.draw_rect(Rect2(tx, 38, bw, 5), Color("#19140d"), true)
+		c.draw_rect(Rect2(tx, 38, bw * dr_f, 5), Color("#ffd257"), true)
+		c.draw_rect(Rect2(tx, 38, bw, 5), ink, false, 1.5)
 	else:
 		var tval := int(host.rpg.member_trust.get(mid, 50))
 		var band: Dictionary = host.rpg.trust_band(tval)
-		c.draw_string(FONT_BODY, Vector2(tx, 19), name_s, HORIZONTAL_ALIGNMENT_LEFT, 74, 13, PAPER)
-		c.draw_circle(Vector2(w - 14, 15), 4.5, Color(str(band["col"])))
+		c.draw_string(FONT_BODY, Vector2(tx, 18), name_s, HORIZONTAL_ALIGNMENT_LEFT, 74, 13, IVORY)
+		c.draw_circle(Vector2(w - 17, 13), 6.0, ink)
+		c.draw_circle(Vector2(w - 17, 13), 4.2, Color(str(band["col"])))
 		var ord := str(host.rpg.member_order.get(mid, "follow"))
-		c.draw_string(FONT_MONO, Vector2(tx + 54, 18), ord.to_upper().left(6), HORIZONTAL_ALIGNMENT_LEFT, 64, 10, MIST)
+		c.draw_string(FONT_MONO, Vector2(tx + 54, 17), ord.to_upper().left(6), HORIZONTAL_ALIGNMENT_LEFT, 64, 10, Color("#7ef4ff"))
 
 
 # ---------- 8-Way Radial Command Wheel ----------
@@ -677,10 +691,14 @@ func _draw_wheel() -> void:
 	var c := wheel_canvas.size * 0.5
 	var r_out := minf(wheel_canvas.size.x, wheel_canvas.size.y) * 0.34
 	var r_in := r_out * 0.38
-	wheel_canvas.draw_circle(c, r_out + 12, Color(0.05, 0.09, 0.09, 0.90))
-	wheel_canvas.draw_arc(c, r_out + 12, 0, TAU, 48, BRASS, 2.2)
+	var ink := Color("#080d0e")
+	wheel_canvas.draw_circle(c + Vector2(4, 4), r_out + 15, Color(0.03, 0.05, 0.06, 0.85))
+	wheel_canvas.draw_circle(c, r_out + 13, Color(0.05, 0.10, 0.11, 0.94))
+	wheel_canvas.draw_arc(c, r_out + 15, 0, TAU, 48, ink, 5.0)
+	wheel_canvas.draw_arc(c, r_out + 12, 0, TAU, 48, Color("#ffd257"), 2.4)
 	wheel_canvas.draw_circle(c, r_in, INK)
-	wheel_canvas.draw_arc(c, r_in, 0, TAU, 36, PAPER, 1.4)
+	wheel_canvas.draw_arc(c, r_in + 2, 0, TAU, 36, ink, 4.0)
+	wheel_canvas.draw_arc(c, r_in, 0, TAU, 36, PAPER, 1.8)
 	for i in 8:
 		var a0 := -PI * 0.5 + i * (TAU / 8.0) - TAU / 16.0
 		var a_mid := -PI * 0.5 + i * (TAU / 8.0)
@@ -688,17 +706,21 @@ func _draw_wheel() -> void:
 		var is_sel := i == wheel_hover
 		var p := c + Vector2(cos(a_mid), sin(a_mid)) * ((r_in + r_out) * 0.52)
 		if is_sel:
-			wheel_canvas.draw_circle(p, 42, Color(OXIDE.r, OXIDE.g, OXIDE.b, 0.55))
-			wheel_canvas.draw_arc(p, 42, 0, TAU, 24, BRASS, 2.2)
+			wheel_canvas.draw_circle(p + Vector2(2, 2), 44, Color(0.03, 0.05, 0.06, 0.85))
+			wheel_canvas.draw_circle(p, 42, Color(0.82, 0.28, 0.18, 0.78))
+			wheel_canvas.draw_arc(p, 44, 0, TAU, 24, ink, 4.0)
+			wheel_canvas.draw_arc(p, 42, 0, TAU, 24, Color("#ffd257"), 2.4)
 		var ic := _get_icon(str(ord["icon"]))
 		if ic:
 			wheel_canvas.draw_texture_rect(ic, Rect2(p - Vector2(16, 22), Vector2(32, 32)), false)
 		var lbl := str(ord["th"] if host and host.ui.th else ord["en"])
+		wheel_canvas.draw_string(FONT_BODY, p + Vector2(-45, 23), lbl, HORIZONTAL_ALIGNMENT_CENTER, 92, 13, ink)
 		wheel_canvas.draw_string(FONT_BODY, p + Vector2(-46, 22), lbl, HORIZONTAL_ALIGNMENT_CENTER, 92, 13, IVORY if is_sel else PAPER)
 		var line_end := c + Vector2(cos(a0), sin(a0)) * r_out
 		var line_st := c + Vector2(cos(a0), sin(a0)) * r_in
-		wheel_canvas.draw_line(line_st, line_end, Color(PAPER.r, PAPER.g, PAPER.b, 0.25), 1.2)
+		wheel_canvas.draw_line(line_st, line_end, ink, 2.5)
 	var sel_ord: Dictionary = RPGStateScript.COMMAND_ORDERS[wheel_hover]
+	wheel_canvas.draw_string(FONT_DISPLAY, c + Vector2(-69, 7), str(sel_ord["th"] if host and host.ui.th else sel_ord["en"]), HORIZONTAL_ALIGNMENT_CENTER, 140, 17, ink)
 	wheel_canvas.draw_string(FONT_DISPLAY, c + Vector2(-70, 6), str(sel_ord["th"] if host and host.ui.th else sel_ord["en"]), HORIZONTAL_ALIGNMENT_CENTER, 140, 17, IVORY)
 	if host != null and bool(host.combat_pad) and host.get("input_cfg") != null:
 		var ic = host.input_cfg

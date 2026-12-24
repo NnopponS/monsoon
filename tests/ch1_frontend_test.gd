@@ -63,7 +63,7 @@ func run():
 				ck(g.ui.title.text.length()>0,scope+" title is authored")
 				var area:Rect2=g.ui.root.get_viewport_rect().grow(1.0)
 				ck(area.encloses(g.ui.panel.get_global_rect()),scope+" panel offscreen "+str(g.ui.panel.get_global_rect()))
-				var previous:=Rect2()
+				var prev_btn:Control=null
 				var scrollable:bool=g.ui.buttons_scroll.follow_focus
 				for b in g.ui.buttons.get_children():
 					var rect:Rect2=b.get_global_rect()
@@ -74,7 +74,8 @@ func run():
 						for tick2 in 12:await process_frame
 						rect=b.get_global_rect()
 					ck(area.encloses(rect) and rect.size.y>=44,scope+" option clipped/too small "+str(rect))
-					ck(not rect.intersects(previous),scope+" overlap")
-					previous=rect
+					if prev_btn!=null:
+						ck(not b.get_rect().intersects(prev_btn.get_rect()),scope+" overlap")
+					prev_btn=b
 	print("CH1 menus and persisted options: ",checks-failures,"/",checks)
 	quit(1 if failures else 0)

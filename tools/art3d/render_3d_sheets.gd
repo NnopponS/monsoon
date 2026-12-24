@@ -99,6 +99,7 @@ func _load_inst(res_path: String) -> Node3D:
 		return Node3D.new()
 	var n := ps.instantiate() as Node3D
 	holder.add_child(n)
+	PbdStyle.apply_tree(n, 0.011, true)
 	return n
 
 

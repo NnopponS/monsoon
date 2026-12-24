@@ -13,7 +13,7 @@ func run():
 	g.act("begin");await preload("res://tests/support/ch1_enter_market.gd").proceed(g)
 	var vp:Viewport=g.get_viewport()
 	var base:float=vp.scaling_3d_scale
-	ck(absf(base-[0.6,0.75,1.0][g.quality_step])<0.001,"viewport scale matches boot preset")
+	ck(absf(base-[0.62,0.80,1.0][g.quality_step])<0.001,"viewport scale matches boot preset")
 	# cycle through all three presets via the settings action (sheet must be open,
 	# exactly like the player: act() rejects input for a page that is not showing)
 	g.sheet("settings")

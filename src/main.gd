@@ -252,6 +252,7 @@ func _ready():
 			chamber_root2.add_child(g03)
 			g03.position=Vector3(-2.6,0.0,-1.8)
 			g03.rotation.y=0.9
+			PbdStyle.apply_tree(g03,0.011,true)
 			ghost_extras["stepsire"]=g03
 	# the many-hands shadow: flattened against village walls during listen, in pulses
 	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g04_shadow_many_hands.glb"):
@@ -261,6 +262,7 @@ func _ready():
 		g04.position=Vector3(-4.35,0.1,22.6)
 		g04.rotation.y=PI/2
 		g04.visible=false
+		PbdStyle.apply_tree(g04,0.011,true)
 		ghost_extras["hands"]=g04
 	# the preta haunts the temple treeline once the player first enters the district
 	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g02_preta.glb"):
@@ -270,6 +272,7 @@ func _ready():
 		g02.position=Vector3(11.8,-0.2,49.5)
 		g02.rotation.y=-2.2
 		g02.visible=false
+		PbdStyle.apply_tree(g02,0.011,true)
 		ghost_extras["preta"]=g02
 	for item_id in ["item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife"]:
 		var prop=load("res://src/props.gd").make_item(item_id)
@@ -341,6 +344,7 @@ func _ready():
 			glight.omni_attenuation=1.4
 			glight.position=Vector3(0,1.4,0)
 			actor.add_child(glight)
+		PbdStyle.apply_tree(actor,0.011,true)
 		if k=="party_aom":
 			# Aom is the lantern carrier in canon — and the party NEEDS it: without a
 			# motivated light source the whole cast reads as flat dark cutouts at night.
@@ -447,6 +451,7 @@ func _ready():
 	boatman_view.position=BOATMAN_ORIGIN
 	boatman_view.rotation.y=-PI*.5
 	boatman_view.present_fixture(true)
+	PbdStyle.apply_tree(boatman_view,0.011,true)
 	if ui.has_signal("pause_requested"):ui.connect("pause_requested",request_pause)
 	field_effect=OmniLight3D.new()
 	field_effect.light_color=Color("#92d1bd");field_effect.omni_range=4.0;field_effect.light_energy=0.0
@@ -1542,6 +1547,13 @@ func apply_quality():
 						m.visibility_range_end=0.0
 					else:
 						m.visibility_range_end=vrange
+		PbdStyle.set_outlines_enabled(world,quality_step>0)
+		if quality_step==0:
+			for ak in actors:
+				if is_instance_valid(actors[ak]): PbdStyle.set_outlines_enabled(actors[ak],true)
+			for gk in ghost_extras:
+				if is_instance_valid(ghost_extras[gk]): PbdStyle.set_outlines_enabled(ghost_extras[gk],true)
+			if boatman_view and is_instance_valid(boatman_view): PbdStyle.set_outlines_enabled(boatman_view,true)
 		set_meta("quality",quality_step)
 
 func save_options():
@@ -2991,6 +3003,7 @@ func mimic_tick(dt:float):
 		bg.name="mimic_belle"
 		bg.position=at-Vector3(0,1.1,0)
 		world.add_child(bg)
+		PbdStyle.apply_tree(bg,0.011,true)
 		if is_instance_valid(p):
 			var to_p:Vector3=p.global_position-bg.global_position
 			bg.rotation.y=atan2(to_p.x,to_p.z)
@@ -4145,6 +4158,7 @@ func start_boat_ride(target:Vector3):
 		ride_boat=(load("res://assets/models/props/boat_hull.glb") as PackedScene).instantiate()
 		world.add_child(ride_boat)
 		ride_boat.global_position=Vector3(start.x,-0.42,start.z)
+		PbdStyle.apply_tree(ride_boat,0.012,true)
 	# ride audio: hull engine chug + canal water against the bow, looped positional on the boat
 	for aid in ["res://assets/audio/boat_engine.ogg","res://assets/audio/canal_water.ogg"]:
 		if ResourceLoader.exists(aid):
@@ -4519,6 +4533,11 @@ func party_order(order:String):
 var vm_root:Node3D=null
 var vm_mesh:Node3D=null
 var vm_kind:="???"
+var vm_bob_t:=0.0
+var vm_prev_yaw:=0.0
+var vm_sway:=Vector2.ZERO
+var vm_fov_kick:=0.0
+var vm_base_fov:=0.0
 func ensure_viewmodel():
 	if p==null or not is_instance_valid(p) or p.cam==null or ui==null: return
 	if vm_root==null:
@@ -4526,6 +4545,7 @@ func ensure_viewmodel():
 		vm_root.name="weapon_viewmodel"
 		p.cam.add_child(vm_root)
 		vm_root.position=Vector3(0.30,-0.26,-0.52)
+		vm_prev_yaw=float(p.yaw)
 	var want:=""
 	if ui.inv_items.has("item_pipe"): want="club"
 	elif ui.inv_items.has("item_knife"): want="knife"
@@ -4545,25 +4565,59 @@ func ensure_viewmodel():
 		if want=="club":
 			for m2 in vm_mesh.find_children("*","MeshInstance3D",true,false):
 				var sm:=StandardMaterial3D.new()
-				sm.albedo_color=Color(0.30,0.32,0.33)
-				sm.metallic=0.75
-				sm.roughness=0.42
+				sm.albedo_color=Color("#4a585e")
+				sm.metallic=0.80
+				sm.roughness=0.34
 				m2.material_override=sm
+			# Taped red-oxide grip collar for unmistakable retro-FPS weapon pop
+			var grip:=MeshInstance3D.new()
+			var cyl:=CylinderMesh.new()
+			cyl.top_radius=0.055; cyl.bottom_radius=0.062; cyl.height=0.32; cyl.radial_segments=10
+			grip.mesh=cyl
+			grip.position=Vector3(0.0,-0.28,0.0)
+			grip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var gmat:=StandardMaterial3D.new()
+			gmat.albedo_color=Color("#b8432b")
+			gmat.roughness=0.88
+			grip.material_override=gmat
+			vm_mesh.add_child(grip)
+		PbdStyle.apply_tree(vm_mesh,0.008,true)
 
 func pose_viewmodel():
 	if vm_root==null: return
 	# tucked away while hiding: the pipe filling half the peek view defeats the point
 	vm_root.visible=hidden_in==""
+	var bob_off:=Vector3.ZERO
+	var sway_rot:=Vector3.ZERO
+	if not reduced_motion and p!=null and is_instance_valid(p):
+		var spd:=Vector2(p.velocity.x,p.velocity.z).length()
+		var dt:=get_process_delta_time()
+		if spd>0.25:
+			vm_bob_t+=dt*clampf(spd*2.3,4.5,11.0)
+			bob_off=Vector3(sin(vm_bob_t)*0.018,absf(cos(vm_bob_t))*-0.022,0.0)
+		var dyaw:=wrapf(float(p.yaw)-vm_prev_yaw,-PI,PI)
+		vm_prev_yaw=float(p.yaw)
+		vm_sway=vm_sway.lerp(Vector2(clampf(dyaw*2.8,-0.08,0.08),0.0),minf(1.0,dt*10.0))
+		sway_rot=Vector3(0.0,vm_sway.x*180.0*0.35,-vm_sway.x*90.0)
 	if swing_anim>0.0:
 		var t:=clampf((0.30-swing_anim)/0.30,0.0,1.0)
+		# Snappy diagonal comic slash arc (wind-up -> whip cross -> settle)
 		var f:=sin(t*PI)
-		vm_root.rotation_degrees=Vector3(-42.0*f,-16.0*f,10.0*f)
-		vm_root.position=Vector3(0.30-0.10*f,-0.26+0.05*f,-0.52-0.24*f)
+		var cross:=sin((t-0.18)*PI*1.3)
+		vm_root.rotation_degrees=Vector3(-56.0*f,-28.0*cross,32.0*f)+sway_rot*0.3
+		vm_root.position=Vector3(0.30-0.22*f,-0.26+0.09*f,-0.52-0.28*f)+bob_off*0.25
 	else:
-		vm_root.rotation=Vector3.ZERO
-		vm_root.position=Vector3(0.30,-0.26,-0.52)
+		vm_root.rotation_degrees=sway_rot
+		vm_root.position=Vector3(0.30,-0.26,-0.52)+bob_off
 
 func tick_melee(dt:float):
+	if vm_fov_kick>0.01 and p!=null and p.cam!=null:
+		vm_fov_kick=maxf(0.0,vm_fov_kick-dt*26.0)
+		if vm_base_fov>0.0:
+			p.cam.fov=vm_base_fov+vm_fov_kick
+			if vm_fov_kick<=0.01:
+				p.cam.fov=vm_base_fov
+				vm_base_fov=0.0
 	# hitstop: a few frames of frozen swing timing after contact sells the weight
 	if has_meta("hitstop_t"):
 		var ht:float=float(get_meta("hitstop_t"))-dt
@@ -4673,6 +4727,9 @@ func resolve_melee_hit():
 				set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
 				set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
 			set_meta("hitstop_t",0.07)
+			if not reduced_motion and p!=null and p.cam!=null:
+				if vm_base_fov<=0.0: vm_base_fov=p.cam.fov
+				vm_fov_kick=4.0
 			stamina=maxf(0.0,stamina-14.0)
 			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
 				melee_player.stream=load("res://assets/audio/melee_hit.ogg")

@@ -36,11 +36,11 @@ BUILDINGS = [
 ]
 
 CC0_PROPS = [
-    ("assets/models/props/cc0_cart.glb", "#4c3525", 0.86, 0.0, 0.55),
-    ("assets/models/props/cc0_crate.glb", "#593e2b", 0.88, 0.0, 1.0),
-    ("assets/models/props/cc0_barrel.glb", "#423025", 0.84, 0.08, 0.72),
-    ("assets/models/props/cc0_bamboo.glb", "#52583a", 0.84, 0.0, 1.0),
-    ("assets/models/props/cc0_bambooleaf.glb", "#344f41", 0.86, 0.0, 1.0),
+    ("assets/models/props/cc0_cart.glb", "#6d4c34", 0.86, 0.0, 0.55),
+    ("assets/models/props/cc0_crate.glb", "#78543a", 0.88, 0.0, 1.0),
+    ("assets/models/props/cc0_barrel.glb", "#5d4434", 0.84, 0.08, 0.72),
+    ("assets/models/props/cc0_bamboo.glb", "#606e46", 0.84, 0.0, 1.0),
+    ("assets/models/props/cc0_bambooleaf.glb", "#3e6952", 0.86, 0.0, 1.0),
 ]
 
 FLORA = [
@@ -86,15 +86,27 @@ def _grade_and_scale_image(img: bpy.types.Image, max_dim: int, keep_sign_bright:
         return
     px = np.array(img.pixels[:], dtype=np.float32).reshape((h, w, 4))
     rgb = px[:, :, :3]
-    # Gentle cohesive 2004 Thai Flood Noir grade: cool deep-teal shadows, slightly desaturated midtones
+    # Comic-noir punchy grade (contrast 1.14x, saturation 1.16x)
+    rgb = (rgb - 0.5) * 1.14 + 0.5
     luma = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])[:, :, None]
-    desat = 0.08 if keep_sign_bright else 0.16
-    rgb = rgb * (1.0 - desat) + luma * desat
+    sat = 1.06 if keep_sign_bright else 1.16
+    rgb = luma + (rgb - luma) * sat
+    rgb = np.clip(rgb, 0.0, 1.0)
     if not keep_sign_bright:
-        shadow_mask = np.clip((0.45 - luma) / 0.45, 0.0, 1.0)
-        teal_tint = np.array([0.82, 0.96, 0.98], dtype=np.float32)
-        rgb = rgb * (1.0 - 0.18 * shadow_mask) + (rgb * teal_tint) * (0.18 * shadow_mask)
-        rgb *= 0.94
+        # Cool cyan-teal shadow tint
+        shadow_mask = np.clip((0.42 - luma) / 0.42, 0.0, 1.0)
+        teal_tint = np.array([0.80, 0.98, 1.02], dtype=np.float32)
+        rgb = rgb * (1.0 - 0.20 * shadow_mask) + (rgb * teal_tint) * (0.20 * shadow_mask)
+        # Subtle Sobel dark-ink edge enhancement for crisp retro comic panels
+        gray = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        gx = np.abs(np.roll(gray, -1, axis=1) - np.roll(gray, 1, axis=1))
+        gy = np.abs(np.roll(gray, -1, axis=0) - np.roll(gray, 1, axis=0))
+        edge = np.clip((gx + gy - 0.16) * 4.0, 0.0, 0.65)
+        ink = np.array([0.05, 0.08, 0.09], dtype=np.float32)
+        rgb = rgb * (1.0 - edge[:, :, None]) + ink[None, None, :] * edge[:, :, None]
+        # Mild 7-level posterize on non-sign surfaces
+        q = np.round(rgb * 6.0) / 6.0
+        rgb = rgb * 0.45 + q * 0.55
     px[:, :, :3] = np.clip(rgb, 0.0, 1.0)
     img.pixels.foreach_set(px.ravel().tolist())
     try:
@@ -151,7 +163,6 @@ def process_building(relpath: str, tmp_dir: Path) -> None:
     bpy.ops.import_scene.gltf(filepath=str(donor))
     old_tris = _count_tris()
     is_market = "market_walk" in relpath
-    max_dim = 1024 if is_market or "landing_booth" in relpath else 512
 
     seen_imgs = set()
     for mat in bpy.data.materials:
@@ -162,11 +173,12 @@ def process_building(relpath: str, tmp_dir: Path) -> None:
         if bsdf:
             bsdf.inputs["Roughness"].default_value = _roughness_for_name(mn)
             if "Specular IOR Level" in bsdf.inputs:
-                bsdf.inputs["Specular IOR Level"].default_value = 0.25 if _roughness_for_name(mn) > 0.7 else 0.42
+                bsdf.inputs["Specular IOR Level"].default_value = 0.25 if _roughness_for_name(mn) > 0.7 else 0.44
         for node in mat.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.image and node.image.name not in seen_imgs:
                 seen_imgs.add(node.image.name)
                 keep_sign = is_market and any(k in (node.image.name + mn).lower() for k in ("sign", "atlas", "menu", "paper", "card"))
+                max_dim = 1024 if keep_sign else 512
                 _grade_and_scale_image(node.image, max_dim=max_dim, keep_sign_bright=keep_sign)
 
     stem = Path(relpath).stem
@@ -180,15 +192,45 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
     bpy.ops.import_scene.gltf(filepath=str(donor))
     old_tris = _count_tris()
 
-    # Build a small hand-painted flood-weathered texture blended with existing base tint
+    # Build a crisp 256px comic-noir plank/bamboo/rivet texture
     tint = np.array(hex_c(tint_hex)[:3], dtype=np.float32)
-    size = 128
+    ink = np.array(hex_c("#0d1416")[:3], dtype=np.float32)
+    size = 256
     rng = np.random.default_rng(hash(relpath) & 0xFFFF)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
-    grain = 0.5 * np.sin(xx * math.pi * 16.0) + 0.5 * rng.normal(0.0, 0.22, (size, size)).astype(np.float32)
+    yi, xi = np.mgrid[0:size, 0:size]
     px = np.ones((size, size, 4), dtype=np.float32)
-    px[:, :, :3] = np.clip(tint[None, None, :] * (1.0 + 0.11 * grain[:, :, None]), 0.0, 1.0)
-    bimg = bpy.data.images.new(Path(relpath).stem + "_noir", width=size, height=size, alpha=False)
+    if "bambooleaf" in relpath:
+        # Graphic inked leaf clusters
+        pat = np.sin(xx * math.pi * 12.0) * np.cos(yy * math.pi * 12.0)
+        rgb = tint[None, None, :] * np.where(pat > 0.2, 1.24, np.where(pat < -0.2, 0.72, 0.96))[:, :, None]
+        edge = np.abs(pat) < 0.08
+        rgb[edge] = ink
+    elif "bamboo" in relpath:
+        # Crisp segmented bamboo nodes & ink rings
+        seg = (yy * 6.0) % 1.0
+        rgb = tint[None, None, :] * (0.82 + 0.34 * np.sin(xx * math.pi * 8.0))[:, :, None]
+        rgb[(seg < 0.07) | (seg > 0.93)] = ink
+        rgb[(seg > 0.07) & (seg < 0.12)] = np.clip(rgb[(seg > 0.07) & (seg < 0.12)] * 1.28, 0.0, 1.0)
+    else:
+        # Bold inked wood planks with bevel highlights & rivets (cart/crate/barrel)
+        planks = 6
+        pf = (yy * planks) % 1.0
+        grain = 0.5 * np.sin(xx * math.pi * 14.0 + np.floor(yy * planks)) + 0.5 * rng.normal(0.0, 0.18, (size, size)).astype(np.float32)
+        rgb = tint[None, None, :] * (0.94 + 0.20 * grain[:, :, None])
+        rgb[(pf > 0.05) & (pf < 0.11)] *= 1.24
+        rgb[(pf < 0.048) | (pf > 0.952)] = ink
+        if "barrel" in relpath:
+            # Iron hoop bands & rivets
+            hoop = (np.abs(yy - 0.18) < 0.04) | (np.abs(yy - 0.82) < 0.04)
+            rgb[hoop] = np.array([0.22, 0.27, 0.28], dtype=np.float32)
+            hoop_edge = (np.abs(np.abs(yy - 0.18) - 0.04) < 0.01) | (np.abs(np.abs(yy - 0.82) - 0.04) < 0.01)
+            rgb[hoop_edge] = ink
+        riv = (((xi % 64) < 4) & (((yi % (size // planks)) - (size // (planks * 2))) ** 2 < 4))
+        rgb[riv] = ink
+    q = np.round(np.clip(rgb, 0.0, 1.0) * 4.0) / 4.0
+    px[:, :, :3] = np.clip(rgb * 0.35 + q * 0.65, 0.0, 1.0)
+    bimg = bpy.data.images.new(Path(relpath).stem + "_comic", width=size, height=size, alpha=False)
     bimg.pixels.foreach_set(px.ravel().tolist())
     bimg.pack()
 
@@ -200,20 +242,18 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
             bsdf.inputs["Roughness"].default_value = roughness
             bsdf.inputs["Metallic"].default_value = metallic
             if "Specular IOR Level" in bsdf.inputs:
-                bsdf.inputs["Specular IOR Level"].default_value = 0.22
-            # Disconnect raw vertex-color Base Color if present and apply painted noir wood/bamboo tint
+                bsdf.inputs["Specular IOR Level"].default_value = 0.24
             for lnk in list(bsdf.inputs["Base Color"].links):
                 nt.links.remove(lnk)
             tex = nt.nodes.new("ShaderNodeTexImage")
             tex.image = bimg
-            # Multiply vertex color subtly (65% painted palette, 35% vcol shading) if mesh has Color attr
             has_vc = any(o.type == "MESH" and len(o.data.color_attributes) > 0 for o in bpy.context.scene.objects)
             if has_vc:
                 vc = nt.nodes.new("ShaderNodeVertexColor")
                 mix = nt.nodes.new("ShaderNodeMix")
                 mix.data_type = "RGBA"
                 mix.blend_type = "MULTIPLY"
-                mix.inputs["Factor"].default_value = 0.45
+                mix.inputs["Factor"].default_value = 0.40
                 nt.links.new(tex.outputs["Color"], mix.inputs[6])
                 nt.links.new(vc.outputs["Color"], mix.inputs[7])
                 nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
@@ -227,6 +267,16 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
                 mod = obj.modifiers.new("Dec", "DECIMATE")
                 mod.ratio = dec_ratio
                 bpy.ops.object.modifier_apply(modifier=mod.name)
+
+    for obj in bpy.context.scene.objects:
+        if obj.type == "MESH" and len(obj.data.uv_layers) == 0:
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
+            bpy.ops.object.mode_set(mode="OBJECT")
 
     stem = Path(relpath).stem
     tris, kb = _export(relpath, stem)

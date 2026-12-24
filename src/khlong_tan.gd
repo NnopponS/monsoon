@@ -94,6 +94,7 @@ func setup() -> void:
 	add_child(talang)
 	talang.build(self)
 	_flush()
+	PbdStyle.apply_tree(self, 0.015, true)
 
 func can_use_shop_counter(player_feet:Vector3)->bool:
 	return _mali_house!=null and _mali_house.allows_counter(player_feet)
@@ -1361,19 +1362,20 @@ void sky(){
  // static nights read as dead renders when it is missing.
  vec2 scud_uv=uv*vec2(2.6,4.8)+vec2(TIME*.045,TIME*.006);
  float scud=smoothstep(.45,.9,noise2(scud_uv))*(1.-smoothstep(.03,.3,d.y));
- float bank = smoothstep(.30,.74,n);
- float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),8.);
-	vec3 horizon=vec3(.135,.225,.252)+west*vec3(.058,.046,.032);
-	vec3 cloud=mix(vec3(.048,.088,.102),vec3(.125,.198,.220),bank);
-	cloud=mix(cloud,vec3(.028,.046,.056),scud*.72);
-	vec3 c=mix(horizon,cloud,smoothstep(-.025,.42,d.y));
+ float bank = floor(smoothstep(.26,.76,n)*4.0)/3.0;
+ float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),6.);
+	vec3 horizon=vec3(.145,.255,.290)+west*vec3(.078,.058,.034);
+	vec3 cloud=mix(vec3(.042,.082,.098),vec3(.140,.235,.265),bank);
+	cloud=mix(cloud,vec3(.020,.038,.048),step(.36,scud)*.78);
+	vec3 c=mix(horizon,cloud,smoothstep(-.02,.38,d.y));
 	COLOR=c;
 }
 """
 	var sky_mat:=ShaderMaterial.new();sky_mat.shader=skyshader; sky.sky_material=sky_mat;sky.radiance_size=Sky.RADIANCE_SIZE_64; env.sky=sky
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#4d6e76"); env.ambient_light_energy=.44
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_exposure=1.05
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_exposure=1.08
+	env.adjustment_enabled=true; env.adjustment_contrast=1.12; env.adjustment_saturation=1.18
 	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin=22.;env.fog_depth_end=150.;env.fog_depth_curve=1.6
