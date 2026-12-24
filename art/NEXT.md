@@ -124,4 +124,20 @@ er approval
   - `tests/ch2_act1.gd`: **27/27**, `tests/ch2_act2.gd`: **10/10**, `tests/ch2_act3.gd`: **25/25**, `tests/ch3_flow.gd`: **8/8**, `tests/ch4_flow.gd`: **6/6**, `tests/endings_matrix.gd`: **22/22**
 - **Next concrete action:** **Phase 2 — Unified 3D Models (Characters, Houses, Ghosts, Ta Lang)**, followed by **Phase 3 — Open-Source Voice Studio Re-voicing + -16 LUFS Mastering + Audio Bus/DSP**.
 
+## Phase 2 — Unified 3D Models (DONE 2026-12-24)
+
+- **Deliverables:** `tools/art3d/` (`glb_lib.py`, `build_characters.py`, `build_ghosts.py`, `build_houses.py`, `build_talang.py`, `render_3d_sheets.gd`, `.gdignore`), 8 character GLBs + 5 cloth atlases (`assets/models/characters/`, `mali.glb` rig/verts/nodes/skins/animations bit-identical to `2abecc6`), 10 unified ghost/spirit GLBs (`assets/models/enemies/ghosts/` + `assets/ch1_boatman/boat_hauler.glb` preserving exact 19-bone rig), 5 architectural house variants (`stilt_house`, `house_v0..v3`), 10 bespoke Ta Lang GLBs (`assets/models/talang/`), runtime wiring in `src/outskirts.gd`, `src/open_world.gd`, `src/talang.gd`, and `tests/art3d_assets_test.gd`.
+- **Pass 2 visual verification (Mesa llvmpipe OpenGL 4.5, `/tmp/monsoon_3d_sheets/`):** cleared hair/bangs above brows on all 8 characters, removed pyjama stripes, fixed `add_tube` parallel-transport twisting on pilings/limbs, eliminated ghost ribbon Z-fighting & sharpened `g04` dark rift, darkened weathered house trim/cement, lowered Ta Lang shed roofs flush onto walls.
+- **Verified isolated Godot 4.7.2 test suite (`tests/run_isolated.sh`):**
+  - `tests/art3d_assets_test.gd`: **166/166**
+  - `tests/ch1_mali_house_test.gd`: **32/32**
+  - `tests/rpg_open_world_test.gd`: **215/215**
+  - `tests/chapter_flow.gd`: **82/82**
+  - `tests/ch1_hud_art_test.gd`: **168/168**
+  - `tests/ch1_polish_ui_test.gd`: **614/616** (matches Phase 1 baseline)
+  - `tests/ch1_mali_gesture_test.gd`: **19/19** bone/rig checks pass under `--fixed-fps 60` (20/23 total; 3 pre-existing `check_integration()` failures from canon expansion `SCN-M01` before Phase 1)
+  - `tests/ch2_act1.gd`: **27/27**, `tests/ch2_act2.gd`: **10/10**, `tests/ch2_act3.gd`: **25/25**, `tests/ch3_flow.gd`: **8/8**, `tests/ch4_flow.gd`: **6/6**, `tests/endings_matrix.gd`: **22/22**
+  - `tests/walkthrough.gd`: **483/483** (both evidence endings under player physics)
+- **Next concrete action:** **Phase 3 — MONSOON Open-Source Voice Studio Re-voicing + -16 LUFS Broadcast Mastering + Dedicated Godot Audio Buses & Diegetic DSP**.
+
 Follow docs/GAME-AUDIT.md section 7. First isolate Godot profiles and prove a sentinel save survives. Give checkpoint restoration, pause, dialogue and VO separate tests. Keep B device traces, C street, D fight and E route checks separate. Never run tests/walkthrough.gd on the normal profile.

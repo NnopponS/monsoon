@@ -775,8 +775,8 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 					# gentle per-villager dye: the multiply albedo tints skin as much as
 					# cloth, so a strong lerp repaints skin into cloth tones and the shirt
 					# reads as bare chest with patches. keep it subtle — texture dominates.
-					var depth:float=0.30 + (variant % 4) * 0.07
-					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.22 * ((variant % 3)))
+					var depth:float=0.10 + (variant % 4) * 0.02
+					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.18 * ((variant % 3)))
 					dup.albedo_color = dup.albedo_color.lerp(c2, depth)
 				mats.append(dup)
 		for si in mats.size():
@@ -789,30 +789,7 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 		ap.play("Walk")
 		ap.speed_scale = 0.9 + (variant % 3) * 0.1
 	root.set_meta("ap", ap)
-	var gear := MeshInstance3D.new()
-	if variant % 3 == 0:
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.085
-		torus.outer_radius = 0.115
-		gear.mesh = torus
-		gear.position = Vector3(0, 1.62, 0)
-		gear.rotation.x = PI / 2.3
-	elif variant % 3 == 1:
-		var hat := SphereMesh.new()
-		hat.radius = 0.13
-		hat.height = 0.10
-		gear.mesh = hat
-		gear.position = Vector3(0, 1.56, 0.02)
-	else:
-		var cap := SphereMesh.new()
-		cap.radius = 0.115
-		cap.height = 0.08
-		gear.mesh = cap
-		gear.position = Vector3(0, 1.545, 0.02)
-	gear.material_override = _flat(outfit["wrap"])
-	# accessory must ride the scaled body, not float beside it: positions above are
-	# model-space, so parent into the body which carries the scale
-	body.add_child(gear)
+	# Villager GLBs now carry rigged hair/ngob hats/shawls in-model.
 	if variant % 2 == 0:
 		var basket := MeshInstance3D.new()
 		var bm := CylinderMesh.new()

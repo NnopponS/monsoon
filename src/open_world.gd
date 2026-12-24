@@ -32,6 +32,8 @@ var _decoy_lights: Array = []
 var _ward_nodes: Array = []
 var _lore_glints: Dictionary = {}
 var _echo_ring: MeshInstance3D = null
+var _krahang: Node3D = null
+var _guardian: Node3D = null
 
 
 func setup(game) -> void:
@@ -43,6 +45,7 @@ func setup(game) -> void:
 	_spawn_lore_notes()
 	_spawn_supply_stations()
 	_spawn_phi_khomot_decoys()
+	_spawn_extra_canon_spirits()
 
 
 func _spawn_lore_notes() -> void:
@@ -129,22 +132,41 @@ func _spawn_phi_khomot_decoys() -> void:
 	if host.world == null:
 		return
 	var spots := [Vector3(10.5, 1.35, 31.0), Vector3(-12.5, 1.4, 24.5)]
-	var wisp_mat := StandardMaterial3D.new()
-	wisp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wisp_mat.albedo_color = Color("#e0a64c")
+	var khomot_scene: PackedScene = load("res://assets/models/enemies/ghosts/g03_phi_khomot.glb") if ResourceLoader.exists("res://assets/models/enemies/ghosts/g03_phi_khomot.glb") else null
 	for i in spots.size():
-		var wisp := MeshInstance3D.new()
+		var wisp: Node3D
+		if khomot_scene != null:
+			wisp = khomot_scene.instantiate()
+		else:
+			var mi := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.14
+			sm.height = 0.28
+			mi.mesh = sm
+			wisp = mi
 		wisp.name = "phi_khomot_%d" % i
-		var sm := SphereMesh.new()
-		sm.radius = 0.14
-		sm.height = 0.28
-		wisp.mesh = sm
-		wisp.material_override = wisp_mat
 		wisp.position = spots[i]
 		wisp.set_meta("base_pos", spots[i])
 		wisp.set_meta("phase", i * 2.1)
 		host.world.add_child(wisp)
 		_decoy_lights.append(wisp)
+
+
+func _spawn_extra_canon_spirits() -> void:
+	if host.world == null:
+		return
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g05_krahang.glb"):
+		_krahang = (load("res://assets/models/enemies/ghosts/g05_krahang.glb") as PackedScene).instantiate()
+		_krahang.name = "paddy_krahang"
+		_krahang.position = Vector3(18.0, 5.2, 34.0)
+		_krahang.visible = false
+		host.world.add_child(_krahang)
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g07_mae_ya_nang.glb"):
+		_guardian = (load("res://assets/models/enemies/ghosts/g07_mae_ya_nang.glb") as PackedScene).instantiate()
+		_guardian.name = "shrine_guardian"
+		_guardian.position = Vector3(0.0, -0.36, 37.1)
+		_guardian.visible = false
+		host.world.add_child(_guardian)
 
 
 func spawn_ward_visual(pos: Vector3, radius: float) -> void:
@@ -212,6 +234,23 @@ func tick(dt: float) -> void:
 		w.position = bp + Vector3(sin(host.elapsed * 0.6 + ph) * 1.1, sin(host.elapsed * 1.4 + ph) * 0.22, cos(host.elapsed * 0.5 + ph) * 0.9)
 		if host.p and w.global_position.distance_to(host.p.global_position) < 9.0:
 			host.rpg.discover_bestiary("g03", host)
+	# G05 Krahang glides over eastern paddies during heavy rain / storm nights
+	if _krahang != null and is_instance_valid(_krahang):
+		var storm: bool = str(current_weather()["id"]) in ["heavy_rain", "storm_night"]
+		_krahang.visible = storm
+		if storm:
+			var kt: float = host.elapsed * 0.25
+			_krahang.position = Vector3(18.0 + sin(kt) * 8.0, 5.2 + sin(kt * 2.3) * 0.65, 34.0 + cos(kt * 0.7) * 9.0)
+			_krahang.rotation.y = kt + PI * 0.5
+			if host.p and (_krahang.global_position.distance_to(host.p.global_position) < 22.0 or host.rpg.echo_pulse_t > 0.0):
+				host.rpg.discover_bestiary("g05", host)
+	# G07 Mae Ya Nang shimmers softly behind the tended Crossroads Shrine
+	if _guardian != null and is_instance_valid(_guardian):
+		var tended: bool = int(host.get_meta("offerings_placed", 0)) >= 3
+		_guardian.visible = tended
+		if tended:
+			_guardian.position.y = -0.34 + 0.05 * sin(host.elapsed * 1.4)
+			host.rpg.discover_bestiary("g07", host)
 	# Check open-world district discovery
 	if host.p and not host.ui.modal and host.inv.stage != "entry":
 		host.rpg.check_discovery(host.p.global_position, host)
