@@ -41,11 +41,15 @@ func setup(game) -> void:
 shader_type canvas_item;
 uniform float strength : hint_range(0.0, 1.0) = 0.0;
 uniform float pulse = 0.0;
+uniform float storm_rim : hint_range(0.0, 1.0) = 0.0;
 void fragment(){
 	vec2 uv = UV - 0.5;
 	float d = length(uv) * (1.55 - strength * 0.5 - pulse * 0.1);
 	float dark = smoothstep(0.32, 0.85, d) * (0.35 + strength * 0.6);
-	COLOR = vec4(0.01, 0.0, 0.02, dark);
+	float edge = smoothstep(0.36, 0.72, length(uv)) * storm_rim;
+	float streak = sin(UV.x * 55.0 + TIME * 1.4) * sin(UV.y * 28.0 - TIME * 4.5);
+	vec3 tint = mix(vec3(0.01, 0.0, 0.02), vec3(0.28, 0.44, 0.52), max(0.0, streak) * edge * 0.35);
+	COLOR = vec4(tint, clamp(dark + edge * 0.14, 0.0, 0.88));
 }
 """
 	var vmat := ShaderMaterial.new()
@@ -246,11 +250,12 @@ func stalk_tick(dt: float, stage: String) -> void:
 				ghost.global_position += to_player.normalized() * dt * 1.6
 	else:
 		loom = 0.0
-	# a swing already in flight preempts the grab — the pipe interrupts it;
-	# without this the counter window the telegraph promises does not exist
-	if ndist < 1.15 and not hidden and loom > 1.4 and g.get("swing_anim") != null and g.swing_anim <= 0.0:
+	# evade grace or an active swing preempts the grab
+	var evading: bool = g.p != null and g.p.has_method("is_evading") and g.p.is_evading()
+	if ndist < 1.15 and not hidden and not evading and loom > 1.4 and g.get("swing_anim") != null and g.swing_anim <= 0.0:
 		jumpscare(1.0, "grab")
 		blood_flash(1.0)
+		notify_hit(ghost.global_position)
 		ghost.global_position = stalk_anchor
 		g.inv.trust = maxi(0, g.inv.trust - 1)
 		g.ui.say(g.t("เย็นแฉะแตะไหล่—หันไปทันแค่น้ำกระเพื่อม ความไว้ใจ -1","A wet cold touches your shoulder—you spin around to ripples only. Trust -1"))
@@ -263,9 +268,42 @@ var occ := 0.0
 var _occ_clock := 0.0
 var loom := 0.0
 var search_clock := 0.0
+var threat_angle := 0.0
+var threat_intensity := 0.0
+var damage_dir_t := 0.0
+var damage_angle := 0.0
+
+func notify_hit(from_pos: Vector3) -> void:
+	damage_dir_t = 0.65
+	if g != null and g.p != null and is_instance_valid(g.p):
+		var rel: Vector3 = from_pos - g.p.global_position
+		var fwd: Vector3 = Vector3(sin(g.p.yaw), 0.0, cos(g.p.yaw)) * -1.0
+		var right: Vector3 = Vector3(-fwd.z, 0.0, fwd.x)
+		damage_angle = atan2(right.dot(rel), fwd.dot(rel))
 
 func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> void:
 	stalk_tick(dt, stage)
+	damage_dir_t = maxf(0.0, damage_dir_t - dt)
+	# Directional threat arc from nearest active ghost or rushing encounter
+	threat_intensity = 0.0
+	if g != null and g.p != null and is_instance_valid(g.p):
+		var t_src: Node3D = null
+		if stage == "fight" and g.get("boatman_view") != null and is_instance_valid(g.boatman_view):
+			t_src = g.boatman_view
+			if g.get("boatman") != null and g.boatman.phase in ["warning", "sweep"]:
+				threat_intensity = 0.85 if g.boatman.phase == "sweep" else 0.55
+		elif ghost_visible and g.actors.has("ghost") and is_instance_valid(g.actors.ghost) and ghost_dist < 10.5:
+			t_src = g.actors.ghost
+			threat_intensity = clampf(1.0 - (ghost_dist - 1.8) / 8.7, 0.0, 1.0)
+			if g.get("rush_state") != null and int(g.rush_state) > 0:
+				threat_intensity = maxf(threat_intensity, 0.85)
+		if t_src != null and threat_intensity > 0.01:
+			var rel: Vector3 = t_src.global_position - g.p.global_position
+			rel.y = 0.0
+			if rel.length_squared() > 0.01:
+				var fwd: Vector3 = Vector3(sin(g.p.yaw), 0.0, cos(g.p.yaw)) * -1.0
+				var right: Vector3 = Vector3(-fwd.z, 0.0, fwd.x)
+				threat_angle = atan2(right.dot(rel), fwd.dot(rel))
 	# close whispers: the thing is near enough to hear breathing with you
 	whisper_cd -= dt
 	if ghost_visible and ghost_dist < 5.5 and whisper_cd <= 0.0:
@@ -290,11 +328,15 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 	if g != null and g.get("rpg") != null:
 		d_rate *= g.rpg.dread_build_mult() if target > dread else g.rpg.dread_decay_mult()
 	dread = lerpf(dread, target, minf(1.0, dt * d_rate))
-	# vignette + pulse with heartbeat cadence
+	# vignette + pulse with heartbeat cadence + peripheral storm rain rim
 	if vig_rect and vig_rect.material:
 		var pulse := 0.5 + 0.5 * sin(g.elapsed * (2.0 + dread * 4.0))
-		vig_rect.material.set_shader_parameter("strength", dread)
-		vig_rect.material.set_shader_parameter("pulse", pulse * dread)
+		var smat := vig_rect.material as ShaderMaterial
+		smat.set_shader_parameter("strength", dread)
+		smat.set_shader_parameter("pulse", pulse * dread)
+		var q_ok: bool = g.get("quality_step") != null and int(g.quality_step) > 0 and not bool(g.get("reduced_motion"))
+		var rlvl: float = float(g.ambience.rain_level) if g.get("ambience") != null else 0.0
+		smat.set_shader_parameter("storm_rim", (rlvl * 0.7 + dread * 0.3) if (q_ok and stage not in ["", "entry"]) else 0.0)
 	# flash decay
 	if flash_rect.color.a > 0.001:
 		var c := flash_rect.color

@@ -178,18 +178,74 @@ func present_fixture(rope_left:bool) -> void:
 	visible=true;crew.visible=false;rope.visible=false;tether.visible=rope_left
 	_prev_phase="";_prev_tick=-1;bell_pivot.rotation.z=0.
 
+var _sweep_spray: MeshInstance3D = null
+var _bell_wave: MeshInstance3D = null
+
+func _ensure_vfx_nodes() -> void:
+	if _sweep_spray == null and built:
+		_sweep_spray = MeshInstance3D.new()
+		_sweep_spray.name = "SweepSprayLine"
+		var pm := BoxMesh.new()
+		pm.size = Vector3(HALF_WIDTH * 1.9, 0.08, 0.22)
+		_sweep_spray.mesh = pm
+		var sm := StandardMaterial3D.new()
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.albedo_color = Color(0.86, 0.94, 0.96, 0.0)
+		_sweep_spray.material_override = sm
+		_sweep_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sweep_spray)
+	if _bell_wave == null and built:
+		_bell_wave = MeshInstance3D.new()
+		_bell_wave.name = "BellShockwave"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.22; tm.outer_radius = 0.28; tm.rings = 24
+		_bell_wave.mesh = tm
+		var wm := StandardMaterial3D.new()
+		wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wm.albedo_color = Color(1.0, 0.84, 0.38, 0.0)
+		_bell_wave.material_override = wm
+		_bell_wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bell_wave.position = BELL_POST + Vector3(-0.32, 1.50, 0.02)
+		_bell_wave.visible = false
+		add_child(_bell_wave)
+
+func play_bell_ring_vfx() -> void:
+	_ensure_vfx_nodes()
+	if _bell_wave == null or not is_inside_tree(): return
+	_bell_wave.visible = true
+	_bell_wave.scale = Vector3.ONE * 0.4
+	var wm := _bell_wave.material_override as StandardMaterial3D
+	if wm: wm.albedo_color.a = 0.85
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_bell_wave, "scale", Vector3.ONE * 5.2, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if wm: tw.tween_property(wm, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(_bell_wave): _bell_wave.visible = false)
+
 func present(state:String, progress:float) -> void:
 	fixture_only=false;tether_left=true
 	phase=state;elapsed=clampf(progress,0.,1.)
 	if not built: return
+	_ensure_vfx_nodes()
 	visible=true;tether.visible=true
+	# Clear diegetic bell cue during recovery (readable even muted)
+	if state == "recovery":
+		brass.emission_enabled = true
+		brass.emission = Color(1.0, 0.78, 0.28)
+		brass.emission_energy_multiplier = 0.9 + 1.2 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.014))
+	elif brass.emission_enabled:
+		brass.emission_enabled = false
 	# Deterministic 96-sample movement (no idle redraw when state is unchanged).
 	var t:=elapsed;var tick:=roundi(t*96.)
 	if _prev_phase==state and _prev_tick==tick: return
 	_prev_phase=state;_prev_tick=tick
 	crew.visible=state!="cleared";rope.visible=crew.visible
 	bell_pivot.rotation.z=.25*sin(t*TAU*2.3)*(1.-t) if state=="stagger" else 0.
-	if not crew.visible: return
+	if not crew.visible:
+		if _sweep_spray: _sweep_spray.visible = false
+		return
 	var wind:=0.;var bow:=.22;var twist:=.1;var pull:=0.;front=.28;rise=.13
 	match state:
 		"approach":
@@ -204,6 +260,13 @@ func present(state:String, progress:float) -> void:
 			front=lerpf(REACH,.28,smoothstep(0.,1.,t));rise=lerpf(.36,.13,t);bow=lerpf(.58,.46,t);twist=lerpf(.39,.1,t)
 		"stagger":
 			front=lerpf(1.30,.28,t);rise=.13;bow=-.18+.42*t;twist=-.22*(1.-t);wind=.25*(1.-t)
+	if _sweep_spray:
+		var sp_on := (state == "sweep")
+		_sweep_spray.visible = sp_on
+		if sp_on:
+			_sweep_spray.position = Vector3(0.0, 0.06, front)
+			var sm := _sweep_spray.material_override as StandardMaterial3D
+			if sm: sm.albedo_color.a = 0.42 * sin(t * PI)
 	_rot("spine",-bow*.45,twist*.30,wind*.09)
 	_rot("chest",-bow*.55,twist*.70,wind*.07)
 	_rot("neck",-.20,0.,.04)

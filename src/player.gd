@@ -85,34 +85,113 @@ func _unhandled_input(ev):
 		if not external_touch_pad and touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
 
 var step_player:AudioStreamPlayer=null
+var _step_wood_stream:AudioStream=null
+var _step_mud_stream:AudioStream=null
+var _evade_stream:AudioStream=null
 var _lantern:SpotLight3D=null
 var _flicker_t:=0.0
 var step_clock:=0.0
 var host_game=null
+var evade_vel:=Vector3.ZERO
+var evade_t:=0.0
+var evade_cd:=0.0
+var evade_grace_t:=0.0
+var evade_roll:=0.0
+var _applied_evade_roll:=0.0
+var bob_phase:=0.0
+var land_dip:=0.0
+var was_on_floor:=true
+var sprint_fov_off:=0.0
+var is_sprinting:=false
+var _base_cam_y:=1.56
+var last_surface:="wood"
 
-func _step_audio(dt,moving:bool):
-	if host_game==null:return
-	if step_player==null:
-		step_player=AudioStreamPlayer.new()
-		step_player.bus=AudioMix.bus_name("SFX")
-		step_player.volume_db=-12.0
+func is_evading() -> bool:
+	return evade_grace_t > 0.0
+
+func _detect_surface() -> String:
+	var gp := global_position
+	if gp.y < -0.18:
+		return "water"
+	if gp.y > 0.45:
+		return "wood"
+	if gp.x > -8.5 and gp.x < 8.5 and gp.z > -15.5 and gp.z < 13.8:
+		return "wood"
+	if gp.x < -8.0 and gp.x > -16.8 and gp.z < -0.2 and gp.z > -5.6:
+		return "wood"
+	if gp.z > 64.0 and gp.x > 2.0 and gp.x < 11.8:
+		return "wood"
+	return "mud"
+
+func try_evade(input_dir: Vector2 = Vector2.ZERO) -> bool:
+	if locked or evade_cd > 0.0 or carrying_heavy:
+		return false
+	if host_game == null:
+		return false
+	if float(host_game.stamina) < 16.0:
+		return false
+	host_game.stamina = maxf(0.0, float(host_game.stamina) - 16.0)
+	var d := input_dir
+	if d.length() < 0.15:
+		d = Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))) + stick
+	var world_dir: Vector3
+	if d.length() > 0.15:
+		world_dir = (transform.basis * Vector3(d.x, 0.0, d.y)).normalized()
+	else:
+		# No directional held: crisp backward sidestep escape
+		world_dir = transform.basis.z.normalized()
+	evade_vel = world_dir * 8.8
+	evade_t = 0.22
+	evade_cd = 0.95
+	evade_grace_t = 0.24
+	var right_dot := transform.basis.x.dot(world_dir)
+	var red_motion := bool(host_game.get("reduced_motion")) if host_game.get("reduced_motion") != null else false
+	if not red_motion:
+		evade_roll = clampf(-right_dot * 0.075, -0.075, 0.075)
+	if host_game.get("input_cfg") != null:
+		host_game.input_cfg.rumble(0.25, 0.20, 0.09)
+	if step_player != null:
+		if _evade_stream == null and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
+			_evade_stream = load("res://assets/audio/swing_whoosh.ogg")
+		if _evade_stream != null:
+			step_player.stream = _evade_stream
+			step_player.pitch_scale = randf_range(1.18, 1.32)
+			step_player.volume_db = -10.5
+			step_player.play()
+	return true
+
+func _step_audio(dt: float, moving: bool) -> void:
+	if host_game == null: return
+	if step_player == null:
+		step_player = AudioStreamPlayer.new()
+		step_player.bus = AudioMix.bus_name("SFX")
+		step_player.volume_db = -12.0
 		add_child(step_player)
-	if moving and is_on_floor():
-		step_clock-=dt
-		if step_clock<=0.0:
-			step_clock=0.42
-			var on_wood:bool=global_position.x>-8.5 and global_position.x<8.5 and global_position.z>-15.5 and global_position.z<13.8
-			var path:="res://assets/audio/step_wood.ogg" if on_wood else "res://assets/audio/step_mud.ogg"
-			if ResourceLoader.exists(path):
-				step_player.stream=load(path)
-				step_player.pitch_scale=randf_range(0.92,1.08)
+		if ResourceLoader.exists("res://assets/audio/step_wood.ogg"):
+			_step_wood_stream = load("res://assets/audio/step_wood.ogg")
+		if ResourceLoader.exists("res://assets/audio/step_mud.ogg"):
+			_step_mud_stream = load("res://assets/audio/step_mud.ogg")
+	if moving and is_on_floor() and evade_t <= 0.0:
+		step_clock -= dt
+		if step_clock <= 0.0:
+			step_clock = 0.29 if is_sprinting else 0.42
+			last_surface = _detect_surface()
+			var st: AudioStream = _step_wood_stream if last_surface == "wood" else _step_mud_stream
+			if st != null:
+				step_player.stream = st
+				var base_p := 1.24 if last_surface == "water" else 1.0
+				step_player.pitch_scale = base_p * randf_range(0.91, 1.09)
+				step_player.volume_db = (-9.0 if is_sprinting else -12.5) + (1.5 if last_surface == "water" else 0.0)
 				step_player.play()
 	else:
-		step_clock=0.12
+		step_clock = 0.12
 
-func _physics_process(dt):
+func _physics_process(dt: float) -> void:
+	if evade_cd > 0.0: evade_cd = maxf(0.0, evade_cd - dt)
+	if evade_grace_t > 0.0: evade_grace_t = maxf(0.0, evade_grace_t - dt)
 	if locked:
 		velocity = Vector3.ZERO
+		is_sprinting = false
 		return
 	var keyturn:=float(Input.is_key_pressed(KEY_R))-float(Input.is_key_pressed(KEY_Q))
 	if keyturn!=0.0: look_delta(Vector2(keyturn*dt*750.0,0))
@@ -137,51 +216,85 @@ func _physics_process(dt):
 		if host_game!=null and host_game.get("input_cfg")!=null:
 			pad_sprint=host_game.input_cfg.is_held("sprint")
 	d = d.limit_length()
+	var wants_sprint: bool = (Input.is_key_pressed(KEY_SHIFT) or touch_sprint or pad_sprint) and d.length() > 0.15 and not carrying_heavy
+	var can_sprint := true
+	if host_game != null and host_game.get("stamina") != null:
+		if float(host_game.stamina) <= 2.0: can_sprint = false
+		if wants_sprint and can_sprint:
+			host_game.stamina = maxf(0.0, float(host_game.stamina) - 6.5 * dt)
+	is_sprinting = wants_sprint and can_sprint
 	var v := transform.basis * Vector3(d.x,0,d.y)
-	var speed := 5.5 if (Input.is_key_pressed(KEY_SHIFT) or touch_sprint or pad_sprint) else 3.85
+	var speed := 5.5 if is_sprinting else 3.85
 	var host := get_parent()
 	var rpg_ref = host.get("rpg") if host else null
-	# a dead person's bundle rides on the shoulder, not in the pocket — no sprinting with it
 	if carrying_heavy:
 		speed *= 0.72 * (rpg_ref.carry_speed_mult() if rpg_ref != null and rpg_ref.has_method("carry_speed_mult") else 1.0)
-	# light-feet skill: a tested walker moves faster through mud and panic alike
 	if host and host.has_method("has_skill") and host.has_skill(3):
 		speed *= 1.08
 	if rpg_ref != null and rpg_ref.has_method("move_speed_mult"):
 		speed *= rpg_ref.move_speed_mult()
-	velocity.x = move_toward(velocity.x,v.x*speed,dt*24)
-	velocity.z = move_toward(velocity.z,v.z*speed,dt*24)
-	if not is_on_floor(): velocity.y = maxf(velocity.y-19.6*dt,-22.0)
+	if evade_t > 0.0:
+		evade_t = maxf(0.0, evade_t - dt)
+		var f := evade_t / 0.22
+		velocity.x = evade_vel.x * (0.45 + 0.55 * f)
+		velocity.z = evade_vel.z * (0.45 + 0.55 * f)
+	else:
+		velocity.x = move_toward(velocity.x, v.x * speed, dt * 24.0)
+		velocity.z = move_toward(velocity.z, v.z * speed, dt * 24.0)
+	var on_floor_now := is_on_floor()
+	if on_floor_now and not was_on_floor and velocity.y < -3.0:
+		land_dip = clampf(velocity.y * 0.008, -0.075, -0.025)
+	was_on_floor = on_floor_now
+	if not on_floor_now: velocity.y = maxf(velocity.y - 19.6 * dt, -22.0)
 	else: velocity.y = -0.15
-	_step_audio(dt,d.length()>0.1)
-	# auto-step: stairs and thresholds are part of daily village life — the walker
-	# must rise onto steps up to shin height instead of treating them as walls
-	if is_on_floor() and d.length()>0.1:
-		var space:=get_world_3d().direct_space_state
-		var fwd:Vector3=(transform.basis*Vector3(d.x,0,d.y)).normalized()
-		var feet:Vector3=global_position+Vector3(0,0.06,0)
-		var ankle_q:=PhysicsRayQueryParameters3D.create(feet,feet+fwd*0.5)
-		var ankle_hit:Dictionary=space.intersect_ray(ankle_q)
+	_step_audio(dt, d.length() > 0.1)
+	if on_floor_now and d.length() > 0.1:
+		var space := get_world_3d().direct_space_state
+		var fwd: Vector3 = (transform.basis * Vector3(d.x, 0, d.y)).normalized()
+		var feet: Vector3 = global_position + Vector3(0, 0.06, 0)
+		var ankle_q := PhysicsRayQueryParameters3D.create(feet, feet + fwd * 0.5)
+		var ankle_hit: Dictionary = space.intersect_ray(ankle_q)
 		if not ankle_hit.is_empty():
-			var knee:=global_position+Vector3(0,0.52,0)
-			var knee_q:=PhysicsRayQueryParameters3D.create(knee,knee+fwd*0.5)
+			var knee := global_position + Vector3(0, 0.52, 0)
+			var knee_q := PhysicsRayQueryParameters3D.create(knee, knee + fwd * 0.5)
 			if space.intersect_ray(knee_q).is_empty():
-				var atop:=feet+fwd*0.45+Vector3(0,0.5,0)
-				var down_q:=PhysicsRayQueryParameters3D.create(atop,atop+Vector3(0,-0.9,0))
-				var step_hit:Dictionary=space.intersect_ray(down_q)
+				var atop := feet + fwd * 0.45 + Vector3(0, 0.5, 0)
+				var down_q := PhysicsRayQueryParameters3D.create(atop, atop + Vector3(0, -0.9, 0))
+				var step_hit: Dictionary = space.intersect_ray(down_q)
 				if not step_hit.is_empty():
-					# measure against the actual floor underfoot, not the body origin —
-					# the capsule origin floats above the feet and skews small rises
-					var floor_q:=PhysicsRayQueryParameters3D.create(global_position+Vector3(0,0.3,0),global_position+Vector3(0,-0.6,0))
-					var floor_hit:Dictionary=space.intersect_ray(floor_q)
-					var base_y:float=global_position.y
-					if not floor_hit.is_empty(): base_y=(floor_hit["position"] as Vector3).y
-					var rise:float=(step_hit["position"] as Vector3).y-base_y
-					if rise>0.04 and rise<0.46:
-						global_position.y+=rise+0.03
+					var floor_q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position + Vector3(0, -0.6, 0))
+					var floor_hit: Dictionary = space.intersect_ray(floor_q)
+					var base_y: float = global_position.y
+					if not floor_hit.is_empty(): base_y = (floor_hit["position"] as Vector3).y
+					var rise: float = (step_hit["position"] as Vector3).y - base_y
+					if rise > 0.04 and rise < 0.46:
+						global_position.y += rise + 0.03
 	move_and_slide()
 
-func _process(dt):
+func _process(dt: float) -> void:
 	if _lantern:
-		_flicker_t+=dt*9.0
-		_lantern.light_energy=1.6+sin(_flicker_t)*0.08+sin(_flicker_t*2.7)*0.05
+		_flicker_t += dt * 9.0
+		var bonus := 0.0
+		if host_game != null and host_game.get("torch_dazzle_t") != null and float(host_game.torch_dazzle_t) > 0.0:
+			bonus = 2.4 * clampf(float(host_game.torch_dazzle_t) / 0.65, 0.0, 1.0)
+		_lantern.light_energy = 1.6 + sin(_flicker_t) * 0.08 + sin(_flicker_t * 2.7) * 0.05 + bonus
+	if cam != null:
+		var red_motion := host_game != null and bool(host_game.get("reduced_motion"))
+		# Net-zero evade camera roll
+		cam.rotation.z -= _applied_evade_roll
+		evade_roll = lerpf(evade_roll, 0.0, minf(1.0, dt * 11.0))
+		_applied_evade_roll = 0.0 if red_motion else evade_roll
+		cam.rotation.z += _applied_evade_roll
+		# Headbob & landing dip
+		var hspd := Vector2(velocity.x, velocity.z).length()
+		var bob := 0.0
+		if not red_motion and not locked and is_on_floor() and hspd > 0.35:
+			bob_phase += dt * (11.5 if is_sprinting else 7.6)
+			bob = sin(bob_phase) * (0.042 if is_sprinting else 0.024)
+		land_dip = lerpf(land_dip, 0.0, minf(1.0, dt * 10.0))
+		cam.position.y = _base_cam_y + bob + land_dip
+		# Dynamic sprint FOV (coordinates cleanly with melee FOV kick)
+		var want_fov_off := (3.5 if (is_sprinting and not red_motion and not locked) else 0.0)
+		sprint_fov_off = lerpf(sprint_fov_off, want_fov_off, minf(1.0, dt * 7.5))
+		var kick_fov: float = float(host_game.vm_fov_kick) if (host_game != null and host_game.get("vm_fov_kick") != null) else 0.0
+		cam.fov = 68.0 + sprint_fov_off + kick_fov

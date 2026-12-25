@@ -145,15 +145,21 @@ func _nearest_node(pos: Vector3) -> int:
 			best = i
 	return best
 
+var _cached_route_pos := Vector3(9999, 0, 9999)
+var _cached_route_target := Vector3(9999, 0, 9999)
+var _cached_route: Array = []
+
 func _route_path(player_pos: Vector3, target: Vector3) -> Array:
-	# full waypoint chain from the player to the target through the validated graph —
-	# the crumbs trace this exact polyline so following them literally keeps the
-	# player on walkable ground instead of pointing through stall tables.
+	if not _cached_route.is_empty() and Vector2(player_pos.x - _cached_route_pos.x, player_pos.z - _cached_route_pos.z).length() < 0.65 and Vector2(target.x - _cached_route_target.x, target.z - _cached_route_target.z).length() < 0.35:
+		return _cached_route
+	_cached_route_pos = player_pos
+	_cached_route_target = target
 	var flat_target := Vector3(target.x, 0.5, target.z)
 	var start := _nearest_node(player_pos)
 	var goal := _nearest_node(flat_target)
 	if _edge_clear(Vector3(player_pos.x, 0.5, player_pos.z), flat_target) or start == goal:
-		return [target]
+		_cached_route = [target]
+		return _cached_route
 	var prev := {start: -1}
 	var queue := [start]
 	var found := false

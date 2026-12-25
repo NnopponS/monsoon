@@ -415,14 +415,122 @@ func _relayout() -> void:
 
 var _last_pad_mode := false
 var _last_pad_sig := ""
+var reticle_layer := Control.new()
+var weapon_badge := Label.new()
+var fps_label := Label.new()
+var show_fps := false
+var _fps_clock := 0.0
+var _hit_confirm_t := 0.0
+var _hit_confirm_heavy := false
+var _hp_trail := 1.0
+var _st_trail := 1.0
+
+func _ensure_aaa_overlays() -> void:
+	if reticle_layer.get_parent() != null:
+		return
+	reticle_layer.name = "ReticleLayer"
+	reticle_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	reticle_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reticle_layer.draw.connect(_draw_reticle)
+	root.add_child(reticle_layer)
+	weapon_badge.name = "WeaponBadge"
+	weapon_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	weapon_badge.offset_right = -16
+	weapon_badge.offset_left = -280
+	weapon_badge.offset_bottom = -78
+	weapon_badge.offset_top = -100
+	weapon_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	weapon_badge.add_theme_font_override("font", FONT_MONO)
+	weapon_badge.add_theme_font_size_override("font_size", 11)
+	weapon_badge.add_theme_color_override("font_color", Color("#ffd257"))
+	weapon_badge.add_theme_color_override("font_shadow_color", DEEP)
+	weapon_badge.add_theme_constant_override("shadow_offset_y", 1)
+	weapon_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(weapon_badge)
+	fps_label.name = "FpsOverlay"
+	fps_label.position = Vector2(14, 10)
+	fps_label.add_theme_font_override("font", FONT_MONO)
+	fps_label.add_theme_font_size_override("font_size", 12)
+	fps_label.add_theme_color_override("font_color", Color("#7ef4ff"))
+	fps_label.add_theme_color_override("font_shadow_color", DEEP)
+	fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_label.visible = false
+	root.add_child(fps_label)
+
+func toggle_fps_overlay() -> void:
+	_ensure_aaa_overlays()
+	show_fps = not show_fps
+	fps_label.visible = show_fps
+
+func flash_hit_confirm(heavy: bool = false) -> void:
+	_hit_confirm_t = 0.22 if heavy else 0.16
+	_hit_confirm_heavy = heavy
+
+func _draw_reticle() -> void:
+	if host == null: return
+	var ctr := reticle_layer.size * 0.5
+	var ink := Color("#080d0e")
+	var has_target: bool = str(host.get("nearest")) != ""
+	var spread := 9.0 if has_target else 5.0
+	var col := Color("#ffd257") if has_target else Color(0.92, 0.94, 0.88, 0.72)
+	# Crisp center dot + subtle bracket reticle
+	reticle_layer.draw_circle(ctr, 2.5, ink)
+	reticle_layer.draw_circle(ctr, 1.5, col)
+	if has_target:
+		for s in [-1.0, 1.0]:
+			reticle_layer.draw_line(ctr + Vector2(s * spread, -5), ctr + Vector2(s * spread, 5), col, 2.0)
+	# Heavy smash charge arc
+	var chg: float = float(host.get("melee_charge_t")) if host.get("melee_charge_t") != null else 0.0
+	if chg > 0.05:
+		var frac := clampf(chg / 0.32, 0.0, 1.0)
+		var cc := Color("#ff6b35") if frac >= 1.0 else Color("#ffd257")
+		reticle_layer.draw_arc(ctr, 16.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 20, cc, 2.6)
+	# Hit-confirm X flash
+	if _hit_confirm_t > 0.0:
+		var a := clampf(_hit_confirm_t / 0.18, 0.0, 1.0)
+		var hc := Color(1.0, 0.32, 0.22, a) if _hit_confirm_heavy else Color(1.0, 0.88, 0.42, a)
+		var r1 := 5.0
+		var r2 := 13.0 if _hit_confirm_heavy else 10.0
+		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			reticle_layer.draw_line(ctr + d * r1, ctr + d * r2, hc, 2.8 if _hit_confirm_heavy else 2.0)
+	# Directional threat / damage edge arc
+	var hr = host.get("horror")
+	if hr != null:
+		var ti: float = float(hr.threat_intensity)
+		var dt_d: float = float(hr.damage_dir_t)
+		if ti > 0.12 or dt_d > 0.02:
+			var ang: float = float(hr.damage_angle) if dt_d > 0.02 else float(hr.threat_angle)
+			var screen_ang := ang - PI * 0.5
+			var arc_col := Color(0.95, 0.24, 0.18, clampf(dt_d * 1.4, 0.0, 0.85)) if dt_d > 0.02 else Color(0.45, 0.88, 0.94, ti * 0.52)
+			var rad := minf(reticle_layer.size.x, reticle_layer.size.y) * 0.24
+			reticle_layer.draw_arc(ctr, rad, screen_ang - 0.36, screen_ang + 0.36, 18, arc_col, 4.5 if dt_d > 0.02 else 3.0)
 
 func _process(dt: float) -> void:
 	if host == null:
 		return
+	_ensure_aaa_overlays()
+	if _hit_confirm_t > 0.0:
+		_hit_confirm_t = maxf(0.0, _hit_confirm_t - dt)
+	var hp_f0 := clampf(float(host.hp) / maxf(1.0, float(host.hp_max)), 0.0, 1.0)
+	var st_f0 := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
+	_hp_trail = hp_f0 if hp_f0 > _hp_trail else lerpf(_hp_trail, hp_f0, minf(1.0, dt * 2.2))
+	_st_trail = st_f0 if st_f0 > _st_trail else lerpf(_st_trail, st_f0, minf(1.0, dt * 3.0))
+	if show_fps:
+		_fps_clock -= dt
+		if _fps_clock <= 0.0:
+			_fps_clock = 0.25
+			var qname: String = ["LOW", "STD", "HIGH"][clampi(int(host.quality_step), 0, 2)]
+			var fps := Engine.get_frames_per_second()
+			var ms := 1000.0 / maxf(1.0, float(fps))
+			fps_label.text = "%d FPS · %.1f ms · %s" % [fps, ms, qname]
 	var touch_play: bool = host.get("touch_controls") != null and host.touch_controls.is_play_hud_active()
 	var show_hud: bool = not host.ui.modal and host.canon == null and host.page not in ["cover", "online", "p00", "done"] and not dossier_open and not wheel_open and host.inv.stage not in ["", "entry"]
 	hud_layer.visible = show_hud
 	hotbar.visible = not touch_play
+	reticle_layer.visible = show_hud and str(host.get("hidden_in")) == ""
+	if reticle_layer.visible:
+		reticle_layer.queue_redraw()
 	if wheel_open:
 		var ids := Input.get_connected_joypads()
 		if not ids.is_empty():
@@ -465,6 +573,16 @@ func refresh_hud() -> void:
 		w_lbl = wi["th"] if host.ui.th else wi["en"]
 	var fl_lbl := ("น้ำระดับ %d" if host.ui.th else "Flood Lv.%d") % host.rpg.flood_phase
 	district_badge.text = "%s  ·  %s  ·  %s" % [host.t(d["th"], d["en"]), w_lbl, fl_lbl]
+	var wk: String = str(host.get("vm_kind"))
+	var wname := ""
+	match wk:
+		"club": wname = "ประแจท่อ" if host.ui.th else "PIPE WRENCH"
+		"knife": wname = "มีดอีโต้" if host.ui.th else "E-TO MACHETE"
+		"flaregun":
+			var fc := int(host.ui.inv_items.has("item_flare_a")) + int(host.ui.inv_items.has("item_flare_b"))
+			wname = ("ปืนพลุ x%d" if host.ui.th else "FLARE GUN x%d") % fc
+		"pbd_flashlight": wname = "ไฟฉาย" if host.ui.th else "FLASHLIGHT"
+	weapon_badge.text = ("%s · [V]" % wname) if wname != "" else ""
 	for mid in _hud_members:
 		(_hud_members[mid] as Control).queue_redraw()
 	var ic = host.get("input_cfg")
@@ -562,12 +680,14 @@ func _draw_party_card(c: Control, mid: String) -> void:
 		var st_f := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
 		var dr_f := clampf(float(host.horror.dread), 0.0, 1.0) if host.horror else 0.0
 		var bw := w - tx - 12
-		# HP bar (vivid comic crimson-oxide w/ ink border)
+		# HP bar with smooth delayed damage trail
 		c.draw_rect(Rect2(tx, 20, bw, 8), Color("#1f0f0d"), true)
+		c.draw_rect(Rect2(tx, 20, bw * maxf(hp_f, _hp_trail), 8), Color("#ffd257"), true)
 		c.draw_rect(Rect2(tx, 20, bw * hp_f, 8), Color("#e64833"), true)
 		c.draw_rect(Rect2(tx, 20, bw, 8), ink, false, 1.5)
-		# Stamina bar (electric cyan-teal)
+		# Stamina bar with delayed spend trail
 		c.draw_rect(Rect2(tx, 30, bw, 6), Color("#0d2224"), true)
+		c.draw_rect(Rect2(tx, 30, bw * maxf(st_f, _st_trail), 6), Color("#b4f6fa"), true)
 		c.draw_rect(Rect2(tx, 30, bw * st_f, 6), Color("#5ee3e8"), true)
 		c.draw_rect(Rect2(tx, 30, bw, 6), ink, false, 1.5)
 		# Dread bar (fiery marigold)

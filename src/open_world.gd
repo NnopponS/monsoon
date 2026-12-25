@@ -34,6 +34,7 @@ var _lore_glints: Dictionary = {}
 var _echo_ring: MeshInstance3D = null
 var _krahang: Node3D = null
 var _guardian: Node3D = null
+var _motes: GPUParticles3D = null
 
 
 func setup(game) -> void:
@@ -46,6 +47,40 @@ func setup(game) -> void:
 	_spawn_supply_stations()
 	_spawn_phi_khomot_decoys()
 	_spawn_extra_canon_spirits()
+	_setup_ambient_motes()
+
+
+func _setup_ambient_motes() -> void:
+	if host == null or host.world == null:
+		return
+	_motes = GPUParticles3D.new()
+	_motes.name = "AmbientMotes"
+	_motes.amount = 64
+	_motes.lifetime = 4.2
+	_motes.visibility_aabb = AABB(Vector3(-18, -3, -18), Vector3(36, 9, 36))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(14.0, 2.5, 14.0)
+	pm.direction = Vector3(0.3, 0.25, -0.2)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.08
+	pm.initial_velocity_max = 0.28
+	pm.gravity = Vector3(0, 0.02, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	_motes.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.055, 0.055)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mt.albedo_color = Color(0.95, 0.86, 0.44, 0.55)
+	qm.material = mt
+	_motes.draw_pass_1 = qm
+	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_motes.emitting = false
+	host.world.add_child(_motes)
 
 
 func _spawn_lore_notes() -> void:
@@ -275,6 +310,15 @@ func tick(dt: float) -> void:
 		_echo_ring.scale = Vector3(sc, 1.0, sc)
 	elif _echo_ring != null and is_instance_valid(_echo_ring):
 		_echo_ring.visible = false
+	# Ambient firefly/mist motes around player (off on Low/underground/prologue)
+	if _motes != null and is_instance_valid(_motes) and host.p:
+		var q_step: int = int(host.quality_step) if host.get("quality_step") != null else 1
+		var want_motes: bool = (q_step > 0) and (host.p.global_position.y >= -1.2) and (host.page != "p00")
+		if _motes.emitting != want_motes:
+			_motes.emitting = want_motes
+		if want_motes:
+			_motes.global_position = host.p.global_position + Vector3(0, 1.4, 0)
+			_motes.amount_ratio = 0.45 if q_step == 1 else 1.0
 	# Smooth fog/ambient modulation
 	if _env_mat != null and host.inv.stage not in ["entry"]:
 		var w := current_weather()

@@ -473,9 +473,38 @@ def add_hand(name: str, pos: tuple[float, float, float], mat: bpy.types.Material
     return objs
 
 
+def _merge_meshes_by_material(stem: str) -> None:
+    groups: dict[str, list] = {}
+    for obj in list(bpy.context.scene.objects):
+        if obj.type != "MESH" or obj.data is None or len(obj.data.polygons) == 0:
+            continue
+        mat_name = obj.data.materials[0].name if obj.data.materials and obj.data.materials[0] else "__none__"
+        groups.setdefault(mat_name, []).append(obj)
+    for mat_name, objs in groups.items():
+        if len(objs) < 2:
+            if objs:
+                objs[0].name = f"{stem}_{mat_name}"
+            continue
+        # Ensure all objects share the same UV layer name before join so UVs merge cleanly
+        for o in objs:
+            if o.data.uv_layers:
+                o.data.uv_layers[0].name = "UVMap"
+            o.data = o.data.copy()
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.convert(target="MESH")
+        bpy.ops.object.join()
+        merged = bpy.context.view_layer.objects.active
+        merged.name = f"{stem}_{mat_name}"
+    bpy.ops.object.select_all(action="DESELECT")
+
+
 def export_ghost(stem: str) -> None:
     BLEND_DIR.mkdir(parents=True, exist_ok=True)
     GHOST_DIR.mkdir(parents=True, exist_ok=True)
+    _merge_meshes_by_material(stem)
     # Count final triangles
     deps = bpy.context.evaluated_depsgraph_get()
     tris = 0

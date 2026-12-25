@@ -32,11 +32,15 @@ A stylized **2004 Thai Flood Noir Open-World Horror RPG** built with **Godot 4.7
 - **4 Signature Tools (`1–4` / `F` or `Y/△`):** Tape Recorder, Brass Bell, Storm Lantern, and Sacred Thread/Copper Ward Rings.
 - **Online Co-op (1–4 Players):** Static PeerJS + WebRTC data-channel rooms directly on GitHub Pages — zero account or backend server required.
 
-### Unified 3D Art Style (Phase 6 · Retro-Modern Thai Flood Noir · Blender 4.0.2)
+### AAA Action-Horror Gameplay, Audio & HUD Polish (Phase 7)
+- **Combat & Movement Feel:** Directional **Evade / Dodge Roll** (`Space` or `B/○` with left stick) with brief grab/sweep grace immunity, net-zero camera roll, whoosh SFX, and haptics; **weapon cycling** (`V` / mouse wheel / `D-Pad Down` / `R3`) across owned weapons with draw-up pose & auto-equip on pickup; **hold-to-charge heavy pipe smash** (`Hold LMB >= 0.32s`) with overhead arc, `1.25×` reach, `1.75×` knockback, rush-telegraph break, hit sparks, and `0.095s` hitstop; **flashlight dazzle burst** (`LMB` with flashlight); **parabolic arcing flare gun projectiles** with bounce/stick, ember `GPUParticles3D`, flickering light, and `6.5m` spirit repel; alternating 2-hit diagonal melee combos, smooth damped knockback, buffered swing SFX, sprint stamina synergy, dynamic sprint FOV (`+3.5°`), landing dip, and surface-accurate (`wood` / `water` / `mud`) footsteps.
+- **Tactical Party, Atmosphere & Diegetic HUD:** `Defend` order cuts spirit damage `-25%` and boosts ward pushback `+25%`; `Attack` order triggers Ek's pipe-bang distraction; `Investigate` steers Aom toward the nearest unread lore note with brighter lantern. Dual-player `1.4s` BGM crossfading with `whisper` re-entry, 2-pulse lightning flicker with delayed thunder, ambient mist/firefly `GPUParticles3D` motes, peripheral wet-lens `storm_rim` vignette, Boatman brass recovery pulse + sweep spray + bell shockwave VFX. Dynamic reticle with target brackets, charge arc, `×` hit-confirm flash, directional threat/damage edge arcs, weapon badge (`[V]`), delayed-drain HP/stamina trail bars, and toggleable **`F10` FPS / ms / preset overlay**.
+
+### Unified 3D Art Style (Phase 6–7 · Retro-Modern Thai Flood Noir · Blender 4.0.2)
 All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing, shaders, viewmodels, and RPG HUD share one bold **POSTAL: Brain Damaged–inspired** retro-modern painterly **2004 Thai Flood Noir** visual language (*visual study reference only — 100% original art, zero extracted assets*):
 - **Crisp Painterly Shading & Actor-Only Outlines:** Upgraded `PbdStyle` (`src/pbd_style.gd`: `DIFFUSE_BURLEY` + `SPECULAR_SCHLICK_GGX`, `NEAREST_WITH_MIPMAPS`, rim lift) so world geometry reads bright and crisp without heavy outline soup. Thin distance-tapered ink outlines (`assets/shaders/pbd_outline.gdshader`, `0.0055`) stay exclusively on actors, ghosts, boatman, and first-person weapons. `detail_surface.gdshader` and `foliage.gdshader` deliver half-Lambert wrap lighting, cool storm-teal shadow fill, bevel wear, wet sheen, puffy sunlit-rim foliage, and gentle breeze sway.
 - **Dramatic Dusk Atmosphere & Rich Map Details:** Orange-teal storm dusk sky with subtle bloom (`glow_enabled=true`, `tonemap_exposure=1.12`), organic wet-puddle/grime road shader replacing flat grey wear strips, warm lit village house windows (`~55%`), and 12 original Blender 4.0.2 map/weapon assets (`tools/blender_unify/build_pbd_map_props.py`): double-sided glowing Thai enamel neon signs (`ตลาดคลองตาล / KHLONG TAN MARKET` & `ท่าเรือคลองตาล / PIER 04 • BOATS`), slotted Thai concrete utility poles with sagging catenary power cables & gooseneck streetlamps, upright `FLOOD BARRIER` corrugated zinc barricades, sandbag walls, cobalt/oxide water drums, striped festoon market tarps, and boulder clusters across Khlong Tan, Outskirts, and Ta Lang.
-- **First-Person Arm & Hand-Painted Cast:** Chunky sculpted right forearm (`fp_melee_arm.glb`) gripping the flanged dockyard pipe-wrench with amber pressure gauge (`club.glb`), forged Thai E-To cleaver machete (`knife.glb`), flare gun, or heavy retro flashlight (`pbd_flashlight.glb`), paired with retro-FPS bob/sway (`reduced_motion`-aware), diagonal slash arc, `+4°` melee FOV kick, clean painted faces (`tools/art3d/glb_lib.py`, `mali.glb` rig preserved), 9 Blender 4.0.2 sculpted spirits, and `92/92` orphan-free GLBs (`art/blender_unified/` masters excluded from Web export).
+- **First-Person Arm & Hand-Painted Cast:** Chunky sculpted right forearm (`fp_melee_arm.glb`) gripping the flanged dockyard pipe-wrench with amber pressure gauge (`club.glb`), forged Thai E-To cleaver machete (`knife.glb`), flare gun, or heavy retro flashlight (`pbd_flashlight.glb`), paired with retro-FPS bob/sway (`reduced_motion`-aware), diagonal/overhead slash arcs, equip/recoil motion, melee FOV kick, clean painted faces (`tools/art3d/glb_lib.py`, `mali.glb` rig preserved), and 9 material-merged Blender 4.0.2 sculpted spirits (`g04_shadow_many_hands` `61→2`, `belle` `29→5`, `g01_phrai_nam` `26→5`, `g02_preta` `25→3`, `g03_drowned_stepsire` `30→7` primitives, `0` orphans across all rebuilt ghosts).
 
 <table>
   <tr>
@@ -73,18 +77,19 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 |---|---|---|---|---|
 | Move / Look | `WASD` / Mouse (`Q/R`) | `L Stick` / `R Stick` | `L Stick` / `R Stick` | Virtual Stick / Drag Right |
 | Interact / Confirm / Climb | `E` | `A` | `✕` | `USE` / `สำรวจ` |
-| Back / Cancel / Close | `Esc` | `B` | `○` | `✕` / `Pause` |
+| Back / Cancel / Evade (moving) | `Esc` / `Space` (evade) | `B` (evade w/ `L Stick`) | `○` (evade w/ `L Stick`) | `✕` / `Pause` |
 | Ring Bell (Fight) / Strike | `LMB` / `F` | `X` | `□` | `HIT` / `BELL` |
 | Use Active Tool | `F` | `Y` | `△` | `TOOL` / `ใช้` |
 | Brace (Fight) / Ward / Prev Tab | `RMB` / `G` | `LB` | `L1` | `WARD` / `BRACE` |
 | Command Wheel / Next Tab | `C` | `RB` | `R1` | `CMD` / `ทีม` |
-| Fire Flare Gun | `RMB` | `LT` | `L2` | `FLARE` / `พลุ` |
-| Melee Swing / Tape Tap | `LMB` / `Space` | `RT` | `R2` | `HIT` / `ฟาด` |
+| Fire Flare Gun | `RMB` (or `LMB` w/ flare) | `LT` | `L2` | `FLARE` / `พลุ` |
+| Melee / Heavy Smash / Dazzle | `LMB` (`Hold LMB` pipe) | `RT` | `R2` | `HIT` / `ฟาด` |
+| Cycle Weapon | `V` / Mouse Wheel | `D-Down` / `RS` | `D-Down` / `R3` | — |
 | Sprint (Hold / Toggle) | `Shift` | `LS` | `L3` | `RUN` / `วิ่ง` (toggle) |
 | Heal with Herbs | `H` | `D-Up` | `D-Up` | `HEAL` / `ยา` |
 | Previous / Next Tool | `1–4` | `D-Left` / `D-Right` | `D-Left` / `D-Right` | `NEXT` / `สลับ` |
 | Field Dossier / Map | `Tab` / `M` | `View` | `Create` | `MAP` / `แฟ้ม` |
-| Pause Menu | `Esc` | `Menu` | `Options` | `II` / `พัก` |
+| Pause / FPS Overlay | `Esc` / `F10` | `Menu` | `Options` | `II` / `พัก` |
 
 - **Xbox & PlayStation Remapping (`Settings → Controller`):** Auto-detects DualSense/DualShock/PlayStation vs Xbox glyphs (or force manually), remaps **all 14 actions including analog triggers (`LT/RT`, `L2/R2`)** with automatic conflict-swapping, deadzone (`10% / 15% / 22%`), invert Y, vibration haptics, Right-Stick scrolling, and full `ConfigFile` persistence.
 - **Mobile Touch Controls & Layout Editor (`Settings → Mobile touch HUD / Edit mobile buttons`):** `Auto / On / Off` touch HUD with virtual joystick and action buttons, plus an interactive live **Touch Layout Editor** — drag to reposition any button over the live 3D scene, resize (`65%–150%`), adjust opacity (`30%–100%`), show/hide optional buttons (required `Move`, `Interact`, `Pause` stay protected), switch **`Default` / `Lefty` / `Compact`** presets, cancel or save permanently!
@@ -94,27 +99,43 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 ## Performance Tiers & Cross-Device Optimization
 
 - **Quality Presets (`Settings → Visual quality`):** Touch/mobile devices default to `Low` automatically on first launch.
-  - **Low:** `0.62×` 3D scale, `0.35×` rain / `0.25×` splash, dynamic shadows off, `62 m` draw distance, `24 m` light cull.
-  - **Standard:** `0.80×` 3D scale, `0.70×` rain / `0.60×` splash, `18 m` sun shadow, `95 m` draw distance, `36 m` light cull.
-  - **High:** `1.00×` native scale, full rain/splash, `28 m` sun shadow + close lamp shadows, `150 m` draw distance, `58 m` light cull.
+  - **Low:** `0.62×` 3D scale, `0.35×` rain / `0.25×` splash, dynamic shadows off, `58 m` draw distance, `22 m` light fade, ambient motes & `storm_rim` off.
+  - **Standard:** `0.80×` 3D scale, `0.70×` rain / `0.60×` splash, `18 m` sun shadow, `92 m` draw distance, `34 m` light fade, `0.45×` ambient motes.
+  - **High:** `1.00×` native scale, full rain/splash/motes, `30 m` sun shadow + **capped hero local shadows (`<= 2` nearest within `14 m`, down from `16`)**, `145 m` draw distance, `52 m` light fade.
+- **Phase 7 Scene Batching & Culling (`5f8d7fa → Phase 7`, OpenGL3 `960×540`):**
+  - Eliminated duplicate `TaLang` root (`["TaLang"]`), populated `Outskirts` container (`67` children), hid `ServiceChamber` on surface, culled `TaLang` north of `z=34` (unless `boat_riding`), culled `HouseInterior` (`18 m`) & `SchoolInterior` (`24 m`), batched house/school/temple dressing, interiors, 35 palms + 10 village trees (`VillageFoliage`), festoon wires/bulbs, 40 fireflies (`Outskirts_fireflies`), 42 Ta Lang embankments (`TaLang_banks`), material-merged all 9 sculpted ghosts, cached `DialogueDB` lookups & route paths, and made `has_skill()` O(1).
+  - Scene totals: `WORLD_ROOT_DIRECT_CHILDREN` **`588 → 358`** (`-39.1%`), `TOTAL_NODES` **`3,726 → 2,338`** (`-37.3%`), `MESH_INSTANCES` **`2,616 → 1,250`** (`-52.2%`), `MULTIMESHES` **`35 (3,211) → 59 (3,426)`**, `LIGHTS` omni **`35 → 33`**, `High` `omni_sh` **`16 → 2`**.
+- **Measured `Q=0` Draw Calls (`960×540` OpenGL3, Phase 6 `5f8d7fa → Phase 7`):**
+
+| Location | Before (`Q=0` draws) | After (`Q=0` draws) | Reduction | After `Q=1` / `Q=2` draws (`Q=2 omni_sh`) |
+|---|---:|---:|---:|---:|
+| `market_lane` | `1,155` | **`648`** | **`-43.9%`** | `1,252` / `2,783` (`2`) |
+| `village_row` | `1,849` | **`1,077`** | **`-41.8%`** | `1,549` / `2,971` (`2`) |
+| `outskirts_temple` | `2,794` | **`1,435`** | **`-48.6%`** | `1,783` / `2,418` (`2`) |
+| `pier` | `285` | **`126`** | **`-55.8%`** | `219` / `522` (`2`) |
+| `chamber` *(underground)* | `110` | **`111`** | `~0%` | `109` / `107` (`0`) |
+
 - **Web Payload Optimizations:** Mobile+desktop VRAM texture compression enabled (`export_presets.cfg`), `tests/docs/art/tools/*.blend` excluded from PCK, `icon.png` (`2.29 MB → 36.6 KB`), `world_map.png` (`1.74 MB → 167.8 KB`), 63 orphaned ghost textures purged (`13.6 MB`), VO shrunk `104.86 MB → 78.00 MB`.
-- **Measured CPU-Only Software Benchmark (`tests/benchmark_trace.gd`, Mesa llvmpipe `960×540` — relative scaling reference, real GPUs run far faster):**
+- **Measured CPU-Only Software Benchmark (`tests/benchmark_trace.gd`, Mesa llvmpipe `960×540` — relative reference; real GPUs run far faster):**
 
 | Location | Low (`avg / p95 ms`) | Standard (`avg / p95 ms`) | High (`avg / p95 ms`) |
 |---|---:|---:|---:|
-| `market_lane` | `515.1 / 1194.7` | `461.7 / 803.1` | `659.4 / 711.5` |
-| `village_row` | `337.5 / 406.4` | `452.7 / 907.4` | `677.7 / 709.5` |
-| `outskirts_temple` | `347.4 / 435.9` | `390.3 / 428.5` | `706.2 / 755.6` |
-| `pier` | `344.2 / 653.8` | `403.5 / 443.0` | `831.4 / 1406.2` |
-| `chamber` *(underground culled)* | **`84.2 / 100.2`** | **`88.5 / 103.0`** | **`82.1 / 96.9`** |
+| `market_lane` | `447.94 / 491.56` | `570.69 / 650.43` | `1517.60 / 2017.89` |
+| `village_row` | `548.59 / 731.18` | `560.80 / 568.97` | `749.33 / 810.43` |
+| `outskirts_temple` | `559.76 / 613.91` | `633.77 / 728.27` | `926.20 / 971.50` |
+| `pier` | `327.72 / 368.52` | `408.23 / 457.65` | `554.74 / 630.44` |
+| `chamber` *(underground)* | `451.80 / 506.15` | `576.36 / 607.47` | `856.95 / 892.73` |
+
+*(Note: Phase 4 `benchmark_trace.gd` ran before Phase 6 added fullscreen `glow_enabled=true` bloom & `adjustment_enabled=true`, which scale with 3D render resolution on CPU llvmpipe; even with bloom + `storm_rim` + particles enabled, `Q=0 market_lane` improved `515.1 → 447.94 ms` and `Q=0 pier` improved `344.2 → 327.72 ms`.)*
 
 ---
 
 ## Develop & Verify / การพัฒนาและทดสอบ
 
 - **Run:** Open `project.godot` in **Godot 4.7.2** and press **F5**.
-- **Isolated Tests:** Always use `tests/run_isolated.sh` so test runs never touch real player saves:
+- **Isolated Tests (`26/26` PASS — 0 errors):** Always use `tests/run_isolated.sh` so test runs never touch real player saves:
   ```sh
+  bash tests/run_isolated.sh tests/aaa_gameplay_perf_test.gd
   bash tests/run_isolated.sh tests/controller_touch_test.gd
   bash tests/run_isolated.sh tests/rpg_open_world_test.gd
   bash tests/run_isolated.sh tests/art3d_assets_test.gd

@@ -134,6 +134,7 @@ func _ready():
 	add_child(world)
 	apply_quality()
 	if world.has_method("setup"): world.setup()
+	apply_quality()
 	ambience=load("res://src/ambience.gd").new()
 	ambience.name="Ambience"
 	add_child(ambience)
@@ -711,13 +712,22 @@ func nearest_to_player()->String:
 	return best
 
 
+var _follower_meshes: Dictionary = {}
+var _follower_anims: Dictionary = {}
+var _follower_y_clock: Dictionary = {}
+var _follower_y_target: Dictionary = {}
+var _ek_taunt_cd := 0.0
+var _aom_lamp: OmniLight3D = null
+
 func update_party_followers(dt:float):
-	# Follow-the-leader breadcrumbs: the party retraces the player's exact path at
-	# staggered spacing, so they round corners naturally instead of cutting through
-	# geometry or spreading out like noise.
+	if _ek_taunt_cd > 0.0: _ek_taunt_cd = maxf(0.0, _ek_taunt_cd - dt)
 	for fk in ["party_khim","party_aom","party_ek"]:
 		if not actors.has(fk) or not is_instance_valid(actors[fk]): continue
 		var fol:Node3D=actors[fk]
+		if not _follower_meshes.has(fk):
+			_follower_meshes[fk] = fol.find_children("*","MeshInstance3D",true,false)
+		if not _follower_anims.has(fk):
+			_follower_anims[fk] = fol.find_child("AnimationPlayer",true,false)
 		var campos:Vector3=p.cam.global_position if is_instance_valid(p.cam) else p.global_position
 		var fd:float=fol.global_position.distance_to(campos)
 		var target_t:float=clampf(1.0-(fd-1.7)/1.9,0.0,1.0)
@@ -726,13 +736,12 @@ func update_party_followers(dt:float):
 		var cur:float=float(fol.get_meta("fade_t",0.0))
 		cur=lerpf(cur,target_t,minf(1.0,dt*9.0))
 		fol.set_meta("fade_t",cur)
-		for fmi in fol.find_children("*","MeshInstance3D",true,false):
-			(fmi as MeshInstance3D).transparency=cur
+		for fmi in (_follower_meshes[fk] as Array):
+			if is_instance_valid(fmi):
+				(fmi as MeshInstance3D).transparency=cur
 	if canon!=null or inv.stage in ["entry","fight","rally"]:return
 	if ui.modal:return
 	if boat_riding or moto_riding:
-		# riding together: the party packs onto the hull/bike behind the player in
-		# a fixed fan — canon is four to a boat, never three chasing the bank
 		var seats:Dictionary={"party_khim":Vector3(-0.45,0,0.55),"party_aom":Vector3(0.45,0,0.75),"party_ek":Vector3(0,0,1.15)}
 		for fk2 in seats:
 			if not actors.has(fk2) or not is_instance_valid(actors[fk2]): continue
@@ -743,7 +752,6 @@ func update_party_followers(dt:float):
 			fol2.global_position=p.global_position+rot+Vector3(0,-0.1,0)
 			fol2.rotation.y=yaw
 		return
-	# record trail
 	var trail:Array=get_meta("party_trail",[])
 	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
 		trail.append(p.global_position)
@@ -751,12 +759,8 @@ func update_party_followers(dt:float):
 		set_meta("party_trail",trail)
 	var gaps:Dictionary={"party_khim":2.3,"party_aom":3.4,"party_ek":4.5}
 	if hidden_in!="":
-		# the party hangs back when you hide — three friends crowding the slats
-		# both blocks the view and breaks the fiction of hiding
 		gaps={"party_khim":4.5,"party_aom":6.0,"party_ek":7.5}
 	elif p.global_position.x<-8.3 and p.global_position.x>-16.5 and p.global_position.z<-0.3 and p.global_position.z>-5.3:
-		# inside mali's shop the aisles are narrow — the party strings out toward
-		# the door instead of shoulder-crowding the counter and the hatch corner
 		gaps={"party_khim":3.4,"party_aom":5.0,"party_ek":6.6}
 	elif order_mode=="defend":
 		gaps={"party_khim":0.9,"party_aom":1.3,"party_ek":1.7}
@@ -765,20 +769,36 @@ func update_party_followers(dt:float):
 	elif order_mode=="heal":
 		gaps={"party_khim":1.5,"party_aom":3.2,"party_ek":4.2}
 		if not downed and hp<hp_max*0.75:
-			hp=minf(hp_max*0.75,hp+2.5*dt)
+			hp=minf(hp_max*0.75,hp+2.8*dt)
 	elif order_mode=="investigate":
 		gaps={"party_khim":2.5,"party_aom":1.8,"party_ek":3.8}
 	elif order_mode=="retreat":
 		gaps={"party_khim":3.2,"party_aom":4.2,"party_ek":5.2}
 	if actors.has("party_aom") and is_instance_valid(actors["party_aom"]):
-		var aom_lamp:=actors["party_aom"].find_child("aom_lantern_light",true,false) as OmniLight3D
-		if aom_lamp: aom_lamp.light_energy=2.2 if order_mode=="investigate" else 1.7
+		if _aom_lamp == null or not is_instance_valid(_aom_lamp):
+			_aom_lamp = actors["party_aom"].find_child("aom_lantern_light",true,false) as OmniLight3D
+		if _aom_lamp != null:
+			_aom_lamp.light_energy = 2.4 if order_mode=="investigate" else 1.7
+	# Tactical order: Attack -> Ek bangs pipe near prowling spirit to briefly stagger/distract it
+	if order_mode=="attack" and _ek_taunt_cd<=0.0 and actors.has("party_ek") and actors.has("ghost") and is_instance_valid(actors["ghost"]) and actors["ghost"].visible:
+		var gd_ek:float=actors["ghost"].global_position.distance_to(p.global_position)
+		if gd_ek<7.5 and gd_ek>1.2:
+			_ek_taunt_cd=6.0
+			var away:Vector3=(actors["ghost"].global_position-actors["party_ek"].global_position)
+			away.y=0.0
+			if away.length_squared()>0.01:
+				actors["ghost"].set_meta("knock_vel", away.normalized()*2.4)
+				actors["ghost"].set_meta("knock_t", 0.30)
+				if actors["ghost"] not in _knockback_targets: _knockback_targets.append(actors["ghost"])
+			if rush_state==2: rush_state=0; rush_clock=12.0
+			if ambience and ambience.has_method("play_event"): ambience.play_event("res://assets/audio/melee_hit.ogg", -10.0)
+			if ui: ui.say(t("เอก: “เฮ้ย ทางนี้!” — เอกเคาะท่อเบี่ยงความสนใจเงาให้ชั่วครู่","Ek bangs his pipe to draw the figure's attention!"))
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	for k in gaps:
 		if not actors.has(k):continue
 		var a:Node3D=actors[k]
 		if not a.is_inside_tree():continue
 		if a.get_meta("order","follow")=="hold" or order_mode=="hold":continue
-		# walk the trail backwards from the leader accumulating arc length
 		var target:Vector3=p.global_position
 		var need:float=gaps[k]
 		var acc:float=0.0
@@ -794,22 +814,31 @@ func update_party_followers(dt:float):
 				break
 		if not found and trail.size()>0:
 			target=trail[0]
-		# flank the trail instead of standing on it: the breadcrumb line is the
-		# camera corridor — dead-center followers photobomb every stop
+		# Tactical order: Investigate -> Aom turns toward nearest unread lore note within 15m
+		if k=="party_aom" and order_mode=="investigate" and rpg!=null:
+			var best_l := Vector3.ZERO
+			var best_ld := 15.0
+			for lk in marks:
+				if not str(lk).begins_with("lore_") or rpg.lore_found.has(lk): continue
+				var lpos:Vector3=(marks[lk] as Node3D).global_position
+				var ld:float=lpos.distance_to(p.global_position)
+				if ld<best_ld:
+					best_ld=ld; best_l=lpos
+			if best_ld<15.0:
+				var toward:Vector3=(best_l-p.global_position)
+				toward.y=0.0
+				if toward.length()>0.3:
+					target=p.global_position+toward.normalized()*minf(2.6,toward.length()*0.6)
 		var flank:Dictionary={"party_khim":0.62,"party_aom":-0.62,"party_ek":1.05}
 		var tdir:Vector3=p.global_position-target
 		tdir.y=0
 		if tdir.length()>0.1:
 			var perp:Vector3=Vector3(-tdir.z,0,tdir.x).normalized()
 			target+=perp*flank.get(k,0.6)
-		# stay out of the camera's central cone: when the player turns around,
-		# followers inside the view cone sidestep hard instead of photobombing
 		var fwd:Vector3=-p.global_transform.basis.z
 		fwd.y=0
 		if fwd.length()>0.01:
 			fwd=fwd.normalized()
-			# test the FOLLOWER's own position, not the target: a standing follower
-			# inside the cone must get a target yanked out from under them so they move
 			var rel:Vector3=a.global_position-p.global_position
 			rel.y=0
 			var rl:float=rel.length()
@@ -829,7 +858,6 @@ func update_party_followers(dt:float):
 			var dist:float=flat.length()
 			if dist<0.04:continue
 			var dir:Vector3=flat/dist
-			# separation steering: never overlap siblings — push sideways, not just slow
 			for k2 in gaps:
 				if k2==k or not actors.has(k2):continue
 				var o:Node3D=actors[k2]
@@ -838,20 +866,16 @@ func update_party_followers(dt:float):
 				var od:float=away.length()
 				if od<0.72 and od>0.001:
 					dir=(dir+away.normalized()*(0.72-od)*2.2).normalized()
-			# never occupy the camera volume itself — the viewer must never see
-			# the world through a follower's skull
 			var cam3d:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 			if cam3d:
 				var ca:=Vector3(a.global_position.x-cam3d.global_position.x,0,a.global_position.z-cam3d.global_position.z)
 				var cad:float=ca.length()
 				if cad<2.1 and cad>0.001:
 					dir=(dir+ca.normalized()*(2.1-cad)*3.4).normalized()
-			# keep clear of the player's own space too
 			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
 			var pad:float=pa.length()
 			if pad<1.3 and pad>0.001:
 				dir=(dir+pa.normalized()*(1.3-pad)*2.6).normalized()
-			# never loiter in the player's forward view cone — drift to the rear hemisphere
 			var pfwd:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
 			var tof:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
 			var clear_r:float=2.4 if inv.stage not in ["listen","act3"] else 3.0
@@ -862,11 +886,23 @@ func update_party_followers(dt:float):
 				dir=(dir+(side-pfwd*0.6).normalized()*1.7).normalized()
 			var speed:float=clampf(dist*3.0,1.2,5.6)
 			a.global_position+=dir*speed*dt
+			# Throttled ground-height alignment so party climbs ramps/porches smoothly
+			var yc:float=float(_follower_y_clock.get(k,0.0))-dt
+			if yc<=0.0 and space!=null:
+				_follower_y_clock[k]=0.15
+				var gq:=PhysicsRayQueryParameters3D.create(Vector3(a.global_position.x,a.global_position.y+1.4,a.global_position.z),Vector3(a.global_position.x,a.global_position.y-1.6,a.global_position.z),1)
+				var gh:Dictionary=space.intersect_ray(gq)
+				if not gh.is_empty():
+					_follower_y_target[k]=(gh["position"] as Vector3).y
+			else:
+				_follower_y_clock[k]=yc
+			if _follower_y_target.has(k):
+				a.global_position.y=lerpf(a.global_position.y,float(_follower_y_target[k]),minf(1.0,dt*8.0))
 			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*10.0))
-			var ap=a.find_child("AnimationPlayer",true,false)
+			var ap:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
 			if ap and ap.has_animation("Walk") and ap.current_animation!="Walk":ap.play("Walk")
 		else:
-			var ap2=a.find_child("AnimationPlayer",true,false)
+			var ap2:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
 			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
 
 func tick_surge(dt):
@@ -922,13 +958,15 @@ func _process(dt):
 			if not ui.modal and nearest_to_player()!="":
 				remove_meta("ibuf")
 				interact()
-	var outskirts_node=world.find_child("Outskirts",true,false) if world else null
-	if outskirts_node and outskirts_node.has_method("tick"):
-		outskirts_node.tick(dt)
-		if outskirts_node.has_method("tick_animals"): outskirts_node.tick_animals(dt)
-		if outskirts_node.has_method("tick_atmosphere"): outskirts_node.tick_atmosphere(dt)
-	var talang_node=world.find_child("TaLang",true,false) if world else null
-	if talang_node and talang_node.has_method("tick"): talang_node.tick(dt)
+	if _outskirts_node == null and world != null:
+		_outskirts_node = world.find_child("Outskirts",true,false)
+	if _outskirts_node and _outskirts_node.has_method("tick"):
+		_outskirts_node.tick(dt)
+		if _outskirts_node.has_method("tick_animals"): _outskirts_node.tick_animals(dt)
+		if _outskirts_node.has_method("tick_atmosphere"): _outskirts_node.tick_atmosphere(dt)
+	if _talang_node == null and world != null:
+		_talang_node = world.find_child("TaLang",true,false)
+	if _talang_node and _talang_node.has_method("tick"): _talang_node.tick(dt)
 	if guide and ui:
 		var pt:=pinned_target()
 		guide.forced_target=pt if pt!="" else ch2plus_guide_target()
@@ -937,8 +975,7 @@ func _process(dt):
 	if ambience and ambience.has_method("tick"):
 		ambience.tick(dt)
 		if ambience.has_method("tick_events"): ambience.tick_events(dt)
-	# struck-ghost flash decay: a white-cold flare on the corpse light that dies
-	# over half a second — the hit confirmation the repel alone never read as
+	# struck-ghost flash decay (cached OmniLight3D refs, zero per-frame tree scan)
 	var _flash_list:Array=[]
 	if actors.has("ghost"): _flash_list.append(actors.ghost)
 	for _fk in ghost_extras: _flash_list.append(ghost_extras[_fk])
@@ -948,8 +985,12 @@ func _process(dt):
 		if ft>0.0:
 			ft=maxf(0.0,ft-dt)
 			fl.set_meta("flash_t",ft)
-			for li in fl.find_children("*","OmniLight3D",true,false):
-				(li as OmniLight3D).light_energy=1.35+ft*7.0
+			var fid:int=fl.get_instance_id()
+			if not _ghost_lights.has(fid):
+				_ghost_lights[fid]=fl.find_children("*","OmniLight3D",true,false)
+			for li in (_ghost_lights[fid] as Array):
+				if is_instance_valid(li):
+					(li as OmniLight3D).light_energy=1.35+ft*7.0
 	tick_banter(dt)
 	if canon!=null or ui.modal: banter_lines.clear()
 	banter_clock-=dt
@@ -977,24 +1018,25 @@ func _process(dt):
 		if has_meta("rain_fall") and ambience:
 			var rf=get_meta("rain_fall")
 			if rf: rf.intensity=ambience.rain_level
-		var water=world.find_child("Khlong_current",true,false) if world else null
+		if _khlong_water == null and world != null:
+			_khlong_water = world.find_child("Khlong_current",true,false)
+		var water = _khlong_water
 		if water:
 			var target_y:float={"entry":-0.36,"meet":-0.35,"investigate":-0.33,"compare":-0.29,"decide":-0.27,"listen":-0.22,"rally":-0.16,"fight":-0.12,"rope":-0.12}.get(inv.stage,-0.30)
 			if inv.stage=="ch2a3" and has_meta("canon_C2A3_04"):
 				if not has_meta("canon_C2A3_07"):
-					# the surge climbs in real time while the coffins are carried
 					target_y=lerpf(-0.30,-0.11,clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0))
 				else:
 					target_y=-0.33
 			var surge_f:=0.0
 			if inv.stage=="ch2a3" and has_meta("canon_C2A3_04") and not has_meta("canon_C2A3_07"):
 				surge_f=clampf(maxf(surge_clock,0.0)/360.0,0.0,1.0)
-			# uniforms read back null until first written — track what we applied ourselves
 			var wmat:ShaderMaterial=water.material_override as ShaderMaterial
 			if wmat and absf(get_meta("surge_applied",-1.0)-surge_f)>0.02:
 				wmat.set_shader_parameter("surge",surge_f)
-			# the evacuation happens on the southern canal — same surge, same rise
-			var tl=world.find_child("TaLang_current",true,false)
+			if _talang_water == null and world != null:
+				_talang_water = world.find_child("TaLang_current",true,false)
+			var tl = _talang_water
 			if tl:
 				var tmat:ShaderMaterial=tl.material_override as ShaderMaterial
 				if tmat and absf(get_meta("surge_applied",-1.0)-surge_f)>0.02:
@@ -1031,6 +1073,10 @@ func _process(dt):
 			gv=actors.ghost.visible
 			if gv: gd=actors.ghost.global_position.distance_to(p.global_position)
 		horror.tick(dt,inv.stage,gv,gd)
+	_tick_ghost_knockback(dt)
+	_tick_active_flares(dt)
+	if torch_dazzle_t > 0.0: torch_dazzle_t = maxf(0.0, torch_dazzle_t - dt)
+	if torch_dazzle_cd > 0.0: torch_dazzle_cd = maxf(0.0, torch_dazzle_cd - dt)
 	tick_melee(dt)
 	ensure_viewmodel()
 	pose_viewmodel()
@@ -1182,29 +1228,62 @@ var _item_glows:Array=[]
 var _dist_lights:Array=[]
 var _glow_scan_done:=false
 var _surface_nodes:Array=[]
+var _outskirts_node: Node = null
+var _talang_node: Node3D = null
+var _service_chamber: Node3D = null
+var _khlong_water: Node3D = null
+var _talang_water: Node3D = null
+var _name_waiter: Node3D = null
+var _hatch_seam_light: OmniLight3D = null
+var _ghost_lights: Dictionary = {}
+var _house_interiors: Array = []
+var _school_interiors: Array = []
+var _dist_light_base: Dictionary = {}
+var _last_obj_sig := ""
+var _canon_scene_cache: Dictionary = {}
+var _canon_cache_loaded := false
 var _surface_scan_done:=false
 var _surface_hidden:=false
 var _cull_clock:=0.0
+var _shadow_clock:=0.0
+
+func _is_hero_or_excluded_light(li: OmniLight3D) -> bool:
+	var n_low := str(li.name).to_lower()
+	if n_low in ["chamber_candle_glow", "item_pickup_glow", "hatch_seam_light", "ghost_corpse_light", "aom_lantern_light", "lantern_fill"]:
+		return true
+	var cur: Node = li.get_parent()
+	while cur != null and cur != world:
+		if cur.name in ["MaliGroceryHouse", "ServiceChamber"]:
+			return true
+		cur = cur.get_parent()
+	return false
 
 func _update_chamber_glows(dt:float=0.05):
 	if not _glow_scan_done:
 		_glow_scan_done=true
+		_service_chamber = world.find_child("ServiceChamber",true,false) as Node3D if is_instance_valid(world) else null
+		_outskirts_node = world.find_child("Outskirts",true,false) if is_instance_valid(world) else null
+		_talang_node = world.find_child("TaLang",true,false) as Node3D if is_instance_valid(world) else null
+		_khlong_water = world.find_child("Khlong_current",true,false) as Node3D if is_instance_valid(world) else null
+		_talang_water = world.find_child("TaLang_current",true,false) as Node3D if is_instance_valid(world) else null
+		_name_waiter = world.find_child("name_waiter",true,false) as Node3D if is_instance_valid(world) else null
+		_hatch_seam_light = world.find_child("hatch_seam_light",true,false) as OmniLight3D if is_instance_valid(world) else null
 		for gl2 in find_children("chamber_candle_glow","OmniLight3D",true,false):
 			_chamber_glows.append(gl2)
 		for gi2 in find_children("item_pickup_glow","OmniLight3D",true,false):
 			_item_glows.append(gi2)
 		if is_instance_valid(world):
-			for dname in ["Outskirts","TaLang"]:
-				var dn:=world.find_child(dname,true,false)
-				if dn:
-					for dl in dn.find_children("*","OmniLight3D",true,false):
-						if dl is OmniLight3D and dl not in _chamber_glows and dl not in _item_glows:
-							_dist_lights.append(dl)
+			for hi in world.find_children("HouseInterior","MeshInstance3D",true,false):
+				_house_interiors.append(hi)
+			for si in world.find_children("SchoolInterior","MeshInstance3D",true,false):
+				_school_interiors.append(si)
+			for dl in world.find_children("*","OmniLight3D",true,false):
+				var ol := dl as OmniLight3D
+				if ol != null and not _is_hero_or_excluded_light(ol) and ol not in _chamber_glows and ol not in _item_glows:
+					_dist_lights.append(ol)
+					_dist_light_base[ol.get_instance_id()] = ol.light_energy
 	_cull_clock-=dt
 	var underground:bool=p.global_position.y<-1.2
-	# milestone B culling: underground the chamber is fully enclosed, so every
-	# surface district mesh is provably invisible — hide the lot and restore on
-	# surfacing. this is the single largest draw-call saving in the game.
 	if not _surface_scan_done and is_instance_valid(world):
 		_surface_scan_done=true
 		for c in world.get_children():
@@ -1216,10 +1295,33 @@ func _update_chamber_glows(dt:float=0.05):
 		_surface_hidden=underground
 		for sn in _surface_nodes:
 			if is_instance_valid(sn):sn.visible=not underground
+	if is_instance_valid(_service_chamber) and _service_chamber.visible != underground:
+		_service_chamber.visible = underground
+	# Hero local shadow cap on High preset (at most 2 nearest active lights within 14m)
+	_shadow_clock -= dt
+	if quality_step == 2 and _shadow_clock <= 0.0:
+		_shadow_clock = 0.25
+		var cands: Array = []
+		for dl_s in _dist_lights:
+			if not is_instance_valid(dl_s): continue
+			var o_s := dl_s as OmniLight3D
+			if not o_s.visible or o_s.light_energy <= 0.15 or underground:
+				if o_s.shadow_enabled: o_s.shadow_enabled = false
+				continue
+			var dsq: float = o_s.global_position.distance_squared_to(p.global_position)
+			if dsq < 14.0 * 14.0:
+				cands.append([dsq, o_s])
+			elif o_s.shadow_enabled:
+				o_s.shadow_enabled = false
+		cands.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+		for idx in cands.size():
+			var o_c := cands[idx][1] as OmniLight3D
+			var want_sh := idx < 2
+			if o_c.shadow_enabled != want_sh:
+				o_c.shadow_enabled = want_sh
 	if _cull_clock>0.0:
 		return
 	_cull_clock=0.20
-	# Pause rain GPU particles while underground or inside Ton's prologue room.
 	var want_rain:bool=(not underground) and (page!="p00")
 	for rk in ["rain_fall","rain_splash"]:
 		if has_meta(rk):
@@ -1227,13 +1329,22 @@ func _update_chamber_glows(dt:float=0.05):
 			if is_instance_valid(rp) and rp is GPUParticles3D:
 				if (rp as GPUParticles3D).emitting!=want_rain:
 					(rp as GPUParticles3D).emitting=want_rain
-	# Hide TaLang settlement when far north unless riding the canal boat.
-	if not underground and is_instance_valid(world):
-		var tl:=world.find_child("TaLang",true,false) as Node3D
-		if tl:
-			var show_tl:bool=(p.global_position.z>=34.0) or boat_riding
-			if tl.visible!=show_tl:
-				tl.visible=show_tl
+	# True TaLang district culling (205 meshes + 4 lights hidden when north of z=34)
+	if not underground and is_instance_valid(_talang_node):
+		var show_tl:bool=(p.global_position.z>=34.0) or boat_riding
+		if _talang_node.visible!=show_tl:
+			_talang_node.visible=show_tl
+	# Cull house & school interiors outside close viewing range
+	var hi_sq := 18.0 * 18.0
+	for hi_n in _house_interiors:
+		if not is_instance_valid(hi_n): continue
+		var h_show := (not underground) and (hi_n as Node3D).global_position.distance_squared_to(p.global_position) < hi_sq
+		if (hi_n as Node3D).visible != h_show: (hi_n as Node3D).visible = h_show
+	var si_sq := 24.0 * 24.0
+	for si_n in _school_interiors:
+		if not is_instance_valid(si_n): continue
+		var s_show := (not underground) and (si_n as Node3D).global_position.distance_squared_to(p.global_position) < si_sq
+		if (si_n as Node3D).visible != s_show: (si_n as Node3D).visible = s_show
 	for gl3 in _chamber_glows:
 		if is_instance_valid(gl3) and gl3.visible!=underground: gl3.visible=underground
 	var max_item_sq:float=14.0*14.0
@@ -1241,12 +1352,23 @@ func _update_chamber_glows(dt:float=0.05):
 		if not is_instance_valid(gi3): continue
 		var near:bool=(not underground) and gi3.global_position.distance_squared_to(p.global_position)<max_item_sq
 		if gi3.visible!=near: gi3.visible=near
-	var light_dist:float=[24.0,36.0,58.0][clampi(quality_step,0,2)]
-	var max_light_sq:float=light_dist*light_dist
+	# Smooth distance fade on non-hero world practical lights (Low 22m / Std 34m / High 52m)
+	var light_dist:float=[22.0,34.0,52.0][clampi(quality_step,0,2)]
+	var fade_begin:float=light_dist*0.72
 	for dl3 in _dist_lights:
 		if not is_instance_valid(dl3): continue
-		var lnear:bool=(not underground) and dl3.global_position.distance_squared_to(p.global_position)<max_light_sq
-		if dl3.visible!=lnear: dl3.visible=lnear
+		var ol3 := dl3 as OmniLight3D
+		if underground:
+			if ol3.visible: ol3.visible=false
+			continue
+		var d:float=ol3.global_position.distance_to(p.global_position)
+		if d>=light_dist:
+			if ol3.visible: ol3.visible=false
+		else:
+			if not ol3.visible: ol3.visible=true
+			var base_e:float=float(_dist_light_base.get(ol3.get_instance_id(), ol3.light_energy))
+			var f:float=1.0 if d<=fade_begin else clampf(1.0-(d-fade_begin)/(light_dist-fade_begin),0.0,1.0)
+			ol3.light_energy=base_e*f
 
 var surge_clock:=-1.0
 var surge_bark_marks:=[]
@@ -1455,9 +1577,13 @@ func update_objective():
 		elif not has_meta("canon_C4A3_04"): obj=t("กลับไปที่มุมพัก เขียนบทสุดท้าย","Return to the rest corner and write the last chapter")
 	if inv.stage=="act3" and p.global_position.y<-1.5:
 		obj=t("สำรวจของที่ผูกไว้ แล้วหมุนวาล์วบานหลัก","Search the bound belongings, then turn the main valve") if not has_meta("canon_A4_done") else t("ขึ้นจากช่องใต้ดิน","Climb back out of the chamber")
-	var hsl:OmniLight3D=world.find_child("hatch_seam_light",true,false) as OmniLight3D if world else null
-	if hsl: hsl.light_energy=0.85 if inv.stage=="act3" else 0.0
-	ui.quest.text=obj
+	if _hatch_seam_light == null and world != null:
+		_hatch_seam_light = world.find_child("hatch_seam_light", true, false) as OmniLight3D
+	if is_instance_valid(_hatch_seam_light):
+		_hatch_seam_light.light_energy = 0.85 if inv.stage == "act3" else 0.0
+	if obj != _last_obj_sig:
+		_last_obj_sig = obj
+		ui.quest.text = obj
 
 func title_backdrop(id:String)->bool:
 	return id in ["cover","online"] or (id in ["settings","controls"] and menu_parent=="cover")
@@ -1513,7 +1639,7 @@ func refresh_control_prompts():
 		combat_hud()
 
 func apply_quality():
-	# low: upscale harder, sparse rain, no dynamic shadows; high: full resolution with shadows.
+	# low: upscale harder, sparse rain, no dynamic shadows; high: full resolution with capped hero local shadows.
 	quality_step=clampi(quality_step,0,2)
 	var vp:=get_viewport()
 	vp.scaling_3d_scale=[0.62,0.80,1.0][quality_step]
@@ -1533,20 +1659,31 @@ func apply_quality():
 		if sun!=null:
 			sun.shadow_enabled=(quality_step>0)
 			if quality_step>0:
-				sun.directional_shadow_max_distance=18.0 if quality_step==1 else 28.0
+				sun.directional_shadow_max_distance=18.0 if quality_step==1 else 30.0
 		for n in world.find_children("*","OmniLight3D",true,false):
 			var lamp:=n as OmniLight3D
-			if lamp.omni_range<7.0:lamp.shadow_enabled=(quality_step==2)
-		var vrange:float=[62.0,95.0,150.0][quality_step]
-		for dname in ["Outskirts","TaLang"]:
+			if not _is_hero_or_excluded_light(lamp):
+				lamp.shadow_enabled=false
+		_shadow_clock=0.0
+		var vrange:float=[58.0,92.0,145.0][quality_step]
+		for dname in ["Outskirts","TaLang","VillageFoliage"]:
 			var dn:=world.find_child(dname,true,false)
 			if dn:
 				for mi in dn.find_children("*","MeshInstance3D",true,false):
 					var m:=mi as MeshInstance3D
-					if m.name=="TaLang_current" or "water" in m.name.to_lower():
+					var ml:=m.name.to_lower()
+					if m.name=="TaLang_current" or "water" in ml or m.name in ["Ridge_ring","Outskirts_trees","TaLang_banks"]:
 						m.visibility_range_end=0.0
+					elif m.name=="HouseInterior":
+						m.visibility_range_end=18.0
+					elif m.name=="SchoolInterior":
+						m.visibility_range_end=24.0
 					else:
 						m.visibility_range_end=vrange
+		for hi_m in world.find_children("HouseInterior","MeshInstance3D",true,false):
+			(hi_m as MeshInstance3D).visibility_range_end=18.0
+		for si_m in world.find_children("SchoolInterior","MeshInstance3D",true,false):
+			(si_m as MeshInstance3D).visibility_range_end=24.0
 		PbdStyle.set_outlines_enabled(world,false)
 		for ak in actors:
 			if is_instance_valid(actors[ak]): PbdStyle.set_outlines_enabled(actors[ak],true)
@@ -2330,8 +2467,7 @@ func skill_list()->Array:
 	]
 
 func has_skill(idx:int)->bool:
-	var l:=skill_list()
-	return idx<l.size() and l[idx][3]
+	return idx >= 0 and idx < 5 and inv.trust >= [3, 5, 2, 4, 6][idx]
 
 var _stage_clock:=0.0
 func stage_canon_actors(dt:float):
@@ -2366,9 +2502,13 @@ func stage_canon_actors(dt:float):
 			o.rotation.y=lerp_angle(o.rotation.y,want2,0.06)
 
 func canon_scene_exists(sid:String)->bool:
-	var db=DBScript.new()
-	if db.load_from(DBScript.PATH)!=OK:return false
-	return not db.get_lines(sid).is_empty()
+	if not _canon_cache_loaded:
+		_canon_cache_loaded = true
+		var db = DBScript.new()
+		if db.load_from(DBScript.PATH) == OK:
+			for scene_id in db.scene_ids():
+				_canon_scene_cache[str(scene_id)] = not db.get_lines(str(scene_id)).is_empty()
+	return bool(_canon_scene_cache.get(sid, false))
 
 func spirit_care_ready()->bool:
 	# canon E5 prerequisite: the shrine rite done and the village's small wrongs mostly righted
@@ -2778,11 +2918,17 @@ func take_world_item(id:String):
 	marks.erase(id)
 	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal3":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal4":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal5":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_knife":t("มีดหมอเล่มเดิมของร้าน คมยังอยู่","The shop’s old kitchen knife. Still sharp.")}[id]
 	ui.add_inventory(id,label)
+	if id == "item_pipe":
+		equipped_weapon = "club"; vm_equip_t = 0.24; ensure_viewmodel()
+	elif id == "item_knife":
+		equipped_weapon = "knife"; vm_equip_t = 0.24; ensure_viewmodel()
+	elif id == "item_flaregun":
+		equipped_weapon = "flaregun"; vm_equip_t = 0.24; ensure_viewmodel()
 	save_game()
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
 	if id in ["item_pipe","item_knife"] and not has_meta("melee_taught"):
 		set_meta("melee_taught",true)
-		ui.say(t("คลิกซ้ายเพื่อฟาด — ถ้ามันพุ่งเข้ามา หันหน้าเข้าหาแล้วฟาดสวนตอนมันเข้าใกล้","Left-click to swing. If it rushes you, face it and time your swing as it closes in."))
+		ui.say(t("คลิกซ้ายเพื่อฟาด (กดค้างฟาดหนักเมื่อถือท่อ) · [V]/ลูกกลิ้งเมาส์สลับอาวุธ · [Space] กลิ้งหลบ","Left-click to swing (hold with pipe for heavy smash) · [V]/wheel cycle weapon · [Space] evade."))
 	# physical combine: oil + gear = greased gear
 	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
 		await get_tree().create_timer(1.1).timeout
@@ -2922,10 +3068,11 @@ func rally_tick():
 			return
 
 func ghost_extras_tick(dt:float):
-	var nw:=world.find_child("name_waiter",true,false) if world!=null else null
-	if nw!=null:
+	if _name_waiter == null and world != null:
+		_name_waiter = world.find_child("name_waiter", true, false) as Node3D
+	if is_instance_valid(_name_waiter):
 		var should:bool=inv.stage in ["ch2a1","ch2a2"] and not has_meta("canon_C2A2_12")
-		if nw.visible!=should: nw.visible=should
+		if _name_waiter.visible!=should: _name_waiter.visible=should
 	# stepsire: present on first descent; approaching within 2.2m or turning the valve releases it
 	if ghost_extras.has("stepsire"):
 		var g03:Node3D=ghost_extras.stepsire
@@ -3593,6 +3740,12 @@ func handle_pad_action(action_id:String, raw_ev:InputEvent=null)->bool:
 		interact(); return true
 	if action_id=="back" and hidden_in!="":
 		interact(); return true
+	if action_id=="back" and canon==null and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null:
+		var sdir:=Vector2(p.stick.x, p.stick.y)
+		if sdir.length() <= 0.25:
+			sdir = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if sdir.length() > 0.25:
+			p.try_evade(sdir); return true
 	if action_id=="pause":
 		sheet("pause"); return true
 	if canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"]:
@@ -3628,6 +3781,18 @@ func handle_pad_action(action_id:String, raw_ev:InputEvent=null)->bool:
 
 func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_F10 and rpg_ui!=null:
+		rpg_ui.toggle_fps_overlay()
+		get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventMouseButton and not ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT and melee_charging:
+		var do_heavy := melee_charge_t >= 0.32
+		melee_charging = false
+		melee_charge_t = 0.0
+		if canon==null and not ui.modal and inv.stage not in ["fight","entry",""] and page not in ["cover","online","p00","done"]:
+			try_melee_swing(do_heavy)
+		get_viewport().set_input_as_handled()
+		return
 	if controls_ui!=null and controls_ui.is_open:
 		if controls_ui.handle_input(ev):
 			get_viewport().set_input_as_handled()
@@ -3685,6 +3850,10 @@ func _input(ev):
 		register_tap()
 		get_viewport().set_input_as_handled()
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_SPACE and canon==null and not ui.modal and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null:
+		p.try_evade()
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and combat_input_key(ev.keycode):
 		get_viewport().set_input_as_handled()
 		return
@@ -3701,8 +3870,23 @@ func _input(ev):
 		if (ev is InputEventScreenTouch or (ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT)) and ev.pressed:
 			if opening.hit(ev.position):
 				act("p00_next");get_viewport().set_input_as_handled();return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and canon==null and not ui.modal and not latch_return and inv.stage not in ["fight","entry",""] and page not in ["cover","online","p00","done"] and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		cycle_weapon(-1 if ev.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT and canon==null and not ui.modal and inv.stage not in ["fight","entry",""] and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		try_melee_swing()
+		var w_act := equipped_weapon if (equipped_weapon != "" and equipped_weapon in owned_weapons()) else vm_kind
+		if w_act == "pbd_flashlight":
+			try_flashlight_dazzle()
+		elif w_act == "flaregun":
+			try_fire_flare()
+		elif w_act == "club":
+			melee_charging = true
+			melee_charge_t = 0.0
+		else:
+			try_melee_swing(false)
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index==MOUSE_BUTTON_RIGHT and canon==null and not ui.modal and inv.stage not in ["fight","entry",""] and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		try_fire_flare()
 		get_viewport().set_input_as_handled()
@@ -3723,7 +3907,7 @@ func _input(ev):
 		if page=="tune" and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3]:
 			var idx:int=([KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3].find(ev.keycode) % 3)+1
 			act("band"+str(idx));get_viewport().set_input_as_handled()
-		elif rpg_ui!=null and rpg!=null and not ui.modal and canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"] and ev.keycode in [KEY_TAB,KEY_M,KEY_J,KEY_I,KEY_K,KEY_B,KEY_C,KEY_1,KEY_2,KEY_3,KEY_4,KEY_F]:
+		elif rpg_ui!=null and rpg!=null and not ui.modal and canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"] and ev.keycode in [KEY_TAB,KEY_M,KEY_J,KEY_I,KEY_K,KEY_B,KEY_C,KEY_V,KEY_1,KEY_2,KEY_3,KEY_4,KEY_F]:
 			match ev.keycode:
 				KEY_TAB,KEY_M: rpg_ui.open_dossier("map")
 				KEY_J: rpg_ui.open_dossier("quests")
@@ -3731,6 +3915,7 @@ func _input(ev):
 				KEY_K: rpg_ui.open_dossier("party")
 				KEY_B: rpg_ui.open_dossier("evidence")
 				KEY_C: rpg_ui.toggle_command_wheel()
+				KEY_V: cycle_weapon(1)
 				KEY_1: rpg.select_tool("tape",self)
 				KEY_2: rpg.select_tool("bell",self)
 				KEY_3: rpg.select_tool("lantern",self)
@@ -3753,6 +3938,10 @@ func _input(ev):
 				if handle_pad_action(aid,ev):
 					get_viewport().set_input_as_handled()
 					return
+		if ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_RIGHT_STICK] and canon==null and not ui.modal and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"]:
+			cycle_weapon(1)
+			get_viewport().set_input_as_handled()
+			return
 	if page=="shutter" and ((ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT) or ev is InputEventScreenTouch):
 		if ev.pressed and grip_hit(ev.position):
 			act("lift");get_viewport().set_input_as_handled()
@@ -4261,6 +4450,213 @@ func combat_input_key(keycode:int)->bool:
 			party_order("attack"); return true
 	return false
 
+var equipped_weapon := ""
+var vm_equip_t := 0.0
+var vm_recoil_t := 0.0
+var torch_dazzle_t := 0.0
+var torch_dazzle_cd := 0.0
+var melee_charging := false
+var melee_charge_t := 0.0
+var combo_idx := 0
+var combo_reset_t := 0.0
+var heavy_swing_active := false
+var _swing_dur := 0.30
+var _active_flares: Array = []
+var _knockback_targets: Array = []
+var _hit_sparks: GPUParticles3D = null
+var _ghost_hit_arc_cd := 0.0
+
+func owned_weapons() -> Array[String]:
+	var out: Array[String] = []
+	if ui == null:
+		return out
+	if ui.inv_items.has("item_pipe"): out.append("club")
+	if ui.inv_items.has("item_knife"): out.append("knife")
+	if ui.inv_items.has("item_flaregun"): out.append("flaregun")
+	if not opening and page == "": out.append("pbd_flashlight")
+	return out
+
+func cycle_weapon(step: int) -> String:
+	var list := owned_weapons()
+	if list.is_empty():
+		return ""
+	var cur := equipped_weapon if equipped_weapon in list else (vm_kind if vm_kind in list else list[0])
+	var idx := list.find(cur)
+	var next_w: String = list[posmod(idx + step, list.size())]
+	if next_w != equipped_weapon or vm_kind != next_w:
+		equipped_weapon = next_w
+		vm_equip_t = 0.24
+		melee_charging = false
+		melee_charge_t = 0.0
+		ensure_viewmodel()
+		if rpg_ui != null: rpg_ui.refresh_hud()
+	return equipped_weapon
+
+func try_flashlight_dazzle() -> bool:
+	if torch_dazzle_cd > 0.0 or stamina < 10.0 or p == null or not is_instance_valid(p):
+		return false
+	stamina = maxf(0.0, stamina - 10.0)
+	torch_dazzle_t = 0.65
+	torch_dazzle_cd = 2.6
+	if input_cfg != null: input_cfg.rumble(0.22, 0.30, 0.10)
+	if melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
+		melee_player.stream = load("res://assets/audio/swing_whoosh.ogg")
+		melee_player.volume_db = -10.0
+		melee_player.pitch_scale = 1.45
+		melee_player.play()
+	var fwd: Vector3 = Vector3(sin(p.yaw), 0.0, cos(p.yaw)) * -1.0
+	var cands: Array = []
+	if actors.has("ghost") and is_instance_valid(actors.ghost): cands.append(actors.ghost)
+	for gk in ghost_extras:
+		if is_instance_valid(ghost_extras[gk]): cands.append(ghost_extras[gk])
+	var stunned := false
+	for cand in cands:
+		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
+		var to_c: Vector3 = (cand as Node3D).global_position - p.global_position
+		to_c.y = 0.0
+		var d: float = to_c.length()
+		if d > 0.1 and d < 8.5 and fwd.dot(to_c.normalized()) > 0.62:
+			stunned = true
+			(cand as Node3D).set_meta("knock_vel", to_c.normalized() * 14.0)
+			(cand as Node3D).set_meta("knock_t", 0.26)
+			if cand not in _knockback_targets: _knockback_targets.append(cand)
+			(cand as Node3D).set_meta("flash_t", 0.55)
+			if cand == actors.get("ghost") and rush_state in [1, 2]:
+				rush_state = 0
+				rush_clock = randf_range(22.0, 36.0)
+				rush_telegraphed = false
+			if horror: horror.dread = maxf(0.0, horror.dread - 0.12)
+			if rpg_ui != null: rpg_ui.flash_hit_confirm(false)
+			_spawn_hit_sparks((cand as Node3D).global_position + Vector3(0, 1.2, 0), false)
+	if stunned:
+		ui.say(t("แสงไฟฉายพุ่งวาบ เงานั้นชะงักถอย!", "The flashlight flares bright — the figure recoils!"))
+	return true
+
+func _spawn_hit_sparks(pos: Vector3, heavy: bool) -> void:
+	if world == null or not is_instance_valid(world): return
+	if _hit_sparks == null or not is_instance_valid(_hit_sparks):
+		_hit_sparks = GPUParticles3D.new()
+		_hit_sparks.name = "HitSparks"
+		_hit_sparks.one_shot = true
+		_hit_sparks.explosiveness = 0.92
+		_hit_sparks.amount = 18
+		_hit_sparks.lifetime = 0.34
+		_hit_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(0, 0.5, 0)
+		pm.spread = 160.0
+		pm.initial_velocity_min = 2.6
+		pm.initial_velocity_max = 6.2
+		pm.gravity = Vector3(0, -10.5, 0)
+		pm.scale_min = 0.6
+		pm.scale_max = 1.4
+		pm.color = Color("#ffcf56")
+		_hit_sparks.process_material = pm
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.045, 0.045, 0.11)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color("#ffe066")
+		mesh.material = mat
+		_hit_sparks.draw_pass_1 = mesh
+		world.add_child(_hit_sparks)
+	var pm_cur := _hit_sparks.process_material as ParticleProcessMaterial
+	if pm_cur != null:
+		pm_cur.color = Color("#ff6b35") if heavy else Color("#ffdf66")
+		pm_cur.initial_velocity_max = 8.4 if heavy else 5.8
+	_hit_sparks.global_position = pos
+	_hit_sparks.emitting = false
+	_hit_sparks.restart()
+	_hit_sparks.emitting = true
+
+func _tick_ghost_knockback(dt: float) -> void:
+	var i := _knockback_targets.size() - 1
+	while i >= 0:
+		var node = _knockback_targets[i]
+		if node == null or not is_instance_valid(node) or not (node is Node3D) or not (node as Node3D).is_inside_tree():
+			_knockback_targets.remove_at(i)
+			i -= 1
+			continue
+		var n3 := node as Node3D
+		var kt: float = float(n3.get_meta("knock_t", 0.0))
+		if kt <= 0.0:
+			n3.remove_meta("knock_vel")
+			n3.remove_meta("knock_t")
+			_knockback_targets.remove_at(i)
+			i -= 1
+			continue
+		var vel: Vector3 = n3.get_meta("knock_vel", Vector3.ZERO) as Vector3
+		n3.global_position += vel * dt
+		vel *= exp(-7.0 * dt)
+		kt -= dt
+		if kt <= 0.0:
+			n3.remove_meta("knock_vel")
+			n3.remove_meta("knock_t")
+			_knockback_targets.remove_at(i)
+		else:
+			n3.set_meta("knock_vel", vel)
+			n3.set_meta("knock_t", kt)
+		i -= 1
+
+func _tick_active_flares(dt: float) -> void:
+	var i := _active_flares.size() - 1
+	while i >= 0:
+		var f: Dictionary = _active_flares[i]
+		var fnode: Node3D = f.get("node") as Node3D
+		var flight: OmniLight3D = f.get("light") as OmniLight3D
+		if fnode == null or not is_instance_valid(fnode):
+			_active_flares.remove_at(i)
+			i -= 1
+			continue
+		var bt: float = float(f["burn_t"]) - dt
+		f["burn_t"] = bt
+		var pos: Vector3 = f["pos"] as Vector3
+		var vel: Vector3 = f["vel"] as Vector3
+		var stuck: bool = bool(f["stuck"])
+		if not stuck:
+			vel.y -= 12.0 * dt
+			var next_pos: Vector3 = pos + vel * dt
+			var hit_floor := false
+			if world != null and world.is_inside_tree() and world.get_world_3d() != null:
+				var sp := world.get_world_3d().direct_space_state
+				if sp != null:
+					var q := PhysicsRayQueryParameters3D.create(pos, next_pos)
+					if p != null and is_instance_valid(p): q.exclude = [p.get_rid()]
+					var res := sp.intersect_ray(q)
+					if not res.is_empty():
+						next_pos = (res["position"] as Vector3) + (res["normal"] as Vector3) * 0.08
+						if int(f["bounces"]) < 1 and vel.length() > 2.5:
+							f["bounces"] = int(f["bounces"]) + 1
+							vel = vel.bounce(res["normal"] as Vector3) * 0.36
+						else:
+							stuck = true
+							vel = Vector3.ZERO
+						hit_floor = true
+			if not hit_floor and next_pos.y <= 0.14:
+				next_pos.y = 0.14
+				stuck = true
+				vel = Vector3.ZERO
+			pos = next_pos
+			f["pos"] = pos
+			f["vel"] = vel
+			f["stuck"] = stuck
+			fnode.global_position = pos
+		if is_instance_valid(flight):
+			var fade := clampf(bt / 2.0, 0.0, 1.0)
+			var flick := 0.85 + 0.15 * sin(elapsed * 37.0 + float(i) * 2.1)
+			flight.light_energy = 6.5 * fade * flick
+		# Active burning flare repels ghosts within 6.5m
+		if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
+			var away: Vector3 = actors.ghost.global_position - pos
+			away.y = 0.0
+			var dl := away.length()
+			if dl > 0.05 and dl < 6.5:
+				actors.ghost.global_position += away.normalized() * 2.8 * dt
+		if bt <= 0.0:
+			fnode.queue_free()
+			_active_flares.remove_at(i)
+		i -= 1
+
 func try_fire_flare():
 	if not ui.inv_items.has("item_flaregun"):return
 	var shell:=""
@@ -4272,63 +4668,101 @@ func try_fire_flare():
 			var dp:=AudioStreamPlayer.new();dp.bus=AudioMix.bus_name("SFX");dp.stream=load("res://assets/audio/dry_click.ogg");dp.volume_db=-4.0;add_child(dp);dp.play()
 		return
 	ui.remove_inventory(shell)
+	vm_recoil_t = 0.25
 	save_game()
-	# the shot: white-red flash, bang, burning flare lands ahead and lights the dark
 	if ResourceLoader.exists("res://assets/audio/flare_bang.ogg"):
 		var bp:=AudioStreamPlayer.new();bp.bus=AudioMix.bus_name("SFX");bp.stream=load("res://assets/audio/flare_bang.ogg");bp.volume_db=-3.0;add_child(bp);bp.play()
 	if input_cfg!=null: input_cfg.rumble(0.75,0.65,0.22)
 	if horror:
 		horror.flash_rect.color=Color(1.0,0.75,0.6,0.85)
 		horror.dread=maxf(0.0,horror.dread-0.35)
-	var fwd:Vector3=-p.global_transform.basis.z
-	var land:Vector3=p.global_position+fwd*7.0+Vector3(0,1.2,0)
+	var fwd:Vector3=-p.global_transform.basis.z.normalized()
+	var start_pos:Vector3=p.global_position+Vector3(0,1.45,0)+fwd*0.55
+	var fnode:=Node3D.new()
+	fnode.name="ActiveFlare"
+	world.add_child(fnode)
+	fnode.global_position=start_pos
+	var flare_core:=MeshInstance3D.new()
+	var sm:=SphereMesh.new()
+	sm.radius=0.065;sm.height=0.13
+	var cmat:=StandardMaterial3D.new()
+	cmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	cmat.albedo_color=Color(1.0,0.42,0.22)
+	sm.material=cmat
+	flare_core.mesh=sm
+	flare_core.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fnode.add_child(flare_core)
 	var flare_light:=OmniLight3D.new()
 	flare_light.light_color=Color(1.0,0.28,0.15)
-	flare_light.light_energy=6.0
-	flare_light.omni_range=11.0
-	flare_light.global_position=land
-	world.add_child(flare_light)
+	flare_light.light_energy=6.5
+	flare_light.omni_range=12.0
+	flare_light.shadow_enabled=false
+	fnode.add_child(flare_light)
+	var embers:=GPUParticles3D.new()
+	embers.amount=20;embers.lifetime=0.55
+	embers.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var epm:=ParticleProcessMaterial.new()
+	epm.direction=Vector3(0,1,0);epm.spread=75.0
+	epm.initial_velocity_min=0.8;epm.initial_velocity_max=2.4
+	epm.gravity=Vector3(0,-2.8,0)
+	epm.color=Color(1.0,0.42,0.18)
+	embers.process_material=epm
+	var emesh:=BoxMesh.new();emesh.size=Vector3(0.035,0.035,0.035);emesh.material=cmat
+	embers.draw_pass_1=emesh
+	fnode.add_child(embers)
 	if ResourceLoader.exists("res://assets/audio/flare_hiss.ogg"):
 		var hiss:=AudioStreamPlayer3D.new()
 		hiss.bus=AudioMix.bus_name("SFX")
 		hiss.stream=load("res://assets/audio/flare_hiss.ogg")
-		hiss.global_position=land
 		hiss.unit_size=5.0
-		world.add_child(hiss)
+		fnode.add_child(hiss)
 		hiss.play()
-	var ftw:=create_tween()
-	ftw.tween_property(flare_light,"light_energy",0.0,4.5).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	ftw.tween_callback(flare_light.queue_free)
-	# the figure cannot bear the burning light — it recoils far and pauses its stalk
+	_active_flares.append({
+		"node":fnode,
+		"light":flare_light,
+		"pos":start_pos,
+		"vel":fwd*13.5+Vector3.UP*3.8,
+		"burn_t":6.5,
+		"stuck":false,
+		"bounces":0,
+	})
+	# Immediate recoil if the ghost is dangerously close at muzzle flash
 	if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
 		var to:Vector3=actors.ghost.global_position-p.global_position
 		to.y=0
 		if to.length()<12.0:
-			actors.ghost.global_position+=to.normalized()*7.0
+			actors.ghost.set_meta("knock_vel",to.normalized()*34.0)
+			actors.ghost.set_meta("knock_t",0.30)
+			if actors.ghost not in _knockback_targets: _knockback_targets.append(actors.ghost)
 			ui.say(t("แสงพลุแดงฉาน เงานั้นร้องไสลบเข้าหาความมืด","The red glare floods the dark. The figure shrieks and recoils into the black."))
 		else:
 			ui.say(t("พลุลอยไฟแดงเหนือคลอง แสงสะท้อนน้ำเป็นทางยาว","The flare arcs red over the canal, its light smearing a long path on the water."))
 	else:
 		ui.say(t("พลุลอยไฟแดงเหนือคลอง แสงสะท้อนน้ำเป็นทางยาว","The flare arcs red over the canal, its light smearing a long path on the water."))
 
-func try_melee_swing():
+func try_melee_swing(heavy: bool = false):
 	if swing_cd>0.0 or swing_anim>0.0:
 		# input buffering: a press slightly ahead of the recovery still fires —
 		# dropped inputs read as unresponsive, buffered ones read as intentional
 		set_meta("melee_buffer",0.25)
 		return
-	if stamina<12.0:
+	var cost := 16.0 if heavy else 11.0
+	if stamina < (cost + 1.0):
 		ui.say(t("แขนคุณหนักอึ้ง ไม่มีแรงจะฟาด","Your arms are leaden — no strength to swing."))
 		return
-	stamina=maxf(0.0,stamina-11.0)
-	swing_cd=melee_cooldown()
-	swing_anim=0.30
+	stamina=maxf(0.0,stamina-cost)
+	heavy_swing_active=heavy
+	_swing_dur=0.36 if heavy else 0.30
+	swing_cd=melee_cooldown()*(1.22 if heavy else 1.0)
+	swing_anim=_swing_dur
 	swing_hit_pending=true
-	if input_cfg!=null: input_cfg.rumble(0.30,0.45,0.12)
+	combo_idx=(combo_idx+1)%2
+	combo_reset_t=1.0
+	if input_cfg!=null: input_cfg.rumble(0.55 if heavy else 0.30, 0.72 if heavy else 0.45, 0.16 if heavy else 0.12)
 	if melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
 		melee_player.stream=load("res://assets/audio/swing_whoosh.ogg")
-		melee_player.volume_db=-8.0
-		melee_player.pitch_scale=randf_range(0.92,1.1)
+		melee_player.volume_db=-5.0 if heavy else -8.0
+		melee_player.pitch_scale=(0.76 if heavy else randf_range(0.92,1.12))
 		melee_player.play()
 
 var hp_bar:ProgressBar=null
@@ -4443,21 +4877,30 @@ func tick_combat(dt:float):
 		hp_bar.value=hp; st_bar.value=stamina
 	if ui.modal or canon!=null:
 		return
+	if _ghost_hit_arc_cd>0.0: _ghost_hit_arc_cd=maxf(0.0,_ghost_hit_arc_cd-dt)
 	# stamina regen
 	var st_regen:float=11.5 if (rpg!=null and rpg.has_skill_id("ek_eng_1")) else 9.0
 	stamina=minf(stamina_max,stamina+st_regen*dt)
 	var wr:float=rpg.ward_radius() if rpg!=null else 4.5
 	var wp_mult:float=rpg.ward_push_mult() if rpg!=null else 1.0
+	if order_mode=="defend":
+		wp_mult*=1.25
 	# ghost contact hurts — canon SYS-HP-LOW / downed / revive; never a softlock
-	if not downed and inv.stage in ["listen","act3","rally"] and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible and not is_player_hidden():
+	var evading_now:bool=(p!=null and p.has_method("is_evading") and p.is_evading())
+	if not downed and not evading_now and inv.stage in ["listen","act3","rally"] and actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.visible and not is_player_hidden():
 		var gd:float=actors.ghost.global_position.distance_to(p.global_position)
 		var ward_safe:=false
 		for w in ward_positions:
 			if actors.ghost.global_position.distance_to(w)<wr: ward_safe=true
 		if gd<1.35 and not ward_safe:
 			var dmg_m:float=rpg.spirit_damage_mult() if rpg!=null else 1.0
+			if order_mode=="defend": dmg_m*=0.75
 			hp-=13.0*dmg_m*dt
-			if horror: horror.dread=minf(1.0,horror.dread+0.5*dt)
+			if horror:
+				horror.dread=minf(1.0,horror.dread+0.5*dt)
+				if _ghost_hit_arc_cd<=0.0 and horror.has_method("notify_hit"):
+					_ghost_hit_arc_cd=0.6
+					horror.notify_hit(actors.ghost.global_position)
 			if hp<=30.0 and not hp_low_barked:
 				hp_low_barked=true
 				play_scene_barks("SYS-HP-LOW")
@@ -4488,7 +4931,9 @@ func tick_combat(dt:float):
 
 func damage_player(amount:float):
 	if downed: return
+	if p!=null and p.has_method("is_evading") and p.is_evading(): return
 	if rpg!=null: amount*=rpg.spirit_damage_mult()
+	if order_mode=="defend": amount*=0.75
 	# oneshot protection: a single hit never takes a healthy player from over half
 	# to zero — being deleted without a reaction window reads as unfair, not scary
 	if hp>=hp_max*0.5 and amount>=hp:
@@ -4552,11 +4997,13 @@ func ensure_viewmodel():
 		vm_key.shadow_enabled=false
 		vm_root.add_child(vm_key)
 		vm_prev_yaw=float(p.yaw)
-	var want:=""
-	if ui.inv_items.has("item_pipe"): want="club"
-	elif ui.inv_items.has("item_knife"): want="knife"
-	elif ui.inv_items.has("item_flaregun"): want="flaregun"
-	elif not opening and page=="": want="pbd_flashlight"
+	var owned := owned_weapons()
+	var want := ""
+	if equipped_weapon != "" and equipped_weapon in owned:
+		want = equipped_weapon
+	elif not owned.is_empty():
+		want = owned[0]
+		equipped_weapon = want
 	if want==vm_kind: return
 	vm_kind=want
 	if vm_mesh!=null and is_instance_valid(vm_mesh): vm_mesh.queue_free()
@@ -4604,25 +5051,43 @@ func pose_viewmodel():
 		vm_prev_yaw=float(p.yaw)
 		vm_sway=vm_sway.lerp(Vector2(clampf(dyaw*2.8,-0.08,0.08),0.0),minf(1.0,dt*10.0))
 		sway_rot=Vector3(0.0,vm_sway.x*180.0*0.35,-vm_sway.x*90.0)
+	var eq_frac := clampf(vm_equip_t / 0.24, 0.0, 1.0)
+	var eq_off := Vector3(0.0, -0.24 * eq_frac * eq_frac, 0.08 * eq_frac)
+	var eq_rot := Vector3(-18.0 * eq_frac, 0.0, -8.0 * eq_frac)
+	var rec_frac := clampf(vm_recoil_t / 0.25, 0.0, 1.0)
+	var rec_off := Vector3(0.0, 0.06 * rec_frac, 0.14 * rec_frac)
+	var rec_rot := Vector3(26.0 * rec_frac, 0.0, -4.0 * rec_frac)
 	if swing_anim>0.0:
-		var t:=clampf((0.30-swing_anim)/0.30,0.0,1.0)
-		# Snappy diagonal comic slash arc (wind-up -> whip cross -> settle)
+		var dur := maxf(0.1, _swing_dur)
+		var t:=clampf((dur-swing_anim)/dur,0.0,1.0)
 		var f:=sin(t*PI)
-		var cross:=sin((t-0.18)*PI*1.3)
-		vm_root.rotation_degrees=Vector3(-56.0*f,-28.0*cross,32.0*f)+sway_rot*0.3
-		vm_root.position=Vector3(0.37-0.22*f,-0.17+0.09*f,-0.46-0.26*f)+bob_off*0.25
+		if heavy_swing_active:
+			# Heavy overhead smash arc
+			vm_root.rotation_degrees=Vector3(-82.0*f,-10.0*f,18.0*f)+sway_rot*0.25+eq_rot+rec_rot
+			vm_root.position=Vector3(0.37-0.18*f,-0.17+0.15*f-0.10*pow(t,2.0),-0.46-0.34*f)+bob_off*0.2+eq_off+rec_off
+		else:
+			# Alternating 2-hit diagonal slash arc
+			var side := 1.0 if combo_idx == 1 else -1.0
+			var cross:=sin((t-0.18)*PI*1.3)*side
+			vm_root.rotation_degrees=Vector3(-56.0*f,-28.0*cross,32.0*f*side)+sway_rot*0.3+eq_rot+rec_rot
+			vm_root.position=Vector3(0.37-0.22*f*side,-0.17+0.09*f,-0.46-0.26*f)+bob_off*0.25+eq_off+rec_off
+	elif melee_charging:
+		var cf := clampf(melee_charge_t / 0.32, 0.0, 1.0)
+		vm_root.rotation_degrees=Vector3(34.0*cf,14.0*cf,-16.0*cf)+sway_rot*0.4+eq_rot+rec_rot
+		vm_root.position=Vector3(0.37+0.06*cf,-0.17+0.10*cf,-0.46+0.11*cf)+bob_off*0.3+eq_off+rec_off
 	else:
-		vm_root.rotation_degrees=sway_rot
-		vm_root.position=Vector3(0.37,-0.17,-0.46)+bob_off
+		vm_root.rotation_degrees=sway_rot+eq_rot+rec_rot
+		vm_root.position=Vector3(0.37,-0.17,-0.46)+bob_off+eq_off+rec_off
 
 func tick_melee(dt:float):
-	if vm_fov_kick>0.01 and p!=null and p.cam!=null:
-		vm_fov_kick=maxf(0.0,vm_fov_kick-dt*26.0)
-		if vm_base_fov>0.0:
-			p.cam.fov=vm_base_fov+vm_fov_kick
-			if vm_fov_kick<=0.01:
-				p.cam.fov=vm_base_fov
-				vm_base_fov=0.0
+	if vm_equip_t>0.0: vm_equip_t=maxf(0.0,vm_equip_t-dt)
+	if vm_recoil_t>0.0: vm_recoil_t=maxf(0.0,vm_recoil_t-dt)
+	if melee_charging: melee_charge_t=minf(1.2,melee_charge_t+dt)
+	if combo_reset_t>0.0:
+		combo_reset_t=maxf(0.0,combo_reset_t-dt)
+		if combo_reset_t<=0.0: combo_idx=0
+	if vm_fov_kick > 0.0:
+		vm_fov_kick = maxf(0.0, vm_fov_kick - dt * 26.0)
 	# hitstop: a few frames of frozen swing timing after contact sells the weight
 	if has_meta("hitstop_t"):
 		var ht:float=float(get_meta("hitstop_t"))-dt
@@ -4651,17 +5116,15 @@ func tick_melee(dt:float):
 			set_meta("melee_buffer",mb)
 			if swing_cd<=0.0 and swing_anim<=0.0 and stamina>=12.0:
 				remove_meta("melee_buffer")
-				stamina=maxf(0.0,stamina-11.0)
-				swing_cd=melee_cooldown()
-				swing_anim=0.30
-				swing_hit_pending=true
+				try_melee_swing(false)
 	if swing_anim>0.0:
 		swing_anim-=dt
 		# camera dip-and-twist: inject only the envelope DELTA per frame, so the
 		# total tilt sums to zero across the swing — the horizon never stays rolled
 		var active_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 		if active_cam:
-			var f:float=sin(clampf((0.30-swing_anim)/0.30,0.0,1.0)*PI)
+			var dur := maxf(0.1, _swing_dur)
+			var f:float=sin(clampf((dur-swing_anim)/dur,0.0,1.0)*PI)
 			var df:float=f-float(get_meta("swing_f_prev",0.0))
 			set_meta("swing_f_prev",f)
 			if swing_anim<=dt*1.5:
@@ -4672,7 +5135,7 @@ func tick_melee(dt:float):
 			else:
 				active_cam.rotation.x+=df*0.05
 				active_cam.rotation.z+=df*0.02
-		if swing_hit_pending and swing_anim<0.18:
+		if swing_hit_pending and swing_anim<_swing_dur*0.6:
 			swing_hit_pending=false
 			resolve_melee_hit()
 
@@ -4706,7 +5169,8 @@ func resolve_melee_hit():
 			candidates.append(ch)
 	var best_dist:=999.0
 	var best_to:=Vector3.ZERO
-	var rng:float=3.4+(0.4 if inv.trust>=5 else 0.0)
+	var heavy := heavy_swing_active
+	var rng:float=(3.4+(0.4 if inv.trust>=5 else 0.0))*(1.25 if heavy else 1.0)
 	for cand in candidates:
 		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
 		var toc:Vector3=cand.global_position-p.global_position
@@ -4717,51 +5181,57 @@ func resolve_melee_hit():
 			best_to=toc
 			target=cand
 	if target!=null:
-		if true:
-			hit=true
-			var to:=best_to
-			var dist:=best_dist
-			if horror: horror.blood_flash(0.35*melee_power())
-			# impact shake: brief violent rotational kick on the active camera
-			var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
-			if shake_cam:
-				var kx:float=0.035*melee_power()
-				var kz:float=(randf()-0.5)*0.05
-				shake_cam.rotation.x+=kx
-				shake_cam.rotation.z+=kz
-				set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
-				set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
-			set_meta("hitstop_t",0.07)
-			if not reduced_motion and p!=null and p.cam!=null:
-				if vm_base_fov<=0.0: vm_base_fov=p.cam.fov
-				vm_fov_kick=4.0
-			stamina=maxf(0.0,stamina-14.0)
-			if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
-				melee_player.stream=load("res://assets/audio/melee_hit.ogg")
-				melee_player.volume_db=-2.0
-				melee_player.pitch_scale=randf_range(0.9,1.08)
-				melee_player.play()
-			# repel: the figure recoils away from the player
-			if not has_meta("ghost_struck_once"):
-				set_meta("ghost_struck_once",true)
-				_delayed_guardian_barks()
-			var mult:=1.6
-			if rush_state==2:
-				mult=5.0
-				rush_state=0
-				rush_clock=randf_range(24.0,40.0)
-				rush_telegraphed=false
-				if canon_scene_exists("SYS-BOSS-WINDOW"): play_scene_barks("SYS-BOSS-WINDOW")
-				ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
-			var push:Vector3=to.normalized()*mult*melee_power()
-			target.global_position+=push
-			target.set_meta("flash_t",0.5)
-			if ui.inv_items.has("item_pipe"):
+		hit=true
+		var to:=best_to
+		var rush_counter := (rush_state == 2) or (heavy and rush_state == 1)
+		if horror: horror.blood_flash((0.50 if heavy else 0.35)*melee_power())
+		# impact shake: brief violent rotational kick on the active camera
+		var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
+		if shake_cam:
+			var kx:float=(0.052 if heavy else 0.035)*melee_power()
+			var kz:float=(randf()-0.5)*(0.08 if heavy else 0.05)
+			shake_cam.rotation.x+=kx
+			shake_cam.rotation.z+=kz
+			set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
+			set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
+		set_meta("hitstop_t",0.095 if (heavy or rush_counter) else 0.055)
+		if rpg_ui!=null: rpg_ui.flash_hit_confirm(heavy or rush_counter)
+		_spawn_hit_sparks(target.global_position + Vector3(0, 1.2, 0), heavy or rush_counter)
+		if not reduced_motion and p!=null and p.cam!=null:
+			vm_fov_kick=5.8 if heavy else 4.0
+		stamina=maxf(0.0,stamina-(18.0 if heavy else 14.0))
+		if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
+			melee_player.stream=load("res://assets/audio/melee_hit.ogg")
+			melee_player.volume_db=0.0 if heavy else -2.0
+			melee_player.pitch_scale=(0.82 if heavy else randf_range(0.9,1.08))
+			melee_player.play()
+		# repel: damped smooth knockback away from the player
+		if not has_meta("ghost_struck_once"):
+			set_meta("ghost_struck_once",true)
+			_delayed_guardian_barks()
+		var mult:=1.6*(1.75 if heavy else 1.0)
+		if rush_counter:
+			mult=5.0*(1.2 if heavy else 1.0)
+			rush_state=0
+			rush_clock=randf_range(24.0,40.0)
+			rush_telegraphed=false
+			if canon_scene_exists("SYS-BOSS-WINDOW"): play_scene_barks("SYS-BOSS-WINDOW")
+			ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
+		var push:Vector3=to.normalized()*mult*melee_power()
+		target.set_meta("knock_vel",push*8.8)
+		target.set_meta("knock_t",0.22)
+		if target not in _knockback_targets: _knockback_targets.append(target)
+		target.set_meta("flash_t",0.55 if heavy else 0.5)
+		if not rush_counter:
+			if heavy:
+				ui.say(t("ฟาดหนักเต็มแรง! เงามันกระเด็นถอยไปไกล","A crushing overhead blow — the figure reels far back!"))
+			elif ui.inv_items.has("item_pipe"):
 				ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))
 			elif ui.inv_items.has("item_knife"):
 				ui.say(t("คมมีดฟันผ่านเนื้อเย็นเหมือนตัดน้ำ แต่มันสะดุ้งถอย","The blade passes through cold flesh like cutting water — yet it flinches back."))
 			else:
 				ui.say(t("หมัดเปล่าๆ ผ่านเนื้อเย็นฉ่ำน้ำ มันสั่นแล้วถอยนิดหน่อย","Your bare fist passes through cold waterlogged flesh — it shudders back a step."))
+	heavy_swing_active = false
 	if not hit:
 		# feedback on a close whiff — without it the reach is unteachable
 		var nearest_miss:=999.0
@@ -4792,6 +5262,7 @@ func combat_action(action:String):
 		ui.say(t("ขิม: มายืนใกล้เสาระฆังก่อน","Khim: Come closer to the bell post."));return
 	if boatman.ring(boatman_view.to_local(p.global_position)):
 		if knock_audio:boatman_view.bell_strike.play()
+		if boatman_view!=null and boatman_view.has_method("play_bell_ring_vfx"): boatman_view.play_bell_ring_vfx()
 		if input_cfg!=null: input_cfg.rumble(0.65,0.85,0.28)
 		ui.say(t("เสียงระฆังตัดจังหวะ คนลากเรือปล่อยเชือก","The bell breaks his rhythm. His hands let go."))
 	elif boatman.outcome=="early":
@@ -4803,13 +5274,20 @@ func _physics_process(dt:float):
 	if inv.stage!="fight" or ui.modal:return
 	var prev:String=boatman.phase
 	var blocked:bool=boatman.braced
+	var evading_sweep:bool=(p!=null and p.has_method("is_evading") and p.is_evading() and boatman.phase=="sweep")
+	var prev_guard:float=boatman.guard_time
+	if evading_sweep: boatman.guard_time=maxf(boatman.guard_time,0.08)
 	boatman.tick(dt,boatman_view.to_local(p.global_position))
+	if evading_sweep and boatman.outcome=="guarded" and prev_guard<=0.0:
+		ui.say(t("ต้นกลิ้งหลบเชือกกวาดพ้น!","Ton rolls clean past the sweeping rope!"))
+	elif evading_sweep and not boatman.braced:
+		boatman.guard_time=prev_guard
 	if boatman.phase=="failed":
 		boatman_view.present("sweep",clampf((boatman_view.to_local(p.global_position).z-boatman.FRONT_NEAR)/(boatman.FRONT_FAR-boatman.FRONT_NEAR),0,1))
 		sheet("boatman_retry");return
 	boatman_view.present(boatman.phase,boatman.progress())
 	combat_hud()
-	if not blocked and boatman.braced:ui.say(t("ต้นยันเท้าไว้ เชือกผ่านแล้ว","Ton holds his footing. The rope passes."))
+	if not blocked and boatman.braced and not evading_sweep:ui.say(t("ต้นยันเท้าไว้ เชือกผ่านแล้ว","Ton holds his footing. The rope passes."))
 	if prev!="cleared" and inv.reveal_rope():
 		boatman_view.present_fixture(true)
 		sheet("boatman_rope")

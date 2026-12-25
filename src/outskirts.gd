@@ -14,8 +14,66 @@ const TowerGlb = preload("res://assets/models/props/loudspeaker_tower.glb")
 var _rng := RandomNumberGenerator.new()
 var villagers: Array = []
 
-func build(world: Node3D) -> void:
+var _meta_world: Node3D = null
+var _shared_vc_mat: StandardMaterial3D = null
+
+func _vc_mat() -> StandardMaterial3D:
+	if _shared_vc_mat == null:
+		_shared_vc_mat = StandardMaterial3D.new()
+		_shared_vc_mat.vertex_color_use_as_albedo = true
+		_shared_vc_mat.roughness = 0.90
+	return _shared_vc_mat
+
+func _st_box(st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color) -> void:
+	var h := size * 0.5
+	var c := [
+		Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z),
+		Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z),
+		Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z),
+	]
+	var faces := [
+		[4, 5, 6, 7, Vector3(0, 0, 1)],
+		[1, 0, 3, 2, Vector3(0, 0, -1)],
+		[5, 1, 2, 6, Vector3(1, 0, 0)],
+		[0, 4, 7, 3, Vector3(-1, 0, 0)],
+		[7, 6, 2, 3, Vector3(0, 1, 0)],
+		[0, 1, 5, 4, Vector3(0, -1, 0)],
+	]
+	var nb := xf.basis.orthonormalized()
+	for f in faces:
+		var n: Vector3 = nb * (f[4] as Vector3)
+		st.set_color(col)
+		st.set_normal(n)
+		for idx in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(xf * (c[f[idx]] as Vector3))
+
+func _st_box_p(st: SurfaceTool, pos: Vector3, size: Vector3, col: Color, ry: float = 0.0, rz: float = 0.0) -> void:
+	var b := Basis.IDENTITY
+	if ry != 0.0: b = b.rotated(Vector3.UP, ry)
+	if rz != 0.0: b = b.rotated(Vector3.FORWARD, rz)
+	_st_box(st, Transform3D(b, pos), size, col)
+
+func _st_cyl(st: SurfaceTool, pos: Vector3, r: float, h: float, col: Color, segs: int = 8) -> void:
+	var hy := h * 0.5
+	for i in segs:
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var p0 := Vector3(cos(a0) * r, -hy, sin(a0) * r) + pos
+		var p1 := Vector3(cos(a1) * r, -hy, sin(a1) * r) + pos
+		var p2 := Vector3(cos(a1) * r, hy, sin(a1) * r) + pos
+		var p3 := Vector3(cos(a0) * r, hy, sin(a0) * r) + pos
+		var n := Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5))
+		st.set_color(col); st.set_normal(n)
+		st.add_vertex(p0); st.add_vertex(p1); st.add_vertex(p2)
+		st.add_vertex(p0); st.add_vertex(p2); st.add_vertex(p3)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3(pos.x, pos.y + hy, pos.z))
+		st.add_vertex(p3); st.add_vertex(p2)
+
+func build(world: Node3D, meta_world: Node3D = null) -> void:
 	_rng.seed = 2547
+	_meta_world = meta_world if meta_world != null else world
 	_mountains(world)
 	_treeline(world)
 	_paddy_and_scrub(world)
@@ -68,6 +126,13 @@ func _dress_hall(node:Node3D,seed:int)->void:
 	var c:Vector3=bb.get_center()
 	var sx:float=bb.size.x; var sy:float=bb.size.y; var sz:float=bb.size.z
 	var wy:float=bb.position.y+sy*0.55
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_win := Color("#26343a")
+	var col_slat := Color("#7a6a52")
+	var col_sill := Color("#8a7a5e")
+	var col_trim := Color("#6a5a44")
+	var col_grime := Color("#4a4640")
 	# shuttered windows spaced along both long faces, louvered like Thai halls
 	var long_x:bool=sx>=sz
 	var span:float=(sx if long_x else sz)-2.0
@@ -84,132 +149,103 @@ func _dress_hall(node:Node3D,seed:int)->void:
 			else:
 				wp=Vector3(c.x+side*sx*0.5,wy,c.z+off)
 				wsize=Vector3(0.10,0.95,0.62)
-			_dbox(node,wp,wsize,"#26343a")
-			# louvers — three angled slats per window catch light differently
+			_st_box_p(st,wp,wsize,col_win)
 			for li in range(3):
 				var ly:float=wy-0.28+float(li)*0.28
 				var lp:Vector3=wp; lp.y=ly
 				if long_x:
 					lp.z+=side*0.04
-					_dbox(node,lp,Vector3(0.54,0.07,0.05),"#7a6a52")
+					_st_box_p(st,lp,Vector3(0.54,0.07,0.05),col_slat)
 				else:
 					lp.x+=side*0.04
-					_dbox(node,lp,Vector3(0.05,0.07,0.54),"#7a6a52")
-			# sill
+					_st_box_p(st,lp,Vector3(0.05,0.07,0.54),col_slat)
 			var sp:Vector3=wp; sp.y=wy-0.55
-			if long_x: sp.z+=side*0.05; _dbox(node,sp,Vector3(0.72,0.08,0.09),"#8a7a5e")
-			else: sp.x+=side*0.05; _dbox(node,sp,Vector3(0.09,0.08,0.72),"#8a7a5e")
+			if long_x: sp.z+=side*0.05; _st_box_p(st,sp,Vector3(0.72,0.08,0.09),col_sill)
+			else: sp.x+=side*0.05; _st_box_p(st,sp,Vector3(0.09,0.08,0.72),col_sill)
 	# corner trim boards — break the box silhouette edges
 	for cx2 in [-1,1]:
 		for cz2 in [-1,1]:
-			_dbox(node,Vector3(c.x+cx2*sx*0.5,bb.position.y+sy*0.5,c.z+cz2*sz*0.5),Vector3(0.14,sy*0.96,0.14),"#6a5a44")
+			_st_box_p(st,Vector3(c.x+cx2*sx*0.5,bb.position.y+sy*0.5,c.z+cz2*sz*0.5),Vector3(0.14,sy*0.96,0.14),col_trim)
 	# grimed rain streaks bleeding down from the roof line
 	for gi in range(3+seed%3):
 		var gx:float=c.x-sx*0.3+float((seed*7+gi*13)%int(maxf(sx*10.0,10.0)))*0.1*0.6
-		_dbox(node,Vector3(gx-sx*0.1,bb.position.y+sy*0.85,c.z+sz*0.5+0.02),Vector3(0.06+float(gi%2)*0.05,sy*0.5,0.03),"#4a4640")
+		_st_box_p(st,Vector3(gx-sx*0.1,bb.position.y+sy*0.85,c.z+sz*0.5+0.02),Vector3(0.06+float(gi%2)*0.05,sy*0.5,0.03),col_grime)
+	var trim_mi := MeshInstance3D.new()
+	trim_mi.name = "HallTrim"
+	trim_mi.mesh = st.commit()
+	trim_mi.material_override = _vc_mat()
+	node.add_child(trim_mi)
 
 func _grounds_dressing(world: Node3D) -> void:
-	# lived-in clutter on the temple and school grounds — bare packed earth around
-	# a lone hall is the strongest "empty procedural level" tell in the mid zones.
-	# everything is small, asymmetric, slightly worn: what a tended rural wat and a
-	# Ban Khlong Tan schoolyard actually accumulate over the years.
-	# --- temple grounds (hall at 7.5,-0.42,46 facing roughly west) ---
-	# stone lantern pair flanking the approach
+	# Batched temple & schoolyard clutter -> 1 single draw call instead of ~55.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for lx in [5.6, 8.9]:
-		# moss-dark weathered stone, not pale clean blocks — temple yard lanterns sit
-		# in rain and shade for decades
-		_dbox(world, Vector3(lx, 0.05, 42.6), Vector3(0.22, 0.5, 0.22), "#3f4438")
-		_dbox(world, Vector3(lx, 0.38, 42.6), Vector3(0.34, 0.16, 0.34), "#4a4e42")
-		_dbox(world, Vector3(lx, 0.56, 42.6), Vector3(0.2, 0.22, 0.2), "#363a30")
-		# mossy foot stones at the base break the stacked-primitive silhouette
-		_dbox(world, Vector3(lx + 0.16, -0.02, 42.72), Vector3(0.18, 0.1, 0.16), "#41463c")
-		_dbox(world, Vector3(lx - 0.14, -0.02, 42.5), Vector3(0.14, 0.08, 0.18), "#3a3f34")
-	# incense altar: low table, sand pot, stub ends of incense
-	_dbox(world, Vector3(5.0, -0.1, 44.2), Vector3(0.9, 0.4, 0.5), "#5c4f42")
-	_dbox(world, Vector3(5.0, 0.18, 44.2), Vector3(0.34, 0.22, 0.34), "#8a4f3c")
+		_st_box_p(st, Vector3(lx, 0.05, 42.6), Vector3(0.22, 0.5, 0.22), Color("#3f4438"))
+		_st_box_p(st, Vector3(lx, 0.38, 42.6), Vector3(0.34, 0.16, 0.34), Color("#4a4e42"))
+		_st_box_p(st, Vector3(lx, 0.56, 42.6), Vector3(0.2, 0.22, 0.2), Color("#363a30"))
+		_st_box_p(st, Vector3(lx + 0.16, -0.02, 42.72), Vector3(0.18, 0.1, 0.16), Color("#41463c"))
+		_st_box_p(st, Vector3(lx - 0.14, -0.02, 42.5), Vector3(0.14, 0.08, 0.18), Color("#3a3f34"))
+	_st_box_p(st, Vector3(5.0, -0.1, 44.2), Vector3(0.9, 0.4, 0.5), Color("#5c4f42"))
+	_st_box_p(st, Vector3(5.0, 0.18, 44.2), Vector3(0.34, 0.22, 0.34), Color("#8a4f3c"))
 	for ii in range(4):
-		_dbox(world, Vector3(4.94 + float(ii) * 0.045, 0.36, 44.16 + float(ii % 2) * 0.06), Vector3(0.015, 0.14, 0.015), "#3c3228")
-	# water jars by the east wall with a dipper
+		_st_box_p(st, Vector3(4.94 + float(ii) * 0.045, 0.36, 44.16 + float(ii % 2) * 0.06), Vector3(0.015, 0.14, 0.015), Color("#3c3228"))
+	var jar_cols := [Color("#4f5a5e"), Color("#5e5648"), Color("#4a4f42")]
 	for ji in range(3):
-		_dbox(world, Vector3(9.8 + float(ji) * 0.55, 0.0, 47.6 + float(ji % 2) * 0.2), Vector3(0.42, 0.62, 0.42), ["#4f5a5e", "#5e5648", "#4a4f42"][ji])
-	# broom leaning against the hall corner
-	_dbox(world, Vector3(9.35, 0.3, 43.3), Vector3(0.05, 0.9, 0.05), "#7a6a4e").rotation.z = 0.3
-	_dbox(world, Vector3(9.3, -0.05, 43.32), Vector3(0.14, 0.3, 0.1), "#a89058")
-	# sandals kicked off at the step base — pairs, not evenly spaced
+		_st_box_p(st, Vector3(9.8 + float(ji) * 0.55, 0.0, 47.6 + float(ji % 2) * 0.2), Vector3(0.42, 0.62, 0.42), jar_cols[ji])
+	_st_box_p(st, Vector3(9.35, 0.3, 43.3), Vector3(0.05, 0.9, 0.05), Color("#7a6a4e"), 0.0, 0.3)
+	_st_box_p(st, Vector3(9.3, -0.05, 43.32), Vector3(0.14, 0.3, 0.1), Color("#a89058"))
 	for si in range(4):
-		_dbox(world, Vector3(6.3 + float(si) * 0.3 + float(si % 2) * 0.07, -0.32, 43.7 + float(si % 2) * 0.12), Vector3(0.11, 0.05, 0.28), ["#6a5a48", "#4e4438"][si % 2])
-	# candle glow at the chedi base — temples keep small flames at the reliquary
-	var cl := OmniLight3D.new()
-	cl.light_color = Color("#ffb964")
-	cl.light_energy = 0.8
-	cl.omni_range = 3.2
-	cl.omni_attenuation = 1.6
-	cl.position = Vector3(10.9, 0.5, 45.6)
-	world.add_child(cl)
-	# temple grounds are read mostly at night — dressing invisible in darkness is
-	# dressing that doesn't exist. three low warm sources: the incense altar (a
-	# flame that never fully dies at a tended wat), the approach lanterns, and a
-	# hurricane lamp hung by the water jars.
+		_st_box_p(st, Vector3(6.3 + float(si) * 0.3 + float(si % 2) * 0.07, -0.32, 43.7 + float(si % 2) * 0.12), Vector3(0.11, 0.05, 0.28), Color("#6a5a48") if si % 2 == 0 else Color("#4e4438"))
+	# Consolidated 2 balanced warm unshadowed practicals (replaces 4 overlapping micro-lights)
 	var al := OmniLight3D.new()
-	al.light_color = Color("#ffab54")
-	al.light_energy = 0.9
-	al.omni_range = 3.6
-	al.omni_attenuation = 1.5
-	al.position = Vector3(5.0, 0.7, 44.2)
+	al.light_color = Color("#ffba62")
+	al.light_energy = 1.15
+	al.omni_range = 8.5
+	al.omni_attenuation = 1.35
+	al.shadow_enabled = false
+	al.position = Vector3(6.2, 1.3, 43.4)
 	world.add_child(al)
-	var pl := OmniLight3D.new()
-	pl.light_color = Color("#ffc978")
-	pl.light_energy = 0.75
-	pl.omni_range = 4.4
-	pl.omni_attenuation = 1.5
-	pl.position = Vector3(7.2, 0.9, 42.7)
-	world.add_child(pl)
 	var jl := OmniLight3D.new()
-	jl.light_color = Color("#e8c78e")
-	jl.light_energy = 0.6
-	jl.omni_range = 3.4
-	jl.omni_attenuation = 1.6
-	jl.position = Vector3(10.3, 0.9, 47.6)
+	jl.light_color = Color("#f0c888")
+	jl.light_energy = 0.95
+	jl.omni_range = 8.0
+	jl.omni_attenuation = 1.35
+	jl.shadow_enabled = false
+	jl.position = Vector3(10.4, 1.2, 46.8)
 	world.add_child(jl)
 	# --- schoolyard (school at 16.5,-0.42,55) ---
-	# flag pole with a small rain-heavy flag
-	_dbox(world, Vector3(13.2, 1.4, 51.6), Vector3(0.07, 3.6, 0.07), "#8a8578")
-	var flag := _dbox(world, Vector3(13.55, 2.9, 51.6), Vector3(0.62, 0.4, 0.03), "#8a2020")
-	flag.rotation.z = 0.12
-	# planting cans with straggly shrubs flanking the front — wide of the stair line
-	# so they never block the climb, and shaded deep olive so the door bulb doesn't
-	# light them up like neon cubes
+	_st_box_p(st, Vector3(13.2, 1.4, 51.6), Vector3(0.07, 3.6, 0.07), Color("#8a8578"))
+	_st_box_p(st, Vector3(13.55, 2.9, 51.6), Vector3(0.62, 0.4, 0.03), Color("#8a2020"), 0.0, 0.12)
 	for px2 in [13.9, 14.7, 18.4, 19.2]:
-		_dbox(world, Vector3(px2, -0.18, 52.15), Vector3(0.24, 0.32, 0.24), "#4e5248")
-		_dbox(world, Vector3(px2, 0.1, 52.15), Vector3(0.18, 0.3, 0.18), "#2e3d2a")
-	# water jar and dipper by the stairs
-	_dbox(world, Vector3(18.6, -0.05, 52.6), Vector3(0.46, 0.66, 0.46), "#4f5a5e")
-	# low bench under the big tree side
-	_dbox(world, Vector3(15.2, -0.16, 57.8), Vector3(1.4, 0.12, 0.4), "#6a5a48")
+		_st_box_p(st, Vector3(px2, -0.18, 52.15), Vector3(0.24, 0.32, 0.24), Color("#4e5248"))
+		_st_box_p(st, Vector3(px2, 0.1, 52.15), Vector3(0.18, 0.3, 0.18), Color("#2e3d2a"))
+	_st_box_p(st, Vector3(18.6, -0.05, 52.6), Vector3(0.46, 0.66, 0.46), Color("#4f5a5e"))
+	_st_box_p(st, Vector3(15.2, -0.16, 57.8), Vector3(1.4, 0.12, 0.4), Color("#6a5a48"))
 	for bx in [14.7, 15.7]:
-		_dbox(world, Vector3(bx, -0.34, 57.8), Vector3(0.12, 0.28, 0.34), "#54483c")
-	# school identity on the flat front wall: the name board every rural school
-	# nails over the door, plus children's poster work pinned along the wall —
-	# bare uniform planking is the zone's last big flat surface
-	_dbox(world, Vector3(16.5, 1.55, 52.62), Vector3(1.7, 0.34, 0.06), "#274a38")
-	_dbox(world, Vector3(16.5, 1.55, 52.65), Vector3(1.6, 0.26, 0.04), "#e8e2d0")
-	# pinboard posters at kid height, unevenly spaced, rain-curled colors
+		_st_box_p(st, Vector3(bx, -0.34, 57.8), Vector3(0.12, 0.28, 0.34), Color("#54483c"))
+	_st_box_p(st, Vector3(16.5, 1.55, 52.62), Vector3(1.7, 0.34, 0.06), Color("#274a38"))
+	_st_box_p(st, Vector3(16.5, 1.55, 52.65), Vector3(1.6, 0.26, 0.04), Color("#e8e2d0"))
+	var pcols := [Color("#b8543e"), Color("#3e6a8a"), Color("#c2a24a")]
 	for pi3 in range(3):
 		var posx: float = 14.6 + float(pi3) * 0.85 + float(pi3 % 2) * 0.2
-		var poster := _dbox(world, Vector3(posx, 1.05 + float(pi3 % 2) * 0.12, 52.6), Vector3(0.34, 0.44, 0.03), ["#b8543e", "#3e6a8a", "#c2a24a"][pi3])
-		poster.rotation.z = (float(pi3) - 1.0) * 0.06
-	# chalk hopscotch grid fading on the yard dirt — the human trace of a school
+		_st_box_p(st, Vector3(posx, 1.05 + float(pi3 % 2) * 0.12, 52.6), Vector3(0.34, 0.44, 0.03), pcols[pi3], 0.0, (float(pi3) - 1.0) * 0.06)
 	for hi in range(4):
-		_dbox(world, Vector3(15.4 + float(hi % 2) * 0.4, -0.395, 53.6 + float(hi) * 0.42), Vector3(0.36, 0.012, 0.38), "#c8c4b8")
-	# scattered sandals at the stair foot
+		_st_box_p(st, Vector3(15.4 + float(hi % 2) * 0.4, -0.395, 53.6 + float(hi) * 0.42), Vector3(0.36, 0.012, 0.38), Color("#c8c4b8"))
 	for si2 in range(3):
-		_dbox(world, Vector3(16.1 + float(si2) * 0.26, -0.3, 52.75 + float(si2 % 2) * 0.1), Vector3(0.11, 0.05, 0.27), "#5a4c3e")
-	# a dim bare bulb over the school door — rural schools leave one burning
+		_st_box_p(st, Vector3(16.1 + float(si2) * 0.26, -0.3, 52.75 + float(si2 % 2) * 0.1), Vector3(0.11, 0.05, 0.27), Color("#5a4c3e"))
+	var clutter := MeshInstance3D.new()
+	clutter.name = "GroundsClutter"
+	clutter.mesh = st.commit()
+	clutter.material_override = _vc_mat()
+	clutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(clutter)
 	var sl := OmniLight3D.new()
 	sl.light_color = Color("#ffd9a0")
-	sl.light_energy = 1.1
-	sl.omni_range = 4.5
-	sl.omni_attenuation = 1.5
+	sl.light_energy = 1.15
+	sl.omni_range = 7.5
+	sl.omni_attenuation = 1.4
+	sl.shadow_enabled = false
 	sl.position = Vector3(16.5, 1.9, 52.9)
 	world.add_child(sl)
 
@@ -279,82 +315,76 @@ func _districts(world: Node3D) -> void:
 	_dress_hall(school,7)
 	_weather_whites(school)
 	world.add_child(school)
-	# audit offender: the school reads as one monolithic shoebox on plain sticks.
-	# silhouette breaks in LOCAL space (they rotate with the building):
-	# X-braced stilts, roof-edge trim, a noticeboard, flag line, ground clutter.
-	var wood := _pboxmat(Color(0.20, 0.14, 0.09))
-	var wood2 := _pboxmat(Color(0.26, 0.19, 0.12))
-	# cross-braces: diagonal X pairs between front stilts
+	# Batched school exterior silhouette breaks (braces, trim, noticeboard, clutter, flag line) -> 1 draw call
+	var ext_st := SurfaceTool.new()
+	ext_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c_wood := Color(0.20, 0.14, 0.09)
+	var c_wood2 := Color(0.26, 0.19, 0.12)
+	var c_paper := Color(0.55, 0.52, 0.44)
+	var c_cloth := Color(0.4, 0.12, 0.10)
 	for bx in [-3.4, -1.2, 1.2, 3.4]:
-		var br1 := _pbox(school, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), wood)
-		br1.rotation.z = 0.62
-		var br2 := _pbox(school, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), wood2)
-		br2.rotation.z = -0.62
-	# roof edge trim: fascia board along the front eave
-	_pbox(school, Vector3(0, 3.62, 2.62), Vector3(9.3, 0.16, 0.06), wood2)
-	# noticeboard by the stair: posts + board + paper slips
-	_pcyl(school, Vector3(-3.1, 0.45, 3.1), 0.045, 0.9, wood)
-	_pcyl(school, Vector3(-2.3, 0.45, 3.1), 0.045, 0.9, wood)
-	_pbox(school, Vector3(-2.7, 0.78, 3.1), Vector3(0.9, 0.6, 0.05), wood2)
-	var paper := _pboxmat(Color(0.55, 0.52, 0.44))
-	_pbox(school, Vector3(-2.85, 0.8, 3.14), Vector3(0.2, 0.28, 0.012), paper, 0.05)
-	_pbox(school, Vector3(-2.55, 0.76, 3.14), Vector3(0.16, 0.22, 0.012), paper, -0.08)
-	# children's clutter: a ball and a sandal pair abandoned in the yard mud
-	var ball := MeshInstance3D.new()
-	var bmesh := SphereMesh.new(); bmesh.radius = 0.09; bmesh.height = 0.18
-	ball.mesh = bmesh
-	ball.material_override = _pboxmat(Color(0.35, 0.22, 0.12))
-	ball.position = Vector3(1.8, 0.09, 3.6)
-	school.add_child(ball)
-	_pbox(school, Vector3(-0.6, 0.03, 3.9), Vector3(0.09, 0.025, 0.24), _pboxmat(Color(0.3, 0.2, 0.1)), 0.4)
-	_pbox(school, Vector3(-0.45, 0.03, 4.0), Vector3(0.09, 0.025, 0.24), _pboxmat(Color(0.3, 0.2, 0.1)), 0.15)
-	# flag line from the roof corner: sagging cord with small cloth triangles
-	_pbox(school, Vector3(2.8, 2.6, 2.75), Vector3(0.02, 0.02, 2.2), wood, 0.35)
-	var clothm := _pboxmat(Color(0.4, 0.12, 0.10))
+		_st_box_p(ext_st, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), c_wood, 0.0, 0.62)
+		_st_box_p(ext_st, Vector3(bx, 0.62, 2.28), Vector3(0.07, 1.5, 0.05), c_wood2, 0.0, -0.62)
+	_st_box_p(ext_st, Vector3(0, 3.62, 2.62), Vector3(9.3, 0.16, 0.06), c_wood2)
+	_st_cyl(ext_st, Vector3(-3.1, 0.45, 3.1), 0.045, 0.9, c_wood)
+	_st_cyl(ext_st, Vector3(-2.3, 0.45, 3.1), 0.045, 0.9, c_wood)
+	_st_box_p(ext_st, Vector3(-2.7, 0.78, 3.1), Vector3(0.9, 0.6, 0.05), c_wood2)
+	_st_box_p(ext_st, Vector3(-2.85, 0.8, 3.14), Vector3(0.2, 0.28, 0.012), c_paper, 0.05)
+	_st_box_p(ext_st, Vector3(-2.55, 0.76, 3.14), Vector3(0.16, 0.22, 0.012), c_paper, -0.08)
+	_st_box_p(ext_st, Vector3(1.8, 0.09, 3.6), Vector3(0.17, 0.17, 0.17), Color(0.35, 0.22, 0.12), 0.4, 0.3)
+	_st_box_p(ext_st, Vector3(-0.6, 0.03, 3.9), Vector3(0.09, 0.025, 0.24), Color(0.3, 0.2, 0.1), 0.4)
+	_st_box_p(ext_st, Vector3(-0.45, 0.03, 4.0), Vector3(0.09, 0.025, 0.24), Color(0.3, 0.2, 0.1), 0.15)
+	_st_box_p(ext_st, Vector3(2.8, 2.6, 2.75), Vector3(0.02, 0.02, 2.2), c_wood, 0.35)
 	for fi in range(3):
-		_pbox(school, Vector3(2.35 + fi * 0.32, 2.45 - fi * 0.02, 2.75 + fi * 0.12), Vector3(0.16, 0.22, 0.015), clothm if fi % 2 == 0 else paper, 0.35)
+		_st_box_p(ext_st, Vector3(2.35 + fi * 0.32, 2.45 - fi * 0.02, 2.75 + fi * 0.12), Vector3(0.16, 0.22, 0.015), c_cloth if fi % 2 == 0 else c_paper, 0.35)
+	var ext_mi := MeshInstance3D.new()
+	ext_mi.name = "SchoolExteriorTrim"
+	ext_mi.mesh = ext_st.commit()
+	ext_mi.material_override = _vc_mat()
+	school.add_child(ext_mi)
 	# school walls: solid back+sides, front segments leave door/windows as walls too
 	_colbox(school, Vector3(-4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
 	_colbox(school, Vector3(4.5, 2.55, 0), Vector3(0.25, 3.0, 5.0))
 	_colbox(school, Vector3(0, 2.55, -2.5), Vector3(9.0, 3.0, 0.25))
 	_colbox(school, Vector3(-2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
 	_colbox(school, Vector3(2.9, 2.55, 2.5), Vector3(3.2, 3.0, 0.25))
-	# --- classroom interior (canon: teacher Yaem's room; the hall was an empty
-	# shell — door gap in the front wall but nothing inside and no way up) ---
-	# floor level in local space is ~1.05 (wall collision spans 1.05..4.05).
+	# Batched classroom interior -> 1 draw call culled past 24 m
+	var int_st := SurfaceTool.new()
+	int_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var fy := 1.08
-	var darkwood := _pboxmat(Color(0.16, 0.11, 0.07))
-	# blackboard on the back wall with a chalk rail and a faded lesson frame
-	_pbox(school, Vector3(0, fy + 1.15, -2.32), Vector3(3.4, 1.15, 0.06), _pboxmat(Color(0.10, 0.14, 0.11)))
-	_pbox(school, Vector3(0, fy + 0.55, -2.30), Vector3(3.4, 0.05, 0.09), darkwood)
-	_pbox(school, Vector3(-1.1, fy + 1.2, -2.28), Vector3(1.1, 0.02, 0.02), paper, 0.0)
-	_pbox(school, Vector3(0.8, fy + 1.05, -2.28), Vector3(0.7, 0.02, 0.02), paper, 0.0)
-	# teacher's desk + chair + a register book and ink pot
-	_pbox(school, Vector3(0, fy + 0.38, -1.55), Vector3(1.3, 0.07, 0.65), wood2)
+	var c_dark := Color(0.16, 0.11, 0.07)
+	_st_box_p(int_st, Vector3(0, fy + 1.15, -2.32), Vector3(3.4, 1.15, 0.06), Color(0.10, 0.14, 0.11))
+	_st_box_p(int_st, Vector3(0, fy + 0.55, -2.30), Vector3(3.4, 0.05, 0.09), c_dark)
+	_st_box_p(int_st, Vector3(-1.1, fy + 1.2, -2.28), Vector3(1.1, 0.02, 0.02), c_paper)
+	_st_box_p(int_st, Vector3(0.8, fy + 1.05, -2.28), Vector3(0.7, 0.02, 0.02), c_paper)
+	_st_box_p(int_st, Vector3(0, fy + 0.38, -1.55), Vector3(1.3, 0.07, 0.65), c_wood2)
 	for dx in [-0.55, 0.55]:
 		for dz in [-0.25, 0.25]:
-			_pbox(school, Vector3(dx, fy + 0.17, -1.55 + dz), Vector3(0.07, 0.36, 0.07), darkwood)
-	_pbox(school, Vector3(-0.3, fy + 0.44, -1.55), Vector3(0.3, 0.03, 0.22), paper, 0.12)
-	_pbox(school, Vector3(0.35, fy + 0.44, -1.6), Vector3(0.06, 0.05, 0.06), darkwood)
-	_pbox(school, Vector3(0, fy + 0.25, -2.05), Vector3(0.45, 0.05, 0.45), wood)
-	# student bench-desks: two columns of three, scarred shared planks
+			_st_box_p(int_st, Vector3(dx, fy + 0.17, -1.55 + dz), Vector3(0.07, 0.36, 0.07), c_dark)
+	_st_box_p(int_st, Vector3(-0.3, fy + 0.44, -1.55), Vector3(0.3, 0.03, 0.22), c_paper, 0.12)
+	_st_box_p(int_st, Vector3(0.35, fy + 0.44, -1.6), Vector3(0.06, 0.05, 0.06), c_dark)
+	_st_box_p(int_st, Vector3(0, fy + 0.25, -2.05), Vector3(0.45, 0.05, 0.45), c_wood)
 	for row in range(3):
 		for col in [-1.6, 1.6]:
 			var dz2 := -0.4 + row * 1.05
-			_pbox(school, Vector3(col, fy + 0.32, dz2), Vector3(1.5, 0.06, 0.45), wood2, (row - 1) * 0.02)
-			_pbox(school, Vector3(col, fy + 0.14, dz2 + 0.42), Vector3(1.5, 0.05, 0.28), wood)
+			_st_box_p(int_st, Vector3(col, fy + 0.32, dz2), Vector3(1.5, 0.06, 0.45), c_wood2, (row - 1) * 0.02)
+			_st_box_p(int_st, Vector3(col, fy + 0.14, dz2 + 0.42), Vector3(1.5, 0.05, 0.28), c_wood)
 			for lx in [-0.6, 0.6]:
-				_pbox(school, Vector3(col + lx, fy + 0.15, dz2), Vector3(0.06, 0.32, 0.06), darkwood)
-	# wall clutter: a king portrait frame, alphabet poster, small shelf with books
-	_pbox(school, Vector3(0, fy + 2.0, -2.33), Vector3(0.5, 0.65, 0.05), darkwood)
-	_pbox(school, Vector3(0, fy + 2.0, -2.30), Vector3(0.4, 0.55, 0.02), _pboxmat(Color(0.5, 0.42, 0.3)))
-	_pbox(school, Vector3(-4.32, fy + 1.3, 0.5), Vector3(0.04, 0.8, 0.6), paper, 0.0)
-	_pbox(school, Vector3(4.32, fy + 0.9, -0.8), Vector3(0.25, 0.06, 1.2), wood)
+				_st_box_p(int_st, Vector3(col + lx, fy + 0.15, dz2), Vector3(0.06, 0.32, 0.06), c_dark)
+	_st_box_p(int_st, Vector3(0, fy + 2.0, -2.33), Vector3(0.5, 0.65, 0.05), c_dark)
+	_st_box_p(int_st, Vector3(0, fy + 2.0, -2.30), Vector3(0.4, 0.55, 0.02), Color(0.5, 0.42, 0.3))
+	_st_box_p(int_st, Vector3(-4.32, fy + 1.3, 0.5), Vector3(0.04, 0.8, 0.6), c_paper)
+	_st_box_p(int_st, Vector3(4.32, fy + 0.9, -0.8), Vector3(0.25, 0.06, 1.2), c_wood)
 	for bk in range(4):
-		_pbox(school, Vector3(4.32, fy + 1.02, -1.25 + bk * 0.28), Vector3(0.18, 0.2, 0.05), clothm if bk % 2 == 0 else paper)
-	# entry ramp: the hall sits on stilts ~1.4m above the yard; without this the
-	# doorway was unreachable. world-space ramp collision + climb point, matching
-	# the stilt-house pattern in khlong_tan.gd.
+		_st_box_p(int_st, Vector3(4.32, fy + 1.02, -1.25 + bk * 0.28), Vector3(0.18, 0.2, 0.05), c_cloth if bk % 2 == 0 else c_paper)
+	var int_mi := MeshInstance3D.new()
+	int_mi.name = "SchoolInterior"
+	int_mi.mesh = int_st.commit()
+	int_mi.material_override = _vc_mat()
+	int_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	int_mi.visibility_range_end = 24.0
+	school.add_child(int_mi)
+	var wood2 := _pboxmat(c_wood2)
 	var door_local := Vector3(0, 1.05, 2.5)
 	var lipw: Vector3 = school.global_transform * door_local
 	var facing: Vector3 = (school.global_transform.basis * Vector3(0, 0, 1))
@@ -374,13 +404,13 @@ func _districts(world: Node3D) -> void:
 	var rbox2 := BoxShape3D.new(); rbox2.size = Vector3(1.6, 0.1, slope_len2)
 	rcs2.shape = rbox2
 	ramp_body.add_child(rcs2)
-	# visible wooden ramp planks over the collision
 	var rvis := _pbox(world, ramp_body.global_position + Vector3(0, 0.06, 0), Vector3(1.5, 0.05, slope_len2), wood2)
 	rvis.rotation.y = yaw2
 	rvis.rotation.x = ramp_body.rotation.x
-	var cp2: Array = world.get_meta("climb_points", [])
+	var mw: Node3D = _meta_world if _meta_world != null else world
+	var cp2: Array = mw.get_meta("climb_points", [])
 	cp2.append({"foot": footw + Vector3(0, 0.1, 0), "lip": lipw + Vector3(0, 0.1, 0), "in": lipw - facing * 1.6})
-	world.set_meta("climb_points", cp2)
+	mw.set_meta("climb_points", cp2)
 	# pump house west of the sluice, its pipe reaching the canal
 	var pump: Node3D = PumpGlb.instantiate()
 	pump.position = Vector3(-12.5, -0.35, -6.0)
@@ -985,9 +1015,10 @@ var fireflies: Array = []
 var fish: Array = []
 var pray_npc: Node3D = null
 
+var _ff_mm: MultiMesh = null
+
 func build_atmosphere(world: Node3D) -> void:
-	# clusters: canal lane + temple/school fields + west pump paddies — the empty
-	# outskirts read alive at night instead of dead black
+	# clusters: canal lane + temple/school fields + west pump paddies (40 specks -> 1 MultiMesh draw call)
 	var clusters := [
 		[Vector3(-2.8, 0.5, 27.0), Vector3(0.9, 0.6, 9.0), 14],
 		[Vector3(10.0, 0.7, 48.0), Vector3(6.0, 0.8, 6.0), 16],
@@ -995,20 +1026,26 @@ func build_atmosphere(world: Node3D) -> void:
 	]
 	var total:int=0
 	for cl in clusters: total+=cl[2]
+	_ff_mm = MultiMesh.new()
+	_ff_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var sm := SphereMesh.new(); sm.radius = 0.028; sm.height = 0.056; sm.radial_segments = 6; sm.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.92, 1.0, 0.42)
+	sm.material = mat
+	_ff_mm.mesh = sm
+	_ff_mm.instance_count = total
 	for i in total:
 		var cl:Array=clusters[i%clusters.size()]
 		var ctr:Vector3=cl[0]; var ext:Vector3=cl[1]
-		var f := MeshInstance3D.new()
-		var sm := SphereMesh.new(); sm.radius = 0.025; sm.height = 0.05
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.9, 1.0, 0.35)
-		mat.emission_enabled = true
-		mat.emission = Color(0.75, 0.95, 0.25)
-		mat.emission_energy_multiplier = 2.2
-		sm.material = mat; f.mesh = sm
-		f.position = ctr+Vector3(_rng.randf_range(-ext.x,ext.x),_rng.randf_range(-ext.y*0.5,ext.y),_rng.randf_range(-ext.z,ext.z))
-		world.add_child(f)
-		fireflies.append({"n": f, "seed": _rng.randf() * 100.0, "base": f.position})
+		var bp:Vector3 = ctr+Vector3(_rng.randf_range(-ext.x,ext.x),_rng.randf_range(-ext.y*0.5,ext.y),_rng.randf_range(-ext.z,ext.z))
+		_ff_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, bp))
+		fireflies.append({"idx": i, "seed": _rng.randf() * 100.0, "base": bp})
+	var ff_mmi := MultiMeshInstance3D.new()
+	ff_mmi.name = "Outskirts_fireflies"
+	ff_mmi.multimesh = _ff_mm
+	ff_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(ff_mmi)
 	for i in 3:
 		var b := MeshInstance3D.new()
 		var bm := BoxMesh.new(); bm.size = Vector3(0.05, 0.03, 0.16)
@@ -1101,8 +1138,6 @@ func tick(dt: float) -> void:
 			t = 0.0
 			leg = (leg + 1) % route.size()
 			v.set_meta("leg", leg)
-			# organic rhythm: villagers stop at points of interest — haggling, resting,
-			# watching the rain. the longer pauses read as errands, not patrol loops.
 			var ph: float = float((leg * 7 + int(v.get_meta("speed") * 100)) % 13) / 13.0
 			if ph < 0.45:
 				v.set_meta("pause_left", 1.2 + ph * 9.0)
@@ -1127,11 +1162,13 @@ var ff_clock:=0.0
 
 func tick_atmosphere(dt:float):
 	ff_clock+=dt
-	for f in fireflies:
-		var n:Node3D=f["n"]
-		var sd:float=f["seed"]
-		n.position=f["base"]+Vector3(sin(ff_clock*0.7+sd)*0.5,sin(ff_clock*1.3+sd*2.0)*0.22,cos(ff_clock*0.5+sd)*0.5)
-		n.visible=(sin(ff_clock*2.2+sd*3.0)>-0.35)
+	if _ff_mm != null:
+		for f in fireflies:
+			var sd:float=f["seed"]
+			var on:bool=(sin(ff_clock*2.2+sd*3.0)>-0.35)
+			var p0:Vector3 = (f["base"] as Vector3) + Vector3(sin(ff_clock*0.7+sd)*0.5,sin(ff_clock*1.3+sd*2.0)*0.22,cos(ff_clock*0.5+sd)*0.5)
+			var sc:float = 1.0 if on else 0.0
+			_ff_mm.set_instance_transform(int(f["idx"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sc), p0))
 	for fs in fish:
 		fs["t"]-=dt
 		if fs["t"]<=0.0 and fs["phase"]<=0.0:

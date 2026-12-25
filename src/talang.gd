@@ -42,9 +42,10 @@ func _solid(parent: Node3D, pos: Vector3, size: Vector3) -> void:
 
 func build(world: Node3D) -> void:
 	_rng.seed = 2547
-	var root := Node3D.new()
-	root.name = "TaLang"
-	world.add_child(root)
+	var root: Node3D = self if (get_parent() == world and name == "TaLang") else Node3D.new()
+	if root != self:
+		root.name = "TaLang"
+		world.add_child(root)
 	var _ds: Shader = load("res://assets/shaders/detail_surface.gdshader") if ResourceLoader.exists("res://assets/shaders/detail_surface.gdshader") else null
 	var _mk_mat := func(col: Color, pw: float = 0.0, rgh: float = 0.88) -> Material:
 		if _ds != null:
@@ -91,12 +92,24 @@ void fragment(){
 	wp.name = "TaLang_current"
 	wp.position = Vector3(2.0, -0.38, 55.0)
 	root.add_child(wp)
-	# textured mud embankments sloping into canal
+	# Batched textured mud embankments sloping into canal (42 boxes -> 1 draw call)
+	var bmm := MultiMesh.new()
+	var bmesh := BoxMesh.new(); bmesh.size = Vector3(1.8, 0.3, 4.2)
+	bmm.transform_format = MultiMesh.TRANSFORM_3D
+	bmm.mesh = bmesh
+	var bcount := 0
+	for bz in range(14, 98, 4): bcount += 2
+	bmm.instance_count = bcount
+	var bi_idx := 0
 	for bz in range(14, 98, 4):
-		var west := _pbox(root, Vector3(0.6, -0.5, float(bz)), Vector3(1.8, 0.3, 4.2), mudm)
-		west.rotation.z = 0.28
-		var east := _pbox(root, Vector3(6.3, -0.5, float(bz)), Vector3(1.8, 0.3, 4.2), mudm)
-		east.rotation.z = -0.28
+		bmm.set_instance_transform(bi_idx, Transform3D(Basis.IDENTITY.rotated(Vector3.FORWARD, 0.28), Vector3(0.6, -0.5, float(bz))))
+		bmm.set_instance_transform(bi_idx + 1, Transform3D(Basis.IDENTITY.rotated(Vector3.FORWARD, -0.28), Vector3(6.3, -0.5, float(bz))))
+		bi_idx += 2
+	var banks := MultiMeshInstance3D.new()
+	banks.name = "TaLang_banks"
+	banks.multimesh = bmm
+	banks.material_override = mudm
+	root.add_child(banks)
 	_solid(root, Vector3(-0.9, -0.2, 55.0), Vector3(0.4, 1.6, 84.0))
 
 	var place_glb := func(parent: Node3D, path: String, pos: Vector3, ry: float = 0.0, node_name: String = "", sc: float = 1.0) -> Node3D:
@@ -186,23 +199,33 @@ void fragment(){
 	place_glb.call(root, "res://assets/models/props/pbd_zinc_barricade.glb", Vector3(11.6, -0.42, 79.8), -1.35, "", 0.9)
 	for bp in [Vector3(5.9, -0.42, 69.2), Vector3(5.8, -0.42, 78.6), Vector3(5.9, -0.42, 86.2), Vector3(1.1, -0.42, 72.0), Vector3(1.0, -0.42, 80.5)]:
 		place_glb.call(root, "res://assets/models/props/pbd_boulder_cluster.glb", bp, bp.z * 0.7, "", 0.95)
-	# Overhead glowing warm string-lights linking pier poles
+	# Overhead glowing warm string-lights linking pier poles (18 meshes -> 2 MultiMeshInstance3Ds)
 	var wire_m := _pboxmat(Color("#1d2426"))
 	var bulb_m := StandardMaterial3D.new()
 	bulb_m.albedo_color = Color("#ffe088")
 	bulb_m.emission_enabled = true
 	bulb_m.emission = Color("#ffb64c")
 	bulb_m.emission_energy_multiplier = 2.4
+	var b_mm := MultiMesh.new(); b_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var b_sp := SphereMesh.new(); b_sp.radius = 0.08; b_sp.height = 0.16; b_sp.radial_segments = 8; b_sp.rings = 4
+	b_mm.mesh = b_sp; b_mm.instance_count = 9
+	var w_mm := MultiMesh.new(); w_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var w_bx := BoxMesh.new(); w_bx.size = Vector3(0.02, 0.02, 1.75)
+	w_mm.mesh = w_bx; w_mm.instance_count = 9
 	for bi in range(9):
 		var t := float(bi) / 8.0
 		var bz := lerpf(68.4, 81.8, t)
 		var sag := sin(t * PI) * 0.65
-		var bpos := Vector3(6.25, 3.6 - sag, bz)
-		var bm := MeshInstance3D.new()
-		var sp := SphereMesh.new(); sp.radius = 0.08; sp.height = 0.16; sp.radial_segments = 8; sp.rings = 4
-		bm.mesh = sp; bm.material_override = bulb_m; bm.position = bpos
-		root.add_child(bm)
-		_pbox(root, Vector3(6.25, 3.68 - sag, bz), Vector3(0.02, 0.02, 1.75), wire_m)
+		b_mm.set_instance_transform(bi, Transform3D(Basis.IDENTITY, Vector3(6.25, 3.6 - sag, bz)))
+		w_mm.set_instance_transform(bi, Transform3D(Basis.IDENTITY, Vector3(6.25, 3.68 - sag, bz)))
+	var b_mmi := MultiMeshInstance3D.new()
+	b_mmi.name = "TaLang_FestoonBulbs"; b_mmi.multimesh = b_mm; b_mmi.material_override = bulb_m
+	b_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(b_mmi)
+	var w_mmi := MultiMeshInstance3D.new()
+	w_mmi.name = "TaLang_FestoonWires"; w_mmi.multimesh = w_mm; w_mmi.material_override = wire_m
+	w_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(w_mmi)
 	# Broad warm unshadowed practical lights along Ta Lang pier, sheds, and sacred teak tree
 	for pl_cfg in [
 		[Vector3(5.0, 3.2, 68.5), Color("#ffbf6a"), 1.55, 13.0],

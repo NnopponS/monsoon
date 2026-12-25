@@ -87,8 +87,8 @@ func setup() -> void:
 	var outskirts=load("res://src/outskirts.gd").new()
 	outskirts.name="Outskirts"
 	add_child(outskirts)
-	outskirts.build(self)
-	if outskirts.has_method("build_atmosphere"): outskirts.build_atmosphere(self)
+	outskirts.build(outskirts, self)
+	if outskirts.has_method("build_atmosphere"): outskirts.build_atmosphere(outskirts)
 	var talang=load("res://src/talang.gd").new()
 	talang.name="TaLang"
 	add_child(talang)
@@ -926,156 +926,201 @@ func _lbox(parent:Node3D,p:Vector3,size:Vector3,mat:String,ry:float=0.0,rx:float
 	mi.material_override=_mat(mat); mi.position=p; mi.rotation.y=ry; mi.rotation.x=rx
 	parent.add_child(mi); return mi
 
+var _shared_vc_mat: StandardMaterial3D = null
+var _shared_lit_win_mat: StandardMaterial3D = null
+var _shared_grime_mat: StandardMaterial3D = null
+var _house_mat_cache: Dictionary = {}
+
+func _get_vc_mat() -> StandardMaterial3D:
+	if _shared_vc_mat == null:
+		_shared_vc_mat = StandardMaterial3D.new()
+		_shared_vc_mat.vertex_color_use_as_albedo = true
+		_shared_vc_mat.roughness = 0.88
+	return _shared_vc_mat
+
+func _get_lit_win_mat() -> StandardMaterial3D:
+	if _shared_lit_win_mat == null:
+		_shared_lit_win_mat = StandardMaterial3D.new()
+		_shared_lit_win_mat.albedo_color = Color("#b06824")
+		_shared_lit_win_mat.emission_enabled = true
+		_shared_lit_win_mat.emission = Color("#f0a442")
+		_shared_lit_win_mat.emission_energy_multiplier = 1.35
+	return _shared_lit_win_mat
+
+func _get_grime_mat() -> StandardMaterial3D:
+	if _shared_grime_mat == null:
+		_shared_grime_mat = StandardMaterial3D.new()
+		_shared_grime_mat.albedo_color = Color(0.05, 0.045, 0.04, 0.42)
+		_shared_grime_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shared_grime_mat.roughness = 1.0
+		_shared_grime_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _shared_grime_mat
+
+func _st_box(st: SurfaceTool, pos: Vector3, size: Vector3, col: Color, ry: float = 0.0, rx: float = 0.0) -> void:
+	var b := Basis.IDENTITY
+	if ry != 0.0: b = b.rotated(Vector3.UP, ry)
+	if rx != 0.0: b = b.rotated(Vector3.RIGHT, rx)
+	var xf := Transform3D(b, pos)
+	var h := size * 0.5
+	var c := [
+		Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z),
+		Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z),
+		Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z),
+	]
+	var faces := [
+		[4, 5, 6, 7, Vector3(0, 0, 1)],
+		[1, 0, 3, 2, Vector3(0, 0, -1)],
+		[5, 1, 2, 6, Vector3(1, 0, 0)],
+		[0, 4, 7, 3, Vector3(-1, 0, 0)],
+		[7, 6, 2, 3, Vector3(0, 1, 0)],
+		[0, 1, 5, 4, Vector3(0, -1, 0)],
+	]
+	for f in faces:
+		var n: Vector3 = b * (f[4] as Vector3)
+		st.set_color(col); st.set_normal(n)
+		for idx in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(xf * (c[f[idx]] as Vector3))
+
+func _st_cyl(st: SurfaceTool, pos: Vector3, r: float, h: float, col: Color, taper: float = 1.0, rot_z: float = 0.0, segs: int = 8) -> void:
+	var b := Basis.IDENTITY if rot_z == 0.0 else Basis.IDENTITY.rotated(Vector3.FORWARD, rot_z)
+	var hy := h * 0.5
+	var rt := r * taper
+	for i in segs:
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var p0 := pos + b * Vector3(cos(a0) * r, -hy, sin(a0) * r)
+		var p1 := pos + b * Vector3(cos(a1) * r, -hy, sin(a1) * r)
+		var p2 := pos + b * Vector3(cos(a1) * rt, hy, sin(a1) * rt)
+		var p3 := pos + b * Vector3(cos(a0) * rt, hy, sin(a0) * rt)
+		var n := b * Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5))
+		st.set_color(col); st.set_normal(n)
+		st.add_vertex(p0); st.add_vertex(p1); st.add_vertex(p2)
+		st.add_vertex(p0); st.add_vertex(p2); st.add_vertex(p3)
+		st.set_normal(b * Vector3.UP)
+		st.add_vertex(pos + b * Vector3(0, hy, 0)); st.add_vertex(p3); st.add_vertex(p2)
+
 func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int) -> void:
-	# shuttered windows + repair patch boards, in house-local space (-z is the front)
+	# Batched into HouseTrim + HouseLitWindows + HouseGrime (max 3 draws vs ~22).
 	var hw:float=vw/2.0; var hd:float=vd/2.0
 	var wy:float=vfh+vwh*0.58
 	var seed:int=variant*17+3
-	# front windows flanking the door — some shuttered closed, some open dark
+	var st_trim := SurfaceTool.new(); st_trim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_lit := SurfaceTool.new(); st_lit.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_grime := SurfaceTool.new(); st_grime.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_lit := false
+	var c_ink := Color.from_string(C["ink"], Color.DARK_SLATE_GRAY)
+	var c_teak := Color.from_string(C["teak"], Color.SADDLE_BROWN)
+	var c_wood := Color.from_string(C["wood"], Color.SIENNA)
+	var c_faded := Color.from_string(C["faded"], Color.DARK_SLATE_GRAY)
+	var c_rail := Color.from_string(C["rail"], Color.BURLYWOOD)
+	var pmats:Array=[c_faded,c_rail,c_wood]
 	for wx in [-hw*0.52, hw*0.78]:
 		if absf(wx-0.9)<0.75: continue
 		var lit:bool=(seed+int(wx*10))%2==1 or (seed+variant)%3==0
 		if lit:
-			var wm:=StandardMaterial3D.new()
-			wm.albedo_color=Color("#b06824")
-			wm.emission_enabled=true
-			wm.emission=Color("#f0a442")
-			wm.emission_energy_multiplier=1.35
-			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.46,0.58,0.05),wm)
+			_st_box(st_lit,Vector3(wx,wy,-hd-0.01),Vector3(0.46,0.58,0.05),Color.WHITE)
+			has_lit = true
 		else:
-			_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
-		for fx in [-0.33,0.33]: _lbox(h,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),"teak")
-		_lbox(h,Vector3(wx,wy+0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
-		_lbox(h,Vector3(wx,wy-0.4,-hd-0.02),Vector3(0.73,0.07,0.07),"teak")
+			_st_box(st_trim,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),c_ink)
+		for fx in [-0.33,0.33]: _st_box(st_trim,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),c_teak)
+		_st_box(st_trim,Vector3(wx,wy+0.4,-hd-0.02),Vector3(0.73,0.07,0.07),c_teak)
+		_st_box(st_trim,Vector3(wx,wy-0.4,-hd-0.02),Vector3(0.73,0.07,0.07),c_teak)
 		if (seed+int(wx*10))%3==0:
-			# open shutter hinged outward — catches light, breaks the flat plane
-			_lbox(h,Vector3(wx+0.44,wy,-hd-0.16),Vector3(0.5,0.72,0.03),"faded",0.5)
+			_st_box(st_trim,Vector3(wx+0.44,wy,-hd-0.16),Vector3(0.5,0.72,0.03),c_faded,0.5)
 		else:
-			_lbox(h,Vector3(wx,wy,-hd-0.03),Vector3(0.5,0.66,0.02),"wood")
-	# one side window per house, alternating sides
+			_st_box(st_trim,Vector3(wx,wy,-hd-0.03),Vector3(0.5,0.66,0.02),c_wood)
 	var sx:float=hw if variant%2==0 else -hw
-	_lbox(h,Vector3(sx+ (0.01 if variant%2==0 else -0.01),wy,0.2),Vector3(0.05,0.62,0.5),"ink")
-	_lbox(h,Vector3(sx,wy,0.2),Vector3(0.04,0.56,0.44),"wood")
-	# repair patches: replacement planks nailed over the walls, mismatched timber
-	var pmats:Array=["faded","rail","wood"]
+	_st_box(st_trim,Vector3(sx+(0.01 if variant%2==0 else -0.01),wy,0.2),Vector3(0.05,0.62,0.5),c_ink)
+	_st_box(st_trim,Vector3(sx,wy,0.2),Vector3(0.04,0.56,0.44),c_wood)
 	for pi2 in range(2+variant%2):
 		var px:float=-hw+0.6+float((seed+pi2*41)%int(vw*10))/10.0*0.8
 		var pz:float=hd+0.02
 		var pw:float=0.16+float((seed+pi2*13)%3)*0.05
-		_lbox(h,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
-	# audit offender: at arm's length the wall band reads as one flat printed plane.
-	# real Thai timber walls show batten strips over plank seams, rain grime
-	# bleeding down from sills, and heavier corner posts — all shallow relief that
-	# catches the lantern light and breaks the plane.
-	# corner posts: heavier timber at both front corners, full wall height
+		_st_box(st_trim,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
 	for cx2 in [-hw+0.05, hw-0.05]:
-		_lbox(h,Vector3(cx2,vfh+vwh*0.5,-hd-0.015),Vector3(0.11,vwh,0.075),"teak")
-	# batten strips over plank seams across the front face, skipping the door span
+		_st_box(st_trim,Vector3(cx2,vfh+vwh*0.5,-hd-0.015),Vector3(0.11,vwh,0.075),c_teak)
 	var bx:float=-hw+0.42
 	while bx<hw-0.2:
 		if absf(bx-0.9)>0.62:
-			_lbox(h,Vector3(bx,vfh+vwh*0.5,-hd-0.008),Vector3(0.045,vwh*0.96,0.03),"wood")
+			_st_box(st_trim,Vector3(bx,vfh+vwh*0.5,-hd-0.008),Vector3(0.045,vwh*0.96,0.03),c_wood)
 		bx+=0.42+float((seed+int(bx*20))%3)*0.07
-	# rain grime: thin dark streaks bleeding down from each window sill and the
-	# wall base — translucent dark boxes, no texture work needed
-	var gm:=StandardMaterial3D.new()
-	gm.albedo_color=Color(0.05,0.045,0.04,0.42)
-	gm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.roughness=1.0
-	gm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var trim_mi := MeshInstance3D.new()
+	trim_mi.name = "HouseTrim"
+	trim_mi.mesh = st_trim.commit()
+	trim_mi.material_override = _get_vc_mat()
+	h.add_child(trim_mi)
+	if has_lit:
+		var lit_mi := MeshInstance3D.new()
+		lit_mi.name = "HouseLitWindows"
+		lit_mi.mesh = st_lit.commit()
+		lit_mi.material_override = _get_lit_win_mat()
+		lit_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		h.add_child(lit_mi)
 	for wx2 in [-hw*0.52, hw*0.78]:
 		if absf(wx2-0.9)<0.75: continue
-		var streak:=MeshInstance3D.new()
-		var sm:=BoxMesh.new(); sm.size=Vector3(0.5,vwh*0.42,0.012)
-		streak.mesh=sm; streak.material_override=gm
-		streak.position=Vector3(wx2+0.05,wy-vwh*0.32,-hd-0.004)
-		h.add_child(streak)
-	# damp wicking up from the ground line along the whole front
-	var base_streak:=MeshInstance3D.new()
-	var bm2:=BoxMesh.new(); bm2.size=Vector3(vw*0.94,vwh*0.2,0.012)
-	base_streak.mesh=bm2; base_streak.material_override=gm
-	base_streak.position=Vector3(0,vfh+vwh*0.1,-hd-0.004)
-	h.add_child(base_streak)
+		_st_box(st_grime,Vector3(wx2+0.05,wy-vwh*0.32,-hd-0.004),Vector3(0.5,vwh*0.42,0.012),Color.WHITE)
+	_st_box(st_grime,Vector3(0,vfh+vwh*0.1,-hd-0.004),Vector3(vw*0.94,vwh*0.2,0.012),Color.WHITE)
+	var gm_mi := MeshInstance3D.new()
+	gm_mi.name = "HouseGrime"
+	gm_mi.mesh = st_grime.commit()
+	gm_mi.material_override = _get_grime_mat()
+	gm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.add_child(gm_mi)
 
-func _ibox(parent:Node3D,pos:Vector3,size:Vector3,col:Color,rot_y:float=0.0) -> MeshInstance3D:
-	var mi:=MeshInstance3D.new()
-	var bm:=BoxMesh.new(); bm.size=size
-	mi.mesh=bm
-	var m:=StandardMaterial3D.new(); m.albedo_color=col; m.roughness=0.9
-	mi.set_surface_override_material(0,m)
-	mi.position=pos
-	mi.rotation.y=rot_y
-	parent.add_child(mi)
-	return mi
-
-func _icyl(parent:Node3D,pos:Vector3,r:float,h:float,col:Color,taper:float=1.0) -> MeshInstance3D:
-	var mi:=MeshInstance3D.new()
-	var cm:=CylinderMesh.new(); cm.top_radius=r*taper; cm.bottom_radius=r; cm.height=h; cm.radial_segments=10
-	mi.mesh=cm
-	var m:=StandardMaterial3D.new(); m.albedo_color=col; m.roughness=0.9
-	mi.set_surface_override_material(0,m)
-	mi.position=pos
-	parent.add_child(mi)
-	return mi
-
-func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,vporch:float,variant:int) -> void:
-	# a climbed house full of nothing was the strongest "unfinished" read in the game:
-	# every enterable stilt house gets real furniture in the instance's local space —
-	# a low table under the loot anchor, a cabinet under the other, sleeping mat,
-	# kitchen corner, shelf — arranged deterministically per variant.
+func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:int) -> void:
+	# Batched into 1 single cullable HouseInterior mesh per house (was ~48 meshes!).
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wood:=Color("#4a3a28")
 	var wood2:=Color("#5c4a34")
 	var wooddark:=Color("#382c1e")
 	var matgrass:=Color("#6a5c38")
 	var hw:float=vw/2.0
 	var hd:float=vd/2.0
-	var fl:float=vfh  # floor plane in local space
-	# --- low table under loot_table anchor (-1.2, fl+0.82, -0.3): top at ~fl+0.78
+	var fl:float=vfh
 	var trot:float=float((variant*29)%7-3)*0.04
-	_ibox(h,Vector3(-1.2,fl+0.76,-0.3),Vector3(0.95,0.05,0.6),wood2,trot)
+	_st_box(st,Vector3(-1.2,fl+0.76,-0.3),Vector3(0.95,0.05,0.6),wood2,trot)
 	for lx in [-0.4,0.4]:
 		for lz in [-0.24,0.24]:
-			_ibox(h,Vector3(-1.2+lx,fl+0.38,-0.3+lz),Vector3(0.06,0.74,0.06),wood,trot)
-	# small things ON the table so the surface reads lived-in: a tin cup + plate
-	_icyl(h,Vector3(-1.42,fl+0.82,-0.42),0.035,0.09,Color("#7a7a72"))
-	_icyl(h,Vector3(-1.0,fl+0.795,-0.2),0.09,0.02,Color("#8a8478"),0.85)
-	# --- drawer cabinet under loot_cabinet anchor (hw-0.55, fl+1.18, hd-0.42)
+			_st_box(st,Vector3(-1.2+lx,fl+0.38,-0.3+lz),Vector3(0.06,0.74,0.06),wood,trot)
+	_st_cyl(st,Vector3(-1.42,fl+0.82,-0.42),0.035,0.09,Color("#7a7a72"))
+	_st_cyl(st,Vector3(-1.0,fl+0.795,-0.2),0.09,0.02,Color("#8a8478"),0.85)
 	var cx:float=hw-0.55
 	var cz:float=hd-0.42
-	_ibox(h,Vector3(cx,fl+0.62,cz),Vector3(0.7,1.24,0.42),wood)
-	# cabinet door split line + two drawer faces with knobs
-	_ibox(h,Vector3(cx,fl+0.95,cz-0.215),Vector3(0.6,0.5,0.015),wood2)
-	_ibox(h,Vector3(cx,fl+0.42,cz-0.215),Vector3(0.6,0.34,0.015),wood2)
-	_ibox(h,Vector3(cx-0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
-	_ibox(h,Vector3(cx+0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
-	_ibox(h,Vector3(cx,fl+0.42,cz-0.23),Vector3(0.12,0.03,0.03),wooddark)
-	# something on top of the cabinet: a folded cloth stack + small jar
-	_ibox(h,Vector3(cx+0.12,fl+1.28,cz),Vector3(0.3,0.07,0.28),Color("#5e4c5a"))
-	_ibox(h,Vector3(cx+0.12,fl+1.33,cz),Vector3(0.26,0.05,0.24),Color("#4c5a5e"))
-	_icyl(h,Vector3(cx-0.16,fl+1.32,cz+0.05),0.05,0.1,Color("#6a5a42"),0.9)
-	# --- sleeping mat unrolled in the free corner + pillow + folded blanket
+	_st_box(st,Vector3(cx,fl+0.62,cz),Vector3(0.7,1.24,0.42),wood)
+	_st_box(st,Vector3(cx,fl+0.95,cz-0.215),Vector3(0.6,0.5,0.015),wood2)
+	_st_box(st,Vector3(cx,fl+0.42,cz-0.215),Vector3(0.6,0.34,0.015),wood2)
+	_st_box(st,Vector3(cx-0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
+	_st_box(st,Vector3(cx+0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
+	_st_box(st,Vector3(cx,fl+0.42,cz-0.23),Vector3(0.12,0.03,0.03),wooddark)
+	_st_box(st,Vector3(cx+0.12,fl+1.28,cz),Vector3(0.3,0.07,0.28),Color("#5e4c5a"))
+	_st_box(st,Vector3(cx+0.12,fl+1.33,cz),Vector3(0.26,0.05,0.24),Color("#4c5a5e"))
+	_st_cyl(st,Vector3(cx-0.16,fl+1.32,cz+0.05),0.05,0.1,Color("#6a5a42"),0.9)
 	var mx:float=-(hw-0.75)
 	var mz:float=hd-0.55
-	_ibox(h,Vector3(mx,fl+0.025,mz),Vector3(0.85,0.045,1.5),matgrass,float((variant*17)%5-2)*0.03)
-	_ibox(h,Vector3(mx,fl+0.085,mz+0.55),Vector3(0.45,0.09,0.3),Color("#7a6a52"))
-	_ibox(h,Vector3(mx+0.1,fl+0.075,mz-0.35),Vector3(0.5,0.07,0.45),Color("#4a5a6a"))
-	# --- kitchen corner: big water jar + cooking pot + firewood stack
+	_st_box(st,Vector3(mx,fl+0.025,mz),Vector3(0.85,0.045,1.5),matgrass,float((variant*17)%5-2)*0.03)
+	_st_box(st,Vector3(mx,fl+0.085,mz+0.55),Vector3(0.45,0.09,0.3),Color("#7a6a52"))
+	_st_box(st,Vector3(mx+0.1,fl+0.075,mz-0.35),Vector3(0.5,0.07,0.45),Color("#4a5a6a"))
 	var kx:float=hw-0.8
 	var kz:float=-(hd-0.6)
-	_icyl(h,Vector3(kx,fl+0.26,kz),0.22,0.52,Color("#5a4632"),0.82)
-	_icyl(h,Vector3(kx,fl+0.545,kz),0.16,0.04,wooddark)
-	_icyl(h,Vector3(kx-0.45,fl+0.16,kz+0.1),0.14,0.2,Color("#3a3a38"),0.9)
+	_st_cyl(st,Vector3(kx,fl+0.26,kz),0.22,0.52,Color("#5a4632"),0.82)
+	_st_cyl(st,Vector3(kx,fl+0.545,kz),0.16,0.04,wooddark)
+	_st_cyl(st,Vector3(kx-0.45,fl+0.16,kz+0.1),0.14,0.2,Color("#3a3a38"),0.9)
 	for i in range(3):
-		var fw:=_icyl(h,Vector3(kx+0.3,fl+0.06+i*0.055,kz+0.28),0.028,0.5,Color("#4a3a26"))
-		fw.rotation.z=PI/2
-	# --- wall shelf with small clutter
+		_st_cyl(st,Vector3(kx+0.3,fl+0.06+i*0.055,kz+0.28),0.028,0.5,Color("#4a3a26"),1.0,PI/2)
 	var sx2:float=-(hw-0.4)
 	var sz2:float=-0.2
-	_ibox(h,Vector3(sx2,fl+1.15,sz2),Vector3(0.06,0.04,0.8),wood)
-	_ibox(h,Vector3(sx2+0.04,fl+1.19,sz2-0.2),Vector3(0.09,0.05,0.14),Color("#6a5a42"))
-	_icyl(h,Vector3(sx2+0.05,fl+1.22,sz2+0.15),0.035,0.1,Color("#7a7258"))
-	# hanging cloth strip on a wall peg — houses read inhabited
-	_ibox(h,Vector3(-0.3,fl+1.3,-(hd-0.1)),Vector3(0.28,0.5,0.02),Color("#5a4a5e"),0.05)
+	_st_box(st,Vector3(sx2,fl+1.15,sz2),Vector3(0.06,0.04,0.8),wood)
+	_st_box(st,Vector3(sx2+0.04,fl+1.19,sz2-0.2),Vector3(0.09,0.05,0.14),Color("#6a5a42"))
+	_st_cyl(st,Vector3(sx2+0.05,fl+1.22,sz2+0.15),0.035,0.1,Color("#7a7258"))
+	_st_box(st,Vector3(-0.3,fl+1.3,-(hd-0.1)),Vector3(0.28,0.5,0.02),Color("#5a4a5e"),0.05)
+	var int_mi := MeshInstance3D.new()
+	int_mi.name = "HouseInterior"
+	int_mi.mesh = st.commit()
+	int_mi.material_override = _get_vc_mat()
+	int_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	int_mi.visibility_range_end = 18.0
+	h.add_child(int_mi)
 
 func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
@@ -1097,27 +1142,27 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	add_child(h)
 	_house_dressing(h,vw,vd,vfh,vwh,variant)
 	_house_interior(h,vw,vd,vfh,vporch,variant)
-	# weather the roof: night-bright zinc reads as fresh steel; dull it toward
-	# rain-dark grey-brown with per-house variance so rows do not share one tone.
-	var dim:float=0.52+float((variant*23)%5)*0.07
+	# Cached weathered roof & wood materials (4 variants instead of duplicating per surface!)
+	var vkey := variant % 4
+	var dim:float=0.52+float((vkey*23)%5)*0.07
+	var tones:Array=[Color("#8a8578"),Color("#5c4f42"),Color("#96794f"),Color("#6e6558")]
+	var wt:float=0.28+float((vkey*31)%4)*0.12
 	for mi3 in h.find_children("*","MeshInstance3D",true,false):
 		var hm:=mi3 as MeshInstance3D
+		if hm.name in ["HouseTrim","HouseLitWindows","HouseGrime","HouseInterior"]: continue
 		for si3 in hm.get_surface_override_material_count():
 			var rm:=hm.get_surface_override_material(si3)
 			if rm==null: rm=hm.mesh.surface_get_material(si3) if hm.mesh else null
-			if rm is StandardMaterial3D and rm.resource_name in ["zinc_roof","zinc_rust"]:
-				var dm3:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
-				dm3.albedo_color=dm3.albedo_color.lerp(Color("#4a4440"),dim)
-				hm.set_surface_override_material(si3,dm3)
-			elif rm is StandardMaterial3D and rm.resource_name in ["teak","teak_dark","teak_light","darkwood","wornwood","pale"]:
-				# rows of identical brown planks are the strongest procedural tell —
-				# weather each house toward its own tone: sun-silvered grey, damp-dark
-				# brown, or aged honey, deterministic per variant
-				var wm:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
-				var tones:Array=[Color("#8a8578"),Color("#5c4f42"),Color("#96794f"),Color("#6e6558")]
-				var wt:float=0.28+float((variant*31)%4)*0.12
-				wm.albedo_color=wm.albedo_color.lerp(tones[variant%4],wt)
-				hm.set_surface_override_material(si3,wm)
+			if rm is StandardMaterial3D and rm.resource_name in ["zinc_roof","zinc_rust","teak","teak_dark","teak_light","darkwood","wornwood","pale"]:
+				var ck := "%s_%d" % [rm.resource_name, vkey]
+				if not _house_mat_cache.has(ck):
+					var dm3:StandardMaterial3D=(rm as StandardMaterial3D).duplicate()
+					if rm.resource_name in ["zinc_roof","zinc_rust"]:
+						dm3.albedo_color=dm3.albedo_color.lerp(Color("#4a4440"),dim)
+					else:
+						dm3.albedo_color=dm3.albedo_color.lerp(tones[vkey],wt)
+					_house_mat_cache[ck] = dm3
+				hm.set_surface_override_material(si3,_house_mat_cache[ck])
 	# --- collision in the instance's local space (inherits scale/rotation):
 	# floor slab at stilt height, wall band with front door gap, stairs ramp.
 	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
@@ -1250,60 +1295,60 @@ func _village() -> void:
 		var gd:float=0.7+float((gi*17)%5)*0.62
 		var gmat:String="mud" if gi%3==0 else ("soil" if gi%3==1 else "leaf")
 		_block(Vector3(gx,-.105,gz),Vector3(gw,.02,gd),gmat)
-	# Blender-built coconut palms (pinnate fronds, ringed trunks) replacing ribbon cutouts.
-	var palm_paths:=["res://assets/models/flora/palm_v0.glb","res://assets/models/flora/palm_v1.glb","res://assets/models/flora/palm_v2.glb"]
-	var palms:Array=[]
-	for pp2 in palm_paths:
-		if ResourceLoader.exists(pp2): palms.append(load(pp2))
+	# Batched village palms (35) & broadleaf trees (10) via MultiMeshInstance3D under VillageFoliage
+	var foliage_root := Node3D.new()
+	foliage_root.name = "VillageFoliage"
+	add_child(foliage_root)
+	var _add_mm_group := func(glb_paths: Array, xf_groups: Array, tint: Color, cast_off: bool) -> void:
+		for vi in glb_paths.size():
+			var xfs: Array = xf_groups[vi]
+			if xfs.is_empty() or not ResourceLoader.exists(str(glb_paths[vi])): continue
+			var tmp: Node3D = (load(str(glb_paths[vi])) as PackedScene).instantiate()
+			for mi_n in tmp.find_children("*", "MeshInstance3D", true, false):
+				var src_mi := mi_n as MeshInstance3D
+				if src_mi.mesh == null: continue
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = src_mi.mesh
+				mm.instance_count = xfs.size()
+				for ii in xfs.size():
+					mm.set_instance_transform(ii, xfs[ii] as Transform3D)
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				if cast_off:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var surf_n: int = src_mi.mesh.get_surface_count()
+				if surf_n == 1:
+					var pm: Material = src_mi.get_active_material(0)
+					if pm is StandardMaterial3D:
+						var pd: StandardMaterial3D = (pm as StandardMaterial3D).duplicate()
+						pd.albedo_color = (pm as StandardMaterial3D).albedo_color * tint
+						mmi.material_override = pd
+				foliage_root.add_child(mmi)
+			tmp.free()
+	var palm_paths := ["res://assets/models/flora/palm_v0.glb","res://assets/models/flora/palm_v1.glb","res://assets/models/flora/palm_v2.glb"]
+	var palm_xfs: Array = [[], [], []]
 	for i in 35:
-		var x:float; var z:float
-		if i<12:
-			x=-19.-2.7*sin(i*2.13); z=-26.+i*4.3
-		elif i<24:
-			x=-30.+(i-12)*5.12; z=-29.-3.*cos(i*2.7)
+		var x: float; var z: float
+		if i < 12:
+			x = -19.0 - 2.7 * sin(i * 2.13); z = -26.0 + i * 4.3
+		elif i < 24:
+			x = -30.0 + (i - 12) * 5.12; z = -29.0 - 3.0 * cos(i * 2.7)
 		else:
-			x=15.+2.9*sin(i*1.43); z=-22.+(i-24)*4.6
-		if palms.is_empty(): break
-		var palm:Node3D=(palms[i%palms.size()] as PackedScene).instantiate()
-		# mute the nursery-bright banana greens: lime pseudostems read neon at night —
-		# rain-dark banana foliage is deep olive with grey-green sheaths
-		for plmi in palm.find_children("*","MeshInstance3D",true,false):
-			var pmi:=plmi as MeshInstance3D
-			var psurf:int=pmi.mesh.get_surface_count() if pmi.mesh else 0
-			for psi in psurf:
-				var pm:Material=pmi.get_surface_override_material(psi)
-				if pm==null: pm=pmi.mesh.surface_get_material(psi) if pmi.mesh else null
-				if pm is StandardMaterial3D:
-					var pd:StandardMaterial3D=(pm as StandardMaterial3D).duplicate()
-					pd.albedo_color=(pm as StandardMaterial3D).albedo_color*Color(0.86,0.94,0.78)
-					pmi.set_surface_override_material(psi,pd)
-		palm.position=Vector3(x,-.10,z)
-		palm.rotation.y=i*.73
-		var psc:=0.75+0.3*((i*37)%10)/10.0
-		palm.scale=Vector3.ONE*psc
-		add_child(palm)
-	# broadleaf shade trees inside the village rows — real CC0 broadleafs placed
-	# between houses and at lane ends; before this the lane read bare.
-	var tree_paths:=["res://assets/models/flora/tree_v0.glb","res://assets/models/flora/tree_v1.glb","res://assets/models/flora/tree_v2.glb"]
-	var vtrees:Array=[]
-	for tp2 in tree_paths:
-		if ResourceLoader.exists(tp2): vtrees.append(load(tp2))
-	var tree_spots:=[[-10.6,13.2],[10.4,16.8],[-10.9,21.5],[10.8,27.5],[-10.5,33.0],[9.9,36.4],[-3.2,41.9],[3.6,42.4],[-10.2,17.9],[10.5,31.2]]
+			x = 15.0 + 2.9 * sin(i * 1.43); z = -22.0 + (i - 24) * 4.6
+		var psc := 0.75 + 0.3 * ((i * 37) % 10) / 10.0
+		var pb := Basis(Vector3.UP, i * 0.73).scaled_local(Vector3.ONE * psc)
+		palm_xfs[i % 3].append(Transform3D(pb, Vector3(x, -0.10, z)))
+	_add_mm_group.call(palm_paths, palm_xfs, Color(0.86, 0.94, 0.78), true)
+	var tree_paths := ["res://assets/models/flora/tree_v0.glb","res://assets/models/flora/tree_v1.glb","res://assets/models/flora/tree_v2.glb"]
+	var tree_spots := [[-10.6,13.2],[10.4,16.8],[-10.9,21.5],[10.8,27.5],[-10.5,33.0],[9.9,36.4],[-3.2,41.9],[3.6,42.4],[-10.2,17.9],[10.5,31.2]]
+	var tree_xfs: Array = [[], [], []]
 	for ti in tree_spots.size():
-		if vtrees.is_empty(): break
-		var v=tree_spots[ti]
-		var tr:Node3D=(vtrees[ti%vtrees.size()] as PackedScene).instantiate()
-		for tmi in tr.find_children("*","MeshInstance3D",true,false):
-			var tm:Material=(tmi as MeshInstance3D).get_active_material(0)
-			if tm is StandardMaterial3D:
-				var td:StandardMaterial3D=tm.duplicate()
-				td.albedo_color=(tm as StandardMaterial3D).albedo_color*Color(1.02,1.06,0.96)
-				(tmi as MeshInstance3D).set_surface_override_material(0,td)
-		tr.position=Vector3(v[0],-.42,v[1])
-		tr.rotation.y=ti*1.13
-		var tsc:=0.55+0.35*((ti*29)%10)/10.0
-		tr.scale=Vector3.ONE*tsc
-		add_child(tr)
+		var v: Array = tree_spots[ti]
+		var tsc := 0.55 + 0.35 * ((ti * 29) % 10) / 10.0
+		var tb := Basis(Vector3.UP, ti * 1.13).scaled_local(Vector3.ONE * tsc)
+		tree_xfs[ti % 3].append(Transform3D(tb, Vector3(v[0], -0.42, v[1])))
+	_add_mm_group.call(tree_paths, tree_xfs, Color(1.02, 1.06, 0.96), true)
 	# Catchment gutters and a hand-operated water-level board on the pier.
 	for side in [-1,1]:
 		for i in 9:
@@ -1438,7 +1483,7 @@ func _pbd_map_dressing() -> void:
 	_block(Vector3(2.55, 1.4, -10.8), Vector3(0.14, 2.8, 0.14), "rail")
 	pbd_light.call(Vector3(2.2, 2.7, -10.2), Color("#6be8f6"), 1.15, 10.0)
 
-	# 3. Overhead market string-bulb festoons (stopped at z=4.2 so market sign stays clear!)
+	# 3. Overhead market string-bulb festoons (stopped at z=4.2 so market sign stays clear; 30 meshes -> 2 MultiMeshes)
 	var wire_m := StandardMaterial3D.new()
 	wire_m.albedo_color = Color("#1c2426")
 	wire_m.roughness = 0.85
@@ -1447,20 +1492,30 @@ func _pbd_map_dressing() -> void:
 	warm_bulb.emission_enabled = true
 	warm_bulb.emission = Color("#ffa838")
 	warm_bulb.emission_energy_multiplier = 2.0
+	var fw_mm := MultiMesh.new(); fw_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var fw_mesh := BoxMesh.new(); fw_mesh.size = Vector3(4.8, 0.025, 0.025)
+	fw_mm.mesh = fw_mesh; fw_mm.instance_count = 5
+	var fb_mm := MultiMesh.new(); fb_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var fb_mesh := SphereMesh.new(); fb_mesh.radius = 0.060; fb_mesh.height = 0.12; fb_mesh.radial_segments = 8; fb_mesh.rings = 4
+	fb_mm.mesh = fb_mesh; fb_mm.instance_count = 25
+	var fb_idx := 0
 	for fi in range(5):
 		var z0 := -7.2 + fi * 2.85
-		var s_mesh := BoxMesh.new(); s_mesh.size = Vector3(4.8, 0.025, 0.025)
-		var wire := MeshInstance3D.new(); wire.mesh = s_mesh; wire.material_override = wire_m
-		wire.position = Vector3(0.0, 3.35, z0)
-		add_child(wire)
+		fw_mm.set_instance_transform(fi, Transform3D(Basis.IDENTITY, Vector3(0.0, 3.35, z0)))
 		for bi in range(5):
 			var t := float(bi) / 4.0
 			var bx := lerpf(-2.1, 2.1, t)
 			var sag := sin(t * PI) * 0.28
-			var sp := SphereMesh.new(); sp.radius = 0.060; sp.height = 0.12; sp.radial_segments = 8; sp.rings = 4
-			var bm := MeshInstance3D.new(); bm.mesh = sp; bm.material_override = warm_bulb
-			bm.position = Vector3(bx, 3.24 - sag, z0)
-			add_child(bm)
+			fb_mm.set_instance_transform(fb_idx, Transform3D(Basis.IDENTITY, Vector3(bx, 3.24 - sag, z0)))
+			fb_idx += 1
+	var fw_mmi := MultiMeshInstance3D.new()
+	fw_mmi.name = "Pbd_FestoonWires"; fw_mmi.multimesh = fw_mm; fw_mmi.material_override = wire_m
+	fw_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(fw_mmi)
+	var fb_mmi := MultiMeshInstance3D.new()
+	fb_mmi.name = "Pbd_FestoonBulbs"; fb_mmi.multimesh = fb_mm; fb_mmi.material_override = warm_bulb
+	fb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(fb_mmi)
 	pbd_light.call(Vector3(0.0, 2.95, 2.4), Color("#ffbc66"), 1.15, 12.0)
 	pbd_light.call(Vector3(0.0, 2.95, -4.6), Color("#ffba64"), 1.10, 11.5)
 
