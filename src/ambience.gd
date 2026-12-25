@@ -40,11 +40,81 @@ var ambient_events := [
 ]
 var event_clocks: Array = []
 
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _sfx3d_pool: Array[AudioStreamPlayer3D] = []
+var _sfx_last_ms: Dictionary = {}
+const SFX_POOL_CAP := 10
+const SFX3D_POOL_CAP := 6
+
+func _set_loop(st: AudioStream, on: bool) -> void:
+	if st != null and "loop" in st:
+		st.set("loop", on)
+
+func _ensure_sfx_pool() -> void:
+	while _sfx_pool.size() < SFX_POOL_CAP:
+		var pl := AudioStreamPlayer.new()
+		pl.bus = AudioMix.bus_name("SFX")
+		add_child(pl)
+		_sfx_pool.append(pl)
+
+func _ensure_sfx3d_pool() -> void:
+	while _sfx3d_pool.size() < SFX3D_POOL_CAP:
+		var pl := AudioStreamPlayer3D.new()
+		pl.bus = AudioMix.bus_name("SFX")
+		pl.unit_size = 6.0
+		pl.max_distance = 24.0
+		add_child(pl)
+		_sfx3d_pool.append(pl)
+
+func play_sfx(path: String, vol_db: float = -8.0, pitch_jitter: float = 0.06, min_gap: float = 0.04) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var now_ms := Time.get_ticks_msec()
+	if min_gap > 0.0 and now_ms - int(_sfx_last_ms.get(path, -99999)) < int(min_gap * 1000.0):
+		return
+	_sfx_last_ms[path] = now_ms
+	_ensure_sfx_pool()
+	var pick: AudioStreamPlayer = _sfx_pool[0]
+	for pl in _sfx_pool:
+		if not pl.playing:
+			pick = pl
+			break
+	var st: AudioStream = load(path)
+	if st == null:
+		return
+	_set_loop(st, false)
+	pick.stream = st
+	pick.volume_db = vol_db
+	pick.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter) if pitch_jitter > 0.0 else 1.0
+	pick.play()
+
+func play_sfx_3d(path: String, pos: Vector3, vol_db: float = -8.0, pitch_jitter: float = 0.05, max_dist: float = 24.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	_ensure_sfx3d_pool()
+	var pick: AudioStreamPlayer3D = _sfx3d_pool[0]
+	for pl in _sfx3d_pool:
+		if not pl.playing:
+			pick = pl
+			break
+	var st: AudioStream = load(path)
+	if st == null:
+		return
+	_set_loop(st, false)
+	pick.stream = st
+	pick.volume_db = vol_db
+	pick.max_distance = max_dist
+	pick.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter) if pitch_jitter > 0.0 else 1.0
+	pick.global_position = pos
+	pick.play()
+
 func add_positional(path: String, pos: Vector3, vol: float, host: Node) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var pl := AudioStreamPlayer3D.new()
-	pl.stream = load(path)
+	var st: AudioStream = load(path)
+	_set_loop(st, true)
+	pl.stream = st
 	pl.volume_db = vol
 	pl.bus = AudioMix.bus_name("Ambience")
 	pl.unit_size = 5.0
@@ -56,22 +126,18 @@ func add_positional(path: String, pos: Vector3, vol: float, host: Node) -> void:
 	positional[path] = pl
 
 func play_event(path: String, vol: float = -8.0) -> void:
-	if not ResourceLoader.exists(path):
-		return
-	var pl := AudioStreamPlayer.new()
-	pl.stream = load(path)
-	pl.volume_db = vol
-	pl.bus = AudioMix.bus_name("SFX")
-	add_child(pl)
-	pl.play()
-	pl.finished.connect(pl.queue_free)
+	play_sfx(path, vol, 0.04, 0.04)
 
 func setup() -> void:
 	rain = _loop("res://assets/audio/rain.ogg", -9.0)
 	wind = _loop("res://assets/audio/wind.ogg", -15.0)
+	_ensure_sfx_pool()
+	_ensure_sfx3d_pool()
 	bgm = AudioStreamPlayer.new()
 	bgm.bus = AudioMix.bus_name("BGM")
-	bgm.stream = load("res://assets/audio/bgm_main.ogg")
+	var start_bgm: AudioStream = load("res://assets/audio/bgm_main.ogg")
+	_set_loop(start_bgm, false)
+	bgm.stream = start_bgm
 	bgm.volume_db = -17.5
 	add_child(bgm)
 	bgm.play()
@@ -98,7 +164,9 @@ func setup() -> void:
 func _loop(path: String, vol: float) -> AudioStreamPlayer:
 	var pl := AudioStreamPlayer.new()
 	if ResourceLoader.exists(path):
-		pl.stream = load(path)
+		var st: AudioStream = load(path)
+		_set_loop(st, true)
+		pl.stream = st
 	pl.volume_db = vol
 	pl.bus = AudioMix.bus_name("Ambience")
 	pl.autoplay = false
@@ -115,7 +183,7 @@ func set_rain_intensity(f: float) -> void:
 	if wind: wind.volume_db = lerpf(-20.0, -11.0, rain_level)
 
 func sting() -> void:
-	play_event("res://assets/audio/scare_sting.ogg", -7.0)
+	play_sfx("res://assets/audio/scare_sting.ogg", -7.0, 0.03, 0.25)
 
 func tick(dt: float) -> void:
 	if thunder_player == null:
@@ -145,7 +213,10 @@ func tick(dt: float) -> void:
 	else:
 		lightning.light_energy = 0.0
 
-func tick_events(dt: float) -> void:
+func tick_events(dt: float, listener_pos: Vector3 = Vector3.ZERO) -> void:
+	# Suppress outdoor ambient events inside underground chambers
+	if listener_pos.y < -1.2:
+		return
 	for i in ambient_events.size():
 		if i >= event_clocks.size():
 			break
@@ -153,20 +224,32 @@ func tick_events(dt: float) -> void:
 		if event_clocks[i] <= 0.0:
 			var ev = ambient_events[i]
 			event_clocks[i] = randf_range(ev[2], ev[3])
-			play_event(ev[0], ev[1])
+			var path: String = str(ev[0])
+			var vol: float = float(ev[1])
+			var ev_pos := listener_pos
+			if "temple_bell" in path:
+				ev_pos = Vector3(8.8, 1.4, 43.2)
+			else:
+				var ang := randf() * TAU
+				var dist := randf_range(9.0, 18.0) if "village_dogs" in path else randf_range(3.0, 7.5)
+				ev_pos = listener_pos + Vector3(cos(ang) * dist, 1.0, sin(ang) * dist)
+			play_sfx_3d(path, ev_pos, vol, 0.05, 36.0 if "temple_bell" in path else 26.0)
 
-func _crossfade_to(track: String, vol: float, dur: float = 1.4) -> void:
+func _crossfade_to(track: String, vol: float, dur: float = 1.4, loop_single: bool = false) -> void:
 	_target_bgm_vol = vol
 	var goal_vol := -26.0 if _ducked else vol
 	if bgm == null or not ResourceLoader.exists(track):
 		return
 	if bgm.stream != null and bgm.stream.resource_path == track:
+		_set_loop(bgm.stream, loop_single)
 		if not bgm.playing:
 			bgm.play()
 		bgm.volume_db = goal_vol
 		return
 	if bgm_alt == null:
-		bgm.stream = load(track)
+		var s0: AudioStream = load(track)
+		_set_loop(s0, loop_single)
+		bgm.stream = s0
 		bgm.volume_db = goal_vol
 		bgm.play()
 		return
@@ -176,7 +259,9 @@ func _crossfade_to(track: String, vol: float, dur: float = 1.4) -> void:
 	var old_player := bgm
 	bgm = bgm_alt
 	bgm_alt = old_player
-	bgm.stream = load(track)
+	var st: AudioStream = load(track)
+	_set_loop(st, loop_single)
+	bgm.stream = st
 	bgm.volume_db = -50.0
 	bgm.play()
 	_bgm_tween = create_tween().set_parallel(true)
@@ -212,16 +297,18 @@ func set_mood(mood: String) -> void:
 	if not ResourceLoader.exists(track):
 		track = str(mood_tracks["calm"][0])
 	_track_idx = 0
-	_crossfade_to(track, vol, 1.4)
+	_crossfade_to(track, vol, 1.4, variants2.size() <= 1)
 
 func _rotate_track() -> void:
 	var variants: Array = mood_tracks.get(_mood, mood_tracks["calm"])
 	if variants.size() <= 1:
-		if bgm and bgm.stream: bgm.play()
+		if bgm and bgm.stream:
+			_set_loop(bgm.stream, true)
+			bgm.play()
 		return
 	_track_idx = (_track_idx + 1) % variants.size()
 	var next_track: String = str(variants[_track_idx])
-	_crossfade_to(next_track, _target_bgm_vol, 1.6)
+	_crossfade_to(next_track, _target_bgm_vol, 1.6, false)
 
 func duck_music(on: bool) -> void:
 	_ducked = on

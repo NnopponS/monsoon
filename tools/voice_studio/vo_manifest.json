@@ -3,9 +3,7 @@
   "engine": "edge-tts+praat+pedalboard+loudnorm",
   "th_voices": [
     "th-TH-NiwatNeural",
-    "en-US-BrianMultilingualNeural",
-    "en-US-AvaMultilingualNeural",
-    "en-US-EmmaMultilingualNeural"
+    "google-th-female"
   ],
   "target_lufs": -16.0,
   "intimate_lufs": -17.2,

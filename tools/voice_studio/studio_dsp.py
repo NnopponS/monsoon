@@ -77,22 +77,23 @@ def _trim_silence(x: np.ndarray, sr: int = SR, thresh_db: float = -48.0, keep_ms
     return x[s:e].copy()
 
 
-def _apply_fades(x: np.ndarray, sr: int = SR, fade_in_ms: float = 12.0, fade_out_ms: float = 12.0) -> np.ndarray:
+def _apply_fades(x: np.ndarray, sr: int = SR, fade_in_ms: float = 14.0, fade_out_ms: float = 14.0) -> np.ndarray:
     y = x.copy()
     fi = min(len(y) // 2, int(fade_in_ms * 0.001 * sr))
     fo = min(len(y) // 2, int(fade_out_ms * 0.001 * sr))
     if fi > 1:
-        y[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+        y[:fi] *= (0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32)))).astype(np.float32)
     if fo > 1:
-        y[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
+        y[-fo:] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32)))).astype(np.float32)
     return y
 
 
-def decode_mp3_to_f32(mp3_path: str | Path) -> np.ndarray:
-    cmd = [
-        "ffmpeg", "-v", "error", "-i", str(mp3_path),
-        "-f", "f32le", "-ac", "1", "-ar", str(SR), "-",
-    ]
+def decode_mp3_to_f32(mp3_path: str | Path, atempo: float = 1.0) -> np.ndarray:
+    cmd = ["ffmpeg", "-v", "error", "-i", str(mp3_path)]
+    if abs(atempo - 1.0) > 0.01:
+        at = max(0.5, min(2.0, float(atempo)))
+        cmd += ["-af", f"atempo={at:.3f}"]
+    cmd += ["-f", "f32le", "-ac", "1", "-ar", str(SR), "-"]
     proc = subprocess.run(cmd, capture_output=True, check=True)
     if not proc.stdout:
         return np.zeros(0, dtype=np.float32)
@@ -100,12 +101,12 @@ def decode_mp3_to_f32(mp3_path: str | Path) -> np.ndarray:
     return np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
 
 
-def stitch_segments(mp3_paths: list[Path], pauses_ms: tuple[int, ...], pre_pause_ms: int = 0) -> np.ndarray:
+def stitch_segments(mp3_paths: list[Path], pauses_ms: tuple[int, ...], pre_pause_ms: int = 0, atempo: float = 1.0) -> np.ndarray:
     chunks: list[np.ndarray] = []
     if pre_pause_ms > 0:
         chunks.append(np.zeros(int(pre_pause_ms * 0.001 * SR), dtype=np.float32))
     for i, p in enumerate(mp3_paths):
-        seg = decode_mp3_to_f32(p)
+        seg = decode_mp3_to_f32(p, atempo=atempo)
         seg = _trim_silence(seg, SR, thresh_db=-48.0, keep_ms=22.0)
         if len(seg) == 0:
             continue
@@ -151,9 +152,11 @@ def praat_sculpt(audio: np.ndarray, formant_ratio: float, pitch_mul: float, pitc
         median = float(np.median(voiced))
         if median <= 50.0 or not math.isfinite(median):
             return audio
+        formant_ratio = max(0.92, min(1.15, float(formant_ratio)))
+        pitch_range = max(0.88, min(1.18, float(pitch_range)))
         target_f0 = max(65.0, min(420.0, median * pitch_mul))
         changed = parselmouth.praat.call(
-            snd, "Change gender", 65.0, 550.0, float(formant_ratio), float(target_f0), float(pitch_range), 1.0
+            snd, "Change gender", 65.0, 550.0, formant_ratio, float(target_f0), pitch_range, 1.0
         )
         out = changed.values[0].astype(np.float32)
         out = np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
@@ -453,11 +456,12 @@ def process_clip(
     direction: Direction,
     lang: str,
     line_id: str,
+    atempo: float = 1.0,
 ) -> dict:
     """End-to-end DSP pipeline for one dialogue line."""
     out_path = Path(out_ogg)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    audio = stitch_segments([Path(p) for p in mp3_paths], direction.pauses_ms, direction.pre_pause_ms)
+    audio = stitch_segments([Path(p) for p in mp3_paths], direction.pauses_ms, direction.pre_pause_ms, atempo=atempo)
     if len(audio) < int(0.08 * SR):
         raise RuntimeError(f"Empty decoded audio for {line_id} ({lang})")
 

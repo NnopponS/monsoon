@@ -751,6 +751,9 @@ func update_party_followers(dt:float):
 			var rot:=Vector3(off.x*cos(yaw)+off.z*sin(yaw),0,-off.x*sin(yaw)+off.z*cos(yaw))
 			fol2.global_position=p.global_position+rot+Vector3(0,-0.1,0)
 			fol2.rotation.y=yaw
+			var ap_ride:AnimationPlayer=_follower_anims.get(fk2,null) as AnimationPlayer
+			if ap_ride and ap_ride.has_animation("Idle_Breathe") and ap_ride.current_animation!="Idle_Breathe":
+				ap_ride.play("Idle_Breathe",0.28)
 		return
 	var trail:Array=get_meta("party_trail",[])
 	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
@@ -791,7 +794,7 @@ func update_party_followers(dt:float):
 				actors["ghost"].set_meta("knock_t", 0.30)
 				if actors["ghost"] not in _knockback_targets: _knockback_targets.append(actors["ghost"])
 			if rush_state==2: rush_state=0; rush_clock=12.0
-			if ambience and ambience.has_method("play_event"): ambience.play_event("res://assets/audio/melee_hit.ogg", -10.0)
+			if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -9.0, 0.07, 0.08)
 			if ui: ui.say(t("เอก: “เฮ้ย ทางนี้!” — เอกเคาะท่อเบี่ยงความสนใจเงาให้ชั่วครู่","Ek bangs his pipe to draw the figure's attention!"))
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	for k in gaps:
@@ -852,8 +855,12 @@ func update_party_followers(dt:float):
 		var d:float=a.global_position.distance_to(target)
 		if d>9.0:
 			a.global_position=target
+			a.set_meta("is_moving",false)
 			continue
-		if d>0.25:
+		var was_moving:bool=bool(a.get_meta("is_moving",false))
+		var should_move:bool=(d>0.22) if was_moving else (d>0.42)
+		if should_move:
+			a.set_meta("is_moving",true)
 			var flat:=Vector3(target.x-a.global_position.x,0,target.z-a.global_position.z)
 			var dist:float=flat.length()
 			if dist<0.04:continue
@@ -884,7 +891,20 @@ func update_party_followers(dt:float):
 				var side:=Vector3(-pfwd.z,0,pfwd.x)
 				if side.dot(tof)<0.0: side=-side
 				dir=(dir+(side-pfwd*0.6).normalized()*1.7).normalized()
-			var speed:float=clampf(dist*3.0,1.2,5.6)
+			# Waist-height forward wall probe: steer tangentially along wall normal instead of grinding
+			if space!=null and dir.length_squared()>0.01:
+				var w_orig:=a.global_position+Vector3(0.0,0.85,0.0)
+				var wq:=PhysicsRayQueryParameters3D.create(w_orig,w_orig+dir*0.55,1)
+				var wh:Dictionary=space.intersect_ray(wq)
+				if not wh.is_empty():
+					var wn:Vector3=wh["normal"]
+					wn.y=0.0
+					if wn.length_squared()>0.01:
+						wn=wn.normalized()
+						var tang:=Vector3(-wn.z,0.0,wn.x)
+						if tang.dot(dir)<0.0: tang=-tang
+						dir=(tang*0.85+wn*0.35).normalized()
+			var speed:float=clampf(dist*3.0,0.9,5.6)
 			a.global_position+=dir*speed*dt
 			# Throttled ground-height alignment so party climbs ramps/porches smoothly
 			var yc:float=float(_follower_y_clock.get(k,0.0))-dt
@@ -898,12 +918,22 @@ func update_party_followers(dt:float):
 				_follower_y_clock[k]=yc
 			if _follower_y_target.has(k):
 				a.global_position.y=lerpf(a.global_position.y,float(_follower_y_target[k]),minf(1.0,dt*8.0))
-			a.rotation.y=lerp_angle(a.rotation.y,atan2(dir.x,dir.z),min(1.0,dt*10.0))
+			a.rotation.y=lerp_angle(a.rotation.y,atan2(-dir.x,-dir.z),min(1.0,dt*10.0))
 			var ap:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
-			if ap and ap.has_animation("Walk") and ap.current_animation!="Walk":ap.play("Walk")
+			if ap and ap.has_animation("Walk"):
+				if ap.current_animation!="Walk":ap.play("Walk",0.22)
+				ap.speed_scale=clampf(speed/1.35,0.55,1.95)
 		else:
+			a.set_meta("is_moving",false)
+			var to_p:Vector3=p.global_position-a.global_position
+			to_p.y=0.0
+			var pd:float=to_p.length()
+			if pd>0.3 and pd<4.5:
+				a.rotation.y=lerp_angle(a.rotation.y,atan2(-to_p.x,-to_p.z),minf(1.0,dt*4.5))
 			var ap2:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
-			if ap2 and ap2.has_animation("Idle_Breathe") and ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe")
+			if ap2 and ap2.has_animation("Idle_Breathe"):
+				if ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe",0.28)
+				ap2.speed_scale=1.0
 
 func tick_surge(dt):
 	# the second surge runs on a real clock: from the moment Ek opens the water
@@ -961,7 +991,7 @@ func _process(dt):
 	if _outskirts_node == null and world != null:
 		_outskirts_node = world.find_child("Outskirts",true,false)
 	if _outskirts_node and _outskirts_node.has_method("tick"):
-		_outskirts_node.tick(dt)
+		_outskirts_node.tick(dt, p.global_position)
 		if _outskirts_node.has_method("tick_animals"): _outskirts_node.tick_animals(dt)
 		if _outskirts_node.has_method("tick_atmosphere"): _outskirts_node.tick_atmosphere(dt)
 	if _talang_node == null and world != null:
@@ -974,7 +1004,7 @@ func _process(dt):
 	if cinematics and cinematics.is_active() and view_cam: cinematics.tick(view_cam,dt)
 	if ambience and ambience.has_method("tick"):
 		ambience.tick(dt)
-		if ambience.has_method("tick_events"): ambience.tick_events(dt)
+		if ambience.has_method("tick_events"): ambience.tick_events(dt, p.global_position)
 	# struck-ghost flash decay (cached OmniLight3D refs, zero per-frame tree scan)
 	var _flash_list:Array=[]
 	if actors.has("ghost"): _flash_list.append(actors.ghost)
@@ -2125,6 +2155,9 @@ func hunt_active()->bool:
 
 func tick_banter(dt:float):
 	if banter_lines.is_empty():return
+	if canon!=null:
+		banter_lines.clear()
+		return
 	banter_line_clock-=dt
 	if banter_line_clock>0.0:return
 	var ln=banter_lines.pop_front()
@@ -2137,18 +2170,24 @@ func tick_banter(dt:float):
 	elif sp=="Bot": sp=""
 	var txt:=str(ln.get("th" if ui.th else "en",""))
 	ui.say((sp+": " if sp!="" else "")+txt)
-	play_banter_voice(str(ln.get("id","")))
-	banter_line_clock=clampf(txt.length()*0.07,2.2,5.5)
+	var vdur:float=play_banter_voice(str(ln.get("id","")))
+	banter_line_clock=maxf(clampf(txt.length()*0.07,2.2,5.5),vdur+0.55 if vdur>0.0 else 0.0)
 
-func play_banter_voice(lid:String):
-	if lid=="":return
+func play_banter_voice(lid:String)->float:
+	if lid=="" or canon!=null:return 0.0
 	var path:="res://vo/%s/%s.ogg"%["th" if ui.th else "en",lid]
-	if not ResourceLoader.exists(path):return
+	if not ResourceLoader.exists(path):return 0.0
 	if vo_player==null:
 		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	if vo_player.playing:
+		vo_player.stop()
+	var st:AudioStream=load(path)
+	if st==null:return 0.0
 	vo_player.bus=AudioMix.vo_bus_for_line(lid)
-	vo_player.stream=load(path)
+	vo_player.volume_db=0.0
+	vo_player.stream=st
 	vo_player.play()
+	return st.get_length()
 
 var examine_defs:={}
 
@@ -2339,13 +2378,18 @@ func advance_canon_scene():
 var vo_player:AudioStreamPlayer=null
 func play_canon_voice():
 	if canon==null or canon.index>=canon.lines.size():return
+	banter_lines.clear()
+	banter_line_clock=0.0
 	var lid:=str(canon.lines[canon.index].get("id",""))
 	if lid=="":return
 	var path:="res://vo/%s/%s.ogg"%["th" if ui.th else "en",lid]
 	if not ResourceLoader.exists(path):return
 	if vo_player==null:
 		vo_player=AudioStreamPlayer.new();add_child(vo_player)
+	if vo_player.playing:
+		vo_player.stop()
 	vo_player.bus=AudioMix.vo_bus_for_line(lid)
+	vo_player.volume_db=0.0
 	vo_player.stream=load(path)
 	vo_player.play()
 
@@ -2489,7 +2533,7 @@ func stage_canon_actors(dt:float):
 	var to_p:Vector3=p.global_position-speaker_node.global_position
 	to_p.y=0
 	if to_p.length()>0.3:
-		var want:=atan2(to_p.x,to_p.z)
+		var want:=atan2(-to_p.x,-to_p.z)
 		speaker_node.rotation.y=lerp_angle(speaker_node.rotation.y,want,0.08)
 	for kk in ["party_khim","party_aom","party_ek"]:
 		if not actors.has(kk): continue
@@ -2498,7 +2542,7 @@ func stage_canon_actors(dt:float):
 		var to_s:Vector3=speaker_node.global_position-o.global_position
 		to_s.y=0
 		if to_s.length()>0.4:
-			var want2:=atan2(to_s.x,to_s.z)
+			var want2:=atan2(-to_s.x,-to_s.z)
 			o.rotation.y=lerp_angle(o.rotation.y,want2,0.06)
 
 func canon_scene_exists(sid:String)->bool:
@@ -2918,6 +2962,7 @@ func take_world_item(id:String):
 	marks.erase(id)
 	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal3":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal4":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal5":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_knife":t("มีดหมอเล่มเดิมของร้าน คมยังอยู่","The shop’s old kitchen knife. Still sharp.")}[id]
 	ui.add_inventory(id,label)
+	if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/pickup_item.ogg", -9.5, 0.06, 0.05)
 	if id == "item_pipe":
 		equipped_weapon = "club"; vm_equip_t = 0.24; ensure_viewmodel()
 	elif id == "item_knife":
@@ -2952,13 +2997,8 @@ func place_greased_gear():
 	# slow turn-in-place spin as the mechanism frees up
 	var spin:=create_tween()
 	spin.tween_property(gear,"rotation:y",TAU*2,2.6).set_delay(.6)
-	if ambience and ResourceLoader.exists("res://assets/audio/flood_water.ogg"):
-		var flush:=AudioStreamPlayer.new()
-		flush.bus=AudioMix.bus_name("SFX")
-		flush.stream=load("res://assets/audio/flood_water.ogg")
-		flush.volume_db=-8.0
-		add_child(flush)
-		flush.play()
+	if ambience and ambience.has_method("play_sfx"):
+		ambience.play_sfx("res://assets/audio/flood_water.ogg", -8.0, 0.03, 0.20)
 	save_game()
 	ui.say(t("เฟืองเข้าที่ หมุนได้ทีละนิด น้ำในคลองเริ่มไหลผ่านทางระบายรอง","The gear seats, turns little by little. Canal water starts moving through the backup sluice."))
 	start_canon(["SQ-sluice"],"plain")
@@ -3134,14 +3174,8 @@ func mimic_tick(dt:float):
 		play_scene_barks("GHOST-MIMIC-01")
 	if horror:
 		horror.dread=minf(1.0,horror.dread+0.12)
-	if ResourceLoader.exists("res://assets/audio/whisper_close.ogg"):
-		var wp:=AudioStreamPlayer3D.new()
-		wp.bus=AudioMix.bus_name("SFX")
-		wp.stream=load("res://assets/audio/whisper_close.ogg")
-		wp.unit_size=6.0
-		world.add_child(wp)
-		wp.global_position=at
-		wp.play()
+	if ambience and ambience.has_method("play_sfx_3d"):
+		ambience.play_sfx_3d("res://assets/audio/whisper_close.ogg", at, -6.0, 0.04, 24.0)
 	# the mimic is not only a voice: Belle's ghost stands in the lane dark for a
 	# few seconds, then is gone when you look again or dare closer
 	if ResourceLoader.exists("res://assets/models/enemies/ghosts/belle.glb"):
@@ -3968,9 +4002,9 @@ func spawn_dock_crowd():
 	var dock_pos:Vector3=(marks["dock"] as Node3D).global_position if marks.has("dock") else Vector3(-2.2,0.08,-13.6)
 	var outfits:Array=[{"shirt":"#7a5b74","wrap":"#41435c"},{"shirt":"#5c6e52","wrap":"#4d3f33"},{"shirt":"#8a6d4f","wrap":"#37424e"},{"shirt":"#6b5151","wrap":"#555f43"},{"shirt":"#4e6470","wrap":"#5e4632"},{"shirt":"#a08c5a","wrap":"#3f4a3a"}]
 	for i in range(min(n+1,6)):
-		var v=outsk._make_villager(outfits[i%outfits.size()],i)
+		var v=outsk._make_villager(outfits[i%outfits.size()],i,true)
 		v.position=dock_pos+Vector3(-1.6+0.62*i,0,0.9+0.28*(i%2))
-		v.rotation.y=PI+(-0.3+0.12*i)
+		v.rotation.y=-0.3+0.12*i
 		v.set_meta("pause_left",9999.0)
 		world.add_child(v)
 	ui.say(t("ชาวบ้านที่เราช่วยไว้มาส่งที่ท่าน้ำ ลุงฤทธิ์โหยหาพวกเรา","The villagers you helped come to see you off at the pier."))
@@ -4489,6 +4523,7 @@ func cycle_weapon(step: int) -> String:
 		melee_charging = false
 		melee_charge_t = 0.0
 		ensure_viewmodel()
+		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/weapon_draw.ogg", -9.5, 0.06, 0.05)
 		if rpg_ui != null: rpg_ui.refresh_hud()
 	return equipped_weapon
 
@@ -4499,7 +4534,9 @@ func try_flashlight_dazzle() -> bool:
 	torch_dazzle_t = 0.65
 	torch_dazzle_cd = 2.6
 	if input_cfg != null: input_cfg.rumble(0.22, 0.30, 0.10)
-	if melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
+	if ambience and ambience.has_method("play_sfx") and ResourceLoader.exists("res://assets/audio/torch_dazzle.ogg"):
+		ambience.play_sfx("res://assets/audio/torch_dazzle.ogg", -8.5, 0.05, 0.12)
+	elif melee_player and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
 		melee_player.stream = load("res://assets/audio/swing_whoosh.ogg")
 		melee_player.volume_db = -10.0
 		melee_player.pitch_scale = 1.45
@@ -4664,14 +4701,12 @@ func try_fire_flare():
 		if ui.inv_items.has(cid): shell=cid;break
 	if shell=="":
 		ui.say(t("คลิกแห้งๆ — ลูกพลุหมดแล้ว","A dry click — no flare shells left."))
-		if ResourceLoader.exists("res://assets/audio/dry_click.ogg"):
-			var dp:=AudioStreamPlayer.new();dp.bus=AudioMix.bus_name("SFX");dp.stream=load("res://assets/audio/dry_click.ogg");dp.volume_db=-4.0;add_child(dp);dp.play()
+		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/dry_click.ogg", -4.0, 0.04, 0.08)
 		return
 	ui.remove_inventory(shell)
 	vm_recoil_t = 0.25
 	save_game()
-	if ResourceLoader.exists("res://assets/audio/flare_bang.ogg"):
-		var bp:=AudioStreamPlayer.new();bp.bus=AudioMix.bus_name("SFX");bp.stream=load("res://assets/audio/flare_bang.ogg");bp.volume_db=-3.0;add_child(bp);bp.play()
+	if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/flare_bang.ogg", -3.0, 0.03, 0.10)
 	if input_cfg!=null: input_cfg.rumble(0.75,0.65,0.22)
 	if horror:
 		horror.flash_rect.color=Color(1.0,0.75,0.6,0.85)
@@ -4713,7 +4748,9 @@ func try_fire_flare():
 	if ResourceLoader.exists("res://assets/audio/flare_hiss.ogg"):
 		var hiss:=AudioStreamPlayer3D.new()
 		hiss.bus=AudioMix.bus_name("SFX")
-		hiss.stream=load("res://assets/audio/flare_hiss.ogg")
+		var hst:AudioStream=load("res://assets/audio/flare_hiss.ogg")
+		if hst!=null and "loop" in hst: hst.set("loop",true)
+		hiss.stream=hst
 		hiss.unit_size=5.0
 		fnode.add_child(hiss)
 		hiss.play()
@@ -4963,6 +5000,7 @@ func try_place_ward():
 	if ui.inv_items.has("item_ward"):
 		ui.remove_inventory("item_ward")
 		ward_positions.append(p.global_position+Vector3(sin(p.yaw),0,cos(p.yaw))*-1.2)
+		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/ward_chime.ogg", -8.5, 0.04, 0.15)
 		play_scene_barks("SYS-WARD-PLACED")
 		ui.say(t("คุณวางของาการไว้บนพื้น อากาศรอบตัวหนักขึ้นเย็นลง","You set the ward on the ground. The air turns heavier, colder."))
 

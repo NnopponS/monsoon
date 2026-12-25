@@ -15,6 +15,8 @@ import os
 import random
 import sys
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import edge_tts
@@ -73,6 +75,37 @@ def _seg_cache_path(lang: str, line_id: str, seg_idx: int, voice: str, rate_s: s
     return d / f"{line_id}_{seg_idx}_{sig}.mp3"
 
 
+
+def _split_tts_chunks(text: str, limit: int = 190) -> list[str]:
+    text = text.strip()
+    if len(text) <= limit:
+        return [text]
+    chunks: list[str] = []
+    rest = text
+    while len(rest) > limit:
+        cut = rest.rfind(" ", 0, limit)
+        if cut < limit // 3:
+            cut = rest.rfind(",", 0, limit)
+        if cut < limit // 3:
+            cut = limit
+        chunks.append(rest[:cut].strip())
+        rest = rest[cut:].strip()
+    if rest:
+        chunks.append(rest)
+    return chunks
+
+
+def _fetch_google_th_mp3(text: str, out_tmp: Path) -> None:
+    parts: list[bytes] = []
+    for chunk in _split_tts_chunks(text, 190):
+        q = urllib.parse.urlencode({"ie": "UTF-8", "q": chunk, "tl": "th", "client": "tw-ob"})
+        url = f"https://translate.google.com/translate_tts?{q}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            parts.append(r.read())
+    out_tmp.write_bytes(b"".join(parts))
+
+
 async def _synth_one_segment(
     sem: asyncio.Semaphore,
     text: str,
@@ -89,8 +122,12 @@ async def _synth_one_segment(
     for attempt in range(retries):
         async with sem:
             try:
-                comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_s, pitch=pitch_s, receive_timeout=25)
-                await comm.save(str(tmp))
+                if voice == "google-th-female":
+                    await asyncio.sleep(0.06)
+                    await asyncio.to_thread(_fetch_google_th_mp3, text, tmp)
+                else:
+                    comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_s, pitch=pitch_s, receive_timeout=20)
+                    await comm.save(str(tmp))
                 if tmp.exists() and tmp.stat().st_size > 256:
                     os.replace(tmp, out_mp3)
                     return out_mp3
@@ -103,9 +140,9 @@ async def _synth_one_segment(
     raise RuntimeError(f"Edge-TTS failed after {retries} attempts for {out_mp3.name}: {last_err}")
 
 
-def _dsp_worker(task: tuple[list[str], str, VoiceProfile, Direction, str, str, bool]) -> dict:
-    mp3_paths, out_ogg, profile, direction, lang, line_id, want_measure = task
-    res = process_clip(mp3_paths, out_ogg, profile, direction, lang, line_id)
+def _dsp_worker(task: tuple[list[str], str, VoiceProfile, Direction, str, str, bool, float]) -> dict:
+    mp3_paths, out_ogg, profile, direction, lang, line_id, want_measure, atempo = task
+    res = process_clip(mp3_paths, out_ogg, profile, direction, lang, line_id, atempo=atempo)
     res["line_id"] = line_id
     res["lang"] = lang
     res["speaker"] = profile.speaker_th
@@ -166,6 +203,7 @@ async def run_batch(
                 "direction": direction,
                 "voice": voice,
                 "rate_s": rate_s,
+                "atempo": max(0.85, min(1.28, 1.08 + rate_val / 100.0)) if voice == "google-th-female" else 1.0,
                 "pitch_s": pitch_s,
                 "seg_paths": seg_paths,
                 "out_ogg": out_ogg,
@@ -210,6 +248,7 @@ async def run_batch(
                     job["lang"],
                     job["lid"],
                     want_measure,
+                    float(job.get("atempo", 1.0)),
                 )
                 dsp_futs.append((job, pool.submit(_dsp_worker, task)))
 
@@ -253,7 +292,7 @@ def _write_routing_and_manifest(all_lines: list[dict]) -> None:
     manifest = {
         "version": 1,
         "engine": "edge-tts+praat+pedalboard+loudnorm",
-        "th_voices": ["th-TH-NiwatNeural", "en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"],
+        "th_voices": ["th-TH-NiwatNeural", "google-th-female"],
         "target_lufs": -16.0,
         "intimate_lufs": -17.2,
         "sample_rate": 48000,

@@ -87,6 +87,7 @@ func _unhandled_input(ev):
 var step_player:AudioStreamPlayer=null
 var _step_wood_stream:AudioStream=null
 var _step_mud_stream:AudioStream=null
+var _step_water_stream:AudioStream=null
 var _evade_stream:AudioStream=null
 var _lantern:SpotLight3D=null
 var _flicker_t:=0.0
@@ -150,13 +151,17 @@ func try_evade(input_dir: Vector2 = Vector2.ZERO) -> bool:
 		evade_roll = clampf(-right_dot * 0.075, -0.075, 0.075)
 	if host_game.get("input_cfg") != null:
 		host_game.input_cfg.rumble(0.25, 0.20, 0.09)
-	if step_player != null:
-		if _evade_stream == null and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
+	if host_game.get("ambience") != null and host_game.ambience.has_method("play_sfx") and ResourceLoader.exists("res://assets/audio/evade_whoosh.ogg"):
+		host_game.ambience.play_sfx("res://assets/audio/evade_whoosh.ogg", -9.5, 0.08, 0.05)
+	elif step_player != null:
+		if _evade_stream == null and ResourceLoader.exists("res://assets/audio/evade_whoosh.ogg"):
+			_evade_stream = load("res://assets/audio/evade_whoosh.ogg")
+		elif _evade_stream == null and ResourceLoader.exists("res://assets/audio/swing_whoosh.ogg"):
 			_evade_stream = load("res://assets/audio/swing_whoosh.ogg")
 		if _evade_stream != null:
 			step_player.stream = _evade_stream
-			step_player.pitch_scale = randf_range(1.18, 1.32)
-			step_player.volume_db = -10.5
+			step_player.pitch_scale = randf_range(0.95, 1.08)
+			step_player.volume_db = -9.5
 			step_player.play()
 	return true
 
@@ -171,17 +176,22 @@ func _step_audio(dt: float, moving: bool) -> void:
 			_step_wood_stream = load("res://assets/audio/step_wood.ogg")
 		if ResourceLoader.exists("res://assets/audio/step_mud.ogg"):
 			_step_mud_stream = load("res://assets/audio/step_mud.ogg")
+		if ResourceLoader.exists("res://assets/audio/step_water.ogg"):
+			_step_water_stream = load("res://assets/audio/step_water.ogg")
 	if moving and is_on_floor() and evade_t <= 0.0:
 		step_clock -= dt
 		if step_clock <= 0.0:
 			step_clock = 0.29 if is_sprinting else 0.42
 			last_surface = _detect_surface()
-			var st: AudioStream = _step_wood_stream if last_surface == "wood" else _step_mud_stream
+			var st: AudioStream = _step_mud_stream
+			if last_surface == "wood":
+				st = _step_wood_stream
+			elif last_surface == "water" and _step_water_stream != null:
+				st = _step_water_stream
 			if st != null:
 				step_player.stream = st
-				var base_p := 1.24 if last_surface == "water" else 1.0
-				step_player.pitch_scale = base_p * randf_range(0.91, 1.09)
-				step_player.volume_db = (-9.0 if is_sprinting else -12.5) + (1.5 if last_surface == "water" else 0.0)
+				step_player.pitch_scale = randf_range(0.91, 1.09)
+				step_player.volume_db = (-9.0 if is_sprinting else -12.5) + (1.0 if last_surface == "water" else 0.0)
 				step_player.play()
 	else:
 		step_clock = 0.12

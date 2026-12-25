@@ -435,11 +435,23 @@ func _ensure_aaa_overlays() -> void:
 	root.add_child(reticle_layer)
 	weapon_badge.name = "WeaponBadge"
 	weapon_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	weapon_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	weapon_badge.offset_right = -16
-	weapon_badge.offset_left = -280
+	weapon_badge.offset_left = -16
 	weapon_badge.offset_bottom = -78
-	weapon_badge.offset_top = -100
+	weapon_badge.offset_top = -102
+	weapon_badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	weapon_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var badge_sb := StyleBoxFlat.new()
+	badge_sb.bg_color = Color("#0c1416", 0.80)
+	badge_sb.border_color = Color("#c99b44")
+	badge_sb.set_border_width_all(1)
+	badge_sb.set_corner_radius_all(4)
+	badge_sb.content_margin_left = 8
+	badge_sb.content_margin_right = 8
+	badge_sb.content_margin_top = 3
+	badge_sb.content_margin_bottom = 3
+	weapon_badge.add_theme_stylebox_override("normal", badge_sb)
 	weapon_badge.add_theme_font_override("font", FONT_MONO)
 	weapon_badge.add_theme_font_size_override("font_size", 11)
 	weapon_badge.add_theme_color_override("font_color", Color("#ffd257"))
@@ -957,6 +969,8 @@ func _rebuild_dossier() -> void:
 		if dossier_tab == tid:
 			active_tab_btn = b
 		b.pressed.connect(func():
+			if host != null and host.get("ambience") != null and host.ambience.has_method("play_sfx"):
+				host.ambience.play_sfx("res://assets/audio/ui_click.ogg", -14.0, 0.04, 0.03)
 			dossier_tab = tid
 			dossier_msg.visible = false
 			_rebuild_dossier()

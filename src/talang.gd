@@ -110,7 +110,7 @@ void fragment(){
 	banks.multimesh = bmm
 	banks.material_override = mudm
 	root.add_child(banks)
-	_solid(root, Vector3(-0.9, -0.2, 55.0), Vector3(0.4, 1.6, 84.0))
+	_solid(root, Vector3(-0.9, -0.2, 79.25), Vector3(0.4, 1.6, 35.5))
 
 	var place_glb := func(parent: Node3D, path: String, pos: Vector3, ry: float = 0.0, node_name: String = "", sc: float = 1.0) -> Node3D:
 		if not ResourceLoader.exists(path):
@@ -193,9 +193,9 @@ void fragment(){
 	place_glb.call(root, "res://assets/models/props/pbd_neon_sign_pier.glb", Vector3(6.4, 2.75, 74.2), -PI * 0.45, "TaLang_pier_sign", 0.9)
 	place_glb.call(root, "res://assets/models/props/pbd_utility_pole.glb", Vector3(6.2, -0.42, 68.4), -PI * 0.5)
 	place_glb.call(root, "res://assets/models/props/pbd_utility_pole.glb", Vector3(6.3, -0.42, 81.8), -PI * 0.5)
-	place_glb.call(root, "res://assets/models/props/pbd_market_tarp.glb", Vector3(7.4, -0.42, 72.5), -0.25, "", 0.85)
-	place_glb.call(root, "res://assets/models/props/pbd_sandbag_wall.glb", Vector3(5.6, -0.42, 72.2), 1.45)
-	place_glb.call(root, "res://assets/models/props/pbd_water_drum.glb", Vector3(7.1, -0.42, 79.4), 0.7)
+	place_glb.call(root, "res://assets/models/props/pbd_market_tarp.glb", Vector3(9.8, -0.42, 73.4), -0.25, "", 0.85)
+	place_glb.call(root, "res://assets/models/props/pbd_sandbag_wall.glb", Vector3(5.8, -0.42, 71.2), 1.45)
+	place_glb.call(root, "res://assets/models/props/pbd_water_drum.glb", Vector3(7.4, -0.42, 80.2), 0.7)
 	place_glb.call(root, "res://assets/models/props/pbd_zinc_barricade.glb", Vector3(11.6, -0.42, 79.8), -1.35, "", 0.9)
 	for bp in [Vector3(5.9, -0.42, 69.2), Vector3(5.8, -0.42, 78.6), Vector3(5.9, -0.42, 86.2), Vector3(1.1, -0.42, 72.0), Vector3(1.0, -0.42, 80.5)]:
 		place_glb.call(root, "res://assets/models/props/pbd_boulder_cluster.glb", bp, bp.z * 0.7, "", 0.95)

@@ -32,7 +32,7 @@ func turn(to:Vector2):
 func walk(to:Vector2,timeout_steps:=500):
 	if failed:return
 	await drain_canon()
-	turn(to)
+	await turn(to)
 	key(KEY_W,true)
 	for step in timeout_steps:
 		if xz(g.p.global_position).distance_to(to)<0.39:break
@@ -75,7 +75,7 @@ func run():
 	# unbolt the market shutter as a player would, then step into the lane
 	var bt=g.world.find_child("barrier",true,false)
 	if bt:
-		turn(Vector2(bt.global_position.x,bt.global_position.z))
+		await turn(Vector2(bt.global_position.x,bt.global_position.z))
 		await process_frame
 		key(KEY_E,true);key(KEY_E,false)
 		await drain_canon()
@@ -102,7 +102,7 @@ func run():
 		if failed:return
 	# stage near the foot without strict arrival: collision makes exact stops impossible
 	var stage:=Vector2(foot.x*0.55,foot.z)
-	turn(stage)
+	await turn(stage)
 	key(KEY_W,true)
 	for i in 300:
 		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(stage)<1.3:break
@@ -111,7 +111,7 @@ func run():
 		await move_tick()
 	key(KEY_W,false);key(KEY_Q,false);key(KEY_R,false)
 	# close in as far as collision allows; the climb prompt reaches 1.35 m
-	turn(Vector2(foot.x,foot.z))
+	await turn(Vector2(foot.x,foot.z))
 	key(KEY_W,true)
 	for i in 240:
 		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(Vector2(foot.x,foot.z))<1.15:break
@@ -129,7 +129,7 @@ func run():
 	# thread the stair axis: the door gap sits straight past the lip
 	var axis:=(Vector2(lip.x,lip.z)-Vector2(foot.x,foot.z)).normalized()
 	var inner:=Vector2(lip.x,lip.z)+axis*2.1
-	turn(inner)
+	await turn(inner)
 	key(KEY_W,true)
 	for i in 240:
 		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(inner)<0.5:break
@@ -141,7 +141,7 @@ func run():
 	check(dy>0.3,"still at floor height inside y="+str(snappedf(dy,0.01)))
 	# no softlock: return to the doorway and climb back down with E
 	var door_pt:=Vector2(lip.x,lip.z)
-	turn(door_pt)
+	await turn(door_pt)
 	key(KEY_W,true)
 	for i in 200:
 		if Vector2(g.p.global_position.x,g.p.global_position.z).distance_to(door_pt)<0.75:break
@@ -152,5 +152,6 @@ func run():
 	key(KEY_E,true);key(KEY_E,false)
 	for i in 90:await move_tick()
 	check(g.p.global_position.y<0.3,"descended back to ground y="+str(snappedf(g.p.global_position.y,0.01)))
+	if failed: return
 	print("HOUSE ENTRY: ",checks," checks, 0 failed; interior reached and returned.")
 	quit()

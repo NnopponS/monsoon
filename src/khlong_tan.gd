@@ -350,26 +350,26 @@ func _stall_back_dressing() -> void:
 		_beam(Vector3(face.x-0.8,2.05,face.z),Vector3(face.x+0.8,2.05,face.z),.02,"ink")
 
 func _village_dressing() -> void:
-	# clotheslines between the first lane houses
-	for lane in [[-4.55,17.6,-2.9,18.3],[3.2,21.4,4.5,22.2]]:
+	# clotheslines between the first lane houses (clear of stair feet)
+	for lane in [[-4.55,19.1,-2.9,19.7],[3.2,21.0,4.5,21.8]]:
 		var a:=Vector3(lane[0],1.9,lane[1]);var b:=Vector3(lane[2],1.85,lane[3])
 		_beam(a,b,.012,"rope")
 		for j in range(1,4):
 			var f:=float(j)/4.0
 			var pos:=a.lerp(b,f)+Vector3(0,-.16,0)
 			_block(pos,Vector3(.28,.32,.03),["cream","paint","red","sand"][j%4])
-	# rain jars rows under eaves
-	for jr in [[-5.1,19.8],[-5.1,20.5],[4.9,24.6],[4.9,25.3]]:
-		_block(Vector3(jr[0],.3,jr[1]),Vector3(.4,.6,.4),"sand")
-		_block(Vector3(jr[0],.63,jr[1]),Vector3(.34,.06,.34),"moss")
-	# potted plants at doorsteps
-	for pp in [[-3.8,17.0],[3.9,21.0],[-3.6,26.2],[4.2,28.5]]:
-		_block(Vector3(pp[0],.14,pp[1]),Vector3(.2,.26,.2),"tile")
-		_block(Vector3(pp[0],.4,pp[1]),Vector3(.3,.3,.3),"leaf2")
-	# a leaning bicycle against the lane fence — period village life
-	_beam(Vector3(4.35,.5,30.2),Vector3(4.35,.55,31.1),.05,"ink")
-	for wz in [30.25,31.05]:
-		_block(Vector3(4.35,.32,wz),Vector3(.05,.62,.62),"ink")
+	# rain jars rows resting flush on marsh floor (y=-0.42) clear of house stairs
+	for jr in [[-4.8,19.6],[-4.8,20.3],[4.8,21.8],[4.8,22.5]]:
+		_block(Vector3(jr[0],-.12,jr[1]),Vector3(.4,.6,.4),"sand")
+		_block(Vector3(jr[0],.21,jr[1]),Vector3(.34,.06,.34),"moss")
+	# potted plants at clear lane margins resting flush on y=-0.42
+	for pp in [[-3.6,19.0],[3.6,20.6],[-3.5,26.2],[3.6,28.0]]:
+		_block(Vector3(pp[0],-.29,pp[1]),Vector3(.2,.26,.2),"tile")
+		_block(Vector3(pp[0],-.03,pp[1]),Vector3(.3,.3,.3),"leaf2")
+	# leaning bicycle resting flush on y=-0.42 clear of house stairs
+	_beam(Vector3(4.35,.10,33.0),Vector3(4.35,.14,33.9),.05,"ink")
+	for wz in [33.05,33.85]:
+		_block(Vector3(4.35,-.11,wz),Vector3(.05,.62,.62),"ink")
 
 func _landing() -> void:
 	# North wharf wraps east along the canal; a west loading passage connects through two stalls.
@@ -625,57 +625,57 @@ func _approach_village() -> void:
 	tuft.material_override=tmat
 	tuft.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tuft)
-	# stilt houses flank the road, fronts facing inward
-	var rows:=[[-4.7,15.8,2.3,1.7,-1],[4.6,17.9,2.5,1.8,1],[-4.9,22.6,2.7,1.9,-1],[4.8,24.4,2.2,1.6,1],[-4.6,29.4,2.4,1.7,-1],[4.7,31.0,2.6,2.0,1],[-4.8,35.6,2.2,1.6,-1]]
+	# stilt houses flank the road, real -Z fronts/porches/stairs facing inward
+	var rows:=[[-6.8,16.2,2.3,1.7,-1],[6.8,18.2,2.5,1.8,1],[-7.0,23.0,2.7,1.9,-1],[6.6,24.8,2.2,1.6,1],[-6.7,29.8,2.4,1.7,-1],[6.9,31.2,2.6,2.0,1],[-6.6,35.6,2.2,1.6,-1]]
 	for i in rows.size():
 		var v:Array=rows[i]
-		# house fronts face the road: west-side houses face +x, east-side face -x
-		var face_ang:float=(PI/2 if v[0]<0 else -PI/2)+((i*29)%7-3)*0.045
-		var jx:float=v[0]+((i*17)%5-2)*0.45*(1 if v[0]<0 else -1)
-		var jz:float=v[1]+((i*23)%5-2)*0.55
-		_shelter(Vector3(jx,-.42,jz),v[2],v[3],i+2,face_ang)
-		_solid(Vector3(jx+v[4]*(v[2]-.2),-.5,jz),Vector3(.5,3.2,v[3]*2.1))
+		# Local -Z rotated by rot.y gives (-sin θ, 0, -cos θ): -PI/2 faces +X, +PI/2 faces -X
+		var face_ang:float=(-PI/2 if v[0]<0 else PI/2)+((i*29)%7-3)*0.035
+		var jx:float=v[0]+((i*17)%5-2)*0.18*(1 if v[0]<0 else -1)
+		var jz:float=v[1]+((i*23)%5-2)*0.30
+		_shelter(Vector3(jx,-.30,jz),v[2],v[3],i+2,face_ang)
+		_solid(Vector3(jx+v[4]*2.6,-.30,jz),Vector3(.5,3.2,v[3]*2.1))
 	# road narrows east at the end: detailed spirit shrine (tiered roof, chofa
 	# finials, gold trim, offering figurines) replacing the stacked-box version
 	var sh:Node3D=SpiritShrine.instantiate()
 	sh.scale=Vector3(0.62,0.62,0.62)
-	sh.position=Vector3(0,-.42,37.8)
+	sh.position=Vector3(0,-.13,37.8)
 	add_child(sh)
 	for side in [-1,1]:
-		_beam(Vector3(side*.4,-.1,38.35),Vector3(side*.4,.55,38.35),.022,"teak")
-	_solid(Vector3(0,.6,37.8),Vector3(1.2,1.5,1.0))
+		_beam(Vector3(side*.4,-.13,38.35),Vector3(side*.4,.85,38.35),.022,"teak")
+	_solid(Vector3(0,.88,37.8),Vector3(1.2,1.5,1.0))
 	# audit: the shrine approach read as generic timber because nothing sacred is
 	# visible through the fence at night. a tended spirit house in 2547 Thailand
 	# always has a warm flame, gold-red cloth, and offerings at its foot.
 	var shl:=OmniLight3D.new()
 	shl.light_color=Color("#ffb056")
-	shl.light_energy=2.4
-	shl.omni_range=7.0
-	shl.omni_attenuation=1.5
-	shl.position=Vector3(0,0.75,38.1)
+	shl.light_energy=2.2
+	shl.omni_range=9.5
+	shl.omni_attenuation=1.35
+	shl.shadow_enabled=false
+	shl.position=Vector3(0,1.02,38.1)
 	add_child(shl)
 	# red-gold cloth strips tied at the shrine base — small saturated accents that
 	# catch the flame light and mark the spot as sacred from twenty meters
-	_block(Vector3(-.28,.32,38.28),Vector3(.1,.3,.03),"red",Basis(Vector3.UP,0.2))
-	_block(Vector3(.24,.28,38.3),Vector3(.09,.24,.03),"red",Basis(Vector3.UP,-0.3))
-	_block(Vector3(0,.36,38.32),Vector3(.12,.2,.025),"honey")
-	# offering bowls at the foot: water, rice, a candle stub
-	_block(Vector3(-.16,.02,38.42),Vector3(.11,.07,.11),"cream")
-	_block(Vector3(.13,.02,38.44),Vector3(.1,.06,.1),"cream")
-	_block(Vector3(.0,.05,38.48),Vector3(.035,.1,.035),"paper")
-	# raised offering ledge before the shrine foot: the focal cluster reads as one
-	# tended altar instead of scattered trinkets in the mud
-	_block(Vector3(0,.14,38.55),Vector3(.62,.06,.22),"teak")
+	_block(Vector3(-.28,.45,38.28),Vector3(.1,.3,.03),"red",Basis(Vector3.UP,0.2))
+	_block(Vector3(.24,.41,38.3),Vector3(.09,.24,.03),"red",Basis(Vector3.UP,-0.3))
+	_block(Vector3(0,.49,38.32),Vector3(.12,.2,.025),"honey")
+	# offering bowls resting flush on y=-0.13: water, rice, a candle stub
+	_block(Vector3(-.16,-.095,38.42),Vector3(.11,.07,.11),"cream")
+	_block(Vector3(.13,-.10,38.44),Vector3(.1,.06,.1),"cream")
+	_block(Vector3(.0,-.08,38.48),Vector3(.035,.1,.035),"paper")
+	# grounded offering altar plinth before the shrine foot (bottom flush at y=-0.13, top y=0.15)
+	_block(Vector3(0,.01,38.55),Vector3(.64,.28,.24),"teak")
 	for ob in [-0.2,0.0,0.2]:
-		_block(Vector3(ob,.2,38.55),Vector3(.1,.05,.1),"cream")
-	# incense sticks in a sand pot, ember tips catching the light
-	_block(Vector3(-.3,.2,38.55),Vector3(.09,.1,.09),"sand")
+		_block(Vector3(ob,.175,38.55),Vector3(.1,.05,.1),"cream")
+	# incense sticks in a sand pot resting on the altar top, ember tips catching the light
+	_block(Vector3(-.28,.20,38.55),Vector3(.09,.1,.09),"sand")
 	for ii in range(3):
-		_block(Vector3(-.3+float(ii)*.025,.3,38.55),Vector3(.008,.09,.008),"rail")
+		_block(Vector3(-.28+float(ii)*.025,.29,38.55),Vector3(.008,.09,.008),"rail")
 	# large gold-red cloth draped at the shrine entrance frame — the one strong
 	# sacred color note visible through the fence from the lane
-	_block(Vector3(0,.75,38.18),Vector3(.34,.5,.03),"red")
-	_block(Vector3(0,.98,38.18),Vector3(.4,.08,.035),"honey")
+	_block(Vector3(0,.85,38.18),Vector3(.34,.5,.03),"red")
+	_block(Vector3(0,1.08,38.18),Vector3(.4,.08,.035),"honey")
 	# boundary scrub wall and far fencing beyond the shrine
 	for i in 26:
 		# spacing/lean jitter: identical gaps + identical lean direction is what makes
@@ -1001,50 +1001,41 @@ func _st_cyl(st: SurfaceTool, pos: Vector3, r: float, h: float, col: Color, tape
 		st.add_vertex(pos + b * Vector3(0, hy, 0)); st.add_vertex(p3); st.add_vertex(p2)
 
 func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int) -> void:
-	# Batched into HouseTrim + HouseLitWindows + HouseGrime (max 3 draws vs ~22).
-	var hw:float=vw/2.0; var hd:float=vd/2.0
-	var wy:float=vfh+vwh*0.58
+	# Clean recessed glowing window panes aligned to the real -Z front left window bay (x=-1.10)
+	# and optional +Z back window; removes overlapping wood shutters and duplicate battens/grime.
+	var hd:float=vd/2.0
+	var wy:float=vfh+vwh*0.56
 	var seed:int=variant*17+3
 	var st_trim := SurfaceTool.new(); st_trim.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var st_lit := SurfaceTool.new(); st_lit.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_grime := SurfaceTool.new(); st_grime.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var has_lit := false
 	var c_ink := Color.from_string(C["ink"], Color.DARK_SLATE_GRAY)
 	var c_teak := Color.from_string(C["teak"], Color.SADDLE_BROWN)
-	var c_wood := Color.from_string(C["wood"], Color.SIENNA)
-	var c_faded := Color.from_string(C["faded"], Color.DARK_SLATE_GRAY)
-	var c_rail := Color.from_string(C["rail"], Color.BURLYWOOD)
-	var pmats:Array=[c_faded,c_rail,c_wood]
-	for wx in [-hw*0.52, hw*0.78]:
-		if absf(wx-0.9)<0.75: continue
-		var lit:bool=(seed+int(wx*10))%2==1 or (seed+variant)%3==0
-		if lit:
-			_st_box(st_lit,Vector3(wx,wy,-hd-0.01),Vector3(0.46,0.58,0.05),Color.WHITE)
-			has_lit = true
-		else:
-			_st_box(st_trim,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),c_ink)
-		for fx in [-0.33,0.33]: _st_box(st_trim,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),c_teak)
-		_st_box(st_trim,Vector3(wx,wy+0.4,-hd-0.02),Vector3(0.73,0.07,0.07),c_teak)
-		_st_box(st_trim,Vector3(wx,wy-0.4,-hd-0.02),Vector3(0.73,0.07,0.07),c_teak)
-		if (seed+int(wx*10))%3==0:
-			_st_box(st_trim,Vector3(wx+0.44,wy,-hd-0.16),Vector3(0.5,0.72,0.03),c_faded,0.5)
-		else:
-			_st_box(st_trim,Vector3(wx,wy,-hd-0.03),Vector3(0.5,0.66,0.02),c_wood)
-	var sx:float=hw if variant%2==0 else -hw
-	_st_box(st_trim,Vector3(sx+(0.01 if variant%2==0 else -0.01),wy,0.2),Vector3(0.05,0.62,0.5),c_ink)
-	_st_box(st_trim,Vector3(sx,wy,0.2),Vector3(0.04,0.56,0.44),c_wood)
-	for pi2 in range(2+variant%2):
-		var px:float=-hw+0.6+float((seed+pi2*41)%int(vw*10))/10.0*0.8
-		var pz:float=hd+0.02
-		var pw:float=0.16+float((seed+pi2*13)%3)*0.05
-		_st_box(st_trim,Vector3(px-0.4,vfh+vwh*0.3+float((seed+pi2*7)%4)*0.18,pz),Vector3(pw,0.9+float(pi2%2)*0.5,0.025),pmats[(seed+pi2)%3],0.0,(float((seed+pi2*3)%5)-2.0)*0.012)
-	for cx2 in [-hw+0.05, hw-0.05]:
-		_st_box(st_trim,Vector3(cx2,vfh+vwh*0.5,-hd-0.015),Vector3(0.11,vwh,0.075),c_teak)
-	var bx:float=-hw+0.42
-	while bx<hw-0.2:
-		if absf(bx-0.9)>0.62:
-			_st_box(st_trim,Vector3(bx,vfh+vwh*0.5,-hd-0.008),Vector3(0.045,vwh*0.96,0.03),c_wood)
-		bx+=0.42+float((seed+int(bx*20))%3)*0.07
+	# Front left window bay (doorway sits at x=+0.48..+1.32)
+	var f_lit:bool = (seed % 3) != 0
+	var wx := -1.10
+	if f_lit:
+		_st_box(st_lit, Vector3(wx, wy, -hd - 0.015), Vector3(0.68, 0.72, 0.03), Color.WHITE)
+		has_lit = true
+	else:
+		_st_box(st_trim, Vector3(wx, wy, -hd - 0.015), Vector3(0.68, 0.72, 0.03), c_ink)
+	# Crisp teak cross-mullion bars + frame seated snugly around the pane
+	for fx in [-0.37, 0.0, 0.37]:
+		_st_box(st_trim, Vector3(wx + fx, wy, -hd - 0.03), Vector3(0.05 if fx != 0.0 else 0.035, 0.78, 0.04), c_teak)
+	for fy in [-0.39, 0.0, 0.39]:
+		_st_box(st_trim, Vector3(wx, wy + fy, -hd - 0.03), Vector3(0.78, 0.05 if fy != 0.0 else 0.035, 0.04), c_teak)
+	# Secondary back-wall window (+hd) for 360-degree village life at night
+	var b_lit:bool = ((seed + variant) % 2) == 1
+	var bwx := 0.75 if variant % 2 == 0 else -0.75
+	if b_lit:
+		_st_box(st_lit, Vector3(bwx, wy, hd + 0.015), Vector3(0.58, 0.62, 0.03), Color.WHITE)
+		has_lit = true
+	else:
+		_st_box(st_trim, Vector3(bwx, wy, hd + 0.015), Vector3(0.58, 0.62, 0.03), c_ink)
+	for fx2 in [-0.31, 0.31]:
+		_st_box(st_trim, Vector3(bwx + fx2, wy, hd + 0.028), Vector3(0.05, 0.68, 0.04), c_teak)
+	for fy2 in [-0.33, 0.33]:
+		_st_box(st_trim, Vector3(bwx, wy + fy2, hd + 0.028), Vector3(0.68, 0.05, 0.04), c_teak)
 	var trim_mi := MeshInstance3D.new()
 	trim_mi.name = "HouseTrim"
 	trim_mi.mesh = st_trim.commit()
@@ -1057,16 +1048,6 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 		lit_mi.material_override = _get_lit_win_mat()
 		lit_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.add_child(lit_mi)
-	for wx2 in [-hw*0.52, hw*0.78]:
-		if absf(wx2-0.9)<0.75: continue
-		_st_box(st_grime,Vector3(wx2+0.05,wy-vwh*0.32,-hd-0.004),Vector3(0.5,vwh*0.42,0.012),Color.WHITE)
-	_st_box(st_grime,Vector3(0,vfh+vwh*0.1,-hd-0.004),Vector3(vw*0.94,vwh*0.2,0.012),Color.WHITE)
-	var gm_mi := MeshInstance3D.new()
-	gm_mi.name = "HouseGrime"
-	gm_mi.mesh = st_grime.commit()
-	gm_mi.material_override = _get_grime_mat()
-	gm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	h.add_child(gm_mi)
 
 func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:int) -> void:
 	# Batched into 1 single cullable HouseInterior mesh per house (was ~48 meshes!).
@@ -1124,7 +1105,7 @@ func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:
 
 func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
-	# with interior furniture, enterable via staircase through the front door gap.
+	# with interior furniture, enterable via staircase through the real -Z front door gap.
 	var scenes:Array=[StiltHouse,HouseV1,HouseV2,HouseV3]
 	var h:Node3D=(scenes[variant%4] as PackedScene).instantiate()
 	var vw:float=[4.8,5.3,4.2,5.0][variant%4]
@@ -1136,7 +1117,8 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	h.scale=Vector3(sc,sc,sc)
 	var jit:float=1.0+((variant*37)%5-2)*0.02
 	h.scale*=jit
-	h.position=p+Vector3(0,-.55,0)
+	# GLB cement plinth bases sit at y=0.0 (stilt tips at -0.15): root directly on p.y.
+	h.position=p
 	if face>900.0: h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
 	else: h.rotation.y=face
 	add_child(h)
@@ -1164,33 +1146,33 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 					_house_mat_cache[ck] = dm3
 				hm.set_surface_override_material(si3,_house_mat_cache[ck])
 	# --- collision in the instance's local space (inherits scale/rotation):
-	# floor slab at stilt height, wall band with front door gap, stairs ramp.
-	# front/stairs face -z locally (glTF conversion); door gap at x~0.9,z~-vd/2
+	# floor slab at stilt height, wall band with real -Z front door gap (x=0.48..1.32),
+	# and climb ramp matching the real -Z wooden staircase.
 	var body:=StaticBody3D.new()
 	h.add_child(body)
 	var door_x:float=0.9
 	var hw:float=vw/2; var hd:float=vd/2
-	# floor: covers interior + porch (front is +z local — scan-proven)
-	_hcol(body,Vector3(0,vfh-0.04,vporch/2-0.2),Vector3(vw+0.4,0.09,vd+vporch+0.4))
-	# back wall (-z local since front is +z)
-	_hcol(body,Vector3(0,vfh+vwh/2,-hd),Vector3(vw,vwh,0.1))
+	# floor: covers interior + real -Z porch ([-hd - vporch, +hd])
+	_hcol(body,Vector3(0,vfh-0.04,-vporch*0.5),Vector3(vw+0.4,0.09,vd+vporch+0.4))
+	# back wall (+z local since real front/porch/stairs face -z)
+	_hcol(body,Vector3(0,vfh+vwh/2,hd),Vector3(vw,vwh,0.1))
 	# side walls
 	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
-	# front wall (+z): two segments leaving the door gap at door_x width .84
-	var fx0:float=-hw; var fx1:float=door_x-1.05; var fx2:float=door_x+1.05; var fx3:float=hw
-	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,hd),Vector3(fx1-fx0,vwh,0.1))
-	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,hd),Vector3(fx3-fx2,vwh,0.1))
+	# front wall (-z): two segments leaving generous doorway gap around x=0.9
+	var fx0:float=-hw; var fx1:float=door_x-0.65; var fx2:float=door_x+0.65; var fx3:float=hw
+	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,-hd),Vector3(maxf(0.1,fx1-fx0),vwh,0.1))
+	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,-hd),Vector3(maxf(0.1,fx3-fx2),vwh,0.1))
 	# front wall lintel above door
-	_hcol(body,Vector3(door_x,vfh+vwh-0.1,hd),Vector3(1.16,0.2,0.1))
-	# world-space climb ramp — probe-verified climbable; spans ground to porch lip.
+	_hcol(body,Vector3(door_x,vfh+vwh-0.1,-hd),Vector3(1.36,0.2,0.1))
+	# world-space climb ramp aligned with real -Z staircase (ground -> porch lip)
 	var sc2:float=h.scale.x
 	var floor_h:float=vfh*sc2
 	var run_len:float=floor_h/0.62
 	var slope_len:float=sqrt(floor_h*floor_h+run_len*run_len)+0.3
 	var pitch:float=atan2(floor_h,run_len)
-	var lip_local:=Vector3(door_x,vfh+0.06,(hd*0.4))
-	var foot_local:=Vector3(door_x,0.02,(hd+vporch+run_len/sc2*0.9))
+	var lip_local:=Vector3(door_x,vfh+0.06,-(hd*0.4))
+	var foot_local:=Vector3(door_x,0.02,-(hd+vporch+run_len/sc2*0.9))
 	var lip_w:Vector3=h.global_transform*lip_local
 	var foot_w:Vector3=h.global_transform*foot_local
 	var mid_w:Vector3=(lip_w+foot_w)*0.5
@@ -1269,12 +1251,12 @@ func _village() -> void:
 		var to_lane:Vector3=Vector3(0,0,v[1])-Vector3(v[0],0,v[1])
 		if abs(v[1])>20.0: to_lane=Vector3(v[0],0,0)-Vector3(v[0],0,v[1])  # southern rows face the village heart
 		var face_ang:float=atan2(-to_lane.x,-to_lane.z)+((i*13)%7-3)*0.02
-		_shelter(Vector3(v[0],-.03,v[1]),v[2],v[3],i,face_ang)
+		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i,face_ang)
 		# raised plank walkway from the lane edge to the stair base — the flooded-lane
 		# vernacular; without it the houses read as decoration across water.
 		var front:=Vector3(-sin(face_ang),0,-cos(face_ang))
 		var hpos:=Vector3(v[0],0.0,v[1])
-		var stair_base:=hpos+front*3.4
+		var stair_base:=hpos+front*4.0
 		var lane_pt:Vector3
 		if abs(v[1])>20.0:
 			lane_pt=Vector3(clampf(v[0],-6.5,6.5),0.0,-12.6*signf(v[1]))
@@ -1283,6 +1265,9 @@ func _village() -> void:
 		_walkway(stair_base,lane_pt)
 	for v in [[-24,0,18,62],[2,-39,62,25],[21,1,21,60],[1,24,47,15]]:
 		_block(Vector3(v[0],-.42,v[1]),Vector3(v[2],.61,v[3]),"moss")
+	# Earth embankment + solid ground directly beneath outer house (0.0, -27.0) so it never floats over void
+	_block(Vector3(0.0,-0.42,-27.0),Vector3(12.0,0.61,10.0),"moss")
+	_solid(Vector3(0.0,-0.56,-27.0),Vector3(12.0,0.28,10.0))
 	# the giant moss slabs read as flat carpet without surface variation — scatter
 	# irregular worn-earth and dark wet patches across the bowl so the ground has
 	# a story: traffic wear near the lane, damp rot under the stilt houses
@@ -1521,10 +1506,10 @@ func _pbd_map_dressing() -> void:
 
 	# 4. Thai utility poles + sagging overhead power cables + streetlamps down market & village road
 	var pole_pts: Array = [
-		[Vector3(-3.9, -0.05, -7.8), -PI * 0.5],
-		[Vector3(3.8, -0.05, 5.8), PI * 0.5],
-		[Vector3(-3.6, -0.42, 17.5), -PI * 0.5],
-		[Vector3(3.7, -0.42, 28.5), PI * 0.5],
+		[Vector3(-3.9, -0.02, -7.8), -PI * 0.5],
+		[Vector3(3.8, -0.02, 5.8), PI * 0.5],
+		[Vector3(-3.4, -0.42, 19.6), -PI * 0.5],
+		[Vector3(3.7, -0.42, 28.0), PI * 0.5],
 		[Vector3(-3.5, -0.42, 39.2), -PI * 0.5],
 	]
 	for pi in pole_pts.size():
@@ -1545,31 +1530,31 @@ func _pbd_map_dressing() -> void:
 			_beam(p0, p1, 0.022, "ink")
 
 	# 5. Flood barricades, sandbag walls, vivid blue/oxide drums, striped tarps & embankment rocks
-	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(-3.8, 0.0, 3.2), PI * 0.5, 0.85)
-	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(3.9, 0.0, -3.4), -PI * 0.5, 0.85)
-	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-4.2, -0.42, 14.8), 0.35, 0.92)
-	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(4.3, -0.42, 22.8), -0.45, 0.92)
-	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-4.1, -0.42, 34.4), 0.25, 0.92)
+	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(-4.2, -0.02, 0.6), PI * 0.5, 0.85)
+	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(4.2, -0.02, -0.1), -PI * 0.5, 0.85)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-4.2, -0.42, 14.2), 0.35, 0.92)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(4.1, -0.42, 21.6), -0.45, 0.92)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-3.9, -0.42, 33.4), 0.25, 0.92)
 	for sb in [
-		[Vector3(-3.8, 0.0, -12.6), 0.12],
-		[Vector3(4.6, 0.0, -12.8), -0.18],
-		[Vector3(3.4, -0.42, 15.6), 1.45],
+		[Vector3(-3.8, -0.02, -12.6), 0.12],
+		[Vector3(4.6, -0.02, -12.8), -0.18],
+		[Vector3(3.4, -0.42, 14.8), 1.45],
 		[Vector3(-3.3, -0.42, 26.8), 1.62],
 	]:
 		place.call("res://assets/models/props/pbd_sandbag_wall.glb", sb[0], sb[1], 0.92)
 	for dr in [
-		[Vector3(-3.4, 0.0, -9.8), 0.4],
-		[Vector3(3.5, 0.0, 8.2), 1.8],
+		[Vector3(-3.4, -0.02, -9.8), 0.4],
+		[Vector3(3.5, -0.02, 8.2), 1.8],
 		[Vector3(3.3, -0.42, 19.6), 0.9],
-		[Vector3(-3.2, -0.42, 31.4), 2.3],
+		[Vector3(-3.4, -0.42, 32.8), 2.3],
 		[Vector3(3.2, -0.42, 36.2), 0.2],
 	]:
 		place.call("res://assets/models/props/pbd_water_drum.glb", dr[0], dr[1], 0.95)
 	for bc in [
-		[Vector3(-8.4, -0.35, -14.8), 0.5],
-		[Vector3(6.8, -0.35, -14.6), 1.7],
-		[Vector3(-4.8, -0.42, 21.2), 0.9],
-		[Vector3(5.0, -0.42, 31.8), 2.4],
+		[Vector3(-8.4, -0.42, -14.8), 0.5],
+		[Vector3(8.4, -0.42, -14.8), 1.7],
+		[Vector3(-4.8, -0.42, 20.6), 0.9],
+		[Vector3(5.0, -0.42, 32.6), 2.4],
 	]:
 		place.call("res://assets/models/props/pbd_boulder_cluster.glb", bc[0], bc[1], 0.95)
 

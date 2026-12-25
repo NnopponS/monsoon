@@ -710,31 +710,30 @@ void fragment(){
 func _villagers(world: Node3D) -> void:
 	# market aisle and pier loops — simple procedural figures, bobbing walk
 	var routes := [
-		[Vector3(-5.6, 0.02, 6.0), Vector3(-5.9, 0.02, -8.5), Vector3(-4.6, 0.02, -9.5), Vector3(-4.9, 0.02, 5.5)],
-		[Vector3(5.4, 0.02, 4.0), Vector3(5.7, 0.02, -7.6), Vector3(4.8, 0.02, -8.6), Vector3(4.7, 0.02, 4.6)],
-		[Vector3(-2.0, 0.08, -13.6), Vector3(5.8, 0.08, -13.9), Vector3(6.2, 0.08, -13.2), Vector3(-1.6, 0.08, -13.2)],
-		[Vector3(1.8, 0.02, 8.6), Vector3(-2.6, 0.02, 8.9), Vector3(-2.9, 0.02, 6.8), Vector3(2.1, 0.02, 6.6)],
-		# npc_yaem (route idx 4): the teacher belongs at her school, not the market
-		# strip — canon presence in the yard between the ramp foot and the gate
-		[Vector3(15.8, -0.42, 49.8), Vector3(13.2, -0.42, 51.2), Vector3(17.8, -0.42, 50.2), Vector3(15.0, -0.42, 48.6)],
-		[Vector3(6.6, 0.02, 8.9), Vector3(6.9, 0.02, -2.5), Vector3(6.1, 0.02, -3.3), Vector3(6.0, 0.02, 8.2)],
-		[Vector3(-0.8, 0.02, 3.2), Vector3(2.9, 0.02, -5.6), Vector3(3.6, 0.02, -4.4), Vector3(0.4, 0.02, 3.9)],
-		[Vector3(-3.4, 0.08, -13.5), Vector3(-6.8, 0.08, -13.8), Vector3(-7.1, 0.08, -13.1), Vector3(-3.8, 0.08, -12.9)],
-		# village road routes — y=-0.42 ground level south of the market strip
-		[Vector3(-1.2, -0.42, 15.0), Vector3(1.0, -0.42, 22.5), Vector3(0.6, -0.42, 30.5), Vector3(-1.0, -0.42, 21.0)],
-		[Vector3(1.5, -0.42, 33.5), Vector3(-0.8, -0.42, 27.0), Vector3(-1.3, -0.42, 18.0), Vector3(0.9, -0.42, 28.5)],
-		[Vector3(0.2, -0.42, 36.0), Vector3(-1.5, -0.42, 31.0), Vector3(1.2, -0.42, 24.0), Vector3(1.4, -0.42, 34.0)],
-		[Vector3(-0.5, -0.42, 17.5), Vector3(1.3, -0.42, 20.0), Vector3(0.2, -0.42, 15.5), Vector3(-1.4, -0.42, 19.5)],
-		# temple grounds — worshippers and the caretaker's rounds; the quest objects
-		# there sat in an empty zone, which read abandoned rather than sacred
+		[Vector3(-5.6, -0.02, 6.0), Vector3(-5.9, -0.02, -8.5), Vector3(-4.6, -0.02, -9.5), Vector3(-4.9, -0.02, 5.5)],
+		# npc_kwan: open east market aisle clear of stalls (was clipping stalls at x=2.8..5.7)
+		[Vector3(2.0, -0.02, 4.0), Vector3(2.0, -0.02, -7.6), Vector3(2.2, -0.02, -8.6), Vector3(2.4, -0.02, 4.6)],
+		[Vector3(-2.0, -0.02, -13.6), Vector3(5.8, -0.02, -13.9), Vector3(6.2, -0.02, -13.2), Vector3(-1.6, -0.02, -13.2)],
+		[Vector3(1.8, -0.02, 8.6), Vector3(-2.6, -0.02, 8.9), Vector3(-2.9, -0.02, 6.8), Vector3(2.1, -0.02, 6.6)],
+		# npc_yaem (route idx 4): open school yard clear of the hall interior
+		[Vector3(14.2, -0.42, 47.6), Vector3(13.2, -0.42, 50.8), Vector3(17.8, -0.42, 47.8), Vector3(15.0, -0.42, 46.8)],
+		[Vector3(6.6, -0.02, 8.9), Vector3(6.9, -0.02, -2.5), Vector3(6.1, -0.02, -3.3), Vector3(6.0, -0.02, 8.2)],
+		[Vector3(-0.8, -0.02, 3.2), Vector3(2.9, -0.02, -5.6), Vector3(3.6, -0.02, -4.4), Vector3(0.4, -0.02, 3.9)],
+		[Vector3(-3.4, -0.02, -13.5), Vector3(-6.8, -0.02, -13.8), Vector3(-7.1, -0.02, -13.1), Vector3(-3.8, -0.02, -12.9)],
+		# village road routes — y=-0.13 raised road center south of the market strip
+		[Vector3(-1.2, -0.13, 15.0), Vector3(1.0, -0.13, 22.5), Vector3(0.6, -0.13, 30.5), Vector3(-1.0, -0.13, 21.0)],
+		[Vector3(1.5, -0.13, 33.5), Vector3(-0.8, -0.13, 27.0), Vector3(-1.3, -0.13, 18.0), Vector3(0.9, -0.13, 28.5)],
+		[Vector3(0.2, -0.13, 35.0), Vector3(-1.5, -0.13, 31.0), Vector3(1.2, -0.13, 24.0), Vector3(1.4, -0.13, 34.0)],
+		[Vector3(-0.5, -0.13, 17.5), Vector3(1.3, -0.13, 20.0), Vector3(0.2, -0.13, 15.5), Vector3(-1.4, -0.13, 19.5)],
+		# temple grounds — worshippers and the caretaker's rounds
 		[Vector3(3.5, -0.42, 41.5), Vector3(11.5, -0.42, 43.5), Vector3(10.5, -0.42, 50.5), Vector3(3.0, -0.42, 47.5)],
-		[Vector3(11.0, -0.42, 48.5), Vector3(4.0, -0.42, 43.5), Vector3(2.8, -0.42, 45.0), Vector3(11.2, -0.42, 45.5)],
-		# school yard — a teacher's patrol and kids' loop between the hall and the flag
+		[Vector3(8.2, -0.10, 48.5), Vector3(4.0, -0.42, 43.5), Vector3(2.8, -0.42, 45.0), Vector3(8.2, -0.10, 45.5)],
+		# school yard — teacher patrol and kids' loop
 		[Vector3(14.0, -0.42, 49.0), Vector3(17.5, -0.42, 50.5), Vector3(15.0, -0.42, 51.5), Vector3(12.5, -0.42, 50.0)],
 		[Vector3(18.5, -0.42, 51.0), Vector3(13.0, -0.42, 48.5), Vector3(19.0, -0.42, 49.5), Vector3(14.5, -0.42, 51.0)],
-		# Ta Lang settlement loops — the net-mender and the ferryman, same rigged cast
-		[Vector3(7.0, -0.42, 70.0), Vector3(9.0, -0.42, 76.0), Vector3(7.5, -0.42, 82.5), Vector3(8.6, -0.42, 75.0)],
-		[Vector3(5.8, -0.42, 73.0), Vector3(7.8, -0.42, 79.5), Vector3(6.5, -0.42, 85.0), Vector3(5.5, -0.42, 78.0)],
+		# Ta Lang settlement loops — open canal-side walkway clear of sheds/sala
+		[Vector3(5.6, -0.42, 69.2), Vector3(5.8, -0.42, 75.0), Vector3(5.6, -0.42, 82.5), Vector3(6.4, -0.42, 75.8)],
+		[Vector3(5.5, -0.42, 72.5), Vector3(6.1, -0.42, 79.0), Vector3(5.8, -0.42, 85.0), Vector3(5.4, -0.42, 77.5)],
 	]
 	var outfits := [
 		{"shirt": "#a05268", "wrap": "#41435c"},
@@ -757,14 +756,18 @@ func _villagers(world: Node3D) -> void:
 		{"shirt": "#7a6248", "wrap": "#35424a"},
 	]
 	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
-	var display := {"npc_fon":"ฟน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
+	var display := {"npc_fon":"ฝน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
 	for i in routes.size():
 		var v := _make_villager(outfits[i], i)
 		v.position = routes[i][0]
 		v.set_meta("route", routes[i])
 		v.set_meta("leg", 0)
 		v.set_meta("t", _rng.randf())
-		v.set_meta("speed", 0.55 + _rng.randf() * 0.35)
+		v.set_meta("speed", 0.65 + _rng.randf() * 0.40)
+		v.set_meta("cur_speed", 0.0)
+		v.set_meta("ground_t", 0.0)
+		if i >= 16:
+			v.set_meta("district", "talang")
 		var tag: String = names[i] if i < names.size() else ""
 		v.name = tag if tag != "" else "Villager_%d" % i
 		if tag != "":
@@ -782,8 +785,8 @@ func _villagers(world: Node3D) -> void:
 		villagers.append(v)
 	_animals(world)
 
-func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
-	# Villagers share the main-cast body (rigged player.glb with Walk/Idle) so the
+func _make_villager(outfit: Dictionary, variant: int, start_idle: bool = false) -> Node3D:
+	# Villagers share the main-cast body (rigged player.glb with Walk/Idle_Breathe) so the
 	# whole game reads as one cast; faces/builds differ by tint, scale and gear.
 	var root := Node3D.new()
 	var bodies := [VillagerBody, VillagerA, VillagerB, VillagerC]
@@ -818,36 +821,41 @@ func _make_villager(outfit: Dictionary, variant: int) -> Node3D:
 				mats.append(dup)
 		for si in mats.size():
 			mi.set_surface_override_material(si, mats[si])
-	var ap = null
+	var ap: AnimationPlayer = null
 	for ch in body.find_children("*", "AnimationPlayer", true, false):
-		ap = ch
+		ap = ch as AnimationPlayer
 		break
-	if ap and ap.has_animation("Walk"):
-		ap.play("Walk")
-		ap.speed_scale = 0.9 + (variant % 3) * 0.1
+	if ap:
+		if start_idle and ap.has_animation("Idle_Breathe"):
+			ap.play("Idle_Breathe")
+			ap.seek(_rng.randf() * 1.8, true)
+			ap.speed_scale = 0.9 + (variant % 3) * 0.08
+		elif ap.has_animation("Walk"):
+			ap.play("Walk")
+			ap.seek(_rng.randf() * 0.8, true)
+			ap.speed_scale = 0.9 + (variant % 3) * 0.1
 	root.set_meta("ap", ap)
-	# Villager GLBs now carry rigged hair/ngob hats/shawls in-model.
+	# Villager GLBs carry rigged hair/ngob hats/shawls in-model.
+	# Attach optional carried basket directly to the spine bone so it moves cleanly with animation.
 	if variant % 2 == 0:
-		var basket := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		bm.top_radius = 0.14
-		bm.bottom_radius = 0.10
-		bm.height = 0.2
-		bm.radial_segments = 8
-		basket.mesh = bm
-		basket.material_override = _flat("#5e4c34")
-		basket.position = Vector3(0.20, 1.08, -0.10)
-		body.add_child(basket)
-		# shoulder strap: thin dark band arcing from the basket over the opposite
-		# shoulder — without it the basket reads as suspended in air
-		var strap := MeshInstance3D.new()
-		var stm := BoxMesh.new()
-		stm.size = Vector3(0.035, 0.62, 0.02)
-		strap.mesh = stm
-		strap.material_override = _flat("#3a3230")
-		strap.position = Vector3(0.13, 1.32, -0.02)
-		strap.rotation.z = 0.42
-		body.add_child(strap)
+		var skel: Skeleton3D = null
+		for sn in body.find_children("*", "Skeleton3D", true, false):
+			skel = sn as Skeleton3D
+			break
+		if skel != null and skel.find_bone("spine") >= 0:
+			var ba := BoneAttachment3D.new()
+			ba.bone_name = "spine"
+			skel.add_child(ba)
+			var basket := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.13
+			bm.bottom_radius = 0.095
+			bm.height = 0.19
+			bm.radial_segments = 8
+			basket.mesh = bm
+			basket.material_override = _flat("#5e4c34")
+			basket.position = Vector3(0.20, 0.02, 0.12)
+			ba.add_child(basket)
 	return root
 var _detail_shader: Shader = null
 
@@ -1053,9 +1061,9 @@ func build_atmosphere(world: Node3D) -> void:
 		b.visible = false
 		world.add_child(b)
 		fish.append({"n": b, "t": _rng.randf_range(2.0, 9.0), "phase": 0.0, "x": _rng.randf_range(-4.5, -0.5), "z": _rng.randf_range(-14.8, -13.0)})
-	var khwan := _make_villager({"shirt": "#4e5e3a", "wrap": "#33384a"}, 2)
+	var khwan := _make_villager({"shirt": "#4e5e3a", "wrap": "#33384a"}, 2, true)
 	khwan.name = "npc_khwan"
-	khwan.position = Vector3(5.2, 0.08, -13.5)
+	khwan.position = Vector3(5.2, -0.02, -13.5)
 	khwan.rotation.y = 2.4
 	khwan.set_meta("npc_tag", "npc_khwan")
 	var khwan_label := Label3D.new()
@@ -1068,10 +1076,10 @@ func build_atmosphere(world: Node3D) -> void:
 	khwan_label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
 	khwan.add_child(khwan_label)
 	world.add_child(khwan)
-	var oat := _make_villager({"shirt": "#c9852f", "wrap": "#37424e"}, 1)
+	var oat := _make_villager({"shirt": "#c9852f", "wrap": "#37424e"}, 1, true)
 	oat.name = "npc_oat"
 	oat.scale = Vector3(0.72, 0.72, 0.72)
-	oat.position = Vector3(1.7, -0.42, 24.5)
+	oat.position = Vector3(1.7, -0.13, 24.5)
 	oat.rotation.y = -0.8
 	oat.set_meta("npc_tag", "npc_oat")
 	var oat_label := Label3D.new()
@@ -1084,9 +1092,9 @@ func build_atmosphere(world: Node3D) -> void:
 	oat_label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
 	oat.add_child(oat_label)
 	world.add_child(oat)
-	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3)
-	pray_npc.position = Vector3(0.0, -0.42, 36.4)
-	pray_npc.rotation.y = PI
+	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3, true)
+	pray_npc.position = Vector3(0.0, -0.13, 36.4)
+	pray_npc.rotation.y = PI  # faces south (+Z) toward SpiritShrine
 	world.add_child(pray_npc)
 
 func tick_animals(dt: float) -> void:
@@ -1112,44 +1120,108 @@ func tick_animals(dt: float) -> void:
 			if tail:
 				tail.rotation.z = sin(phase * 6.0) * 0.35
 
-func tick(dt: float) -> void:
-	# waypoint walking with a gentle bob; cheap and allocation-free
+var _talang_ref: Node3D = null
+
+func tick(dt: float, player_pos: Vector3 = Vector3(9999.0, 0.0, 9999.0)) -> void:
+	# Smooth waypoint locomotion: accel/decel, stride sync, ground snap, personal-space yield
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if is_inside_tree() else null
+	if _talang_ref == null and get_parent() != null:
+		_talang_ref = get_parent().find_child("TaLang", true, false) as Node3D
+	var talang_vis: bool = (_talang_ref == null or _talang_ref.visible)
 	for v in villagers:
 		if not is_instance_valid(v):
 			continue
+		if v.get_meta("district", "") == "talang":
+			v.visible = talang_vis
+			if not talang_vis:
+				continue
 		var route: Array = v.get_meta("route")
 		var leg: int = v.get_meta("leg")
 		var t: float = v.get_meta("t")
-		var speed: float = v.get_meta("speed")
+		var base_speed: float = v.get_meta("speed")
+		var cur_speed: float = float(v.get_meta("cur_speed", base_speed))
+		var ap := v.get_meta("ap") as AnimationPlayer
+		# Ground snap on first tick and every 0.25s
+		var gt: float = float(v.get_meta("ground_t", 0.0)) - dt
+		if gt <= 0.0 and space != null:
+			v.set_meta("ground_t", 0.25)
+			var gq := PhysicsRayQueryParameters3D.create(
+				Vector3(v.position.x, v.position.y + 1.4, v.position.z),
+				Vector3(v.position.x, v.position.y - 1.6, v.position.z),
+				1
+			)
+			var gh: Dictionary = space.intersect_ray(gq)
+			if not gh.is_empty():
+				v.set_meta("ground_y", (gh["position"] as Vector3).y)
+		else:
+			v.set_meta("ground_t", gt)
+		var g_y: float = float(v.get_meta("ground_y", v.position.y))
+		# Personal-space yield to player (stop, breathe idle, turn politely toward player)
+		var vp: Vector3 = v.position
+		var to_p: Vector3 = player_pos - vp
+		var p_horiz: float = Vector2(to_p.x, to_p.z).length()
+		var yielding: bool = (p_horiz < 1.45 and absf(to_p.y) < 2.0)
+		if yielding:
+			cur_speed = move_toward(cur_speed, 0.0, 3.0 * dt)
+			v.set_meta("cur_speed", cur_speed)
+			if p_horiz > 0.15:
+				v.rotation.y = lerp_angle(v.rotation.y, atan2(-to_p.x, -to_p.z), minf(1.0, dt * 5.0))
+			if ap and ap.has_animation("Idle_Breathe"):
+				if ap.current_animation != "Idle_Breathe":
+					ap.play("Idle_Breathe", 0.28)
+				ap.speed_scale = 1.0
+			v.position.y = lerpf(v.position.y, g_y, minf(1.0, dt * 8.0))
+			continue
 		if v.has_meta("pause_left"):
 			var pl: float = v.get_meta("pause_left") - dt
+			cur_speed = move_toward(cur_speed, 0.0, 2.2 * dt)
+			v.set_meta("cur_speed", cur_speed)
 			if pl <= 0.0:
 				v.remove_meta("pause_left")
-				var ap2=v.get_meta("ap")
-				if ap2 and (ap2 as AnimationPlayer).has_animation("Walk"): (ap2 as AnimationPlayer).play("Walk")
+				if ap and ap.has_animation("Walk"):
+					ap.play("Walk", 0.24)
 			else:
 				v.set_meta("pause_left", pl)
+				if ap and ap.has_animation("Idle_Breathe"):
+					if ap.current_animation != "Idle_Breathe":
+						ap.play("Idle_Breathe", 0.28)
+					ap.speed_scale = 1.0
+				v.position.y = lerpf(v.position.y, g_y, minf(1.0, dt * 8.0))
 				continue
 		var a: Vector3 = route[leg]
 		var b: Vector3 = route[(leg + 1) % route.size()]
-		var dist := a.distance_to(b)
-		t += dt * speed / maxf(dist, 0.01)
+		var dist: float = maxf(a.distance_to(b), 0.01)
+		var rem_m: float = (1.0 - t) * dist
+		var want_speed: float = base_speed
+		if rem_m < 1.1:
+			want_speed = base_speed * clampf(rem_m / 1.1, 0.35, 1.0)
+		cur_speed = move_toward(cur_speed, want_speed, 2.2 * dt)
+		v.set_meta("cur_speed", cur_speed)
+		t += dt * cur_speed / dist
 		if t >= 1.0:
 			t = 0.0
 			leg = (leg + 1) % route.size()
 			v.set_meta("leg", leg)
-			var ph: float = float((leg * 7 + int(v.get_meta("speed") * 100)) % 13) / 13.0
+			var ph: float = float((leg * 7 + int(base_speed * 100)) % 13) / 13.0
 			if ph < 0.45:
 				v.set_meta("pause_left", 1.2 + ph * 9.0)
-				var ap3=v.get_meta("ap")
-				if ap3 and (ap3 as AnimationPlayer).has_animation("Idle"): (ap3 as AnimationPlayer).play("Idle")
+				if ap and ap.has_animation("Idle_Breathe"):
+					ap.play("Idle_Breathe", 0.28)
+					ap.speed_scale = 1.0
 		v.set_meta("t", t)
-		var pos := a.lerp(b, t)
-		pos.y += absf(sin(Time.get_ticks_msec() * 0.006 * speed + leg)) * 0.035
-		v.position = pos
-		var dir := (b - a).normalized()
-		if dir.length() > 0.1:
-			v.rotation.y = lerp_angle(v.rotation.y, atan2(dir.x, dir.z), minf(1.0, dt * 6.0))
+		var pos: Vector3 = a.lerp(b, t)
+		v.position.x = pos.x
+		v.position.z = pos.z
+		v.position.y = lerpf(v.position.y, g_y if v.has_meta("ground_y") else pos.y, minf(1.0, dt * 10.0))
+		if ap and not v.has_meta("pause_left") and ap.has_animation("Walk"):
+			if ap.current_animation != "Walk":
+				ap.play("Walk", 0.24)
+			ap.speed_scale = clampf(cur_speed / 1.10, 0.45, 1.50)
+		var dir: Vector3 = b - a
+		dir.y = 0.0
+		if dir.length_squared() > 0.01:
+			dir = dir.normalized()
+			v.rotation.y = lerp_angle(v.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, dt * 6.0))
 
 func _tri(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	var n: Vector3 = (c - a).cross(b - a).normalized()
@@ -1186,8 +1258,6 @@ func tick_atmosphere(dt:float):
 				n2.visible=true
 				n2.position=Vector3(fs["x"],-0.15+sin(ph*PI)*0.55,fs["z"]+ph*0.7)
 				n2.rotation.x=lerpf(-1.1,1.1,ph)
-	if pray_npc:
-		pray_npc.rotation.x=sin(ff_clock*0.8)*0.045
 
 
 func _pboxmat(col: Color) -> StandardMaterial3D:
