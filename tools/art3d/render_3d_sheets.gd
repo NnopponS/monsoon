@@ -92,14 +92,14 @@ func _stitch(name: String, imgs: Array, labels: Array, cols: int, tw: int = 384,
 	print("Saved sheet: ", out_path, " labels=", labels)
 
 
-func _load_inst(res_path: String) -> Node3D:
+func _load_inst(res_path: String, outline: bool = true) -> Node3D:
 	var ps := load(res_path) as PackedScene
 	if ps == null:
 		push_error("Failed to load " + res_path)
 		return Node3D.new()
 	var n := ps.instantiate() as Node3D
 	holder.add_child(n)
-	PbdStyle.apply_tree(n, 0.011, true)
+	PbdStyle.apply_tree(n, 0.005 if outline else 0.0, outline)
 	return n
 
 
@@ -123,7 +123,7 @@ func run() -> void:
 	for sp in chars:
 		_clear_holder()
 		await process_frame
-		_load_inst(sp[1])
+		_load_inst(sp[1], true)
 		c_imgs.append(await _snap("char_" + sp[0], sp[2], sp[3]))
 		c_lbls.append(sp[0])
 	_stitch("characters_sheet", c_imgs, c_lbls, 4)
@@ -146,7 +146,7 @@ func run() -> void:
 	for sp in ghosts:
 		_clear_holder()
 		await process_frame
-		_load_inst(sp[1])
+		_load_inst(sp[1], true)
 		g_imgs.append(await _snap("ghost_" + sp[0], sp[2], sp[3]))
 		g_lbls.append(sp[0])
 	_stitch("ghosts_sheet", g_imgs, g_lbls, 5)
@@ -164,7 +164,7 @@ func run() -> void:
 	for sp in houses:
 		_clear_holder()
 		await process_frame
-		_load_inst(sp[1])
+		_load_inst(sp[1], false)
 		h_imgs.append(await _snap("house_" + sp[0], Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5)))
 		h_lbls.append(sp[0])
 	_stitch("houses_sheet", h_imgs, h_lbls, 3)
@@ -186,32 +186,32 @@ func run() -> void:
 	for sp in tl_specs:
 		_clear_holder()
 		await process_frame
-		_load_inst(sp[1])
+		_load_inst(sp[1], false)
 		t_imgs.append(await _snap("talang_" + sp[0], sp[2], sp[3]))
 		t_lbls.append(sp[0])
 	_stitch("talang_sheet", t_imgs, t_lbls, 3)
 
-	# 5. Unified world & landmark showcase sheet (Blender-unified architecture, props & flora)
+	# 5. Unified world, landmarks, Phase 6 PBD props & hero weapon showcase sheet
 	var world_specs := [
-		["stilt_house", "res://assets/models/props/stilt_house.glb", Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5)],
-		["house_v1", "res://assets/models/props/house_v1.glb", Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5)],
-		["temple", "res://assets/models/props/temple.glb", Vector3(0, 2.8, 0), Vector3(10.5, 5.5, 11.5)],
-		["school", "res://assets/models/props/school.glb", Vector3(0, 2.2, 0), Vector3(9.5, 4.8, 10.5)],
-		["pump_house", "res://assets/models/props/pump_house.glb", Vector3(0, 1.8, 0), Vector3(6.2, 3.2, 6.8)],
-		["spirit_house", "res://assets/models/props/spirit_house.glb", Vector3(0, 1.2, 0), Vector3(2.8, 1.3, 3.0)],
-		["boat_hull", "res://assets/models/props/boat_hull.glb", Vector3(0, 0.4, 0), Vector3(4.2, 2.0, 4.4)],
-		["talang_pier", "res://assets/models/talang/talang_pier.glb", Vector3(0, 0.2, 0), Vector3(4.5, 2.8, 5.2)],
-		["talang_sala", "res://assets/models/talang/talang_sala.glb", Vector3(0, 1.6, 0), Vector3(4.8, 2.6, 5.0)],
-		["talang_teak", "res://assets/models/talang/talang_teak.glb", Vector3(0, 2.8, 0), Vector3(6.8, 2.5, 7.6)],
-		["cc0_cart", "res://assets/models/props/cc0_cart.glb", Vector3(0, 0.6, 0), Vector3(2.5, 1.4, 2.6)],
-		["palm_v0", "res://assets/models/flora/palm_v0.glb", Vector3(0, 3.8, 0), Vector3(7.5, 2.2, 8.2)],
+		["stilt_house", "res://assets/models/props/stilt_house.glb", Vector3(0, 2.3, -1.2), Vector3(5.6, 3.8, -8.5), false],
+		["temple", "res://assets/models/props/temple.glb", Vector3(0, 2.8, 0), Vector3(10.5, 5.5, 11.5), false],
+		["school", "res://assets/models/props/school.glb", Vector3(0, 2.2, 0), Vector3(9.5, 4.8, 10.5), false],
+		["pump_house", "res://assets/models/props/pump_house.glb", Vector3(0, 1.8, 0), Vector3(6.2, 3.2, 6.8), false],
+		["talang_pier", "res://assets/models/talang/talang_pier.glb", Vector3(0, 0.2, 0), Vector3(4.5, 2.8, 5.2), false],
+		["talang_teak", "res://assets/models/talang/talang_teak.glb", Vector3(0, 2.8, 0), Vector3(6.8, 2.5, 7.6), false],
+		["palm_v0", "res://assets/models/flora/palm_v0.glb", Vector3(0, 3.8, 0), Vector3(7.5, 2.2, 8.2), false],
+		["pbd_market_sign", "res://assets/models/props/pbd_neon_sign_market.glb", Vector3(0, 0.0, 0), Vector3(0.8, 0.3, 4.6), false],
+		["pbd_pole", "res://assets/models/props/pbd_utility_pole.glb", Vector3(0, 2.8, 0), Vector3(4.8, 1.5, 5.6), false],
+		["pbd_barricade", "res://assets/models/props/pbd_zinc_barricade.glb", Vector3(0, 0.7, 0), Vector3(2.4, 0.9, 3.2), false],
+		["pbd_tarp_drums", "res://assets/models/props/pbd_market_tarp.glb", Vector3(0, 1.4, 0), Vector3(3.8, 1.6, 4.2), false],
+		["club_pipe", "res://assets/models/props/club.glb", Vector3(0, 0.24, 0), Vector3(0.75, 0.30, 0.85), true],
 	]
 	var w_imgs := []
 	var w_lbls := []
 	for sp in world_specs:
 		_clear_holder()
 		await process_frame
-		_load_inst(sp[1])
+		_load_inst(sp[1], sp[4])
 		w_imgs.append(await _snap("world_" + sp[0], sp[2], sp[3]))
 		w_lbls.append(sp[0])
 	_stitch("world_sheet", w_imgs, w_lbls, 4)

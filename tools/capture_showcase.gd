@@ -35,80 +35,85 @@ func run() -> void:
 	root.add_child(g)
 	g.quality_step = 1
 	g.apply_quality()
-	await _capture_frames(18, 2, 10)  # Scene 1: Title screen (rain + logo)
+	await _capture_frames(8, 1, 4)  # Scene 1: Title screen (rain + logo)
 
 	# Scene 2: Prologue room (Ton's desk, tape recorder, envelope)
 	g.act("begin")
-	await _capture_frames(16, 2, 8)
+	await _capture_frames(6, 1, 3)
 	# Advance past opening prologue straight into the market street
 	await preload("res://tests/support/ch1_enter_market.gd").proceed(g)
 	g.sheet("shutter")
 	g.act("lift")
-	for _i in 24:
+	for _i in 12:
 		await process_frame
 
-	# Scene 3: Khlong Tan Market Aisle + Mali's Shop + RPG HUD
+	# Scene 3: Khlong Tan Market Aisle + Glowing Neon Arch Sign + String-Lights + Flashlight Arm
 	var cam: Camera3D = g.p.cam
 	g.p.locked = true
 	g.ui.clear_modal()
 	g.ui.hud.show()
-	for i in 22:
-		var t: float = float(i) / 21.0
-		g.p.global_position = Vector3(lerpf(0.2, -1.8, t), 0.12, lerpf(6.5, -2.5, t))
-		g.p.yaw = lerpf(0.08, 0.55, t)
-		g.p.pitch = -0.04
-		g.p.rotation.y = g.p.yaw
-		cam.rotation.x = g.p.pitch
-		cam.current = true
-		for _s in 2:
-			await process_frame
-		_save_frame(i == 12)
-
-	# Scene 3b: Brief flash of the new Field Dossier (open-world map/RPG UI)
-	if g.rpg_ui != null:
-		g.rpg_ui.open_dossier("map")
-		await _capture_frames(12, 2, -1)
-		g.rpg_ui.close_dossier()
-		for _s in 4:
-			await process_frame
-
-	# Scene 4: Village road & Spirit Shrine / Ghost encounter
-	if g.actors.has("ghost") and is_instance_valid(g.actors.ghost):
-		g.actors.ghost.visible = true
-		g.actors.ghost.global_position = Vector3(0.0, 0.05, 34.2)
-	for i in 20:
-		var t: float = float(i) / 19.0
-		g.p.global_position = Vector3(lerpf(-1.6, 1.4, t), 0.12, lerpf(28.5, 31.8, t))
-		g.p.yaw = lerpf(0.18, -0.22, t)
+	g.opening = null
+	g.page = ""
+	g.ensure_viewmodel()
+	for i in 12:
+		var t: float = float(i) / 11.0
+		g.p.global_position = Vector3(lerpf(0.25, -0.5, t), 0.14, lerpf(1.2, 3.8, t))
+		g.p.yaw = lerpf(PI - 0.10, PI + 0.08, t)
 		g.p.pitch = 0.04
 		g.p.rotation.y = g.p.yaw
 		cam.rotation.x = g.p.pitch
+		cam.current = true
+		g.pose_viewmodel()
+		await process_frame
+		_save_frame(i == 6)
+
+	# Scene 3b: Brief flash of the Field Dossier (open-world map/RPG UI)
+	if g.rpg_ui != null:
+		g.rpg_ui.open_dossier("map")
+		await _capture_frames(6, 1, -1)
+		g.rpg_ui.close_dossier()
 		for _s in 2:
 			await process_frame
-		_save_frame(i == 10)
 
-	# Scene 5: Ta Lang flood settlement (pier, sheds, Takhian tree, sala, storm rain)
+	# Scene 4: Village road + Utility Poles + Lit Houses + Ghost + Flanged Pipe-Wrench Viewmodel
+	if not g.ui.inv_items.has("item_pipe"):
+		g.ui.inv_items["item_pipe"] = true
+	g.ensure_viewmodel()
+	if g.actors.has("ghost") and is_instance_valid(g.actors.ghost):
+		g.actors.ghost.visible = true
+		g.actors.ghost.global_position = Vector3(0.0, 0.05, 34.2)
+	for i in 12:
+		var t: float = float(i) / 11.0
+		g.p.global_position = Vector3(lerpf(-0.9, 0.7, t), 0.14, lerpf(27.0, 30.8, t))
+		g.p.yaw = lerpf(PI - 0.14, PI + 0.12, t)
+		g.p.pitch = 0.03
+		g.p.rotation.y = g.p.yaw
+		cam.rotation.x = g.p.pitch
+		g.pose_viewmodel()
+		await process_frame
+		_save_frame(i == 6)
+
+	# Scene 5: Ta Lang flood settlement (neon pier sign, string-lights, sheds, Takhian tree, sala, painted trees)
 	var tl: Node3D = g.world.find_child("TaLang", true, false) as Node3D
 	if tl:
 		tl.visible = true
-	for i in 24:
-		var t: float = float(i) / 23.0
-		g.p.global_position = Vector3(lerpf(1.5, 4.8, t), 1.35, lerpf(66.5, 76.5, t))
-		g.p.yaw = lerpf(-0.52, -0.78, t)
-		g.p.pitch = -0.05
+	for i in 12:
+		var t: float = float(i) / 11.0
+		g.p.global_position = Vector3(lerpf(1.4, 3.4, t), 1.55, lerpf(66.2, 73.8, t))
+		g.p.yaw = lerpf(PI + 0.44, PI + 0.58, t)
+		g.p.pitch = -0.06
 		g.p.rotation.y = g.p.yaw
 		cam.rotation.x = g.p.pitch
-		for _s in 2:
-			await process_frame
-		_save_frame(-1)
+		g.pose_viewmodel()
+		await process_frame
+		_save_frame(false)
 
-	# Build crisp 2x2 1600x900 hero collage from title, market aisle, village/spirit, and Ta Lang
+	# Build crisp 2x2 1600x900 hero collage from title, market aisle, village/pipe/spirit, and Ta Lang
 	var pick: Array = []
 	if hero_imgs.size() >= 4:
 		pick = [hero_imgs[0], hero_imgs[2], hero_imgs[3]]
 	else:
 		pick = hero_imgs.duplicate()
-	# Grab latest Ta Lang frame as 4th panel
 	var tl_last: Image = _save_frame(false)
 	pick.append(tl_last)
 	if pick.size() >= 4:

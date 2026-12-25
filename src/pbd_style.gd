@@ -13,7 +13,7 @@ static var _outline_shader: Shader = null
 static var _outline_cache: Dictionary = {}  # key: "width:hex" -> ShaderMaterial
 
 
-static func _get_outline_mat(width: float, col: Color = Color(0.03, 0.05, 0.06)) -> ShaderMaterial:
+static func _get_outline_mat(width: float, col: Color = Color(0.05, 0.07, 0.09)) -> ShaderMaterial:
 	if _outline_shader == null and ResourceLoader.exists(OUTLINE_SHADER_PATH):
 		_outline_shader = load(OUTLINE_SHADER_PATH)
 	if _outline_shader == null:
@@ -41,7 +41,7 @@ static func _should_skip_node(n: Node) -> bool:
 	return false
 
 
-static func apply_tree(root_node: Node, outline_width: float = 0.012, enable_outline: bool = true, outline_color: Color = Color(0.03, 0.05, 0.06)) -> void:
+static func apply_tree(root_node: Node, outline_width: float = 0.006, enable_outline: bool = false, outline_color: Color = Color(0.05, 0.07, 0.09)) -> void:
 	if root_node == null:
 		return
 	var mat_cache: Dictionary = {}
@@ -80,19 +80,23 @@ static func apply_tree(root_node: Node, outline_width: float = 0.012, enable_out
 
 static func _style_base_mat(src: BaseMaterial3D, outline_mat: ShaderMaterial, mat_cache: Dictionary) -> BaseMaterial3D:
 	if src.has_meta("pbd_styled"):
-		if outline_mat != null and src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and src.next_pass == null:
+		if outline_mat != null and src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 			src.next_pass = outline_mat
+			src.set_meta("pbd_saved_outline", outline_mat)
+		elif outline_mat == null and src.next_pass != null and src.next_pass.has_meta("pbd_outline_mat"):
+			src.next_pass = null
 		return src
 	var rid_key := str(src.get_rid().get_id()) + ":" + (str(outline_mat.get_rid().get_id()) if outline_mat != null else "no")
 	if mat_cache.has(rid_key):
 		return mat_cache[rid_key]
 	var m := src.duplicate() as BaseMaterial3D
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.roughness = clampf(m.roughness, 0.25, 0.90)
 	m.rim_enabled = true
 	m.rim = 0.28
-	m.rim_tint = 0.38
+	m.rim_tint = 0.55
 	if outline_mat != null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.next_pass == null:
 		m.next_pass = outline_mat
 		m.set_meta("pbd_saved_outline", outline_mat)

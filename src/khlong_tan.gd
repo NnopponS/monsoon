@@ -93,8 +93,9 @@ func setup() -> void:
 	talang.name="TaLang"
 	add_child(talang)
 	talang.build(self)
+	_pbd_map_dressing()
 	_flush()
-	PbdStyle.apply_tree(self, 0.015, true)
+	PbdStyle.apply_tree(self, 0.0, false)
 
 func can_use_shop_counter(player_feet:Vector3)->bool:
 	return _mali_house!=null and _mali_house.allows_counter(player_feet)
@@ -278,29 +279,41 @@ func _market_dressing() -> void:
 	# planks, debris bits — concentrated along the walking line and stall mouths.
 	var fseed:=RandomNumberGenerator.new()
 	fseed.seed=97531
-	var mudmat:=StandardMaterial3D.new()
-	mudmat.albedo_color=Color(0.05,0.045,0.04,0.5)
-	mudmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	mudmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	var poolmat:=StandardMaterial3D.new()
-	poolmat.albedo_color=Color(0.10,0.13,0.15,0.6)
-	poolmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	poolmat.roughness=0.15
-	for fi in range(46):
-		var fx2:float=-2.6+fseed.randf()*5.2
-		var fz2:float=-8.6+fseed.randf()*13.0
-		var fs:float=0.4+fseed.randf()*1.2
-		var flat:=MeshInstance3D.new()
-		var fmesh:=PlaneMesh.new(); fmesh.size=Vector2(fs,fs*(0.5+fseed.randf()*0.8))
-		flat.mesh=fmesh
-		if fi%5==0:
-			flat.material_override=poolmat
-		else:
-			flat.material_override=mudmat
-		flat.rotation.y=fseed.randf()*TAU
-		flat.position=Vector3(fx2,0.035,fz2)
-		flat.name="Mkt_floor_wear"
-		add_child(flat)
+	var psh:=Shader.new()
+	psh.code="""
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled;
+varying vec3 wp;
+float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.55);}
+float n2(vec2 p){
+ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
+ return mix(mix(hsh(i),hsh(i+vec2(1.0,0.0)),f.x),mix(hsh(i+vec2(0.0,1.0)),hsh(i+vec2(1.0,1.0)),f.x),f.y);
+}
+void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
+void fragment(){
+ vec2 q=floor(wp.xz*16.0)/16.0;
+ float n=n2(q*0.58)*0.6+n2(q*1.9)*0.3+n2(q*4.2)*0.1;
+ float puddle=smoothstep(0.56,0.74,n);
+ float grime=smoothstep(0.32,0.52,n)*(1.0-puddle);
+ float edge_x=1.0-smoothstep(2.0,3.1,abs(wp.x));
+ float edge_z=1.0-smoothstep(5.4,6.9,abs(wp.z+2.0));
+ float mask=edge_x*edge_z;
+ vec3 mud_c=vec3(0.08,0.075,0.065);
+ vec3 wet_c=vec3(0.14,0.24,0.29);
+ vec3 sheen=mix(vec3(0.95,0.62,0.28),vec3(0.45,0.82,0.92),n2(q*0.35));
+ ALBEDO=mix(mud_c,wet_c,puddle);
+ EMISSION=sheen*puddle*0.16*mask;
+ ROUGHNESS=mix(0.88,0.12,puddle);
+ METALLIC=mix(0.0,0.18,puddle);
+ ALPHA=(grime*0.26+puddle*0.56)*mask;
+}"""
+	var pmat:=ShaderMaterial.new(); pmat.shader=psh
+	var wear:=MeshInstance3D.new()
+	var wpm:=PlaneMesh.new(); wpm.size=Vector2(6.6,14.2)
+	wear.mesh=wpm; wear.material_override=pmat
+	wear.position=Vector3(0.0,0.032,-2.0)
+	wear.name="Mkt_floor_wear"
+	add_child(wear)
 	# trampled planks and debris bits along stall mouths
 	for di in range(14):
 		var dx2:float=-3.4+fseed.randf()*6.8
@@ -733,7 +746,7 @@ func _approach_village() -> void:
 					var bm2:Material=(bmi as MeshInstance3D).get_active_material(0)
 					if bm2 is StandardMaterial3D:
 						var bd:StandardMaterial3D=bm2.duplicate()
-						bd.albedo_color=Color(0.30,0.35,0.26)
+						bd.albedo_color=Color(0.84,0.92,0.72)
 						(bmi as MeshInstance3D).set_surface_override_material(0,bd)
 				var offa:=brng.randf()*TAU
 				var offr:=brng.randf()*0.45
@@ -748,12 +761,11 @@ func _approach_village() -> void:
 			if cc0.has("bleaf"):
 				for lj in 6:
 					var lf:Node3D=cc0.bleaf.instantiate()
-					# leaves neon like the culms did — rain-olive multiply, darker still
 					for lmi in lf.find_children("*","MeshInstance3D",true,false):
 						var lm:Material=(lmi as MeshInstance3D).get_active_material(0)
 						if lm is StandardMaterial3D:
 							var ld:StandardMaterial3D=lm.duplicate()
-							ld.albedo_color=Color(0.26,0.32,0.22)
+							ld.albedo_color=Color(0.76,0.95,0.68)
 							(lmi as MeshInstance3D).set_surface_override_material(0,ld)
 					var la:=brng.randf()*TAU
 					lf.position=bm[0]+Vector3(cos(la)*brng.randf_range(0.2,0.75),brng.randf_range(2.2,4.1),sin(la)*brng.randf_range(0.2,0.75))
@@ -922,15 +934,14 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 	# front windows flanking the door — some shuttered closed, some open dark
 	for wx in [-hw*0.52, hw*0.78]:
 		if absf(wx-0.9)<0.75: continue
-		var lit:bool=(seed+int(wx*10))%4==1
+		var lit:bool=(seed+int(wx*10))%2==1 or (seed+variant)%3==0
 		if lit:
 			var wm:=StandardMaterial3D.new()
-			wm.albedo_color=Color("#5a3416")
+			wm.albedo_color=Color("#b06824")
 			wm.emission_enabled=true
-			wm.emission=Color("#c07a2e")
-			wm.emission_energy_multiplier=0.72
-			# the flame sits deep in the room: glow brightest at the pane heart, dim at edges
-			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.44,0.56,0.05),wm)
+			wm.emission=Color("#f0a442")
+			wm.emission_energy_multiplier=1.35
+			_lboxm(h,Vector3(wx,wy,-hd-0.01),Vector3(0.46,0.58,0.05),wm)
 		else:
 			_lbox(h,Vector3(wx,wy,-hd-0.01),Vector3(0.58,0.72,0.05),"ink")
 		for fx in [-0.33,0.33]: _lbox(h,Vector3(wx+fx,wy,-hd-0.02),Vector3(0.07,0.82,0.07),"teak")
@@ -1264,7 +1275,7 @@ func _village() -> void:
 				if pm==null: pm=pmi.mesh.surface_get_material(psi) if pmi.mesh else null
 				if pm is StandardMaterial3D:
 					var pd:StandardMaterial3D=(pm as StandardMaterial3D).duplicate()
-					pd.albedo_color=(pm as StandardMaterial3D).albedo_color*Color(0.42,0.48,0.34)
+					pd.albedo_color=(pm as StandardMaterial3D).albedo_color*Color(0.86,0.94,0.78)
 					pmi.set_surface_override_material(psi,pd)
 		palm.position=Vector3(x,-.10,z)
 		palm.rotation.y=i*.73
@@ -1286,7 +1297,7 @@ func _village() -> void:
 			var tm:Material=(tmi as MeshInstance3D).get_active_material(0)
 			if tm is StandardMaterial3D:
 				var td:StandardMaterial3D=tm.duplicate()
-				td.albedo_color=(tm as StandardMaterial3D).albedo_color*Color(0.85,0.88,0.8)
+				td.albedo_color=(tm as StandardMaterial3D).albedo_color*Color(1.02,1.06,0.96)
 				(tmi as MeshInstance3D).set_surface_override_material(0,td)
 		tr.position=Vector3(v[0],-.42,v[1])
 		tr.rotation.y=ti*1.13
@@ -1358,33 +1369,154 @@ void sky(){
  vec2 uv=d.xz/(.18+alt)*.74;
  vec2 drift=vec2(TIME*.008,TIME*.0025);
  float n=.56*noise2(uv*1.5+vec2(.3,1.7)+drift)+.29*noise2(uv*3.9+drift*2.2)+.15*noise2(uv*8.3-drift*1.4);
- // fast low scud racing inland off the storm — the moving shadow-layer that makes
- // static nights read as dead renders when it is missing.
  vec2 scud_uv=uv*vec2(2.6,4.8)+vec2(TIME*.045,TIME*.006);
- float scud=smoothstep(.45,.9,noise2(scud_uv))*(1.-smoothstep(.03,.3,d.y));
- float bank = floor(smoothstep(.26,.76,n)*4.0)/3.0;
- float west = pow(max(dot(d,normalize(vec3(-.58,.09,-.72))),0.),6.);
-	vec3 horizon=vec3(.145,.255,.290)+west*vec3(.078,.058,.034);
-	vec3 cloud=mix(vec3(.042,.082,.098),vec3(.140,.235,.265),bank);
-	cloud=mix(cloud,vec3(.020,.038,.048),step(.36,scud)*.78);
-	vec3 c=mix(horizon,cloud,smoothstep(-.02,.38,d.y));
-	COLOR=c;
+ float scud=smoothstep(.45,.9,noise2(scud_uv))*(1.-smoothstep(.03,.32,d.y));
+ float bank = smoothstep(.24,.78,n);
+ // Dramatic orange-teal storm dusk horizon (POSTAL: Brain Damaged inspired contrast)
+ float west = pow(max(dot(d,normalize(vec3(-.48,.08,-.82))),0.),2.6);
+ float south = pow(max(dot(d,normalize(vec3(.25,.05,.92))),0.),3.0);
+ vec3 horizon=mix(vec3(.26,.34,.39),vec3(.86,.42,.20),0.45+0.45*max(west,south*0.75));
+ vec3 zenith=mix(vec3(.075,.155,.215),vec3(.18,.32,.38),bank);
+ vec3 cloud=mix(zenith,vec3(.52,.29,.22),bank*(1.-smoothstep(.06,.45,alt))*0.52);
+ cloud=mix(cloud,vec3(.05,.10,.14),scud*.62);
+ vec3 c=mix(horizon,cloud,smoothstep(-.02,.38,d.y));
+ COLOR=c;
 }
 """
 	var sky_mat:=ShaderMaterial.new();sky_mat.shader=skyshader; sky.sky_material=sky_mat;sky.radiance_size=Sky.RADIANCE_SIZE_64; env.sky=sky
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#4d6e76"); env.ambient_light_energy=.44
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("#466c82"); env.ambient_light_energy=.60
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_exposure=1.08
-	env.adjustment_enabled=true; env.adjustment_contrast=1.12; env.adjustment_saturation=1.18
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_exposure=1.12
+	env.adjustment_enabled=true; env.adjustment_contrast=1.10; env.adjustment_saturation=1.18
+	env.glow_enabled=true; env.glow_intensity=0.32; env.glow_bloom=0.10; env.glow_hdr_threshold=1.15
 	# Depth fog starts beyond the market: the interior, paperwork, and hands receive none.
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin=22.;env.fog_depth_end=150.;env.fog_depth_curve=1.6
-	env.fog_density=.66;env.fog_light_color=Color("#1f3338");env.fog_sky_affect=0.0
+	env.fog_depth_begin=22.;env.fog_depth_end=125.;env.fog_depth_curve=1.5
+	env.fog_density=.008;env.fog_light_color=Color("#3a5968");env.fog_sky_affect=0.0
 	env.fog_aerial_perspective=0.;env.fog_sun_scatter=0.
 	_sky=WorldEnvironment.new(); _sky.environment=env; add_child(_sky)
-	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#8fb0c8"); _sun.light_energy=.38; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.5
+	_sun=DirectionalLight3D.new(); _sun.light_color=Color("#8ebcd9"); _sun.light_energy=.48; _sun.rotation_degrees=Vector3(-32,38,0); _sun.light_specular=.55
 	_sun.shadow_enabled=true; _sun.directional_shadow_max_distance=26.; _sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
+
+
+func _pbd_map_dressing() -> void:
+	# Phase 6: iconic Thai retro neon signage, utility poles, sagging overhead cables,
+	# market festoon string-lights, striped tarps, corrugated flood barricades,
+	# sandbag walls, vivid blue drums, and embankment boulders.
+	# Every light keeps shadow_enabled=false and omni_range>=9.5 so active_shadows stays 1.
+	var place := func(path: String, pos: Vector3, ry: float = 0.0, sc: float = 1.0, nm: String = "") -> Node3D:
+		if not ResourceLoader.exists(path):
+			return null
+		var nd: Node3D = (load(path) as PackedScene).instantiate()
+		if nm != "":
+			nd.name = nm
+		nd.position = pos
+		nd.rotation.y = ry
+		nd.scale = Vector3.ONE * sc
+		add_child(nd)
+		return nd
+
+	var pbd_light := func(pos: Vector3, col: Color, energy: float, rng: float) -> void:
+		var ol := OmniLight3D.new()
+		ol.position = pos
+		ol.light_color = col
+		ol.light_energy = energy
+		ol.omni_range = rng
+		ol.omni_attenuation = 1.25
+		ol.shadow_enabled = false
+		add_child(ol)
+
+	# 1. Iconic glowing Thai market archway sign spanning entrance (z = 8.9)
+	place.call("res://assets/models/props/pbd_neon_sign_market.glb", Vector3(0.0, 3.65, 8.9), 0.0, 1.05, "Pbd_MarketSign")
+	_block(Vector3(-2.35, 1.95, 8.9), Vector3(0.22, 3.9, 0.22), "teak")
+	_block(Vector3(2.35, 1.95, 8.9), Vector3(0.22, 3.9, 0.22), "teak")
+	pbd_light.call(Vector3(0.0, 3.2, 8.5), Color("#ff8a52"), 1.20, 11.5)
+
+	# 2. Glowing boatyard / pier neon sign near canal pier approach
+	place.call("res://assets/models/props/pbd_neon_sign_pier.glb", Vector3(2.55, 2.95, -10.8), 0.18, 0.85, "Pbd_PierSign")
+	_block(Vector3(2.55, 1.4, -10.8), Vector3(0.14, 2.8, 0.14), "rail")
+	pbd_light.call(Vector3(2.2, 2.7, -10.2), Color("#6be8f6"), 1.15, 10.0)
+
+	# 3. Overhead market string-bulb festoons (stopped at z=4.2 so market sign stays clear!)
+	var wire_m := StandardMaterial3D.new()
+	wire_m.albedo_color = Color("#1c2426")
+	wire_m.roughness = 0.85
+	var warm_bulb := StandardMaterial3D.new()
+	warm_bulb.albedo_color = Color("#ffde86")
+	warm_bulb.emission_enabled = true
+	warm_bulb.emission = Color("#ffa838")
+	warm_bulb.emission_energy_multiplier = 2.0
+	for fi in range(5):
+		var z0 := -7.2 + fi * 2.85
+		var s_mesh := BoxMesh.new(); s_mesh.size = Vector3(4.8, 0.025, 0.025)
+		var wire := MeshInstance3D.new(); wire.mesh = s_mesh; wire.material_override = wire_m
+		wire.position = Vector3(0.0, 3.35, z0)
+		add_child(wire)
+		for bi in range(5):
+			var t := float(bi) / 4.0
+			var bx := lerpf(-2.1, 2.1, t)
+			var sag := sin(t * PI) * 0.28
+			var sp := SphereMesh.new(); sp.radius = 0.060; sp.height = 0.12; sp.radial_segments = 8; sp.rings = 4
+			var bm := MeshInstance3D.new(); bm.mesh = sp; bm.material_override = warm_bulb
+			bm.position = Vector3(bx, 3.24 - sag, z0)
+			add_child(bm)
+	pbd_light.call(Vector3(0.0, 2.95, 2.4), Color("#ffbc66"), 1.15, 12.0)
+	pbd_light.call(Vector3(0.0, 2.95, -4.6), Color("#ffba64"), 1.10, 11.5)
+
+	# 4. Thai utility poles + sagging overhead power cables + streetlamps down market & village road
+	var pole_pts: Array = [
+		[Vector3(-3.9, -0.05, -7.8), -PI * 0.5],
+		[Vector3(3.8, -0.05, 5.8), PI * 0.5],
+		[Vector3(-3.6, -0.42, 17.5), -PI * 0.5],
+		[Vector3(3.7, -0.42, 28.5), PI * 0.5],
+		[Vector3(-3.5, -0.42, 39.2), -PI * 0.5],
+	]
+	for pi in pole_pts.size():
+		var pp: Vector3 = pole_pts[pi][0]
+		var pyaw: float = pole_pts[pi][1]
+		place.call("res://assets/models/props/pbd_utility_pole.glb", pp, pyaw, 1.0, "Pbd_Pole_%d" % pi)
+		var lpos := pp + Basis(Vector3.UP, pyaw) * Vector3(0.0, 4.05, 1.15)
+		pbd_light.call(lpos, Color("#ffbe68"), 1.15, 13.0)
+	# Sagging catenary power cables linking poles
+	for pi in range(pole_pts.size() - 1):
+		var a: Vector3 = pole_pts[pi][0] + Vector3(0.0, 5.05, 0.0)
+		var b: Vector3 = pole_pts[pi + 1][0] + Vector3(0.0, 5.05, 0.0)
+		for seg in range(6):
+			var t0 := float(seg) / 6.0
+			var t1 := float(seg + 1) / 6.0
+			var p0 := a.lerp(b, t0) - Vector3(0.0, sin(t0 * PI) * 0.62, 0.0)
+			var p1 := a.lerp(b, t1) - Vector3(0.0, sin(t1 * PI) * 0.62, 0.0)
+			_beam(p0, p1, 0.022, "ink")
+
+	# 5. Flood barricades, sandbag walls, vivid blue/oxide drums, striped tarps & embankment rocks
+	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(-3.8, 0.0, 3.2), PI * 0.5, 0.85)
+	place.call("res://assets/models/props/pbd_market_tarp.glb", Vector3(3.9, 0.0, -3.4), -PI * 0.5, 0.85)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-4.2, -0.42, 14.8), 0.35, 0.92)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(4.3, -0.42, 22.8), -0.45, 0.92)
+	place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-4.1, -0.42, 34.4), 0.25, 0.92)
+	for sb in [
+		[Vector3(-3.8, 0.0, -12.6), 0.12],
+		[Vector3(4.6, 0.0, -12.8), -0.18],
+		[Vector3(3.4, -0.42, 15.6), 1.45],
+		[Vector3(-3.3, -0.42, 26.8), 1.62],
+	]:
+		place.call("res://assets/models/props/pbd_sandbag_wall.glb", sb[0], sb[1], 0.92)
+	for dr in [
+		[Vector3(-3.4, 0.0, -9.8), 0.4],
+		[Vector3(3.5, 0.0, 8.2), 1.8],
+		[Vector3(3.3, -0.42, 19.6), 0.9],
+		[Vector3(-3.2, -0.42, 31.4), 2.3],
+		[Vector3(3.2, -0.42, 36.2), 0.2],
+	]:
+		place.call("res://assets/models/props/pbd_water_drum.glb", dr[0], dr[1], 0.95)
+	for bc in [
+		[Vector3(-8.4, -0.35, -14.8), 0.5],
+		[Vector3(6.8, -0.35, -14.6), 1.7],
+		[Vector3(-4.8, -0.42, 21.2), 0.9],
+		[Vector3(5.0, -0.42, 31.8), 2.4],
+	]:
+		place.call("res://assets/models/props/pbd_boulder_cluster.glb", bc[0], bc[1], 0.95)
 
 
 func _evidence_paper(id:String, pos:Vector3, size:Vector3, basis:Basis=Basis.IDENTITY) -> void:

@@ -48,14 +48,14 @@ def reset_scene() -> None:
     scene.unit_settings.scale_length = 1.0
 
 
-def _posterize_np(rgb: np.ndarray, levels: int = 5, contrast: float = 1.18, sat: float = 1.22) -> np.ndarray:
+def _posterize_np(rgb: np.ndarray, levels: int = 10, contrast: float = 1.08, sat: float = 1.14) -> np.ndarray:
     out = (rgb - 0.5) * contrast + 0.5
     luma = (0.299 * out[:, :, 0] + 0.587 * out[:, :, 1] + 0.114 * out[:, :, 2])[:, :, None]
     out = luma + (out - luma) * sat
     out = np.clip(out, 0.0, 1.0)
     lv = max(2, levels - 1)
     q = np.round(out * lv) / lv
-    return np.clip(out * 0.30 + q * 0.70, 0.0, 1.0)
+    return np.clip(out * 0.65 + q * 0.35, 0.0, 1.0)
 
 
 def _make_painted_image(
@@ -68,19 +68,19 @@ def _make_painted_image(
     seed: int = 1,
 ) -> bpy.types.Image:
     rng = np.random.default_rng(seed)
-    base = np.array(hex_c(base_hex)[:3], dtype=np.float32)
-    ink = np.array(hex_c("#0d1416")[:3], dtype=np.float32)
+    base = np.clip(np.array(hex_c(base_hex)[:3], dtype=np.float32) * 1.24 + 0.05, 0.0, 1.0)
+    dark_ao = np.clip(base * 0.52, 0.04, 0.55)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     yi, xi = np.mgrid[0:size, 0:size]
 
-    # Punchy comic brush mottling + hard ink streaks
+    # Chunky painterly brush mottling (readable retro-modern diffuse)
     mottle = (
         0.5 * np.sin(xx * math.pi * 6.0 + seed) * np.cos(yy * math.pi * 4.0 + seed * 0.7)
         + 0.3 * np.sin((xx + yy) * math.pi * 10.0 + seed * 1.3)
-        + 0.2 * rng.normal(0.0, 0.28, (size, size)).astype(np.float32)
+        + 0.2 * rng.normal(0.0, 0.18, (size, size)).astype(np.float32)
     )
     img = np.empty((size, size, 4), dtype=np.float32)
-    img[:, :, :3] = base[None, None, :] * (1.0 + 0.18 * mottle[:, :, None])
+    img[:, :, :3] = base[None, None, :] * (1.0 + 0.16 * mottle[:, :, None])
     img[:, :, 3] = 1.0
 
     if weave:
@@ -91,43 +91,35 @@ def _make_painted_image(
         in_x = (xi % step) / float(step)
         in_y = (yi % step) / float(step)
         bevel = np.where(checker == 0, np.sin(in_y * math.pi), np.sin(in_x * math.pi))
-        img[:, :, :3] *= (0.72 + 0.42 * bevel[:, :, None])
-        gap = np.where(checker == 0, (in_y < 0.12) | (in_y > 0.88), (in_x < 0.12) | (in_x > 0.88))
-        img[gap, :3] = ink
+        img[:, :, :3] *= (0.76 + 0.38 * bevel[:, :, None])
+        gap = np.where(checker == 0, (in_y < 0.10) | (in_y > 0.90), (in_x < 0.10) | (in_x > 0.90))
+        img[gap, :3] = dark_ao * 0.75
     else:
-        # Graphic comic ink fold/seam lines
-        fold = np.sin(xx * math.pi * 12.0 + seed)
-        img[:, :, :3] = np.where((fold < -0.90)[:, :, None], ink[None, None, :], img[:, :, :3])
-        img[:, :, :3] = np.where((fold > 0.86)[:, :, None], img[:, :, :3] * 1.24 + 0.05, img[:, :, :3])
+        # Soft sculpted cloth/skin fold AO + warm highlight ridges
+        fold = np.sin(xx * math.pi * 10.0 + seed) * 0.5 + 0.5
+        img[:, :, :3] *= (0.82 + 0.32 * fold[:, :, None])
 
     if accent_hex:
-        acc = np.array(hex_c(accent_hex)[:3], dtype=np.float32)
-        field = np.sin(xx * math.pi * 14.0 + seed * 2.1) * np.sin(yy * math.pi * 3.0)
-        on = field > 0.35
-        rim = (field > 0.25) & (field <= 0.35)
-        img[:, :, :3] = np.where(on[:, :, None], img[:, :, :3] * 0.35 + acc[None, None, :] * 0.65, img[:, :, :3])
-        img[:, :, :3] = np.where(rim[:, :, None], ink[None, None, :], img[:, :, :3])
+        acc = np.clip(np.array(hex_c(accent_hex)[:3], dtype=np.float32) * 1.18 + 0.04, 0.0, 1.0)
+        field = np.sin(xx * math.pi * 12.0 + seed * 2.1) * np.sin(yy * math.pi * 3.0)
+        blend = np.clip((field - 0.15) * 2.2, 0.0, 0.72)
+        img[:, :, :3] = img[:, :, :3] * (1.0 - blend[:, :, None]) + acc[None, None, :] * blend[:, :, None]
 
-    # Cross-hatched monsoon waterline grime toward bottom (v -> 0)
-    damp = np.clip((0.36 - yy) / 0.36, 0.0, 1.0)
-    img[:, :, :3] *= (1.0 - 0.36 * (damp > 0.22).astype(np.float32)[:, :, None])
-    hatch = (((xi + yi) % 9) < 2) | (((xi - yi) % 13) < 1)
-    hmask = (damp > 0.25) & hatch
-    img[:, :, :3] = np.where(hmask[:, :, None], ink[None, None, :] * 0.82 + img[:, :, :3] * 0.18, img[:, :, :3])
+    # Gentle monsoon dampness gradient toward bottom (v -> 0), no muddy black cross-hatch
+    damp = np.clip((0.34 - yy) / 0.34, 0.0, 1.0)
+    img[:, :, :3] = img[:, :, :3] * (1.0 - 0.28 * damp[:, :, None]) + np.array([0.08, 0.16, 0.18], dtype=np.float32) * (0.28 * damp[:, :, None])
 
-    # Jagged torn hem stripes with bold ink edge
+    # Vivid woven Thai hem trim stripes
     if hem_hex:
-        hem = np.array(hex_c(hem_hex)[:3], dtype=np.float32)
-        brass = np.array(hex_c(BRASS)[:3], dtype=np.float32)
-        jag = 0.035 * np.abs(np.sin(xx * math.pi * 16.0 + seed))
+        hem = np.clip(np.array(hex_c(hem_hex)[:3], dtype=np.float32) * 1.22 + 0.04, 0.0, 1.0)
+        brass = np.array(hex_c("#f0bc58")[:3], dtype=np.float32)
+        jag = 0.032 * np.abs(np.sin(xx * math.pi * 16.0 + seed))
         band = yy < (0.14 + jag)
-        stripe = (yy >= (0.14 + jag)) & (yy < (0.175 + jag))
-        edge = np.abs(yy - (0.175 + jag)) < 0.012
+        stripe = (yy >= (0.14 + jag)) & (yy < (0.18 + jag))
         img[:, :, :3] = np.where(band[:, :, None], hem[None, None, :], img[:, :, :3])
         img[:, :, :3] = np.where(stripe[:, :, None], brass[None, None, :], img[:, :, :3])
-        img[:, :, :3] = np.where(edge[:, :, None], ink[None, None, :], img[:, :, :3])
 
-    img[:, :, :3] = _posterize_np(img[:, :, :3], levels=5, contrast=1.18, sat=1.22)
+    img[:, :, :3] = _posterize_np(img[:, :, :3], levels=10, contrast=1.08, sat=1.16)
     bimg = bpy.data.images.new(name, width=size, height=size, alpha=False)
     bimg.pixels.foreach_set(img.ravel().tolist())
     bimg.pack()
@@ -200,24 +192,22 @@ def _make_face_image(name: str, skin_hex: str, eye_hex: str = "#7ef4ff", lip_hex
         img[mouth_part, :3] = ink
     else:
         # "fierce" (Stepsire, Preta, Krahang) — deep sockets, furious brows, jagged snarl
-        cheek_sh = (xx < 0.22) | (xx > 0.78) | (yy < 0.16)
-        img[cheek_sh, :3] *= 0.58
-        jaw_line = (np.abs((yy - 0.18) - np.abs(xx - 0.50) * 1.15) < 0.015) & (yy < 0.45)
+        cheek_sh = (xx < 0.20) | (xx > 0.80) | (yy < 0.14)
+        img[cheek_sh, :3] *= 0.66
+        jaw_line = (np.abs((yy - 0.18) - np.abs(xx - 0.50) * 1.15) < 0.013) & (yy < 0.44)
         img[jaw_line, :3] = ink
-        hatch = ((xi + yi) % 10) < 2
-        img[cheek_sh & hatch, :3] = ink
         for sx, cx in ((-1.0, 0.36), (1.0, 0.64)):
             d_eye = ((xx - cx) / 0.095) ** 2 + ((yy - 0.56) / 0.088) ** 2
             img[d_eye < 1.0, :3] = ink
             glow = (np.abs(xx - cx) / 0.056 + np.abs(yy - 0.56) / 0.032) < 1.0
-            core = (np.abs(xx - cx) / 0.022 + np.abs(yy - 0.56) / 0.016) < 1.0
+            core = (np.abs(xx - cx) / 0.024 + np.abs(yy - 0.56) / 0.016) < 1.0
             img[glow, :3] = eye_c
             img[core, :3] = np.array([1.0, 1.0, 0.96], dtype=np.float32)
             brow_y = 0.66 - sx * (xx - cx) * 0.42
             brow = (np.abs(xx - cx) < 0.115) & (np.abs(yy - brow_y) < 0.022)
             img[brow, :3] = ink
-        nose = (np.abs(xx - 0.49) < 0.014) & (yy > 0.40) & (yy < 0.58)
-        img[nose, :3] = ink
+        nose = (np.abs(xx - 0.49) < 0.012) & (yy > 0.40) & (yy < 0.58)
+        img[nose, :3] *= 0.45
         nostrils = ((np.abs(xx - 0.46) < 0.018) | (np.abs(xx - 0.54) < 0.018)) & (np.abs(yy - 0.41) < 0.016)
         img[nostrils, :3] = ink
         mouth_outer = ((xx - 0.50) / 0.092) ** 2 + ((yy - 0.30) / 0.038) ** 2 < 1.0
@@ -225,9 +215,9 @@ def _make_face_image(name: str, skin_hex: str, eye_hex: str = "#7ef4ff", lip_hex
         img[mouth_outer, :3] = ink
         img[mouth_in, :3] = lip * 0.4 + ink * 0.6
         teeth = mouth_in & (((xi // 10) % 2) == 0) & (np.abs(yy - 0.308) < 0.009)
-        img[teeth, :3] = np.array([0.92, 0.95, 0.90], dtype=np.float32)
+        img[teeth, :3] = np.array([0.94, 0.96, 0.90], dtype=np.float32)
 
-    img[:, :, :3] = _posterize_np(img[:, :, :3], levels=5, contrast=1.18, sat=1.22)
+    img[:, :, :3] = _posterize_np(img[:, :, :3], levels=10, contrast=1.08, sat=1.16)
     bimg = bpy.data.images.new(name, width=size, height=size, alpha=False)
     bimg.pixels.foreach_set(img.ravel().tolist())
     bimg.pack()

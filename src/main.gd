@@ -1547,13 +1547,12 @@ func apply_quality():
 						m.visibility_range_end=0.0
 					else:
 						m.visibility_range_end=vrange
-		PbdStyle.set_outlines_enabled(world,quality_step>0)
-		if quality_step==0:
-			for ak in actors:
-				if is_instance_valid(actors[ak]): PbdStyle.set_outlines_enabled(actors[ak],true)
-			for gk in ghost_extras:
-				if is_instance_valid(ghost_extras[gk]): PbdStyle.set_outlines_enabled(ghost_extras[gk],true)
-			if boatman_view and is_instance_valid(boatman_view): PbdStyle.set_outlines_enabled(boatman_view,true)
+		PbdStyle.set_outlines_enabled(world,false)
+		for ak in actors:
+			if is_instance_valid(actors[ak]): PbdStyle.set_outlines_enabled(actors[ak],true)
+		for gk in ghost_extras:
+			if is_instance_valid(ghost_extras[gk]): PbdStyle.set_outlines_enabled(ghost_extras[gk],true)
+		if boatman_view and is_instance_valid(boatman_view): PbdStyle.set_outlines_enabled(boatman_view,true)
 		set_meta("quality",quality_step)
 
 func save_options():
@@ -4544,11 +4543,20 @@ func ensure_viewmodel():
 		vm_root=Node3D.new()
 		vm_root.name="weapon_viewmodel"
 		p.cam.add_child(vm_root)
-		vm_root.position=Vector3(0.30,-0.26,-0.52)
+		vm_root.position=Vector3(0.37,-0.17,-0.46)
+		var vm_key:=OmniLight3D.new()
+		vm_key.position=Vector3(-0.34,0.34,0.24)
+		vm_key.light_color=Color("#ffe0b8")
+		vm_key.light_energy=0.30
+		vm_key.omni_range=1.5
+		vm_key.shadow_enabled=false
+		vm_root.add_child(vm_key)
 		vm_prev_yaw=float(p.yaw)
 	var want:=""
 	if ui.inv_items.has("item_pipe"): want="club"
 	elif ui.inv_items.has("item_knife"): want="knife"
+	elif ui.inv_items.has("item_flaregun"): want="flaregun"
+	elif not opening and page=="": want="pbd_flashlight"
 	if want==vm_kind: return
 	vm_kind=want
 	if vm_mesh!=null and is_instance_valid(vm_mesh): vm_mesh.queue_free()
@@ -4556,37 +4564,34 @@ func ensure_viewmodel():
 	if want=="": return
 	var path:="res://assets/models/props/%s.glb"%want
 	if ResourceLoader.exists(path):
-		vm_mesh=(load(path) as PackedScene).instantiate()
+		vm_mesh=Node3D.new()
+		vm_mesh.name="vm_rig"
 		vm_root.add_child(vm_mesh)
+		var wp:Node3D=(load(path) as PackedScene).instantiate()
+		wp.name="vm_weapon"
+		vm_mesh.add_child(wp)
+		if want=="flaregun":
+			wp.position=Vector3(0.0,0.08,-0.08)
+			wp.rotation_degrees=Vector3(10.0,0.0,0.0)
+			wp.scale=Vector3.ONE*0.95
+		elif want=="pbd_flashlight":
+			wp.scale=Vector3.ONE*0.84
+		else:
+			wp.scale=Vector3.ONE*(0.72 if want=="club" else 0.80)
+		var arm_path:="res://assets/models/props/fp_melee_arm.glb"
+		if ResourceLoader.exists(arm_path):
+			var arm:Node3D=(load(arm_path) as PackedScene).instantiate()
+			arm.name="vm_arm"
+			vm_mesh.add_child(arm)
 		for m in vm_mesh.find_children("*","MeshInstance3D",true,false):
 			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		vm_mesh.rotation_degrees=Vector3(18.0,-38.0,12.0)
-		vm_mesh.scale=Vector3.ONE*(0.45 if want=="club" else 0.8)
-		if want=="club":
-			for m2 in vm_mesh.find_children("*","MeshInstance3D",true,false):
-				var sm:=StandardMaterial3D.new()
-				sm.albedo_color=Color("#4a585e")
-				sm.metallic=0.80
-				sm.roughness=0.34
-				m2.material_override=sm
-			# Taped red-oxide grip collar for unmistakable retro-FPS weapon pop
-			var grip:=MeshInstance3D.new()
-			var cyl:=CylinderMesh.new()
-			cyl.top_radius=0.055; cyl.bottom_radius=0.062; cyl.height=0.32; cyl.radial_segments=10
-			grip.mesh=cyl
-			grip.position=Vector3(0.0,-0.28,0.0)
-			grip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var gmat:=StandardMaterial3D.new()
-			gmat.albedo_color=Color("#b8432b")
-			gmat.roughness=0.88
-			grip.material_override=gmat
-			vm_mesh.add_child(grip)
-		PbdStyle.apply_tree(vm_mesh,0.008,true)
+		vm_mesh.rotation_degrees=Vector3(8.0,-18.0,5.0)
+		PbdStyle.apply_tree(vm_mesh,0.005,true)
 
 func pose_viewmodel():
 	if vm_root==null: return
-	# tucked away while hiding: the pipe filling half the peek view defeats the point
-	vm_root.visible=hidden_in==""
+	# tucked away while hiding, during opening prologue, or inside full modals
+	vm_root.visible=(hidden_in=="" and not opening and (ui==null or not ui.modal))
 	var bob_off:=Vector3.ZERO
 	var sway_rot:=Vector3.ZERO
 	if not reduced_motion and p!=null and is_instance_valid(p):
@@ -4605,10 +4610,10 @@ func pose_viewmodel():
 		var f:=sin(t*PI)
 		var cross:=sin((t-0.18)*PI*1.3)
 		vm_root.rotation_degrees=Vector3(-56.0*f,-28.0*cross,32.0*f)+sway_rot*0.3
-		vm_root.position=Vector3(0.30-0.22*f,-0.26+0.09*f,-0.52-0.28*f)+bob_off*0.25
+		vm_root.position=Vector3(0.37-0.22*f,-0.17+0.09*f,-0.46-0.26*f)+bob_off*0.25
 	else:
 		vm_root.rotation_degrees=sway_rot
-		vm_root.position=Vector3(0.30,-0.26,-0.52)+bob_off
+		vm_root.position=Vector3(0.37,-0.17,-0.46)+bob_off
 
 func tick_melee(dt:float):
 	if vm_fov_kick>0.01 and p!=null and p.cam!=null:

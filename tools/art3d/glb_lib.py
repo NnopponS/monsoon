@@ -253,6 +253,12 @@ class GLBEditor:
         for sc in self.d.get("scenes", []):
             if "nodes" in sc:
                 sc["nodes"] = [c for c in sc["nodes"] if c not in bad_nodes]
+        used_m = sorted({n["mesh"] for n in self.d.get("nodes", []) if "mesh" in n})
+        remap = {old: new for new, old in enumerate(used_m)}
+        self.d["meshes"] = [self.d["meshes"][i] for i in used_m]
+        for n in self.d.get("nodes", []):
+            if "mesh" in n:
+                n["mesh"] = remap[n["mesh"]]
 
     def save(self, out_path: Path) -> None:
         _pad4(self.bin)
@@ -720,21 +726,26 @@ def _posterize_comic(
     return np.clip(out, 0.0, 255.0)
 
 
+def _lift_rgb(rgb: tuple[int, int, int], gain: float = 1.22, lift: float = 10.0) -> np.ndarray:
+    arr = np.array(rgb, dtype=np.float32) * gain + lift
+    return np.clip(arr, 0.0, 255.0)
+
+
 def paint_wood_planks(
     size: int = 512,
     base_hex: str = TEAK_MD,
     grain_hex: str = TEAK_DK,
     planks: int = 8,
     waterline: float = 0.0,
-    moss_hex: str = "#2f4034",
+    moss_hex: str = "#3d6b52",
     seed: int = 1,
     vertical: bool = False,
 ) -> Image.Image:
     h = w = size
-    base = np.array(hex_rgb(base_hex), dtype=np.float32)
-    grain_c = np.array(hex_rgb(grain_hex), dtype=np.float32)
-    moss = np.array(hex_rgb(moss_hex), dtype=np.float32)
-    ink = np.array(hex_rgb("#0d1416"), dtype=np.float32)
+    base = _lift_rgb(hex_rgb(base_hex), 1.24, 14.0)
+    grain_c = _lift_rgb(hex_rgb(grain_hex), 1.18, 8.0)
+    moss = _lift_rgb(hex_rgb(moss_hex), 1.16, 8.0)
+    seam_c = np.clip(grain_c * 0.48, 12.0, 90.0)
     n1 = _fbm_grid(h, w, seed, 4, stretch_y=0.25 if not vertical else 3.5)
     n2 = _fbm_grid(h, w, seed + 17, 3, stretch_y=1.0)
     rng = np.random.default_rng(seed + 31)
@@ -743,45 +754,38 @@ def paint_wood_planks(
     coord = x_idx if vertical else y_idx
     frac = (coord * planks) % 1.0
     pid = np.floor(coord * planks).astype(np.int32).clip(0, planks - 1)
-    plank_var = rng.uniform(0.78, 1.20, size=planks).astype(np.float32)[pid]
+    plank_var = rng.uniform(0.84, 1.16, size=planks).astype(np.float32)[pid]
     img = base[None, None, :] * plank_var[:, :, None]
-    # Crisp graphic grain streaks
-    g_mix = np.clip((n1 - 0.36) * 2.2, 0.0, 1.0)
-    g_band = np.round(g_mix * 3.0) / 3.0
-    img = img * (1.0 - g_band[:, :, None] * 0.52) + grain_c[None, None, :] * (g_band[:, :, None] * 0.52)
-    img += (n2[:, :, None] - 0.5) * 24.0
-    img = _posterize_comic(img, levels=5, contrast=1.18, sat=1.16)
-    # Pale comic bevel highlight on plank top/left edge
-    bevel = (frac > 0.045) & (frac < 0.095)
-    img[np.broadcast_to(bevel, (h, w))] = np.clip(img[np.broadcast_to(bevel, (h, w))] * 1.24 + 14.0, 0, 255)
-    # Bold #0d1416 ink plank grooves
-    seam = (frac < 0.042) | (frac > 0.958)
-    img[np.broadcast_to(seam, (h, w))] = ink
-    # Sharp moss waterline + diagonal ink cross-hatching
+    # Painterly wood grain brush streaks
+    g_mix = np.clip((n1 - 0.30) * 1.65, 0.0, 1.0)
+    img = img * (1.0 - g_mix[:, :, None] * 0.44) + grain_c[None, None, :] * (g_mix[:, :, None] * 0.44)
+    img += (n2[:, :, None] - 0.5) * 18.0
+    # Warm painted bevel highlight along top/left plank edge
+    bevel = (frac > 0.035) & (frac < 0.095)
+    bmask = np.broadcast_to(bevel, (h, w))
+    img[bmask] = np.clip(img[bmask] * 1.18 + 18.0, 0, 255)
+    # Soft dark-wood AO crevice at plank edge (no harsh black ink stripe)
+    ao = np.clip(np.minimum(frac / 0.045, (1.0 - frac) / 0.045), 0.0, 1.0)
+    img = img * (0.58 + 0.42 * ao[:, :, None]) + seam_c[None, None, :] * (0.42 * (1.0 - ao[:, :, None]))
     if waterline > 0:
-        wgrad = np.clip((y_idx - (1.0 - waterline) + (n2 - 0.5) * 0.14) / max(0.06, waterline * 0.25), 0.0, 1.0)
-        wmask = wgrad > 0.45
-        img = np.where(wmask[:, :, None], img * 0.38 + moss[None, None, :] * 0.62, img)
-        yy, xx = np.indices((h, w))
-        hatch = ((xx + yy) % 10 < 2) | ((xx - yy) % 14 < 1)
-        hmask = (wgrad > 0.32) & hatch
-        img = np.where(hmask[:, :, None], ink[None, None, :] * 0.8 + img * 0.2, img)
+        wgrad = np.clip((y_idx - (1.0 - waterline) + (n2 - 0.5) * 0.14) / max(0.08, waterline * 0.35), 0.0, 1.0)
+        img = img * (1.0 - wgrad[:, :, None] * 0.48) + moss[None, None, :] * (wgrad[:, :, None] * 0.48)
+    img = _posterize_comic(img, levels=12, contrast=1.08, sat=1.10)
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
     draw = ImageDraw.Draw(im)
-    # Inked nail dot pairs along plank joints
     for p in range(planks):
         if vertical:
             px = int((p + 0.5) * w / planks)
             for ny in (int(h * 0.08), int(h * 0.92)):
                 for ox in (-max(3, w // (planks * 5)), max(3, w // (planks * 5))):
-                    draw.ellipse((px + ox - 2, ny - 2, px + ox + 2, ny + 2), fill=(13, 20, 22))
-                    draw.point((px + ox - 1, ny - 1), fill=(215, 198, 165))
+                    draw.ellipse((px + ox - 2, ny - 2, px + ox + 2, ny + 2), fill=(36, 32, 30))
+                    draw.point((px + ox - 1, ny - 1), fill=(224, 210, 182))
         else:
             py = int((p + 0.5) * h / planks)
             for nx in (int(w * 0.06), int(w * 0.50), int(w * 0.94)):
                 for oy in (-max(3, h // (planks * 5)), max(3, h // (planks * 5))):
-                    draw.ellipse((nx - 2, py + oy - 2, nx + 2, py + oy + 2), fill=(13, 20, 22))
-                    draw.point((nx - 1, py + oy - 1), fill=(215, 198, 165))
+                    draw.ellipse((nx - 2, py + oy - 2, nx + 2, py + oy + 2), fill=(36, 32, 30))
+                    draw.point((nx - 1, py + oy - 1), fill=(224, 210, 182))
     return im
 
 
@@ -794,49 +798,42 @@ def paint_corrugated_zinc(
     seed: int = 7,
 ) -> Image.Image:
     h = w = size
-    base = np.array(hex_rgb(base_hex), dtype=np.float32)
-    rust = np.array(hex_rgb(rust_hex), dtype=np.float32)
-    ink = np.array(hex_rgb("#0d1416"), dtype=np.float32)
+    base = _lift_rgb(hex_rgb(base_hex), 1.24, 16.0)
+    rust = _lift_rgb(hex_rgb(rust_hex), 1.20, 12.0)
     x = np.linspace(0, 1, w, dtype=np.float32)[None, :]
     y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
     raw_wave = np.sin(x * ribs * math.tau)
-    # Razor-sharp stepped highlights & dark valley shadows
-    stepped = np.where(raw_wave > 0.52, 1.24, np.where(raw_wave < -0.45, 0.52, 0.90)).astype(np.float32)
-    valley_ink = raw_wave < -0.82
+    # Chunky painted corrugation ridges with crisp specular crests & soft cool valleys
+    shade = 0.72 + 0.42 * (raw_wave * 0.5 + 0.5)
+    crest = np.clip((raw_wave - 0.55) * 2.2, 0.0, 1.0)
     n_rust = _fbm_grid(h, w, seed, 4, stretch_y=1.8)
     n_fine = _fbm_grid(h, w, seed + 23, 3, stretch_y=0.6)
-    img = base[None, None, :] * stepped[:, :, None]
-    rmask = np.clip((n_rust - (0.64 - rust_amt * 0.55)) * 4.5, 0.0, 1.0)
-    seam = np.exp(-((y - 0.5) / 0.04) ** 2) * 0.65
-    rfield = rmask + seam * (0.35 + 0.65 * n_fine)
-    # Bold-edged comic rust blotches with dark ink rim
-    rust_on = rfield > 0.55
-    rust_rim = (rfield > 0.44) & (rfield <= 0.55)
-    img = np.where(rust_on[:, :, None], rust[None, None, :] * (0.85 + 0.30 * (stepped[:, :, None] > 1.0)), img)
-    img = np.where(rust_rim[:, :, None], rust[None, None, :] * 0.35 + ink[None, None, :] * 0.65, img)
-    img = _posterize_comic(img, levels=5, contrast=1.18, sat=1.22)
-    img[np.broadcast_to(valley_ink, (h, w))] = ink
-    # Horizontal overlap shadow & riveted line
-    ov = np.abs(y - 0.5) < 0.011
-    img[np.broadcast_to(ov, (h, w))] = ink
-    ov_hi = (y > 0.511) & (y < 0.522)
-    img[np.broadcast_to(ov_hi, (h, w))] = np.clip(img[np.broadcast_to(ov_hi, (h, w))] * 1.25 + 16.0, 0, 255)
+    img = base[None, None, :] * shade[:, :, None] + crest[:, :, None] * 18.0
+    rmask = np.clip((n_rust - (0.62 - rust_amt * 0.50)) * 3.0, 0.0, 1.0)
+    seam = np.exp(-((y - 0.5) / 0.045) ** 2) * 0.60
+    rfield = np.clip(rmask + seam * (0.35 + 0.65 * n_fine), 0.0, 1.0)
+    img = img * (1.0 - rfield[:, :, None] * 0.78) + (rust[None, None, :] * shade[:, :, None]) * (rfield[:, :, None] * 0.78)
+    # Soft painted lap shadow + bright chipped edge along sheet overlap
+    ov = np.abs(y - 0.5) < 0.010
+    img[np.broadcast_to(ov, (h, w))] *= 0.48
+    ov_hi = (y > 0.510) & (y < 0.524)
+    img[np.broadcast_to(ov_hi, (h, w))] = np.clip(img[np.broadcast_to(ov_hi, (h, w))] * 1.24 + 22.0, 0, 255)
+    img = _posterize_comic(img, levels=12, contrast=1.08, sat=1.14)
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
     draw = ImageDraw.Draw(im)
     riv_y = int(h * 0.485)
     for rx in range(w // (ribs * 2), w, max(8, w // ribs)):
-        draw.ellipse((rx - 3, riv_y - 3, rx + 3, riv_y + 3), fill=(13, 20, 22))
-        draw.ellipse((rx - 1, riv_y - 1, rx + 1, riv_y + 1), fill=(210, 220, 214))
+        draw.ellipse((rx - 3, riv_y - 3, rx + 3, riv_y + 3), fill=(38, 42, 44))
+        draw.ellipse((rx - 1, riv_y - 1, rx + 1, riv_y + 1), fill=(224, 232, 228))
     return im
 
 
 def paint_bamboo_weave(
-    size: int = 512, base_hex: str = "#8f754a", dark_hex: str = "#4c3923", seed: int = 11
+    size: int = 512, base_hex: str = "#9e8254", dark_hex: str = "#5b452b", seed: int = 11
 ) -> Image.Image:
     h = w = size
-    base = np.array(hex_rgb(base_hex), dtype=np.float32)
-    dark = np.array(hex_rgb(dark_hex), dtype=np.float32)
-    ink = np.array(hex_rgb("#0d1416"), dtype=np.float32)
+    base = _lift_rgb(hex_rgb(base_hex), 1.20, 12.0)
+    dark = _lift_rgb(hex_rgb(dark_hex), 1.12, 8.0)
     step = max(8, size // 32)
     y = np.arange(h)[:, None] // step
     x = np.arange(w)[None, :] // step
@@ -844,15 +841,14 @@ def paint_bamboo_weave(
     in_y = (np.arange(h)[:, None] % step) / float(step)
     in_x = (np.arange(w)[None, :] % step) / float(step)
     raw_b = np.where(checker == 0, np.sin(in_y * math.pi), np.sin(in_x * math.pi))
-    # Stepped ridge highlights
-    bevel = np.where(raw_b > 0.72, 1.24, np.where(raw_b > 0.35, 0.96, 0.62)).astype(np.float32)
+    bevel = 0.68 + 0.46 * np.clip(raw_b, 0.0, 1.0)
     n = _fbm_grid(h, w, seed, 3)
-    img = base[None, None, :] * bevel[:, :, None] + (n[:, :, None] - 0.5) * 20.0
-    img = _posterize_comic(img, levels=5, contrast=1.18, sat=1.18)
-    gap = np.where(checker == 0, (in_y < 0.12) | (in_y > 0.88), (in_x < 0.12) | (in_x > 0.88))
-    cross_gap = np.where(checker == 0, (in_x < 0.08) | (in_x > 0.92), (in_y < 0.08) | (in_y > 0.92))
-    img[cross_gap] = dark * 0.65 + ink * 0.35
-    img[gap] = ink
+    img = base[None, None, :] * bevel[:, :, None] + (n[:, :, None] - 0.5) * 18.0
+    gap = np.where(checker == 0, (in_y < 0.10) | (in_y > 0.90), (in_x < 0.10) | (in_x > 0.90))
+    cross_gap = np.where(checker == 0, (in_x < 0.07) | (in_x > 0.93), (in_y < 0.07) | (in_y > 0.93))
+    img[cross_gap] = dark * 0.72
+    img[gap] = dark * 0.48
+    img = _posterize_comic(img, levels=12, contrast=1.08, sat=1.10)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -864,75 +860,66 @@ def paint_fabric(
     plaid: bool = False,
 ) -> Image.Image:
     h = w = size
-    base = np.array(hex_rgb(base_hex), dtype=np.float32)
-    ink = np.array(hex_rgb("#0d1416"), dtype=np.float32)
+    base = _lift_rgb(hex_rgb(base_hex), 1.18, 10.0)
     n = _fbm_grid(h, w, seed, 3)
     y = np.arange(h)[:, None]
     x = np.arange(w)[None, :]
-    # Halftone weave dot matrix
-    dot = (((x % 6) < 2) & ((y % 6) < 2)).astype(np.float32)
-    weave = 0.92 + 0.08 * (((x + y) % 4) < 2) - 0.08 * dot
-    img = base[None, None, :] * weave[:, :, None] + (n[:, :, None] - 0.5) * 30.0
-    # Bold inked fold crease bands
-    fold_wave = np.sin(x * (math.tau / max(32.0, w * 0.5)) + n * 4.5)
-    img = np.where((fold_wave > 0.68)[:, :, None], img * 1.18 + 8.0, img)
-    img = np.where((fold_wave < -0.78)[:, :, None], img * 0.66, img)
+    weave = 0.94 + 0.06 * (((x + y) % 4) < 2)
+    img = base[None, None, :] * weave[:, :, None] + (n[:, :, None] - 0.5) * 24.0
+    # Painterly sculpted cloth folds (smooth crease AO + warm crest)
+    fold_wave = np.sin(x * (math.tau / max(32.0, w * 0.5)) + n * 3.8)
+    img = img * (0.86 + 0.24 * (fold_wave * 0.5 + 0.5))[:, :, None]
     if stripe_hex:
-        sc = np.array(hex_rgb(stripe_hex), dtype=np.float32)
+        sc = _lift_rgb(hex_rgb(stripe_hex), 1.14, 8.0)
         if plaid:
             sm = ((y % 48) < 9) | ((x % 48) < 7)
-            s_edge = (((y % 48) == 9) | ((x % 48) == 7))
-            img = np.where(sm[:, :, None], img * 0.55 + sc * 0.45, img)
-            img = np.where(s_edge[:, :, None], ink[None, None, :] * 0.65 + img * 0.35, img)
+            img = np.where(sm[:, :, None], img * 0.50 + sc * 0.50, img)
         else:
             sm = ((y % 32) < 4) & ((x % 10) < 6)
-            img = np.where(sm[:, :, None], img * 0.45 + sc * 0.55, img)
-    # Subtle comic stitch dashes near bottom edge
-    stitch = (y > h - 10) & (y < h - 7) & ((x % 12) < 6)
-    img = np.where(stitch[:, :, None], ink[None, None, :] * 0.75 + img * 0.25, img)
-    img = _posterize_comic(img, levels=5, contrast=1.16, sat=1.20)
+            img = np.where(sm[:, :, None], img * 0.48 + sc * 0.52, img)
+    stitch = (y > h - 9) & (y < h - 6) & ((x % 12) < 6)
+    img = np.where(stitch[:, :, None], img * 0.62, img)
+    img = _posterize_comic(img, levels=12, contrast=1.08, sat=1.10)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
 
 def paint_foliage(
-    size: int = 256, base_hex: str = "#2a4437", tip_hex: str = "#4c6c56", seed: int = 19
+    size: int = 256, base_hex: str = "#2f5e42", tip_hex: str = "#68a862", seed: int = 19
 ) -> Image.Image:
     h = w = size
-    c0 = np.array(hex_rgb(base_hex), dtype=np.float32)
-    c1 = np.array(hex_rgb(tip_hex), dtype=np.float32)
-    c_hi = np.clip(c1 * 1.28, 0, 255)
-    im = Image.new("RGB", (w, h), hex_rgb(base_hex))
+    c0 = _lift_rgb(hex_rgb(base_hex), 1.22, 10.0)
+    c1 = _lift_rgb(hex_rgb(tip_hex), 1.28, 12.0)
+    c_hi = np.clip(c1 * 1.20 + np.array([18.0, 24.0, 4.0], dtype=np.float32), 0, 255)
+    c_deep = np.clip(c0 * 0.64, 10, 120)
+    im = Image.new("RGB", (w, h), tuple(int(v) for v in c0))
     draw = ImageDraw.Draw(im)
     rng = np.random.default_rng(seed)
-    for _ in range(210):
+    # Chunky overlapping puffy leaf-cluster medallions (POSTAL: Brain Damaged style!)
+    for i in range(175):
         lx, ly = int(rng.integers(0, w)), int(rng.integers(0, h))
-        r = int(rng.integers(10, 24))
-        t = float(round(rng.random() * 2.0) / 2.0)
-        col = tuple(int(np.clip(c0[k] * (1 - t) + c1[k] * t, 0, 255)) for k in range(3))
-        draw.ellipse((lx - r, ly - r // 2, lx + r, ly + r // 2), fill=col, outline=(22, 42, 36), width=1)
-    # Sunlit comic highlight crescents across upper cluster crowns
-    for _ in range(90):
-        lx, ly = int(rng.integers(0, w)), int(rng.integers(0, h))
-        r = int(rng.integers(6, 15))
-        hcol = tuple(int(c_hi[k]) for k in range(3))
-        draw.arc((lx - r, ly - r // 2, lx + r, ly + r // 2), 195, 345, fill=hcol, width=3)
-    arr = np.asarray(im, dtype=np.float32)
-    arr = _posterize_comic(arr, levels=4, contrast=1.18, sat=1.22)
+        r = int(rng.integers(12, 28))
+        t = float(i) / 175.0
+        col = tuple(int(np.clip(c0[k] * (1.0 - t) + c1[k] * t, 0, 255)) for k in range(3))
+        out = tuple(int(c_deep[k]) for k in range(3))
+        draw.ellipse((lx - r, ly - int(r * 0.68), lx + r, ly + int(r * 0.68)), fill=col, outline=out, width=1)
+        if t > 0.35:
+            hcol = tuple(int(c_hi[k]) for k in range(3))
+            draw.arc((lx - r + 2, ly - int(r * 0.62), lx + r - 2, ly + int(r * 0.42)), 200, 340, fill=hcol, width=3)
+    arr = _posterize_comic(np.asarray(im, dtype=np.float32), levels=10, contrast=1.10, sat=1.18)
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
 
 
-def paint_earth(size: int = 256, base_hex: str = "#5b3626", dark_hex: str = "#2c1d16", seed: int = 41) -> Image.Image:
+def paint_earth(size: int = 256, base_hex: str = "#704632", dark_hex: str = "#3c281e", seed: int = 41) -> Image.Image:
     h = w = size
-    c0 = np.array(hex_rgb(base_hex), dtype=np.float32)
-    c1 = np.array(hex_rgb(dark_hex), dtype=np.float32)
-    ink = np.array(hex_rgb("#0d1416"), dtype=np.float32)
+    c0 = _lift_rgb(hex_rgb(base_hex), 1.24, 14.0)
+    c1 = _lift_rgb(hex_rgb(dark_hex), 1.20, 10.0)
     n = _fbm_grid(h, w, seed, 4)
-    band = np.where(n > 0.66, 1.15, np.where(n > 0.36, 0.85, 0.56)).astype(np.float32)
-    img = c0[None, None, :] * band[:, :, None] + c1[None, None, :] * (0.28 * (1.0 - n[:, :, None]))
-    # Graphic contour lines between mud bands
-    contour = (np.abs(n - 0.66) < 0.012) | (np.abs(n - 0.36) < 0.012)
-    img[contour] = ink * 0.72 + c1 * 0.28
-    img = _posterize_comic(img, levels=4, contrast=1.18, sat=1.18)
+    n2 = _fbm_grid(h, w, seed + 19, 3)
+    img = c1[None, None, :] * (1.0 - n[:, :, None]) + c0[None, None, :] * n[:, :, None]
+    # Painted pebble/grit highlights
+    peb = np.clip((n2 - 0.72) * 3.5, 0.0, 1.0)
+    img = np.clip(img + peb[:, :, None] * 28.0, 0, 255)
+    img = _posterize_comic(img, levels=12, contrast=1.08, sat=1.10)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -949,126 +936,105 @@ def paint_stylized_face(
     feminine: bool = False,
     ghostly: bool = False,
 ) -> Image.Image:
-    """Paint a punchy POSTAL: Brain Damaged-inspired comic-book Thai face into a 512x512 UV tile.
-    Crisp ink lines, angular cheek/jaw shadows, cross-hatching, fierce catchlights — zero blur.
+    """Paint a clean, expressive retro-modern stylized Thai face into a 512x512 UV tile.
+    Warm gouache skin planes, crisp stylized eyes/brows/nose, zero harsh jaw triangles or ink clutter.
     """
     S = size
-    im = Image.new("RGB", (S, S), hex_rgb(skin_hex))
-    draw = ImageDraw.Draw(im, "RGBA")
-    sk = hex_rgb(skin_hex)
+    sk_arr = _lift_rgb(hex_rgb(skin_hex), 1.08, 6.0)
+    sk = tuple(int(v) for v in sk_arr)
     sh = hex_rgb(shadow_hex)
     hr = hex_rgb(hair_hex)
     lp = hex_rgb(lip_hex)
-    ink = (13, 20, 22)
-    ivory = (248, 244, 228) if not ghostly else (188, 232, 238)
+    im = Image.new("RGB", (S, S), sk)
+    draw = ImageDraw.Draw(im, "RGBA")
+    ink = (26, 22, 22)
+    ivory = (250, 246, 232) if not ghostly else (196, 240, 246)
 
-    # Hard angular comic cheekbone & jaw shadow polygons (balanced alpha, zero red halo)
-    draw.polygon([(0, int(S * 0.14)), (int(S * 0.20), int(S * 0.20)), (int(S * 0.14), int(S * 0.56)), (int(S * 0.28), int(S * 0.80)), (int(S * 0.36), S), (0, S)], fill=(*sh, 82))
-    draw.polygon([(S, int(S * 0.14)), (int(S * 0.80), int(S * 0.20)), (int(S * 0.86), int(S * 0.56)), (int(S * 0.72), int(S * 0.80)), (int(S * 0.64), S), (S, S)], fill=(*sh, 82))
-    # Angular chin shadow wedge
-    draw.polygon([(int(S * 0.28), int(S * 0.80)), (int(S * 0.50), int(S * 0.86)), (int(S * 0.72), int(S * 0.80)), (int(S * 0.66), S), (int(S * 0.34), S)], fill=(*sh, 92))
-    # Cross-hatch ink lines under jawline
-    for hx in range(int(S * 0.32), int(S * 0.69), 14):
-        draw.line([(hx, int(S * 0.86)), (hx - 10, int(S * 0.96))], fill=(*ink, 95), width=2)
-    # Sharp ink cheek contour ticks
-    draw.line([(int(S * 0.14), int(S * 0.56)), (int(S * 0.26), int(S * 0.79))], fill=(*ink, 165), width=4)
-    draw.line([(int(S * 0.86), int(S * 0.56)), (int(S * 0.74), int(S * 0.79))], fill=(*ink, 165), width=4)
+    # Soft painterly cheek & jaw modeling (zero harsh black triangles!)
+    draw.ellipse((-int(S * 0.16), int(S * 0.18), int(S * 0.24), int(S * 1.02)), fill=(*sh, 58))
+    draw.ellipse((int(S * 0.76), int(S * 0.18), int(S * 1.16), int(S * 1.02)), fill=(*sh, 58))
+    draw.ellipse((int(S * 0.24), int(S * 0.80), int(S * 0.76), int(S * 1.08)), fill=(*sh, 56))
     if feminine and not ghostly:
-        draw.polygon([(int(S * 0.18), int(S * 0.52)), (int(S * 0.36), int(S * 0.54)), (int(S * 0.32), int(S * 0.62)), (int(S * 0.19), int(S * 0.59))], fill=(188, 116, 102, 42))
-        draw.polygon([(int(S * 0.82), int(S * 0.52)), (int(S * 0.64), int(S * 0.54)), (int(S * 0.68), int(S * 0.62)), (int(S * 0.81), int(S * 0.59))], fill=(188, 116, 102, 42))
+        draw.ellipse((int(S * 0.16), int(S * 0.50), int(S * 0.36), int(S * 0.64)), fill=(196, 122, 108, 44))
+        draw.ellipse((int(S * 0.64), int(S * 0.50), int(S * 0.84), int(S * 0.64)), fill=(196, 122, 108, 44))
 
-    # Crisp angular forehead highlight plane
-    hi = tuple(min(255, int(c * 1.18 + 20)) for c in sk)
-    draw.polygon([(int(S * 0.26), int(S * 0.21)), (int(S * 0.74), int(S * 0.21)), (int(S * 0.66), int(S * 0.33)), (int(S * 0.34), int(S * 0.33))], fill=(*hi, 120))
+    # Warm forehead & cheekbone highlight planes
+    hi = tuple(min(255, int(c * 1.14 + 18)) for c in sk)
+    draw.ellipse((int(S * 0.26), int(S * 0.21), int(S * 0.74), int(S * 0.35)), fill=(*hi, 96))
+    draw.ellipse((int(S * 0.20), int(S * 0.48), int(S * 0.36), int(S * 0.58)), fill=(*hi, 52))
+    draw.ellipse((int(S * 0.64), int(S * 0.48), int(S * 0.80), int(S * 0.58)), fill=(*hi, 52))
 
-    # Sharp spiked hairline band across top
+    # Crisp stylized hairline band across top
     draw.rectangle((0, 0, S, int(S * 0.16)), fill=(*hr, 255))
     spike_pts = [(0, int(S * 0.16))]
-    for i in range(12):
-        sx0 = int(i * S / 12)
-        smid = int((i + 0.5) * S / 12)
-        depth = int(S * (0.21 + (0.04 if i % 2 == 0 else 0.015)))
+    for i in range(10):
+        smid = int((i + 0.5) * S / 10)
+        depth = int(S * (0.20 + (0.032 if i % 2 == 0 else 0.012)))
         spike_pts.append((smid, depth))
-        spike_pts.append((int((i + 1) * S / 12), int(S * 0.16)))
+        spike_pts.append((int((i + 1) * S / 10), int(S * 0.16)))
     spike_pts.append((S, int(S * 0.16)))
     draw.polygon(spike_pts, fill=(*hr, 255))
-    draw.line(spike_pts, fill=(*ink, 255), width=4)
     if feminine:
-        draw.polygon([(0, int(S * 0.16)), (int(S * 0.20), int(S * 0.16)), (int(S * 0.07), int(S * 0.40)), (0, int(S * 0.40))], fill=(*hr, 255))
-        draw.line([(int(S * 0.20), int(S * 0.16)), (int(S * 0.07), int(S * 0.40))], fill=(*ink, 255), width=4)
-        draw.polygon([(S, int(S * 0.16)), (int(S * 0.80), int(S * 0.16)), (int(S * 0.93), int(S * 0.40)), (S, int(S * 0.40))], fill=(*hr, 255))
-        draw.line([(int(S * 0.80), int(S * 0.16)), (int(S * 0.93), int(S * 0.40))], fill=(*ink, 255), width=4)
+        draw.polygon([(0, int(S * 0.16)), (int(S * 0.20), int(S * 0.16)), (int(S * 0.08), int(S * 0.42)), (0, int(S * 0.42))], fill=(*hr, 255))
+        draw.polygon([(S, int(S * 0.16)), (int(S * 0.80), int(S * 0.16)), (int(S * 0.92), int(S * 0.42)), (S, int(S * 0.42))], fill=(*hr, 255))
 
-    # Angular orbital hollows, fierce brows, comic ink eyes & cross-hatch
-    bw = max(12, brow_w + 4)
+    # Expressive painted eye sockets, brows, irises & catchlights
+    bw = max(11, brow_w + 2)
     for sx in (-1, 1):
         ex = int(S * (0.5 + sx * 0.20))
         ey = int(S * 0.40)
-        # Hard-edged orbital shadow polygon
-        draw.polygon([(ex - 60, ey - 30), (ex + 60, ey - 30), (ex + 50, ey + 28), (ex - 50, ey + 28)], fill=(*sh, 150 if not ghostly else 220))
-        # Cross-hatch lines under brow ridge
-        for hx in range(ex - 42, ex + 44, 12):
-            draw.line([(hx, ey - 30), (hx - 6, ey - 16)], fill=(*ink, 115), width=2)
-        # Bold angular comic brow
-        tilt_in = 8 if not feminine else 2
-        arch = -16 if feminine else -10
-        pts_b = [(ex - sx * 56, ey - 34 + tilt_in), (ex + sx * 8, ey - 46 + arch), (ex + sx * 60, ey - 38 + (0 if elder else arch))]
-        draw.line(pts_b, fill=(*ink, 255), width=bw + 5)
-        draw.line(pts_b, fill=(*hr, 255), width=max(6, bw - 3))
-        # Fierce comic eye
+        draw.ellipse((ex - 54, ey - 28, ex + 54, ey + 26), fill=(*sh, 95 if not ghostly else 205))
+        tilt_in = 6 if not feminine else 1
+        arch = -14 if feminine else -8
+        pts_b = [(ex - sx * 52, ey - 32 + tilt_in), (ex + sx * 8, ey - 44 + arch), (ex + sx * 56, ey - 36 + (0 if elder else arch))]
+        draw.line(pts_b, fill=(*hr, 255), width=bw)
         eh = eye_h + 2
-        eye_poly = [(ex - 44, ey), (ex - 20, ey - eh // 2 - 4), (ex + 22, ey - eh // 2 - 4), (ex + 44, ey + 2), (ex + 22, ey + eh // 2 + 4), (ex - 22, ey + eh // 2 + 4)]
+        eye_poly = [(ex - 42, ey), (ex - 20, ey - eh // 2 - 4), (ex + 22, ey - eh // 2 - 4), (ex + 42, ey + 2), (ex + 22, ey + eh // 2 + 4), (ex - 22, ey + eh // 2 + 4)]
         if not ghostly:
             draw.polygon(eye_poly, fill=(*ivory, 255))
-            draw.ellipse((ex - 16, ey - eh // 2 - 1, ex + 16, ey + eh // 2 + 3), fill=(26, 20, 18, 255))
-            draw.ellipse((ex - 8, ey - 6, ex + 8, ey + 8), fill=(8, 10, 12, 255))
-            # Crisp graphic white catchlights
-            draw.rectangle((ex - 11, ey - 9, ex - 3, ey - 1), fill=(255, 252, 240, 255))
-            draw.point((ex + 5, ey + 4), fill=(255, 252, 240, 255))
+            draw.ellipse((ex - 17, ey - eh // 2 - 1, ex + 17, ey + eh // 2 + 3), fill=(48, 34, 24, 255))
+            draw.ellipse((ex - 9, ey - 7, ex + 9, ey + 9), fill=(12, 14, 16, 255))
+            draw.ellipse((ex - 12, ey - 10, ex - 2, ey), fill=(255, 252, 244, 255))
         else:
-            draw.polygon(eye_poly, fill=(10, 18, 20, 255))
-            draw.polygon([(ex - 18, ey), (ex, ey - 9), (ex + 18, ey), (ex, ey + 9)], fill=(126, 244, 255, 240))
-            draw.ellipse((ex - 5, ey - 4, ex + 5, ey + 4), fill=(235, 255, 255, 255))
-        # Heavy comic eyeliner
-        draw.line(eye_poly[:4], fill=(*ink, 255), width=10 if feminine else 8)
-        draw.line(eye_poly[3:] + [eye_poly[0]], fill=(*ink, 255), width=4)
+            draw.polygon(eye_poly, fill=(14, 24, 28, 255))
+            draw.ellipse((ex - 14, ey - 10, ex + 14, ey + 10), fill=(120, 244, 255, 235))
+            draw.ellipse((ex - 5, ey - 4, ex + 5, ey + 4), fill=(238, 255, 255, 255))
+        draw.line(eye_poly[:4], fill=(*ink, 255), width=8 if feminine else 6)
+        draw.line(eye_poly[3:] + [eye_poly[0]], fill=(*ink, 175), width=3)
         if elder:
-            draw.line([(ex + sx * 44, ey - 2), (ex + sx * 64, ey - 9)], fill=(*ink, 200), width=4)
-            draw.line([(ex + sx * 44, ey + 8), (ex + sx * 62, ey + 13)], fill=(*ink, 175), width=3)
-            draw.line([(ex - 36, ey + 20), (ex, ey + 28), (ex + 34, ey + 22)], fill=(*ink, 130), width=3)
+            draw.line([(ex + sx * 42, ey - 2), (ex + sx * 62, ey - 8)], fill=(*sh, 185), width=3)
+            draw.line([(ex - 32, ey + 19), (ex, ey + 25), (ex + 32, ey + 20)], fill=(*sh, 120), width=3)
 
-    # Sharp inked nose bridge, angular shadow side & bold nostrils
-    draw.polygon([(int(S * 0.43), int(S * 0.40)), (int(S * 0.50), int(S * 0.40)), (int(S * 0.48), int(S * 0.62)), (int(S * 0.41), int(S * 0.62))], fill=(*sh, 155))
-    draw.line([(int(S * 0.43), int(S * 0.40)), (int(S * 0.41), int(S * 0.62)), (int(S * 0.50), int(S * 0.64))], fill=(*ink, 255), width=5)
-    draw.line([(int(S * 0.51), int(S * 0.41)), (int(S * 0.51), int(S * 0.57))], fill=(*hi, 200), width=7)
-    draw.polygon([(int(S * 0.42), int(S * 0.60)), (int(S * 0.58), int(S * 0.60)), (int(S * 0.56), int(S * 0.66)), (int(S * 0.44), int(S * 0.66))], fill=(*sh, 165))
-    draw.ellipse((int(S * 0.43), int(S * 0.605), int(S * 0.48), int(S * 0.64)), fill=(*ink, 255))
-    draw.ellipse((int(S * 0.52), int(S * 0.605), int(S * 0.57), int(S * 0.64)), fill=(*ink, 255))
+    # Clean painted nose bridge & nostrils
+    draw.polygon([(int(S * 0.44), int(S * 0.40)), (int(S * 0.50), int(S * 0.40)), (int(S * 0.48), int(S * 0.61)), (int(S * 0.42), int(S * 0.61))], fill=(*sh, 95))
+    draw.line([(int(S * 0.51), int(S * 0.41)), (int(S * 0.51), int(S * 0.57))], fill=(*hi, 175), width=8)
+    draw.ellipse((int(S * 0.42), int(S * 0.60), int(S * 0.58), int(S * 0.66)), fill=(*sh, 110))
+    draw.ellipse((int(S * 0.435), int(S * 0.608), int(S * 0.478), int(S * 0.640)), fill=(*ink, 235))
+    draw.ellipse((int(S * 0.522), int(S * 0.608), int(S * 0.565), int(S * 0.640)), fill=(*ink, 235))
 
     if elder:
-        draw.line([(int(S * 0.39), int(S * 0.57)), (int(S * 0.30), int(S * 0.74))], fill=(*ink, 200), width=5)
-        draw.line([(int(S * 0.61), int(S * 0.57)), (int(S * 0.70), int(S * 0.74))], fill=(*ink, 200), width=5)
+        draw.line([(int(S * 0.39), int(S * 0.57)), (int(S * 0.31), int(S * 0.74))], fill=(*sh, 175), width=4)
+        draw.line([(int(S * 0.61), int(S * 0.57)), (int(S * 0.69), int(S * 0.74))], fill=(*sh, 175), width=4)
 
     if stubble:
-        draw.polygon([(int(S * 0.25), int(S * 0.66)), (int(S * 0.75), int(S * 0.66)), (int(S * 0.66), S), (int(S * 0.34), S)], fill=(*hr, 56))
+        draw.ellipse((int(S * 0.25), int(S * 0.66), int(S * 0.75), int(S * 0.99)), fill=(*hr, 38))
         rng = np.random.default_rng(701)
-        for _ in range(180):
-            dx = int(rng.integers(int(S * 0.28), int(S * 0.72)))
-            dy = int(rng.integers(int(S * 0.69), int(S * 0.96)))
-            draw.line([(dx, dy), (dx, dy + 4)], fill=(*ink, 175), width=2)
-        draw.line([(int(S * 0.38), int(S * 0.69)), (int(S * 0.50), int(S * 0.66)), (int(S * 0.62), int(S * 0.69))], fill=(*hr, 185), width=8)
+        for _ in range(95):
+            dx = int(rng.integers(int(S * 0.30), int(S * 0.70)))
+            dy = int(rng.integers(int(S * 0.71), int(S * 0.94)))
+            draw.point((dx, dy), fill=(*ink, 110))
+            draw.point((dx, dy + 1), fill=(*ink, 95))
 
-    # Bold inked comic mouth
+    # Painted lips & calm/determined mouth line
     my = int(S * 0.74)
     if ghostly:
-        draw.polygon([(int(S * 0.42), my - 8), (int(S * 0.58), my - 8), (int(S * 0.55), my + 16), (int(S * 0.45), my + 16)], fill=(10, 18, 20, 255), outline=(*ink, 255), width=4)
+        draw.ellipse((int(S * 0.43), my - 6, int(S * 0.57), my + 14), fill=(16, 26, 28, 255))
     else:
-        draw.polygon([(int(S * 0.37), my), (int(S * 0.50), my - 12), (int(S * 0.63), my), (int(S * 0.50), my + 14)], fill=(*lp, 230 if feminine else 195))
-        smile = 4 if elder else -2
-        draw.line([(int(S * 0.36), my - smile), (int(S * 0.50), my + 2), (int(S * 0.64), my - smile)], fill=(*ink, 255), width=6)
-        draw.line([(int(S * 0.44), my + 18), (int(S * 0.56), my + 18)], fill=(*ink, 185), width=4)
+        draw.polygon([(int(S * 0.38), my), (int(S * 0.50), my - 10), (int(S * 0.62), my), (int(S * 0.50), my + 12)], fill=(*lp, 210 if feminine else 170))
+        smile = 4 if elder else -1
+        draw.line([(int(S * 0.38), my - smile), (int(S * 0.50), my + 2), (int(S * 0.62), my - smile)], fill=(*ink, 215), width=4)
+        draw.line([(int(S * 0.45), my + 16), (int(S * 0.55), my + 16)], fill=(*sh, 150), width=3)
 
-    # NO GaussianBlur! Keep crisp comic ink lines and apply mild comic value quantization.
-    arr = _posterize_comic(np.asarray(im, dtype=np.float32), levels=6, contrast=1.12, sat=1.16)
+    arr = _posterize_comic(np.asarray(im, dtype=np.float32), levels=12, contrast=1.06, sat=1.10)
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
 

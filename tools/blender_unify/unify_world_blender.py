@@ -36,11 +36,11 @@ BUILDINGS = [
 ]
 
 CC0_PROPS = [
-    ("assets/models/props/cc0_cart.glb", "#6d4c34", 0.86, 0.0, 0.55),
-    ("assets/models/props/cc0_crate.glb", "#78543a", 0.88, 0.0, 1.0),
-    ("assets/models/props/cc0_barrel.glb", "#5d4434", 0.84, 0.08, 0.72),
-    ("assets/models/props/cc0_bamboo.glb", "#606e46", 0.84, 0.0, 1.0),
-    ("assets/models/props/cc0_bambooleaf.glb", "#3e6952", 0.86, 0.0, 1.0),
+    ("assets/models/props/cc0_cart.glb", "#9c6d49", 0.80, 0.0, 0.55),
+    ("assets/models/props/cc0_crate.glb", "#b07c52", 0.82, 0.0, 1.0),
+    ("assets/models/props/cc0_barrel.glb", "#8a6144", 0.78, 0.12, 0.72),
+    ("assets/models/props/cc0_bamboo.glb", "#8da058", 0.78, 0.0, 1.0),
+    ("assets/models/props/cc0_bambooleaf.glb", "#4c9666", 0.80, 0.0, 1.0),
 ]
 
 FLORA = [
@@ -81,32 +81,25 @@ def _grade_and_scale_image(img: bpy.types.Image, max_dim: int, keep_sign_bright:
         img.scale(nw, nh)
         w, h = nw, nh
 
-    # Skip tiny LUTs or flat sign/label graphics that shouldn't shift hue heavily
     if w < 16 or h < 16:
         return
     px = np.array(img.pixels[:], dtype=np.float32).reshape((h, w, 4))
     rgb = px[:, :, :3]
-    # Comic-noir punchy grade (contrast 1.14x, saturation 1.16x)
-    rgb = (rgb - 0.5) * 1.14 + 0.5
+    # Lift dark values + boost retro-modern saturation & readability (zero Sobel black mud!)
+    rgb = np.clip(rgb * 1.18 + 0.04, 0.0, 1.0)
+    rgb = (rgb - 0.5) * 1.08 + 0.5
     luma = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])[:, :, None]
-    sat = 1.06 if keep_sign_bright else 1.16
+    sat = 1.08 if keep_sign_bright else 1.22
     rgb = luma + (rgb - luma) * sat
     rgb = np.clip(rgb, 0.0, 1.0)
     if not keep_sign_bright:
-        # Cool cyan-teal shadow tint
-        shadow_mask = np.clip((0.42 - luma) / 0.42, 0.0, 1.0)
-        teal_tint = np.array([0.80, 0.98, 1.02], dtype=np.float32)
-        rgb = rgb * (1.0 - 0.20 * shadow_mask) + (rgb * teal_tint) * (0.20 * shadow_mask)
-        # Subtle Sobel dark-ink edge enhancement for crisp retro comic panels
-        gray = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-        gx = np.abs(np.roll(gray, -1, axis=1) - np.roll(gray, 1, axis=1))
-        gy = np.abs(np.roll(gray, -1, axis=0) - np.roll(gray, 1, axis=0))
-        edge = np.clip((gx + gy - 0.16) * 4.0, 0.0, 0.65)
-        ink = np.array([0.05, 0.08, 0.09], dtype=np.float32)
-        rgb = rgb * (1.0 - edge[:, :, None]) + ink[None, None, :] * edge[:, :, None]
-        # Mild 7-level posterize on non-sign surfaces
-        q = np.round(rgb * 6.0) / 6.0
-        rgb = rgb * 0.45 + q * 0.55
+        # Subtle warm-key / cool-teal-shadow push like POSTAL: Brain Damaged daylight/dusk balance
+        shadow_mask = np.clip((0.36 - luma) / 0.36, 0.0, 1.0)
+        teal_tint = np.array([0.86, 1.00, 1.06], dtype=np.float32)
+        rgb = rgb * (1.0 - 0.16 * shadow_mask) + (rgb * teal_tint) * (0.16 * shadow_mask)
+        # Subtle hand-painted highlight bevel on crisp value transitions (no black edge crush)
+        q = np.round(rgb * 10.0) / 10.0
+        rgb = rgb * 0.72 + q * 0.28
     px[:, :, :3] = np.clip(rgb, 0.0, 1.0)
     img.pixels.foreach_set(px.ravel().tolist())
     try:
@@ -118,14 +111,14 @@ def _grade_and_scale_image(img: bpy.types.Image, max_dim: int, keep_sign_bright:
 def _roughness_for_name(mat_name: str, is_flora: bool = False) -> float:
     n = mat_name.lower()
     if is_flora:
-        return 0.84 if any(k in n for k in ("leaf", "frond", "canopy")) else 0.90
+        return 0.78 if any(k in n for k in ("leaf", "frond", "canopy")) else 0.86
     if any(k in n for k in ("glass", "water", "enamel", "gold")):
-        return 0.36
+        return 0.32
     if any(k in n for k in ("zinc", "tin", "metal", "iron", "brass", "pipe", "machine", "horn", "awning")):
-        return 0.48
+        return 0.44
     if any(k in n for k in ("teak", "wood", "timber", "plank", "darkwood", "bark", "rail", "wharf")):
-        return 0.82
-    return 0.90
+        return 0.78
+    return 0.86
 
 
 def _count_tris() -> int:
@@ -150,7 +143,7 @@ def _export(relpath: str, stem: str) -> tuple[int, float]:
         filepath=str(out_glb),
         export_format="GLB",
         export_yup=True,
-        export_apply=False,  # preserve exact node/child transforms & anchors
+        export_apply=False,
         export_image_format="AUTO",
         export_materials="EXPORT",
     )
@@ -173,7 +166,12 @@ def process_building(relpath: str, tmp_dir: Path) -> None:
         if bsdf:
             bsdf.inputs["Roughness"].default_value = _roughness_for_name(mn)
             if "Specular IOR Level" in bsdf.inputs:
-                bsdf.inputs["Specular IOR Level"].default_value = 0.25 if _roughness_for_name(mn) > 0.7 else 0.44
+                bsdf.inputs["Specular IOR Level"].default_value = 0.28 if _roughness_for_name(mn) > 0.7 else 0.48
+            # Warm subtle glow on temple/school/pumphouse windows if named window/glass/lamp
+            if any(k in mn for k in ("window", "glass", "lamp", "lantern", "glow")) and not is_market:
+                if "Emission Color" in bsdf.inputs:
+                    bsdf.inputs["Emission Color"].default_value = (1.0, 0.70, 0.30, 1.0)
+                    bsdf.inputs["Emission Strength"].default_value = 0.85
         for node in mat.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.image and node.image.name not in seen_imgs:
                 seen_imgs.add(node.image.name)
@@ -192,45 +190,42 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
     bpy.ops.import_scene.gltf(filepath=str(donor))
     old_tris = _count_tris()
 
-    # Build a crisp 256px comic-noir plank/bamboo/rivet texture
-    tint = np.array(hex_c(tint_hex)[:3], dtype=np.float32)
-    ink = np.array(hex_c("#0d1416")[:3], dtype=np.float32)
+    # Crisp 256px hand-painted wood/bamboo/iron texture (soft AO seams + bright edge wear)
+    tint = np.clip(np.array(hex_c(tint_hex)[:3], dtype=np.float32) * 1.12 + 0.03, 0.0, 1.0)
+    dark_ao = np.clip(tint * 0.45, 0.05, 0.38)
     size = 256
     rng = np.random.default_rng(hash(relpath) & 0xFFFF)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     yi, xi = np.mgrid[0:size, 0:size]
     px = np.ones((size, size, 4), dtype=np.float32)
     if "bambooleaf" in relpath:
-        # Graphic inked leaf clusters
-        pat = np.sin(xx * math.pi * 12.0) * np.cos(yy * math.pi * 12.0)
-        rgb = tint[None, None, :] * np.where(pat > 0.2, 1.24, np.where(pat < -0.2, 0.72, 0.96))[:, :, None]
-        edge = np.abs(pat) < 0.08
-        rgb[edge] = ink
+        pat = np.sin(xx * math.pi * 10.0) * np.cos(yy * math.pi * 10.0)
+        rgb = tint[None, None, :] * (0.86 + 0.44 * (pat * 0.5 + 0.5))[:, :, None]
+        hi = pat > 0.55
+        rgb[hi] = np.clip(rgb[hi] * 1.24 + np.array([0.08, 0.12, 0.02]), 0.0, 1.0)
     elif "bamboo" in relpath:
-        # Crisp segmented bamboo nodes & ink rings
         seg = (yy * 6.0) % 1.0
-        rgb = tint[None, None, :] * (0.82 + 0.34 * np.sin(xx * math.pi * 8.0))[:, :, None]
-        rgb[(seg < 0.07) | (seg > 0.93)] = ink
-        rgb[(seg > 0.07) & (seg < 0.12)] = np.clip(rgb[(seg > 0.07) & (seg < 0.12)] * 1.28, 0.0, 1.0)
+        rgb = tint[None, None, :] * (0.84 + 0.32 * np.sin(xx * math.pi * 8.0))[:, :, None]
+        rgb[(seg < 0.06) | (seg > 0.94)] = dark_ao * 0.8
+        rgb[(seg > 0.06) & (seg < 0.13)] = np.clip(rgb[(seg > 0.06) & (seg < 0.13)] * 1.24, 0.0, 1.0)
     else:
-        # Bold inked wood planks with bevel highlights & rivets (cart/crate/barrel)
         planks = 6
         pf = (yy * planks) % 1.0
-        grain = 0.5 * np.sin(xx * math.pi * 14.0 + np.floor(yy * planks)) + 0.5 * rng.normal(0.0, 0.18, (size, size)).astype(np.float32)
-        rgb = tint[None, None, :] * (0.94 + 0.20 * grain[:, :, None])
-        rgb[(pf > 0.05) & (pf < 0.11)] *= 1.24
-        rgb[(pf < 0.048) | (pf > 0.952)] = ink
+        grain = 0.5 * np.sin(xx * math.pi * 12.0 + np.floor(yy * planks)) + 0.5 * rng.normal(0.0, 0.12, (size, size)).astype(np.float32)
+        rgb = tint[None, None, :] * (0.94 + 0.16 * grain[:, :, None])
+        rgb[(pf > 0.04) & (pf < 0.11)] = np.clip(rgb[(pf > 0.04) & (pf < 0.11)] * 1.22 + 0.04, 0.0, 1.0)
+        ao = np.clip(np.minimum(pf / 0.045, (1.0 - pf) / 0.045), 0.0, 1.0)
+        rgb = rgb * (0.62 + 0.38 * ao[:, :, None]) + dark_ao[None, None, :] * (0.38 * (1.0 - ao[:, :, None]))
         if "barrel" in relpath:
-            # Iron hoop bands & rivets
-            hoop = (np.abs(yy - 0.18) < 0.04) | (np.abs(yy - 0.82) < 0.04)
-            rgb[hoop] = np.array([0.22, 0.27, 0.28], dtype=np.float32)
-            hoop_edge = (np.abs(np.abs(yy - 0.18) - 0.04) < 0.01) | (np.abs(np.abs(yy - 0.82) - 0.04) < 0.01)
-            rgb[hoop_edge] = ink
+            hoop = (np.abs(yy - 0.18) < 0.042) | (np.abs(yy - 0.82) < 0.042)
+            rgb[hoop] = np.array([0.36, 0.44, 0.46], dtype=np.float32)
+            hoop_hi = (np.abs(yy - 0.15) < 0.01) | (np.abs(yy - 0.79) < 0.01)
+            rgb[hoop_hi] = np.array([0.72, 0.78, 0.80], dtype=np.float32)
         riv = (((xi % 64) < 4) & (((yi % (size // planks)) - (size // (planks * 2))) ** 2 < 4))
-        rgb[riv] = ink
-    q = np.round(np.clip(rgb, 0.0, 1.0) * 4.0) / 4.0
-    px[:, :, :3] = np.clip(rgb * 0.35 + q * 0.65, 0.0, 1.0)
-    bimg = bpy.data.images.new(Path(relpath).stem + "_comic", width=size, height=size, alpha=False)
+        rgb[riv] = dark_ao * 0.65
+    q = np.round(np.clip(rgb, 0.0, 1.0) * 9.0) / 9.0
+    px[:, :, :3] = np.clip(rgb * 0.70 + q * 0.30, 0.0, 1.0)
+    bimg = bpy.data.images.new(Path(relpath).stem + "_painted", width=size, height=size, alpha=False)
     bimg.pixels.foreach_set(px.ravel().tolist())
     bimg.pack()
 
@@ -242,7 +237,7 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
             bsdf.inputs["Roughness"].default_value = roughness
             bsdf.inputs["Metallic"].default_value = metallic
             if "Specular IOR Level" in bsdf.inputs:
-                bsdf.inputs["Specular IOR Level"].default_value = 0.24
+                bsdf.inputs["Specular IOR Level"].default_value = 0.28
             for lnk in list(bsdf.inputs["Base Color"].links):
                 nt.links.remove(lnk)
             tex = nt.nodes.new("ShaderNodeTexImage")
@@ -253,7 +248,7 @@ def process_cc0(relpath: str, tint_hex: str, roughness: float, metallic: float, 
                 mix = nt.nodes.new("ShaderNodeMix")
                 mix.data_type = "RGBA"
                 mix.blend_type = "MULTIPLY"
-                mix.inputs["Factor"].default_value = 0.40
+                mix.inputs["Factor"].default_value = 0.32
                 nt.links.new(tex.outputs["Color"], mix.inputs[6])
                 nt.links.new(vc.outputs["Color"], mix.inputs[7])
                 nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
@@ -289,15 +284,15 @@ def process_flora(relpath: str, dec_ratio: float, tmp_dir: Path) -> None:
     bpy.ops.import_scene.gltf(filepath=str(donor))
     old_tris = _count_tris()
 
-    # Harmonize palm/tree palette toward damp monsoon deep teal-olive
+    # Vibrant puffy boomer-shooter stylized tropical canopy (readable emerald/lime/teal vs dark mud!)
     palette_map = {
-        "leaf": "#2a4c40",
-        "frond": "#2d5143",
-        "canopy": "#254137",
-        "rib": "#384d37",
-        "bark": "#3c3227",
-        "bark_ring": "#2a231c",
-        "trunk": "#3c3227",
+        "leaf": "#458d5c",
+        "frond": "#4ea064",
+        "canopy": "#3d8556",
+        "rib": "#688c52",
+        "bark": "#694d38",
+        "bark_ring": "#493527",
+        "trunk": "#694d38",
     }
     for mat in bpy.data.materials:
         mat.use_nodes = True
@@ -307,7 +302,7 @@ def process_flora(relpath: str, dec_ratio: float, tmp_dir: Path) -> None:
         mn = mat.name.lower()
         bsdf.inputs["Roughness"].default_value = _roughness_for_name(mn, is_flora=True)
         if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.22
+            bsdf.inputs["Specular IOR Level"].default_value = 0.25
         if not bsdf.inputs["Base Color"].is_linked:
             for k, hx in palette_map.items():
                 if k in mn:

@@ -24,37 +24,28 @@ func build(world: Node3D) -> void:
 
 # ---------- semi-open districts: school/temple south-east, pump west, tower far bank ----------
 func _weather_whites(node: Node) -> void:
-	# knock the paper-white whitewash down to rain-grimed stucco; pure 0.9 albedo under
-	# night lighting reads as unlit flat plastic — the biggest remaining slop tell.
+	# Gentle monsoon rain-aging that preserves vibrant painted landmark readability
 	for mi in node.find_children("*","MeshInstance3D",true,false):
 		for si in (mi as MeshInstance3D).get_surface_override_material_count():
 			var m: Material = (mi as MeshInstance3D).get_active_material(si)
 			if m is StandardMaterial3D:
 				var sm: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
 				var a:=sm.albedo_color
-				# cement/stucco brightness lives in the texture pixels themselves —
-					# dim by material name since the tint multiplier is already dark
 				var mname:=sm.resource_name.to_lower()
 				if ("cement" in mname or "stucco" in mname) and sm.albedo_texture!=null:
-					sm.albedo_color=a*Color(0.55,0.54,0.5)
+					sm.albedo_color=a*Color(0.86,0.85,0.80)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 					continue
 				if sm.albedo_texture!=null:
-					# textured surfaces keep their grain but still must not glow:
-					# multiply the tint down instead of flattening to a solid
-					if a.r>0.85 and a.g>0.85 and a.b>0.85:
-						sm.albedo_color=Color(0.52,0.5,0.45)
+					if a.r>0.92 and a.g>0.92 and a.b>0.92:
+						sm.albedo_color=Color(0.86,0.84,0.78)
 						(mi as MeshInstance3D).set_surface_override_material(si, sm)
 					continue
-				if a.r>0.6 and a.g>0.58 and a.b>0.52 and absf(a.r-a.g)<0.1 and absf(a.g-a.b)<0.12:
-					# paper whitewash AND pale concrete both read as unlit plastic at
-					# night — steps/stilts especially, since they catch the lantern
-					sm.albedo_color = a.lerp(Color("#4c483e"), 0.66)
+				if a.r>0.70 and a.g>0.68 and a.b>0.62 and absf(a.r-a.g)<0.1 and absf(a.g-a.b)<0.12:
+					sm.albedo_color = a.lerp(Color("#aba18c"), 0.45)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 				elif a.r>0.45 and a.g<0.35 and a.b<0.25:
-					# fresh terracotta reads plastic-bright even at night — monsoon-season
-					# roof tiles are rain-darkened toward old rust-brown
-					sm.albedo_color = a.lerp(Color("#302018"), 0.68)
+					sm.albedo_color = a.lerp(Color("#9e4a32"), 0.45)
 					(mi as MeshInstance3D).set_surface_override_material(si, sm)
 
 func _bbox_mesh(parent:Node3D,mesh_name:String)->AABB:
@@ -242,12 +233,35 @@ func _districts(world: Node3D) -> void:
 	# wat entrance lamp: a rural temple keeps one warm bulb burning through the
 	# night rain — without it the hall reads as a flat grey monolith after dark
 	var tlamp := OmniLight3D.new()
-	tlamp.light_color = Color("#ffc978")
-	tlamp.light_energy = 1.5
-	tlamp.omni_range = 7.0
-	tlamp.omni_attenuation = 1.4
-	tlamp.position = Vector3(0, 2.6, 3.6)
+	tlamp.light_color = Color("#ffca76")
+	tlamp.light_energy = 1.95
+	tlamp.omni_range = 13.0
+	tlamp.omni_attenuation = 1.25
+	tlamp.shadow_enabled = false
+	tlamp.position = Vector3(0, 2.8, 3.6)
 	temple.add_child(tlamp)
+	# Phase 6 PBD storytelling props at temple / school / pump districts
+	var _pbd_place := func(path: String, pos: Vector3, ry: float = 0.0, sc: float = 1.0) -> void:
+		if ResourceLoader.exists(path):
+			var nd: Node3D = (load(path) as PackedScene).instantiate()
+			nd.position = pos; nd.rotation.y = ry; nd.scale = Vector3.ONE * sc
+			world.add_child(nd)
+	_pbd_place.call("res://assets/models/props/pbd_utility_pole.glb", Vector3(3.4, -0.42, 41.2), 0.35)
+	_pbd_place.call("res://assets/models/props/pbd_utility_pole.glb", Vector3(12.2, -0.42, 50.2), -0.4)
+	_pbd_place.call("res://assets/models/props/pbd_water_drum.glb", Vector3(10.8, -0.42, 48.8), 0.9)
+	_pbd_place.call("res://assets/models/props/pbd_water_drum.glb", Vector3(19.6, -0.42, 52.8), 2.1)
+	_pbd_place.call("res://assets/models/props/pbd_zinc_barricade.glb", Vector3(-11.2, -0.42, -5.2), 0.85, 0.9)
+	_pbd_place.call("res://assets/models/props/pbd_sandbag_wall.glb", Vector3(-10.8, -0.42, -8.8), 0.3)
+	for bp in [Vector3(2.4, -0.42, 43.2), Vector3(12.6, -0.42, 45.2), Vector3(-12.2, -0.42, -10.4)]:
+		_pbd_place.call("res://assets/models/props/pbd_boulder_cluster.glb", bp, bp.z * 0.5, 0.9)
+	for ol_cfg in [
+		[Vector3(12.6, 3.2, 50.0), Color("#ffc97a"), 1.65, 13.0],
+		[Vector3(-12.4, 2.8, -7.2), Color("#6be4f4"), 1.35, 11.5],
+	]:
+		var ol := OmniLight3D.new()
+		ol.position = ol_cfg[0]; ol.light_color = ol_cfg[1]; ol.light_energy = ol_cfg[2]
+		ol.omni_range = ol_cfg[3]; ol.shadow_enabled = false
+		world.add_child(ol)
 	_dress_hall(temple,3)
 	# viharn walls (local space): back+two sides, front segments leave the door open
 	_colbox(temple, Vector3(-2.1, 2.0, 0), Vector3(0.3, 3.6, 6.2))
@@ -553,19 +567,19 @@ void fragment(){
  vec2 wp = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xz;
  float n = noise2(wp*0.08)*0.6 + noise2(wp*0.31)*0.3 + noise2(wp*1.7)*0.1;
  // flooded paddy mosaic: dark water-sucked soil, mossy green, pale stubble
- vec3 wet = vec3(0.075,0.09,0.068);
- vec3 moss = vec3(0.115,0.14,0.092);
- vec3 stubble = vec3(0.19,0.175,0.11);
+ vec3 wet = vec3(0.14,0.18,0.13);
+ vec3 moss = vec3(0.22,0.30,0.17);
+ vec3 stubble = vec3(0.34,0.30,0.18);
  vec3 c = mix(wet,moss,smoothstep(0.22,0.66,n));
  c = mix(c,stubble,smoothstep(0.70,0.92,n)*0.75);
- // standing rainwater sheets in the lowest noise pockets — monsoon-flooded field
- c = mix(c,vec3(0.10,0.13,0.15),smoothstep(0.30,0.12,n)*0.6);
+ // standing rainwater sheets catching monsoon dusk horizon
+ c = mix(c,vec3(0.19,0.28,0.33),smoothstep(0.32,0.12,n)*0.65);
  // paddy field gridlines: low bunds every ~9m
  vec2 g = abs(fract(wp/9.0)-0.5);
  float bund = smoothstep(0.46,0.5,max(g.x,g.y));
- c = mix(c,vec3(0.20,0.18,0.13),bund*0.8);
+ c = mix(c,vec3(0.36,0.31,0.21),bund*0.8);
  ALBEDO = c;
- ROUGHNESS = 0.95;
+ ROUGHNESS = 0.86;
 }
 """
 	var smat := ShaderMaterial.new()
@@ -594,16 +608,12 @@ void fragment(){
 	var sc := MultiMeshInstance3D.new()
 	sc.multimesh = mm
 	var scm := StandardMaterial3D.new()
-	scm.albedo_color = Color("#2a3626")
-	scm.roughness = 1.0
+	scm.albedo_color = Color("#3e6644")
+	scm.roughness = 0.90
 	sc.material_override = scm
 	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sc.name = "Outskirts_scrub"
 	world.add_child(sc)
-	# near-field grass: the temple/school district ground read as a black void at
-	# night — the marsh tuft pass stops at z40 and this district runs to z62.
-	# dense blade-clump multimesh with per-instance hue variance + mud/stone patches
-	# so the ground has texture at feet, not just at the horizon.
 	var blade_mesh := _make_blade_clump()
 	var gm := MultiMesh.new()
 	gm.transform_format = MultiMesh.TRANSFORM_3D
@@ -615,8 +625,6 @@ void fragment(){
 		tries += 1
 		var gx := -2.0 + _rng.randf() * 24.0
 		var gz := 41.5 + _rng.randf() * 20.0
-		# keep the temple platform (x4-10 z40-47), school building (x12-20 z49-57)
-		# and the connecting path clear — grass in walkways reads as noise not growth
 		if gx > 3.5 and gx < 10.5 and gz > 39.5 and gz < 47.5: continue
 		if gx > 11.5 and gz > 48.5 and gz < 58.0: continue
 		if absf(gx - 8.0) < 1.3 and gz > 44.0 and gz < 52.0: continue
@@ -628,18 +636,17 @@ void fragment(){
 		var basis := Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(sc2, sc2 * (0.8 + _rng.randf() * 0.5), sc2))
 		gm.set_instance_transform(i, Transform3D(basis, Vector3(sp.x, -0.42, sp.z)))
 		var gv := 0.8 + _rng.randf() * 0.4
-		gm.set_instance_color(i, Color(0.14 * gv + 0.05, 0.19 * gv + 0.05, 0.10 * gv, 1.0))
+		gm.set_instance_color(i, Color(0.24 * gv + 0.08, 0.36 * gv + 0.08, 0.18 * gv, 1.0))
 	var grass := MultiMeshInstance3D.new()
 	grass.multimesh = gm
 	var gmat := StandardMaterial3D.new()
 	gmat.vertex_color_use_as_albedo = true
-	gmat.roughness = 1.0
+	gmat.roughness = 0.90
 	gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	grass.material_override = gmat
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grass.name = "Outskirts_nearfield_grass"
 	world.add_child(grass)
-	# mud/damp dark patches + pale stone glints breaking the ground plane
 	var patch_mesh := PlaneMesh.new()
 	patch_mesh.size = Vector2(1.0, 1.0)
 	var pm2 := MultiMesh.new()
@@ -655,9 +662,9 @@ void fragment(){
 		var basis2 := Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(ps, 1.0, ps * (0.6 + _rng.randf() * 0.6)))
 		pm2.set_instance_transform(i, Transform3D(basis2, Vector3(px, -0.435, pz)))
 		if i % 4 == 0:
-			pm2.set_instance_color(i, Color(0.16, 0.155, 0.13, 1.0))  # wet stone, barely lighter than mud
+			pm2.set_instance_color(i, Color(0.28, 0.27, 0.23, 1.0))
 		else:
-			pm2.set_instance_color(i, Color(0.09, 0.085, 0.07, 1.0))  # wet dark mud
+			pm2.set_instance_color(i, Color(0.18, 0.16, 0.13, 1.0))
 		patches += 1
 	var patch := MultiMeshInstance3D.new()
 	patch.multimesh = pm2
