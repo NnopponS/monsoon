@@ -100,6 +100,8 @@ func _play_scare(key: String, db: float = 0.0) -> void:
 	scare_player.volume_db = db
 	scare_player.play()
 
+var _hb_rumble_cd := 0.0
+
 ## full jumpscare: flash + shake + sting. intensity 0..1 scales everything.
 func jumpscare(intensity: float = 0.7, key: String = "sting") -> void:
 	respite = maxf(respite, 20.0 * intensity)
@@ -108,6 +110,8 @@ func jumpscare(intensity: float = 0.7, key: String = "sting") -> void:
 	_play_scare(key, -6.0 + intensity * 6.0)
 	dread = minf(1.0, dread + 0.45 * intensity)
 	flicker_left = maxf(flicker_left, 0.7)
+	if g != null and g.get("input_cfg") != null:
+		g.input_cfg.rumble_pulse(clampf(0.45 + intensity * 0.5, 0.0, 1.0), clampf(0.55 + intensity * 0.45, 0.0, 1.0), 0.16 + intensity * 0.18, PackedInt32Array([65, 35, int(90 + intensity * 90)]), 3)
 
 ## red-tinged flash for violent/ghost-contact scares
 func blood_flash(intensity: float = 0.8) -> void:
@@ -115,6 +119,8 @@ func blood_flash(intensity: float = 0.8) -> void:
 	flash_rect.color = Color(0.45, 0.02, 0.02, 0.3 + intensity * 0.45)
 	shake = maxf(shake, 0.5 + intensity * 0.5)
 	dread = minf(1.0, dread + 0.5 * intensity)
+	if g != null and g.get("input_cfg") != null:
+		g.input_cfg.rumble(clampf(0.40 + intensity * 0.45, 0.0, 1.0), clampf(0.55 + intensity * 0.45, 0.0, 1.0), 0.14 + intensity * 0.12, 2)
 
 func _ghost_whisper(db: float = -8.0) -> void:
 	var path: String = SFX.get("whisper", "")
@@ -374,6 +380,14 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 			heartbeat.pitch_scale = 0.9 + dread * 0.45
 		else:
 			heartbeat.volume_db = -80.0
+	if dread > 0.62 and not holding_b and g != null and not g.ui.modal and g.canon == null and g.get("input_cfg") != null:
+		_hb_rumble_cd -= dt
+		if _hb_rumble_cd <= 0.0:
+			var ht := clampf((dread - 0.62) / 0.38, 0.0, 1.0)
+			_hb_rumble_cd = lerpf(1.35, 0.72, ht)
+			g.input_cfg.rumble_pulse(lerpf(0.10, 0.26, ht), lerpf(0.15, 0.36, ht), 0.09, PackedInt32Array([28, 65, 42]), 0)
+	else:
+		_hb_rumble_cd = 0.0
 	# fearful breathing close to terror
 	if breath_player.stream:
 		if dread > 0.72:

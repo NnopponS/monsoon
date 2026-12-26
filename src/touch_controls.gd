@@ -50,6 +50,8 @@ var _pressed_ids: Dictionary = {}  # control_id -> true
 var _strike_finger: int = -1
 var _strike_mouse_hold: bool = false
 var _strike_hold_t: float = 0.0
+var _stick_edge_latched: bool = false
+var _strike_charge_pulsed: bool = false
 var _drag_finger: int = -1
 var _drag_mouse: bool = false
 
@@ -218,6 +220,8 @@ func meta_of(cid: String) -> Dictionary:
 
 func note_touch() -> void:
 	_touch_seen = true
+	if host != null and host.get("input_cfg") != null:
+		host.input_cfg.phone_haptics_active = true
 
 
 func cycle_touch_mode() -> String:
@@ -285,6 +289,8 @@ func _process(dt: float) -> void:
 	if host == null:
 		return
 	var play_vis := should_show_play_hud()
+	if host.get("input_cfg") != null and (_touch_seen or play_vis):
+		host.input_cfg.phone_haptics_active = true
 	_canvas.visible = edit_mode or play_vis
 	_toolbar.visible = edit_mode
 	if host.p != null:
@@ -296,6 +302,10 @@ func _process(dt: float) -> void:
 			_strike_hold_t = minf(1.2, _strike_hold_t + dt)
 			host.melee_charging = true
 			host.melee_charge_t = _strike_hold_t
+			if _strike_hold_t >= 0.32 and not _strike_charge_pulsed:
+				_strike_charge_pulsed = true
+				if host.get("input_cfg") != null:
+					host.input_cfg.rumble(0.32, 0.48, 0.10, 1)
 	elif not edit_mode:
 		_release_play_touches()
 	if edit_mode or play_vis:
@@ -307,9 +317,11 @@ func _release_play_touches() -> void:
 		_stick_finger = -1
 		_stick_mouse_active = false
 		_stick_vec = Vector2.ZERO
+		_stick_edge_latched = false
 		_strike_finger = -1
 		_strike_mouse_hold = false
 		_strike_hold_t = 0.0
+		_strike_charge_pulsed = false
 		_btn_fingers.clear()
 		_pressed_ids.clear()
 		if host != null:
@@ -610,11 +622,15 @@ func _handle_play_input(ev: InputEvent) -> bool:
 				return true
 			_btn_fingers[st.index] = hit
 			_pressed_ids[hit] = true
+			if host != null and host.get("input_cfg") != null:
+				host.input_cfg.phone_haptics_active = true
+				host.input_cfg.vibrate_tap(0.24, 16)
 			var w_now := str(host.get("equipped_weapon"))
 			if w_now == "": w_now = str(host.get("vm_kind"))
 			if hit == "strike" and host.inv.stage != "fight" and w_now == "club":
 				_strike_finger = st.index
 				_strike_hold_t = 0.0
+				_strike_charge_pulsed = false
 				host.melee_charging = true
 				host.melee_charge_t = 0.0
 			else:
@@ -624,6 +640,7 @@ func _handle_play_input(ev: InputEvent) -> bool:
 			if st.index == _stick_finger:
 				_stick_finger = -1
 				_stick_vec = Vector2.ZERO
+				_stick_edge_latched = false
 				if host.p != null:
 					host.p.stick = Vector2.ZERO
 				return true
@@ -635,6 +652,7 @@ func _handle_play_input(ev: InputEvent) -> bool:
 					var do_heavy := _strike_hold_t >= 0.32
 					_strike_finger = -1
 					_strike_hold_t = 0.0
+					_strike_charge_pulsed = false
 					host.melee_charging = false
 					host.melee_charge_t = 0.0
 					if host.inv.stage != "fight" and host.canon == null and not host.ui.modal:
@@ -658,11 +676,15 @@ func _handle_play_input(ev: InputEvent) -> bool:
 						_update_stick(mb.position)
 						return true
 					_pressed_ids[hit] = true
+					if host != null and host.get("input_cfg") != null:
+						host.input_cfg.phone_haptics_active = true
+						host.input_cfg.vibrate_tap(0.24, 16)
 					var w_now2 := str(host.get("equipped_weapon"))
 					if w_now2 == "": w_now2 = str(host.get("vm_kind"))
 					if hit == "strike" and host.inv.stage != "fight" and w_now2 == "club":
 						_strike_mouse_hold = true
 						_strike_hold_t = 0.0
+						_strike_charge_pulsed = false
 						host.melee_charging = true
 						host.melee_charge_t = 0.0
 					else:
@@ -672,6 +694,7 @@ func _handle_play_input(ev: InputEvent) -> bool:
 					if _stick_mouse_active:
 						_stick_mouse_active = false
 						_stick_vec = Vector2.ZERO
+						_stick_edge_latched = false
 						if host.p != null:
 							host.p.stick = Vector2.ZERO
 						return true
@@ -679,6 +702,7 @@ func _handle_play_input(ev: InputEvent) -> bool:
 						var do_heavy2 := _strike_hold_t >= 0.32
 						_strike_mouse_hold = false
 						_strike_hold_t = 0.0
+						_strike_charge_pulsed = false
 						host.melee_charging = false
 						host.melee_charge_t = 0.0
 						_pressed_ids.erase("strike")
@@ -698,6 +722,14 @@ func _update_stick(pos: Vector2) -> void:
 	var r := _control_rect("joystick")
 	var rad := maxf(18.0, r.size.x * 0.44)
 	_stick_vec = ((pos - r.get_center()) / rad).limit_length(1.0)
+	var slen := _stick_vec.length()
+	if slen >= 0.90 and not _stick_edge_latched:
+		_stick_edge_latched = true
+		if host != null and host.get("input_cfg") != null:
+			host.input_cfg.phone_haptics_active = true
+			host.input_cfg.vibrate_tap(0.16, 12)
+	elif slen < 0.72:
+		_stick_edge_latched = false
 	if host != null and host.p != null:
 		host.p.stick = _stick_vec
 

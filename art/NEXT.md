@@ -258,4 +258,17 @@ Follow docs/GAME-AUDIT.md section 7. First isolate Godot profiles and prove a se
   - `tests/benchmark_trace.gd` probes must pre-set `zdone_z_temple`/`zdone_z_school`/`zdone_z_pump`/`p03_done` so `district_tick()` does not fire a cutscene mid-measurement.
 - **Next concrete action:** Commit & push Phase 10 to `origin/main`, watch `pages.yml` (`build` + `deploy`) to green, and verify live `https://nnoppons.github.io/monsoon/build-revision.txt == HEAD`. Optional future fronts: refresh `gameplay-showcase.png` to visually reflect the post-capture `SpiritStability` 12px nudge, real-device mobile/GPU frame-time traces, Thai VO listening pass, and WAN co-op playtesting.
 
+## Phase 10.1 — Dual Joystick + Phone Vibration (Native + Web HTML5) (DONE 2026-12-26)
+
+- **Scope:** `src/input_config.gd`, `src/controls_ui.gd`, `src/touch_controls.gd`, `src/ambience.gd`, `src/horror.gd`, `src/haunt_director.gd`, `src/open_world.gd`, `src/player.gd`, `src/rpg_state.gd`, `src/main.gd`, `tests/controller_touch_test.gd`.
+- **Evidence:**
+  - `CHK_RC=0`, protected paths diff `0`.
+  - Targeted regression suite (8/8 exit `0`, zero `SCRIPT ERROR`/`Parse Error`/`FAIL`): `controller_touch_test` **`142/142`** (+29 dual-haptics checks), `phase10_deep_audit_test` **`84/84`**, `phase9_overhaul_test` **`82/82`**, `ch1_frontend_test` `RC=0`, `aaa_gameplay_perf_test` **`48/48`**, `melee_hit` `RC=0`, `quality_preset` `RC=0`, `walkthrough` **`483/483`** (`WALK_RC=0`).
+  - Audit findings queued as next high-value fronts (for owner direction): (1) Web download diet (`assets/models` `96M` incl. 8 unused legacy `*_portrait atlas.jpg` + `vo/` `98M`) and PWA offline cache (`progressive_web_app/enabled`); (2) rig & animate the 9 static Blender ghosts (`skins=0 anims=[]`); (3) extend `ch1_coop_play.gd` beyond Ch1 & lift `|z|<=100` bound for Ta Lang (`z=126`); (4) bespoke multi-phase boss encounters for Ch2–Ch4; (5) refresh `models-world.png` and `gameplay-showcase.png`.
+- **Observed Lessons:**
+  - Headless Godot tests do not expose `DisplayServer` haptics or browser `navigator`, so guarding `JavaScriptBridge.eval` with `OS.has_feature("web") and DisplayServer.get_name() != "headless"` and `Input.vibrate_handheld` with `DisplayServer.get_name() != "headless"` while recording telemetry counters (`phone_vibrate_count`, `last_phone_ms`, `last_pattern`) makes dual haptics deterministically unit-testable with zero headless errors.
+  - Priority arbitration (`0=tap/ambient`, `1=action/telegraph`, `2=hit/damage/banish`, `3=jumpscare/downed/test`) stops rapid UI taps or heartbeat ticks from cutting off combat or scare pulses.
+- **Next concrete action:** Commit & push Phase 10.1 to `origin/main`, watch `pages.yml` (`build` + `deploy`) to green, and verify live `https://nnoppons.github.io/monsoon/build-revision.txt == HEAD`.
+
+
 

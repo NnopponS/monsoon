@@ -459,6 +459,8 @@ func use_active_tool(host) -> Dictionary:
 							stash_hits += 1
 			if host.ambience:
 				host.ambience.play_event("res://assets/audio/radio_static.ogg", -11.0)
+			if host.get("input_cfg") != null:
+				host.input_cfg.rumble(0.20, 0.14, 0.07, 1)
 			var base_th := "เครื่องอัดเล่นเสียงย้อน! พื้นที่รอบตัวสะท้อนร่องรอยออกมา" if not staggered else "เสียงย้อนทำให้ผีริมน้ำชะงักและเปิดจุดอ่อน!"
 			var base_en := "Echo Trace played! Nearby acoustic residue resonates." if not staggered else "Echo Trace disrupts and EXPOSES the spirit!"
 			if stash_hits > 0:
@@ -470,6 +472,8 @@ func use_active_tool(host) -> Dictionary:
 			tool_cd["bell"] = 6.0 * (0.65 if has_skill_id("khim_bell_3") else 1.0)
 			if host.ambience:
 				host.ambience.play_event("res://assets/audio/temple_bell.ogg", -9.0)
+			if host.get("input_cfg") != null:
+				host.input_cfg.rumble(0.38, 0.28, 0.14, 1)
 			var range_m := 9.0 + (2.5 if has_skill_id("khim_bell_1") else 0.0)
 			var pushed := false
 			if host.actors.has("ghost") and is_instance_valid(host.actors.ghost) and host.actors.ghost.visible:
@@ -495,6 +499,8 @@ func use_active_tool(host) -> Dictionary:
 				return {"ok": false, "reason": "empty"}
 			lantern_high_beam = not lantern_high_beam
 			tool_cd["lantern"] = 0.5
+			if host.get("input_cfg") != null:
+				host.input_cfg.rumble(0.22, 0.18, 0.08, 1)
 			if lantern_high_beam and host.actors.has("ghost") and is_instance_valid(host.actors.ghost) and host.actors.ghost.visible:
 				var d: float = host.actors.ghost.global_position.distance_to(host.p.global_position)
 				if d < 8.5:
@@ -520,6 +526,8 @@ func use_active_tool(host) -> Dictionary:
 					host.open_world.spawn_ward_visual(spot, ward_radius())
 				if host.get("haunt_director") != null:
 					host.haunt_director.expose_near(spot, ward_radius() + 2.5, "thread", host)
+				if host.get("input_cfg") != null:
+					host.input_cfg.rumble(0.30, 0.22, 0.10, 1)
 				discover_bestiary("g08", host)
 				host.ui.say(host.t("ผูกวงสายสิญจน์ลงพื้น — ผีจะไม่กล้าก้าวเข้ามา", "Sacred thread bound — spirits recoil from this ring."))
 			return {"ok": true, "tool": "thread"}

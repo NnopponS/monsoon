@@ -331,5 +331,135 @@ func run() -> void:
 	ck(is_equal_approx(float(g.touch_controls.layout["interact"]["alpha"]), 0.68), "interact alpha persisted")
 	ck(g.touch_controls.layout["flare"]["visible"] == false, "flare hidden state persisted")
 
+	# 6. Dual Joystick + Phone Vibration (modes, strength, priority, telemetry, gameplay/horror/touch hooks, UI & persistence)
+	var vib_cfg = g.input_cfg
+	ck(vib_cfg.vibration_mode() == "both", "default vibration mode is both")
+	ck(vib_cfg.cycle_vibration_mode() == "pad", "vibration mode cycles both -> pad")
+	ck(vib_cfg.cycle_vibration_mode() == "phone", "vibration mode cycles pad -> phone")
+	ck(vib_cfg.cycle_vibration_mode() == "off", "vibration mode cycles phone -> off")
+	ck(vib_cfg.cycle_vibration_mode() == "both", "vibration mode cycles off -> both")
+	ck(vib_cfg.cycle_vibration_strength() == 2 and is_equal_approx(vib_cfg.vibration_scale(), 1.35), "vibration strength cycles to Strong (1.35)")
+	ck(vib_cfg.cycle_vibration_strength() == 0 and is_equal_approx(vib_cfg.vibration_scale(), 0.55), "vibration strength cycles to Low (0.55)")
+	ck(vib_cfg.cycle_vibration_strength() == 1 and is_equal_approx(vib_cfg.vibration_scale(), 1.0), "vibration strength cycles back to Normal (1.0)")
+
+	# Settings keeps [0]=sound, [1]=sensitivity and includes vibration row
+	g.sheet("settings")
+	await process_frame
+	ck(str(g.ui.buttons.get_child(0).get_meta("choice", "")) == "sound", "Settings[0] remains sound with vibration row added")
+	ck(str(g.ui.buttons.get_child(1).get_meta("choice", "")) == "sensitivity", "Settings[1] remains sensitivity with vibration row added")
+	ck(press_choice(g, "vibration"), "Settings contains vibration row")
+	await process_frame
+	ck(g.input_cfg.vibration_mode() == "pad", "Settings vibration press cycles both -> pad")
+	g.input_cfg.cycle_vibration_mode()
+	g.input_cfg.cycle_vibration_mode()
+	g.input_cfg.cycle_vibration_mode()
+	g.input_cfg.vibration_step = 2
+	g.save_options()
+
+	# ControlsUI phone_vib, vib_str, vib_test buttons
+	g.controls_ui.open("settings")
+	await process_frame
+	var found_prefs := {}
+	for pb in g.controls_ui._prefs_bar.get_children():
+		if pb is Button:
+			found_prefs[str(pb.get_meta("pref_id", ""))] = pb
+	ck(found_prefs.has("phone_vib") and found_prefs.has("vib_str") and found_prefs.has("vib_test"), "ControlsUI exposes phone_vib, vib_str, vib_test")
+	var pv_before: int = g.input_cfg.phone_vibrate_count
+	(found_prefs["vib_test"] as Button).pressed.emit()
+	ck(g.input_cfg.phone_vibrate_count == pv_before + 1, "ControlsUI vib_test fires phone haptic pulse")
+	ck(g.input_cfg.last_pattern.size() == 3, "vib_test emits 3-segment double pulse pattern")
+	(found_prefs["phone_vib"] as Button).pressed.emit()
+	ck(not g.input_cfg.phone_vibration, "ControlsUI phone_vib toggles phone vibration off")
+	var pv_off: int = g.input_cfg.phone_vibrate_count
+	g.input_cfg.rumble_pulse(0.5, 0.5, 0.15, PackedInt32Array([40]), 3, true)
+	ck(g.input_cfg.phone_vibrate_count == pv_off, "phone vibration suppressed when phone_vibration == false")
+	g.input_cfg.phone_vibration = true
+	g.input_cfg.vibration = false
+	g.input_cfg.rumble_pulse(0.5, 0.5, 0.15, PackedInt32Array([40]), 3, true)
+	ck(g.input_cfg.phone_vibrate_count == pv_off, "phone vibration suppressed when master vibration == false")
+	g.input_cfg.vibration = true
+	g.input_cfg.joy_vibration = false
+	g.input_cfg.phone_vibration = true
+	g.input_cfg.vibration_step = 2
+	g.save_options()
+	g.controls_ui.close()
+	await process_frame
+
+	# Reload and verify dual-vibration preferences persisted
+	g.queue_free()
+	await process_frame
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	await process_frame
+	ck(g.input_cfg.joy_vibration == false and g.input_cfg.phone_vibration == true and g.input_cfg.vibration_step == 2, "joy_vibration, phone_vibration, vibration_step persisted")
+	g.input_cfg.vibration = true
+	g.input_cfg.joy_vibration = true
+	g.input_cfg.phone_vibration = true
+	g.input_cfg.vibration_step = 1
+	g.input_cfg.phone_haptics_active = true
+	g.save_options()
+
+	# Priority arbitration: low-priority tap cannot interrupt active higher-priority rumble
+	g.input_cfg.stop_rumble()
+	var c0: int = g.input_cfg.phone_vibrate_count
+	g.input_cfg.rumble(0.7, 0.8, 0.30, 2)
+	ck(g.input_cfg.phone_vibrate_count == c0 + 1, "priority-2 impact triggers phone pulse")
+	g.input_cfg.vibrate_tap(0.24, 16)
+	ck(g.input_cfg.phone_vibrate_count == c0 + 1, "priority-0 tap blocked during active priority-2 impact")
+
+	# Gameplay, horror, lightning/thunder, Phi Am, and touch button hooks
+	g.input_cfg.stop_rumble()
+	g.downed = false
+	g.hp = g.hp_max
+	c0 = g.input_cfg.phone_vibrate_count
+	g.damage_player(20.0)
+	ck(g.input_cfg.phone_vibrate_count > c0, "damage_player triggers vibration")
+
+	g.input_cfg.stop_rumble()
+	c0 = g.input_cfg.phone_vibrate_count
+	g.horror.jumpscare(0.6, "sting")
+	ck(g.input_cfg.phone_vibrate_count > c0 and g.input_cfg.last_pattern.size() == 3, "horror.jumpscare triggers patterned vibration")
+
+	g.ui.modal = false
+	g.canon = null
+	g.input_cfg.stop_rumble()
+	c0 = g.input_cfg.phone_vibrate_count
+	g.ambience.thunder_cracked.emit(true)
+	ck(g.input_cfg.phone_vibrate_count > c0, "ambience.thunder_cracked triggers close thunder vibration")
+
+	g.horror.dread = 0.70
+	g.haunt_director.phi_am_cd = 0.0
+	g.haunt_director.phi_am_active = false
+	g.input_cfg.stop_rumble()
+	c0 = g.input_cfg.phone_vibrate_count
+	ck(g.haunt_director.trigger_phi_am_check("camp_spot"), "Phi Am check activates")
+	ck(g.input_cfg.phone_vibrate_count > c0, "Phi Am onset triggers vibration")
+	g.input_cfg.stop_rumble()
+	c0 = g.input_cfg.phone_vibrate_count
+	ck(g.haunt_director.break_phi_am(), "Phi Am break succeeds")
+	ck(g.input_cfg.phone_vibrate_count > c0, "Phi Am break triggers vibration")
+
+	# Touch button press haptic (wait 60ms so tap cooldown doesn't skip it)
+	g.inv.stage = "market"
+	g.page = ""
+	g.ui.modal = false
+	g.touch_controls.touch_mode = "on"
+	await process_frame
+	g.input_cfg.stop_rumble()
+	g.input_cfg._last_tap_msec = 0
+	c0 = g.input_cfg.phone_vibrate_count
+	var ir: Rect2 = g.touch_controls._control_rect("sprint")
+	var bt_down := InputEventScreenTouch.new()
+	bt_down.index = 2
+	bt_down.pressed = true
+	bt_down.position = ir.get_center()
+	g._input(bt_down)
+	ck(g.input_cfg.phone_vibrate_count > c0 and g.input_cfg.last_phone_ms > 0, "touch button press triggers phone tap haptic")
+	var bt_up := InputEventScreenTouch.new()
+	bt_up.index = 2
+	bt_up.pressed = false
+	bt_up.position = ir.get_center()
+	g._input(bt_up)
+
 	print("CONTROLLER & TOUCH TEST: ", checks - failures, "/", checks)
 	quit(1 if failures else 0)

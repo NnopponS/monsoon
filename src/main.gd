@@ -485,6 +485,8 @@ func _ready():
 	haunt_director.setup(self)
 	if ambience!=null and ambience.has_signal("lightning_flashed") and not ambience.lightning_flashed.is_connected(haunt_director.on_lightning_flash):
 		ambience.lightning_flashed.connect(haunt_director.on_lightning_flash)
+	if ambience!=null and ambience.has_signal("thunder_cracked") and not ambience.thunder_cracked.is_connected(_on_thunder_cracked):
+		ambience.thunder_cracked.connect(_on_thunder_cracked)
 	rpg_ui=RPGUIScript.new()
 	rpg_ui.name="RPGInterface"
 	add_child(rpg_ui)
@@ -1506,11 +1508,19 @@ func _on_joy_connection_changed(dev_id:int, connected:bool):
 		if connected:
 			input_cfg.note_device(dev_id)
 			combat_pad=true
+			input_cfg.rumble_pulse(0.38, 0.28, 0.14, PackedInt32Array([45, 50, 75]), 1)
 		else:
 			input_cfg.refresh_connected()
 			if Input.get_connected_joypads().is_empty():
 				combat_pad=false
 	refresh_control_prompts()
+
+func _on_thunder_cracked(is_close:bool):
+	if ui.modal or canon!=null or input_cfg==null: return
+	if is_close:
+		input_cfg.rumble_pulse(0.50, 0.72, 0.30, PackedInt32Array([95, 45, 150]), 1)
+	else:
+		input_cfg.rumble_pulse(0.18, 0.28, 0.16, PackedInt32Array([50]), 0)
 
 func refresh_control_prompts():
 	if input_cfg!=null and p!=null:
@@ -1615,7 +1625,9 @@ func request_pause():
 	if in_online_game():ask_leave_online();return
 	if opening and page=="p00":
 		opening.suspend();sheet("pause");return
-	if not ui.modal:sheet("pause")
+	if not ui.modal:
+		if input_cfg!=null: input_cfg.stop_rumble()
+		sheet("pause")
 
 # Shift the viewpoint, never the player. Holding the contact shot until the bolt
 # clears lets the player see the mechanical outcome of their input. The gate
@@ -1890,6 +1902,7 @@ func sheet(id:String,feedback:String=""):
 				["brightness",t("ความสว่าง","Brightness"),[t("มืดจัด","Dark"),t("ปกติ","Normal"),t("สว่าง","Bright"),t("สว่างมาก","High")][_brightness_step],_brightness_step],
 				["fov",t("มุมมองกล้อง (FOV)","Camera FOV"),"%d°"%int(FOV_STEPS[_fov_step]),_fov_step],
 				["sub_size",t("ขนาดคำบรรยาย","Subtitle size"),t("ใหญ่","Large") if _sub_size_large else t("ปกติ","Normal"),int(_sub_size_large)],
+				["vibration",t("การสั่น (จอยและมือถือ)","Vibration (Pad & Phone)"),{"both":t("จอย + มือถือ","Pad + Phone"),"pad":t("เฉพาะจอย","Pad Only"),"phone":t("เฉพาะมือถือ","Phone Only"),"off":t("ปิด","Off")}[input_cfg.vibration_mode() if input_cfg!=null else "both"],["off","phone","pad","both"].find(input_cfg.vibration_mode() if input_cfg!=null else "both")],
 				["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)"),gm_lbl],
 				["touch_mode",t("ปุ่มสัมผัสมือถือ","Mobile touch HUD"),tm_lbl],
 				["touch_editor",t("จัดตำแหน่งปุ่มมือถือ","Edit mobile buttons")],
@@ -2545,6 +2558,15 @@ func act(code:String):
 				sheet(page)
 				ui.focus_choice(code)
 			return
+		"vibration":
+			if input_cfg!=null:
+				input_cfg.cycle_vibration_mode()
+				if input_cfg.vibration:
+					input_cfg.test_vibration()
+				save_options()
+				sheet(page)
+				ui.focus_choice(code)
+			return
 		"touch_editor":
 			if touch_controls!=null:
 				_touch_return_page=page
@@ -2691,6 +2713,7 @@ func act(code:String):
 			return
 		"restart":get_tree().reload_current_scene();return
 		"quit_title":
+			if input_cfg!=null: input_cfg.stop_rumble()
 			save_game()
 			get_tree().reload_current_scene()
 			return
@@ -4442,6 +4465,7 @@ var torch_dazzle_t := 0.0
 var torch_dazzle_cd := 0.0
 var melee_charging := false
 var melee_charge_t := 0.0
+var _melee_charge_pulsed := false
 var combo_idx := 0
 var combo_reset_t := 0.0
 var heavy_swing_active := false
@@ -4831,6 +4855,7 @@ func tick_ghost_rush(dt:float):
 				if rpg!=null: rpg.mark_hint_once("hint_rush",self,t("ไฟฉาย [V]/คลิก หรือ [Space] หลบก่อนสวนกลับ!","Flashlight dazzle, [Space] evade, or counter-strike!"))
 				ui.say(t("มันกำลังจะพุ่ง! เตรียมสวนหรือหลบ","It is about to RUSH! Counter or evade!"))
 				if horror: horror.dread=minf(1.0,horror.dread+0.18)
+				if input_cfg!=null: input_cfg.rumble_pulse(0.30, 0.42, 0.16, PackedInt32Array([45, 45, 70]), 1)
 	elif rush_state==1:
 		# the corpse-light flares hard during the telegraph — a readable visual
 		# beat to match the caption, even peripheral
@@ -4840,6 +4865,7 @@ func tick_ghost_rush(dt:float):
 			rush_state=2
 			rush_clock=1.8
 			if gl2: gl2.light_energy=1.35
+			if input_cfg!=null: input_cfg.rumble(0.55, 0.65, 0.18, 2)
 			if ambience and ambience.has_method("sting"):
 				ambience.sting()
 	elif rush_state==2:
@@ -4992,8 +5018,11 @@ func damage_player(amount:float):
 		hp=0.0
 		downed=true
 		revive_progress=0.0
+		if input_cfg!=null: input_cfg.rumble_pulse(0.80, 1.0, 0.36, PackedInt32Array([120, 60, 180]), 3)
 		play_scene_barks("SYS-ALLY-DOWN")
 		ui.say(t("คุณล้มลง หายใจแฮ่กๆ—แก๊งวิ่งเข้ามาหาม","You collapse, wheezing — the gang rushes to you."))
+	elif input_cfg!=null:
+		input_cfg.rumble(clampf(0.45 + amount * 0.015, 0.50, 0.88), clampf(0.60 + amount * 0.018, 0.65, 1.0), clampf(0.16 + amount * 0.004, 0.18, 0.32), 2)
 
 func try_heal():
 	var hid:=""
@@ -5008,6 +5037,7 @@ func try_heal():
 		var bonus:float=rpg.heal_bonus() if rpg!=null else 0.0
 		hp=minf(hp_max,hp+45.0+bonus)
 		hp_low_barked=false
+		if input_cfg!=null: input_cfg.rumble(0.18, 0.15, 0.08, 1)
 		play_scene_barks("SYS-HEAL-SUCCESS")
 	elif canon_scene_exists("SYS-HEAL-NO-MEDS") and hp<hp_max*0.6:
 		play_scene_barks("SYS-HEAL-NO-MEDS")
@@ -5018,6 +5048,7 @@ func try_place_ward():
 		ui.remove_inventory("item_ward")
 		ward_positions.append(p.global_position+Vector3(sin(p.yaw),0,cos(p.yaw))*-1.2)
 		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/ward_chime.ogg", -8.5, 0.04, 0.15)
+		if input_cfg!=null: input_cfg.rumble(0.28, 0.24, 0.10, 1)
 		play_scene_barks("SYS-WARD-PLACED")
 		ui.say(t("คุณวางเครื่องรางกันผีลงบนพื้น อากาศรอบตัวหนักขึ้นเย็นลง","You set the ward on the ground. The air turns heavier, colder."))
 
@@ -5143,7 +5174,13 @@ func pose_viewmodel():
 func tick_melee(dt:float):
 	if vm_equip_t>0.0: vm_equip_t=maxf(0.0,vm_equip_t-dt)
 	if vm_recoil_t>0.0: vm_recoil_t=maxf(0.0,vm_recoil_t-dt)
-	if melee_charging: melee_charge_t=minf(1.2,melee_charge_t+dt)
+	if melee_charging:
+		melee_charge_t=minf(1.2,melee_charge_t+dt)
+		if melee_charge_t>=0.32 and not _melee_charge_pulsed:
+			_melee_charge_pulsed=true
+			if input_cfg!=null: input_cfg.rumble(0.32, 0.48, 0.10, 1)
+	else:
+		_melee_charge_pulsed=false
 	if combo_reset_t>0.0:
 		combo_reset_t=maxf(0.0,combo_reset_t-dt)
 		if combo_reset_t<=0.0: combo_idx=0
@@ -5240,12 +5277,14 @@ func resolve_melee_hit():
 	# Allow shattering cursed totems or padlocks with a single melee blow!
 	if open_world!=null and open_world.has_method("try_smash_totem"):
 		if open_world.try_smash_totem(p.global_position, fwd, rng):
+			if input_cfg!=null: input_cfg.rumble(0.50, 0.68, 0.20, 2)
 			_spawn_hit_sparks(p.global_position + fwd * 1.4 + Vector3(0, 1.2, 0), true)
 			if rpg_ui!=null: rpg_ui.flash_hit_confirm(true)
 			heavy_swing_active = false
 			return
 	if open_world!=null and open_world.has_method("try_smash_padlock"):
 		if open_world.try_smash_padlock(p.global_position, fwd, rng):
+			if input_cfg!=null: input_cfg.rumble(0.42, 0.55, 0.16, 2)
 			_spawn_hit_sparks(p.global_position + fwd * 1.3 + Vector3(0, 0.7, 0), true)
 			if rpg_ui!=null: rpg_ui.flash_hit_confirm(true)
 			heavy_swing_active = false
@@ -5271,6 +5310,11 @@ func resolve_melee_hit():
 		if horror:
 			horror.blood_flash((0.50 if (heavy or knife_crit or knife_parry) else 0.35)*melee_power())
 			if knife_crit or knife_parry: horror.dread=maxf(0.0,horror.dread-0.12)
+		if input_cfg!=null:
+			if heavy or rush_counter or knife_crit or knife_parry:
+				input_cfg.rumble_pulse(0.65, 0.90, 0.22, PackedInt32Array([95, 35, 70]), 2)
+			else:
+				input_cfg.rumble(0.42, 0.58, 0.14, 2)
 		var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 		if shake_cam:
 			var kx:float=(0.052 if (heavy or knife_crit or knife_parry) else 0.035)*melee_power()
@@ -5375,6 +5419,7 @@ func _physics_process(dt:float):
 	elif evading_sweep and not boatman.braced:
 		boatman.guard_time=prev_guard
 	if boatman.phase=="failed":
+		if input_cfg!=null: input_cfg.rumble(0.85, 0.95, 0.34, 3)
 		boatman_view.present("sweep",clampf((boatman_view.to_local(p.global_position).z-boatman.FRONT_NEAR)/(boatman.FRONT_FAR-boatman.FRONT_NEAR),0,1))
 		sheet("boatman_retry");return
 	boatman_view.present(boatman.phase,boatman.progress())

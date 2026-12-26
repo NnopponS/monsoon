@@ -236,11 +236,15 @@ func _rebuild() -> void:
 
 	var gm_txt: String = {"auto": host.t("อัตโนมัติ", "Auto"), "xbox": "Xbox", "ps": "PlayStation"}[cfg.glyph_mode]
 	var dz_pct := int(round(cfg.deadzone() * 100.0))
+	var vib_str_lbl: String = [host.t("เบา", "Low"), host.t("ปกติ", "Normal"), host.t("แรง", "Strong")][clampi(cfg.vibration_step, 0, 2)]
 	var pref_specs := [
 		["glyph", host.t("ปุ่ม: %s" % gm_txt, "Glyphs: %s" % gm_txt), false],
 		["dz", host.t("เดดโซน: %d%%" % dz_pct, "Deadzone: %d%%" % dz_pct), false],
 		["invy", host.t("กลับแกน Y: %s" % (host.t("เปิด", "On") if cfg.invert_y else host.t("ปิด", "Off")), "Invert Y: %s" % ("On" if cfg.invert_y else "Off")), cfg.invert_y],
 		["vib", host.t("สั่น: %s" % (host.t("เปิด", "On") if cfg.vibration else host.t("ปิด", "Off")), "Vibration: %s" % ("On" if cfg.vibration else "Off")), cfg.vibration],
+		["phone_vib", host.t("สั่นมือถือ: %s" % (host.t("เปิด", "On") if cfg.phone_vibration else host.t("ปิด", "Off")), "Phone Vib: %s" % ("On" if cfg.phone_vibration else "Off")), cfg.phone_vibration],
+		["vib_str", host.t("แรงสั่น: %s" % vib_str_lbl, "Strength: %s" % vib_str_lbl), false],
+		["vib_test", host.t("ทดสอบสั่น", "Test Vibrate"), false],
 		["touch_ed", host.t("จัดปุ่มมือถือ", "Edit Mobile Buttons"), false],
 		["reset", host.t("คืนค่าเริ่มต้น", "Reset Defaults"), false],
 	]
@@ -248,6 +252,7 @@ func _rebuild() -> void:
 		var pid: String = spec[0]
 		var b := Button.new()
 		b.text = spec[1]
+		b.set_meta("pref_id", pid)
 		_style_btn(b, bool(spec[2]), true)
 		b.pressed.connect(func():
 			match pid:
@@ -268,10 +273,35 @@ func _rebuild() -> void:
 					_rebuild()
 				"vib":
 					cfg.vibration = not cfg.vibration
-					host.save_options()
 					if cfg.vibration:
-						cfg.rumble(0.35, 0.25, 0.14)
+						if not cfg.joy_vibration and not cfg.phone_vibration:
+							cfg.joy_vibration = true
+							cfg.phone_vibration = true
+						cfg.test_vibration()
+					else:
+						cfg.stop_rumble()
+					host.save_options()
 					_rebuild()
+				"phone_vib":
+					cfg.phone_vibration = not cfg.phone_vibration
+					if cfg.phone_vibration and cfg.vibration:
+						cfg.test_vibration()
+					elif not cfg.phone_vibration and not cfg.joy_vibration:
+						cfg.stop_rumble()
+					host.save_options()
+					_rebuild()
+				"vib_str":
+					cfg.cycle_vibration_strength()
+					if cfg.vibration:
+						cfg.test_vibration()
+					host.save_options()
+					_rebuild()
+				"vib_test":
+					if cfg.vibration:
+						cfg.test_vibration()
+						_banner.text = host.t("ส่งสัญญาณสั่นคู่ (จอย + มือถือ) แล้ว", "Sent dual joystick + phone vibration pulse.")
+					else:
+						_banner.text = host.t("กรุณาเปิด “สั่น” ก่อนทดสอบ", "Enable Vibration first to test.")
 				"touch_ed":
 					var rp := _return_page
 					is_open = false

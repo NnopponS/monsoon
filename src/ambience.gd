@@ -3,6 +3,7 @@ extends Node
 ## Volumes balance against dialogue (VO at unity). All loops are seamless.
 
 signal lightning_flashed(is_close: bool)
+signal thunder_cracked(is_close: bool)
 
 var rain: AudioStreamPlayer
 var wind: AudioStreamPlayer
@@ -11,6 +12,7 @@ var bgm_alt: AudioStreamPlayer
 var _bgm_tween: Tween = null
 var _thunder_delay := -1.0
 var _pending_thunder := ""
+var _pending_thunder_close := false
 var _flash_pulse2 := -1.0
 var thunder_player: AudioStreamPlayer
 var lightning: DirectionalLight3D
@@ -194,6 +196,7 @@ func tick(dt: float) -> void:
 	if _next_thunder <= 0.0:
 		_next_thunder = randf_range(22.0, 50.0)
 		var is_close := randf() < 0.35
+		_pending_thunder_close = is_close
 		_pending_thunder = "res://assets/audio/thunder_close.ogg" if is_close else "res://assets/audio/thunder_far.ogg"
 		_thunder_delay = randf_range(0.35, 0.65) if is_close else randf_range(0.75, 1.25)
 		_flash = 1.0
@@ -204,6 +207,7 @@ func tick(dt: float) -> void:
 		if _thunder_delay <= 0.0 and _pending_thunder != "" and ResourceLoader.exists(_pending_thunder):
 			thunder_player.stream = load(_pending_thunder)
 			thunder_player.play()
+			thunder_cracked.emit(_pending_thunder_close)
 			_pending_thunder = ""
 	if _flash_pulse2 > 0.0:
 		_flash_pulse2 -= dt

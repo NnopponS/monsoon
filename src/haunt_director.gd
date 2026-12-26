@@ -420,6 +420,8 @@ func _banish_spirit(sp: Dictionary, g) -> void:
 	if g != null:
 		if g.horror != null:
 			g.horror.dread = maxf(0.0, float(g.horror.dread) - 0.35)
+		if g.get("input_cfg") != null:
+			g.input_cfg.rumble_pulse(0.45, 0.60, 0.22, PackedInt32Array([60, 40, 120]), 2)
 		if g.ambience and g.ambience.has_method("play_sfx"):
 			g.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -4.0, 0.04, 0.08)
 		if g.rpg != null:
@@ -480,6 +482,8 @@ func trigger_phi_am_check(_site_id: String) -> bool:
 	host.p.locked = true
 	host.horror.dread = minf(1.0, float(host.horror.dread) + 0.16)
 	host.horror.jumpscare(0.45, "whisper")
+	if host.get("input_cfg") != null:
+		host.input_cfg.rumble_pulse(0.45, 0.75, 0.28, PackedInt32Array([140, 60, 140]), 2)
 	host.ui.say(host.t("ผีอำ! ร่างกายขยับไม่ได้ เสียงหายใจชิดหู — กด [F] หรือ [Space] เพื่อตั้งสติ!", "Phi Am! Paralyzed — cold breath beside your ear! Press [F] or [Space] to break free!"))
 	return true
 
@@ -491,6 +495,8 @@ func break_phi_am() -> bool:
 	phi_am_t = 0.0
 	if host != null:
 		host.p.locked = false
+		if host.get("input_cfg") != null:
+			host.input_cfg.rumble(0.35, 0.45, 0.14, 2)
 		if host.horror != null:
 			host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.35)
 		if host.rpg != null:

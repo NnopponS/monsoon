@@ -764,6 +764,8 @@ func _open_stash(sid: String, smashed_lock: bool = false) -> bool:
 	else:
 		host.ui.say(host.t("พบของซ่อนในบ้าน: " + loot_th, "Found hidden stash: " + loot_en))
 	host.rpg.add_xp(xp_amt, host, host.t("ของซ่อน", "Hidden Stash"))
+	if smashed_lock and host.get("input_cfg") != null:
+		host.input_cfg.rumble(0.42, 0.55, 0.16, 1)
 	if host.ambience and host.ambience.has_method("play_sfx"):
 		host.ambience.play_sfx("res://assets/audio/pickup_item.ogg", -6.0, 0.06, 0.05)
 	if host.get("rpg_ui") != null and host.rpg_ui.has_method("show_toast"):
@@ -805,6 +807,8 @@ func _ignite_beacon(bid: String) -> bool:
 	host.inv.trust = mini(8, host.inv.trust + 1)
 	if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.20)
 	host.rpg.add_xp(45, host, host.t("จุดไฟกันภัย", "Beacon Lit"))
+	if host.get("input_cfg") != null:
+		host.input_cfg.rumble_pulse(0.42, 0.58, 0.26, PackedInt32Array([55, 35, 55, 35, 95]), 1)
 	if host.ambience and host.ambience.has_method("play_sfx"):
 		if ResourceLoader.exists("res://assets/audio/boat_engine.ogg"):
 			host.ambience.play_sfx("res://assets/audio/boat_engine.ogg", -9.0, 0.03, 0.78)
@@ -829,6 +833,8 @@ func _purge_totem(tid: String, smashed: bool = false) -> bool:
 	host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 1)
 	if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.25)
 	host.rpg.add_xp(65, host, host.t("ปลดเสาอาคม", "Totem Purged"))
+	if host.get("input_cfg") != null:
+		host.input_cfg.rumble(0.50, 0.68, 0.20, 2)
 	if host.ambience and host.ambience.has_method("play_sfx"):
 		host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -4.0, 0.05, 0.06)
 		if smashed:

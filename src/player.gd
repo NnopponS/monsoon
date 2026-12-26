@@ -32,6 +32,8 @@ func start_quick_turn() -> bool:
 	quick_turn_cd = 0.55
 	_qt_left = 0.18
 	_qt_rate = PI / 0.18
+	if host_game != null and host_game.get("input_cfg") != null:
+		host_game.input_cfg.rumble(0.18, 0.12, 0.06, 0)
 	return true
 
 func _ready():
