@@ -3,6 +3,7 @@ const VillagerBody = preload("res://assets/models/characters/player.glb")
 const VillagerA = preload("res://assets/models/characters/villager_a.glb")
 const VillagerB = preload("res://assets/models/characters/villager_b.glb")
 const VillagerC = preload("res://assets/models/characters/villager_c.glb")
+const NpcFonGlb = preload("res://assets/models/characters/npc_fon.glb")
 const SchoolGlb = preload("res://assets/models/props/school.glb")
 const TempleGlb = preload("res://assets/models/props/temple.glb")
 const PumpGlb = preload("res://assets/models/props/pump_house.glb")
@@ -491,7 +492,7 @@ func _mountains(world: Node3D) -> void:
 	for ring in 2:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var radius: float = 190.0 + ring * 110.0
+		var radius: float = 220.0 + ring * 110.0
 		var base_col: Color = [Color("#26343f"), Color("#1d2a35")][ring]
 		var peaks := 26 + ring * 8
 		for i in peaks:
@@ -553,11 +554,12 @@ func _treeline(world: Node3D) -> void:
 	var xf: Array[Transform3D] = []
 	for i in count:
 		var ang := TAU * i / count + _rng.randf() * 0.08
-		var rad := 52.0 + _rng.randf() * 34.0
-		var x := cos(ang) * rad
-		var z := sin(ang) * rad - 15.0
+		var rad_x := 68.0 + _rng.randf() * 34.0
+		var rad_z := 98.0 + _rng.randf() * 36.0
+		var x := cos(ang) * rad_x + 3.0
+		var z := sin(ang) * rad_z + 40.0
 		# keep the canal mouth open to the north (negative z beyond pier)
-		if z < -45.0 and absf(x) < 14.0:
+		if z < -54.0 and absf(x) < 16.0:
 			z -= 40.0
 		var scl := 0.9 + _rng.randf() * 0.9
 		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(scl, scl * (0.9 + _rng.randf() * 0.35), scl))
@@ -758,7 +760,8 @@ func _villagers(world: Node3D) -> void:
 	var names := ["npc_fon","npc_kwan","npc_chuen","npc_rit","npc_yaem","","","","","","",""]
 	var display := {"npc_fon":"ฝน","npc_kwan":"ขวัญ","npc_chuen":"ชื่น","npc_rit":"ลุงฤทธิ์","npc_yaem":"ครูแย้ม"}
 	for i in routes.size():
-		var v := _make_villager(outfits[i], i)
+		var tag: String = names[i] if i < names.size() else ""
+		var v := _make_villager(outfits[i], i, false, tag)
 		v.position = routes[i][0]
 		v.set_meta("route", routes[i])
 		v.set_meta("leg", 0)
@@ -768,7 +771,6 @@ func _villagers(world: Node3D) -> void:
 		v.set_meta("ground_t", 0.0)
 		if i >= 16:
 			v.set_meta("district", "talang")
-		var tag: String = names[i] if i < names.size() else ""
 		v.name = tag if tag != "" else "Villager_%d" % i
 		if tag != "":
 			v.set_meta("npc_tag", tag)
@@ -777,6 +779,7 @@ func _villagers(world: Node3D) -> void:
 			label.font_size = 42
 			label.pixel_size = 0.012
 			label.position = Vector3(0, 1.95, 0)
+			label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			label.modulate = Color(0.95, 0.9, 0.75, 0.85)
 			label.outline_size = 6
 			label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
@@ -785,23 +788,50 @@ func _villagers(world: Node3D) -> void:
 		villagers.append(v)
 	_animals(world)
 
-func _make_villager(outfit: Dictionary, variant: int, start_idle: bool = false) -> Node3D:
-	# Villagers share the main-cast body (rigged player.glb with Walk/Idle_Breathe) so the
-	# whole game reads as one cast; faces/builds differ by tint, scale and gear.
+func _make_villager(outfit: Dictionary, variant: int, start_idle: bool = false, npc_tag: String = "") -> Node3D:
+	# Canonical gender-matched cast models: never put male faces/cloth onto female NPCs.
 	var root := Node3D.new()
-	var bodies := [VillagerBody, VillagerA, VillagerB, VillagerC]
-	var body: Node3D = (bodies[variant % bodies.size()] as PackedScene).instantiate()
-	var sc := 0.84 + (variant % 6) * 0.045
+	var scene_pick: PackedScene = null
+	var is_female := false
+	var keep_bespoke_tex := false
+	var sc := 0.86 + (variant % 6) * 0.04
+	match npc_tag:
+		"npc_fon":
+			scene_pick = NpcFonGlb
+			is_female = true
+			keep_bespoke_tex = true
+			sc = 0.90
+		"npc_chuen", "npc_yaem", "npc_kwan":
+			scene_pick = VillagerC
+			is_female = true
+			sc = 0.88 if npc_tag != "npc_chuen" else 0.85
+		"npc_rit", "npc_khwan":
+			scene_pick = VillagerB
+			is_female = false
+			sc = 0.95
+		"npc_oat":
+			scene_pick = VillagerA
+			is_female = false
+			sc = 0.96
+		_:
+			if variant % 2 == 1:
+				scene_pick = VillagerC
+				is_female = true
+			else:
+				scene_pick = VillagerA if (variant % 4 == 0) else VillagerB
+				is_female = false
+	var body: Node3D = scene_pick.instantiate()
 	body.scale = Vector3(sc, sc * (0.96 + (variant % 3) * 0.03), sc)
 	root.add_child(body)
 	var tint := Color(outfit["shirt"])
-	# real wardrobe variety: the atlas lays garment swatches beside the face, and
-	# pre-shifted cloth variants repaint only those swatches — skin stays skin.
-	var cloth_keys:=["","rust","indigo","ochre","plum","olive"]
-	var ck:String=cloth_keys[(variant*3+1)%cloth_keys.size()]
-	var cloth_tex:Texture2D=null
-	if ck!="":
-		cloth_tex=load("res://assets/models/characters/cloth/"+ck+".png")
+	var cloth_tex: Texture2D = null
+	if not keep_bespoke_tex:
+		var cloth_keys: Array = ["", "f_plum", "f_ochre", "f_olive"] if is_female else ["", "rust", "indigo", "ochre", "plum", "olive"]
+		var ck: String = cloth_keys[(variant * 3 + 1) % cloth_keys.size()]
+		if ck != "":
+			var cpath := "res://assets/models/characters/cloth/%s.png" % ck
+			if ResourceLoader.exists(cpath):
+				cloth_tex = load(cpath)
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		var mats := []
 		for si in mi.get_surface_override_material_count():
@@ -809,15 +839,15 @@ func _make_villager(outfit: Dictionary, variant: int, start_idle: bool = false) 
 			if m:
 				var dup: Material = m.duplicate()
 				if dup is StandardMaterial3D:
-					if cloth_tex!=null:
-						dup.albedo_texture=cloth_tex
-						dup.albedo_color=Color(1,1,1)
-					# gentle per-villager dye: the multiply albedo tints skin as much as
-					# cloth, so a strong lerp repaints skin into cloth tones and the shirt
-					# reads as bare chest with patches. keep it subtle — texture dominates.
-					var depth:float=0.10 + (variant % 4) * 0.02
-					var c2:Color=tint.lerp(Color(outfit["wrap"]), 0.18 * ((variant % 3)))
-					dup.albedo_color = dup.albedo_color.lerp(c2, depth)
+					if keep_bespoke_tex:
+						dup.albedo_color = Color.WHITE
+					else:
+						if cloth_tex != null:
+							dup.albedo_texture = cloth_tex
+							dup.albedo_color = Color(1, 1, 1)
+						var depth: float = 0.08 + (variant % 4) * 0.02
+						var c2: Color = tint.lerp(Color(outfit["wrap"]), 0.18 * (variant % 3))
+						dup.albedo_color = dup.albedo_color.lerp(c2, depth)
 				mats.append(dup)
 		for si in mats.size():
 			mi.set_surface_override_material(si, mats[si])
@@ -1061,7 +1091,7 @@ func build_atmosphere(world: Node3D) -> void:
 		b.visible = false
 		world.add_child(b)
 		fish.append({"n": b, "t": _rng.randf_range(2.0, 9.0), "phase": 0.0, "x": _rng.randf_range(-4.5, -0.5), "z": _rng.randf_range(-14.8, -13.0)})
-	var khwan := _make_villager({"shirt": "#4e5e3a", "wrap": "#33384a"}, 2, true)
+	var khwan := _make_villager({"shirt": "#4e5e3a", "wrap": "#33384a"}, 2, true, "npc_khwan")
 	khwan.name = "npc_khwan"
 	khwan.position = Vector3(5.2, -0.02, -13.5)
 	khwan.rotation.y = 2.4
@@ -1071,12 +1101,13 @@ func build_atmosphere(world: Node3D) -> void:
 	khwan_label.font_size = 42
 	khwan_label.pixel_size = 0.012
 	khwan_label.position = Vector3(0, 1.95, 0)
+	khwan_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	khwan_label.modulate = Color(0.95, 0.9, 0.75, 0.85)
 	khwan_label.outline_size = 6
 	khwan_label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
 	khwan.add_child(khwan_label)
 	world.add_child(khwan)
-	var oat := _make_villager({"shirt": "#c9852f", "wrap": "#37424e"}, 1, true)
+	var oat := _make_villager({"shirt": "#c9852f", "wrap": "#37424e"}, 0, true, "npc_oat")
 	oat.name = "npc_oat"
 	oat.scale = Vector3(0.72, 0.72, 0.72)
 	oat.position = Vector3(1.7, -0.13, 24.5)
@@ -1087,12 +1118,13 @@ func build_atmosphere(world: Node3D) -> void:
 	oat_label.font_size = 42
 	oat_label.pixel_size = 0.012
 	oat_label.position = Vector3(0, 2.6, 0)
+	oat_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	oat_label.modulate = Color(0.95, 0.9, 0.75, 0.85)
 	oat_label.outline_size = 6
 	oat_label.outline_modulate = Color(0.05, 0.05, 0.08, 0.7)
 	oat.add_child(oat_label)
 	world.add_child(oat)
-	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3, true)
+	pray_npc = _make_villager({"shirt": "#6b5a70", "wrap": "#3e4454"}, 3, true, "npc_chuen")
 	pray_npc.position = Vector3(0.0, -0.13, 36.4)
 	pray_npc.rotation.y = PI  # faces south (+Z) toward SpiritShrine
 	world.add_child(pray_npc)

@@ -15,6 +15,10 @@ const StiltHouse=preload("res://assets/models/props/stilt_house.glb")
 const HouseV1=preload("res://assets/models/props/house_v1.glb")
 const HouseV2=preload("res://assets/models/props/house_v2.glb")
 const HouseV3=preload("res://assets/models/props/house_v3.glb")
+const HouseShophouse=preload("res://assets/models/props/house_shophouse.glb")
+const HouseConcreteMix=preload("res://assets/models/props/house_concrete_mix.glb")
+const HouseBoathouse=preload("res://assets/models/props/house_boathouse.glb")
+const HouseRuin=preload("res://assets/models/props/house_ruin.glb")
 const SpiritShrine=preload("res://assets/models/props/spirit_house.glb")
 const GateHardware=preload("res://src/ch1_market_gate.gd")
 const MarketArrival=preload("res://src/ch1_market_arrival.gd")
@@ -93,6 +97,7 @@ func setup() -> void:
 	talang.name="TaLang"
 	add_child(talang)
 	talang.build(self)
+	_build_expanded_world()
 	_pbd_map_dressing()
 	_flush()
 	PbdStyle.apply_tree(self, 0.0, false)
@@ -707,8 +712,13 @@ func _approach_village() -> void:
 	_solid(Vector3(8,-.56,48),Vector3(22,.28,18))
 	_solid(Vector3(-11,-.50,-6),Vector3(12,.3,8))
 	_solid(Vector3(12,-.48,-20),Vector3(14,.3,10))
-	_solid(Vector3(-9.2,.8,27.5),Vector3(1.2,3.4,28))
-	_solid(Vector3(9.2,.8,27.5),Vector3(1.2,3.4,28))
+	# West & East fence segments leave clear passages to the expanded hills/basin
+	_solid(Vector3(-9.2,.8,16.2),Vector3(1.0,3.4,4.4))
+	_solid(Vector3(-9.2,.8,26.5),Vector3(1.0,3.4,9.6))
+	_solid(Vector3(-9.2,.8,38.0),Vector3(1.0,3.4,4.6))
+	_solid(Vector3(9.2,.8,17.2),Vector3(1.0,3.4,4.2))
+	_solid(Vector3(9.2,.8,28.0),Vector3(1.0,3.4,8.6))
+	_solid(Vector3(9.2,.8,38.8),Vector3(1.0,3.4,4.0))
 	# lamp posts flank the village road entrance and midpoint — warm glow marks the path
 	for lamp in [Vector3(-3.05,0,14.4),Vector3(3.05,0,14.4),Vector3(-2.9,0,25.0),Vector3(2.9,0,34.0)]:
 		_beam(lamp,lamp+Vector3(0,2.45,0),.045,"teak")
@@ -1049,8 +1059,8 @@ func _house_dressing(h:Node3D,vw:float,vd:float,vfh:float,vwh:float,variant:int)
 		lit_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.add_child(lit_mi)
 
-func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:int) -> void:
-	# Batched into 1 single cullable HouseInterior mesh per house (was ~48 meshes!).
+func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:int,style_idx:int=-1) -> void:
+	# Batched into 1 single cullable HouseInterior mesh per house (4 distinct themes).
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wood:=Color("#4a3a28")
 	var wood2:=Color("#5c4a34")
@@ -1059,42 +1069,76 @@ func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:
 	var hw:float=vw/2.0
 	var hd:float=vd/2.0
 	var fl:float=vfh
+	var theme:int=(style_idx if style_idx>=0 else variant)%4
 	var trot:float=float((variant*29)%7-3)*0.04
-	_st_box(st,Vector3(-1.2,fl+0.76,-0.3),Vector3(0.95,0.05,0.6),wood2,trot)
-	for lx in [-0.4,0.4]:
-		for lz in [-0.24,0.24]:
-			_st_box(st,Vector3(-1.2+lx,fl+0.38,-0.3+lz),Vector3(0.06,0.74,0.06),wood,trot)
-	_st_cyl(st,Vector3(-1.42,fl+0.82,-0.42),0.035,0.09,Color("#7a7a72"))
-	_st_cyl(st,Vector3(-1.0,fl+0.795,-0.2),0.09,0.02,Color("#8a8478"),0.85)
-	var cx:float=hw-0.55
-	var cz:float=hd-0.42
-	_st_box(st,Vector3(cx,fl+0.62,cz),Vector3(0.7,1.24,0.42),wood)
-	_st_box(st,Vector3(cx,fl+0.95,cz-0.215),Vector3(0.6,0.5,0.015),wood2)
-	_st_box(st,Vector3(cx,fl+0.42,cz-0.215),Vector3(0.6,0.34,0.015),wood2)
-	_st_box(st,Vector3(cx-0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
-	_st_box(st,Vector3(cx+0.15,fl+0.95,cz-0.23),Vector3(0.035,0.035,0.03),wooddark)
-	_st_box(st,Vector3(cx,fl+0.42,cz-0.23),Vector3(0.12,0.03,0.03),wooddark)
-	_st_box(st,Vector3(cx+0.12,fl+1.28,cz),Vector3(0.3,0.07,0.28),Color("#5e4c5a"))
-	_st_box(st,Vector3(cx+0.12,fl+1.33,cz),Vector3(0.26,0.05,0.24),Color("#4c5a5e"))
-	_st_cyl(st,Vector3(cx-0.16,fl+1.32,cz+0.05),0.05,0.1,Color("#6a5a42"),0.9)
-	var mx:float=-(hw-0.75)
-	var mz:float=hd-0.55
-	_st_box(st,Vector3(mx,fl+0.025,mz),Vector3(0.85,0.045,1.5),matgrass,float((variant*17)%5-2)*0.03)
-	_st_box(st,Vector3(mx,fl+0.085,mz+0.55),Vector3(0.45,0.09,0.3),Color("#7a6a52"))
-	_st_box(st,Vector3(mx+0.1,fl+0.075,mz-0.35),Vector3(0.5,0.07,0.45),Color("#4a5a6a"))
-	var kx:float=hw-0.8
-	var kz:float=-(hd-0.6)
-	_st_cyl(st,Vector3(kx,fl+0.26,kz),0.22,0.52,Color("#5a4632"),0.82)
-	_st_cyl(st,Vector3(kx,fl+0.545,kz),0.16,0.04,wooddark)
-	_st_cyl(st,Vector3(kx-0.45,fl+0.16,kz+0.1),0.14,0.2,Color("#3a3a38"),0.9)
-	for i in range(3):
-		_st_cyl(st,Vector3(kx+0.3,fl+0.06+i*0.055,kz+0.28),0.028,0.5,Color("#4a3a26"),1.0,PI/2)
-	var sx2:float=-(hw-0.4)
-	var sz2:float=-0.2
-	_st_box(st,Vector3(sx2,fl+1.15,sz2),Vector3(0.06,0.04,0.8),wood)
-	_st_box(st,Vector3(sx2+0.04,fl+1.19,sz2-0.2),Vector3(0.09,0.05,0.14),Color("#6a5a42"))
-	_st_cyl(st,Vector3(sx2+0.05,fl+1.22,sz2+0.15),0.035,0.1,Color("#7a7258"))
-	_st_box(st,Vector3(-0.3,fl+1.3,-(hd-0.1)),Vector3(0.28,0.5,0.02),Color("#5a4a5e"),0.05)
+	if theme==0:
+		# Fisherman / Boathouse: hanging net rack, bait buckets, bamboo fish traps, low table, sleeping mat, ong jar
+		_st_box(st,Vector3(-1.2,fl+0.62,-0.3),Vector3(0.95,0.05,0.58),wood2,trot)
+		for lx in [-0.4,0.4]:
+			for lz in [-0.22,0.22]:
+				_st_box(st,Vector3(-1.2+lx,fl+0.31,-0.3+lz),Vector3(0.06,0.62,0.06),wood,trot)
+		_st_cyl(st,Vector3(hw-0.75,fl+0.24,-(hd-0.65)),0.22,0.48,Color("#5a4632"),0.82)
+		_st_cyl(st,Vector3(hw-0.75,fl+0.50,-(hd-0.65)),0.17,0.04,wooddark)
+		_st_cyl(st,Vector3(hw-0.65,fl+0.18,hd-0.65),0.15,0.34,Color("#3b555a"),0.9)
+		_st_cyl(st,Vector3(hw-1.08,fl+0.16,hd-0.55),0.13,0.30,Color("#484c45"),0.9)
+		# bamboo fish traps stacked along wall
+		for ti in range(2):
+			_st_cyl(st,Vector3(-(hw-0.52),fl+0.24+ti*0.32,0.45),0.15,0.68,Color("#8b7345"),0.72,PI*0.5)
+		# hanging fishing net frame against back wall
+		_st_box(st,Vector3(-0.1,fl+1.25,hd-0.14),Vector3(1.4,0.06,0.06),wood)
+		_st_box(st,Vector3(-0.1,fl+0.78,hd-0.14),Vector3(1.3,0.88,0.03),Color("#565e4c"))
+		_st_box(st,Vector3(-(hw-0.75),fl+0.025,hd-0.65),Vector3(0.85,0.045,1.45),matgrass,0.02)
+	elif theme==1:
+		# Elder / Concrete Cottage: spirit altar shelf, red/gold cloth, wicker mats, radio on stool, cupboard
+		var cx:float=hw-0.58
+		var cz:float=hd-0.44
+		_st_box(st,Vector3(cx,fl+0.64,cz),Vector3(0.76,1.28,0.44),wood)
+		_st_box(st,Vector3(cx,fl+0.96,cz-0.22),Vector3(0.66,0.52,0.02),wood2)
+		_st_box(st,Vector3(cx,fl+0.42,cz-0.22),Vector3(0.66,0.36,0.02),wood2)
+		# spirit altar shelf on back-left
+		_st_box(st,Vector3(-0.4,fl+1.18,hd-0.28),Vector3(0.92,0.06,0.34),wood2)
+		_st_box(st,Vector3(-0.4,fl+0.98,hd-0.14),Vector3(0.72,0.34,0.03),Color("#8f342a"))
+		_st_box(st,Vector3(-0.4,fl+1.26,hd-0.28),Vector3(0.32,0.12,0.16),Color("#cfa24a"))
+		_st_cyl(st,Vector3(-0.72,fl+1.27,hd-0.26),0.055,0.11,Color("#7a684a"),0.9)
+		_st_cyl(st,Vector3(-0.08,fl+1.27,hd-0.26),0.04,0.10,Color("#9c4c38"),0.9)
+		# stool + vintage radio
+		_st_box(st,Vector3(-1.25,fl+0.44,-0.25),Vector3(0.46,0.06,0.46),wood2)
+		for lx in [-0.18,0.18]:
+			for lz in [-0.18,0.18]:
+				_st_box(st,Vector3(-1.25+lx,fl+0.22,-0.25+lz),Vector3(0.05,0.44,0.05),wooddark)
+		_st_box(st,Vector3(-1.25,fl+0.59,-0.25),Vector3(0.34,0.22,0.18),Color("#3b4444"))
+		# wicker floor mats
+		_st_box(st,Vector3(-(hw-0.78),fl+0.025,hd-0.62),Vector3(0.92,0.04,1.50),matgrass,-0.04)
+		_st_box(st,Vector3(-(hw-0.78),fl+0.085,hd-0.10),Vector3(0.42,0.08,0.28),Color("#7e5242"))
+	elif theme==2:
+		# Shopkeeper Backroom / Shophouse: dry-goods crates, counter bench, hanging shelf, enamel basins, strongbox
+		var bx:float=-(hw-0.62)
+		_st_box(st,Vector3(bx,fl+0.24,hd-0.55),Vector3(0.54,0.48,0.46),Color("#785a38"))
+		_st_box(st,Vector3(bx+0.04,fl+0.68,hd-0.55),Vector3(0.46,0.40,0.40),Color("#5f4830"),0.08)
+		_st_box(st,Vector3(bx+0.62,fl+0.22,hd-0.55),Vector3(0.52,0.44,0.48),Color("#6b5236"),-0.06)
+		# counter bench on right
+		_st_box(st,Vector3(hw-0.72,fl+0.42,-0.25),Vector3(0.62,0.84,1.65),wood2)
+		_st_box(st,Vector3(hw-0.72,fl+0.86,-0.25),Vector3(0.70,0.05,1.72),wooddark)
+		# hanging shelf & enamel basins
+		_st_box(st,Vector3(-(hw-0.36),fl+1.26,-0.35),Vector3(0.18,0.05,1.2),wood)
+		_st_cyl(st,Vector3(hw-0.72,fl+0.93,-0.55),0.15,0.09,Color("#9ba8a4"),1.2)
+		_st_cyl(st,Vector3(hw-0.72,fl+0.93,0.05),0.13,0.08,Color("#3b6d6c"),1.2)
+		# iron strongbox tucked near back right
+		_st_box(st,Vector3(hw-0.68,fl+0.20,hd-0.58),Vector3(0.52,0.38,0.36),Color("#2d3638"))
+		_st_box(st,Vector3(hw-0.68,fl+0.39,hd-0.58),Vector3(0.54,0.05,0.38),Color("#495557"))
+	else:
+		# Flooded Ruin / Abandoned: overturned table, fallen roof slats, wet silt mound, broken jar, locked tin chest
+		_st_box(st,Vector3(-0.95,fl+0.36,-0.22),Vector3(0.95,0.06,0.62),wood,0.35)
+		_st_box(st,Vector3(-0.62,fl+0.18,-0.25),Vector3(0.06,0.42,0.06),wooddark,0.35)
+		# fallen roof slats diagonally on floor
+		_st_box(st,Vector3(0.55,fl+0.08,0.45),Vector3(1.55,0.04,0.18),Color("#523a2c"),0.62)
+		_st_box(st,Vector3(0.75,fl+0.11,0.30),Vector3(1.30,0.04,0.16),Color("#664638"),-0.44)
+		# wet silt mound + broken clay jar
+		_st_cyl(st,Vector3(-(hw-0.80),fl+0.06,hd-0.72),0.55,0.14,Color("#3f3529"),1.1)
+		_st_cyl(st,Vector3(-(hw-0.95),fl+0.16,hd-0.60),0.19,0.28,Color("#623928"),0.8,0.9)
+		# locked tin chest in back corner
+		_st_box(st,Vector3(hw-0.66,fl+0.19,hd-0.56),Vector3(0.54,0.36,0.38),Color("#4b4642"),-0.12)
+		_st_box(st,Vector3(hw-0.66,fl+0.38,hd-0.56),Vector3(0.56,0.04,0.40),Color("#78553b"),-0.12)
 	var int_mi := MeshInstance3D.new()
 	int_mi.name = "HouseInterior"
 	int_mi.mesh = st.commit()
@@ -1103,16 +1147,17 @@ func _house_interior(h:Node3D,vw:float,vd:float,vfh:float,_vporch:float,variant:
 	int_mi.visibility_range_end = 18.0
 	h.add_child(int_mi)
 
-func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
-	# Blender stilt houses: 4 distinct styles (size/palette/roof/porch differ per variant)
-	# with interior furniture, enterable via staircase through the real -Z front door gap.
-	var scenes:Array=[StiltHouse,HouseV1,HouseV2,HouseV3]
-	var h:Node3D=(scenes[variant%4] as PackedScene).instantiate()
-	var vw:float=[4.8,5.3,4.2,5.0][variant%4]
-	var vd:float=[4.0,4.4,3.6,4.1][variant%4]
+func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0,style_idx:int=-1,parent_node:Node3D=null) -> Node3D:
+	# 8 distinct Thai house styles (0..3 original village, 4..7 Phase 9 shophouse/concrete/boathouse/ruin)
+	# with 4 themed batched interiors, hidden loot stashes, and -Z front staircase entry.
+	var scenes:Array=[StiltHouse,HouseV1,HouseV2,HouseV3,HouseShophouse,HouseConcreteMix,HouseBoathouse,HouseRuin]
+	var sidx:int=(style_idx if style_idx>=0 else (variant%4))%8
+	var h:Node3D=(scenes[sidx] as PackedScene).instantiate()
+	var vw:float=[4.8,5.3,4.2,5.0,5.2,5.0,5.4,4.6][sidx]
+	var vd:float=[4.0,4.4,3.6,4.1,4.2,4.2,4.4,3.9][sidx]
 	var vfh:float=1.7
-	var vwh:float=[1.9,2.05,1.8,1.9][variant%4]
-	var vporch:float=[1.3,1.6,0.9,1.4][variant%4]
+	var vwh:float=[1.9,2.05,1.8,1.9,2.25,2.15,1.98,1.92][sidx]
+	var vporch:float=[1.3,1.6,0.9,1.4,1.35,1.25,1.45,1.10][sidx]
 	var sc:float=(1.72*w)/4.6
 	h.scale=Vector3(sc,sc,sc)
 	var jit:float=1.0+((variant*37)%5-2)*0.02
@@ -1121,13 +1166,14 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	h.position=p
 	if face>900.0: h.rotation.y=(variant%4)*PI/2+((variant*13)%7-3)*0.03
 	else: h.rotation.y=face
-	add_child(h)
+	var host_parent:Node3D=parent_node if parent_node!=null else self
+	host_parent.add_child(h)
 	_house_dressing(h,vw,vd,vfh,vwh,variant)
-	_house_interior(h,vw,vd,vfh,vporch,variant)
-	# Cached weathered roof & wood materials (4 variants instead of duplicating per surface!)
-	var vkey := variant % 4
+	_house_interior(h,vw,vd,vfh,vporch,variant,sidx)
+	# Cached weathered roof & wood materials (8 styles instead of duplicating per surface!)
+	var vkey := sidx
 	var dim:float=0.52+float((vkey*23)%5)*0.07
-	var tones:Array=[Color("#8a8578"),Color("#5c4f42"),Color("#96794f"),Color("#6e6558")]
+	var tones:Array=[Color("#8a8578"),Color("#5c4f42"),Color("#96794f"),Color("#6e6558"),Color("#727975"),Color("#8b877d"),Color("#5b5349"),Color("#4f463d")]
 	var wt:float=0.28+float((vkey*31)%4)*0.12
 	for mi3 in h.find_children("*","MeshInstance3D",true,false):
 		var hm:=mi3 as MeshInstance3D
@@ -1146,24 +1192,17 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 					_house_mat_cache[ck] = dm3
 				hm.set_surface_override_material(si3,_house_mat_cache[ck])
 	# --- collision in the instance's local space (inherits scale/rotation):
-	# floor slab at stilt height, wall band with real -Z front door gap (x=0.48..1.32),
-	# and climb ramp matching the real -Z wooden staircase.
 	var body:=StaticBody3D.new()
 	h.add_child(body)
 	var door_x:float=0.9
 	var hw:float=vw/2; var hd:float=vd/2
-	# floor: covers interior + real -Z porch ([-hd - vporch, +hd])
 	_hcol(body,Vector3(0,vfh-0.04,-vporch*0.5),Vector3(vw+0.4,0.09,vd+vporch+0.4))
-	# back wall (+z local since real front/porch/stairs face -z)
 	_hcol(body,Vector3(0,vfh+vwh/2,hd),Vector3(vw,vwh,0.1))
-	# side walls
 	_hcol(body,Vector3(-hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
 	_hcol(body,Vector3(hw,vfh+vwh/2,0),Vector3(0.1,vwh,vd))
-	# front wall (-z): two segments leaving generous doorway gap around x=0.9
 	var fx0:float=-hw; var fx1:float=door_x-0.65; var fx2:float=door_x+0.65; var fx3:float=hw
 	_hcol(body,Vector3((fx0+fx1)/2,vfh+vwh/2,-hd),Vector3(maxf(0.1,fx1-fx0),vwh,0.1))
 	_hcol(body,Vector3((fx2+fx3)/2,vfh+vwh/2,-hd),Vector3(maxf(0.1,fx3-fx2),vwh,0.1))
-	# front wall lintel above door
 	_hcol(body,Vector3(door_x,vfh+vwh-0.1,-hd),Vector3(1.36,0.2,0.1))
 	# world-space climb ramp aligned with real -Z staircase (ground -> porch lip)
 	var sc2:float=h.scale.x
@@ -1173,32 +1212,40 @@ func _shelter(p:Vector3,w:float,d:float,variant:int,face:float=999.0) -> void:
 	var pitch:float=atan2(floor_h,run_len)
 	var lip_local:=Vector3(door_x,vfh+0.06,-(hd*0.4))
 	var foot_local:=Vector3(door_x,0.02,-(hd+vporch+run_len/sc2*0.9))
-	var lip_w:Vector3=h.global_transform*lip_local
-	var foot_w:Vector3=h.global_transform*foot_local
+	var lip_w:Vector3=h.transform*lip_local
+	var foot_w:Vector3=h.transform*foot_local
 	var mid_w:Vector3=(lip_w+foot_w)*0.5
 	var span:Vector3=lip_w-foot_w; span.y=0
 	var yaw_r:float=atan2(span.x,span.z)
 	var inward:Vector3=lip_w-foot_w
 	inward.y=0
-	var cp:Array=get_meta("climb_points",[]) 
+	var cp:Array=get_meta("climb_points",[])
 	cp.append({"foot":foot_w+Vector3(0,0.15,0),"lip":lip_w+Vector3(0,0.1,0),"in":lip_w+inward.normalized()*2.0})
 	set_meta("climb_points",cp)
 	var rb:=StaticBody3D.new()
-	add_child(rb)
-	rb.global_position=Vector3(mid_w.x,(lip_w.y+foot_w.y)*0.5-0.06,mid_w.z)
+	host_parent.add_child(rb)
+	rb.position=Vector3(mid_w.x,(lip_w.y+foot_w.y)*0.5-0.06,mid_w.z)
 	var rcs:=CollisionShape3D.new()
 	var rbox:=BoxShape3D.new(); rbox.size=Vector3(2.1,0.1,slope_len+0.5)
 	rcs.shape=rbox
 	rb.add_child(rcs)
 	rb.rotation.y=yaw_r
 	rcs.rotation.x=-pitch
-	# interior loot anchors: table top + cabinet top in world space for main.gd
-	var tbl:=Node3D.new(); tbl.name="loot_table_"+str(variant)+"_"+str(h.get_instance_id()%97)
+	# interior loot anchors + Phase 9 hidden stash anchors (keep clear of wall colliders!)
+	var tbl:=Node3D.new(); tbl.name="loot_table_"+str(sidx)+"_"+str(h.get_instance_id()%97)
 	tbl.position=Vector3(-1.2,vfh+0.82,-0.3)
 	h.add_child(tbl)
-	var cab:=Node3D.new(); cab.name="loot_cabinet_"+str(variant)+"_"+str(h.get_instance_id()%97)
+	var cab:=Node3D.new(); cab.name="loot_cabinet_"+str(sidx)+"_"+str(h.get_instance_id()%97)
 	cab.position=Vector3(hw-0.55,vfh+1.18,hd-0.42)
 	h.add_child(cab)
+	var sta:=Node3D.new(); sta.name="loot_stash_a_"+str(sidx)+"_"+str(abs(h.get_instance_id())%997)
+	sta.position=Vector3(hw-0.72,vfh+0.42,hd-0.72)
+	h.add_child(sta)
+	if sidx in [4,5,6,7] or variant%3==0:
+		var stb:=Node3D.new(); stb.name="loot_stash_b_"+str(sidx)+"_"+str(abs(h.get_instance_id())%997)
+		stb.position=Vector3(-(hw-0.78),vfh+0.36,-0.25)
+		h.add_child(stb)
+	return h
 
 func _walkway(a:Vector3,b:Vector3) -> void:
 	# stilted plank RAMP across the marsh: the controller has no auto-step, so the deck
@@ -1240,26 +1287,22 @@ func _hcol(body:StaticBody3D,local_pos:Vector3,size:Vector3) -> void:
 	cs.position=local_pos
 
 func _village() -> void:
-	# From the market you look across flooded lanes to one working neighbourhood,
-	# not a row of repeated facades. Small houses face the water; larger backs
-	# frame the main gate and leave its entrance distinguishable.
+	# Mix the 4 new architectural house styles on outer market/canal houses while keeping
+	# (0.0, -27.0) as canonical stilt_house for regression continuity.
 	var houses := [[-16,-9,2.6,1.9],[-17,1.6,2.,1.6],[-14.5,10.7,2.4,1.5],[-10.8,-24.4,3.25,2.1],[.0,-27.0,2.6,1.85],[10.3,-24.2,2.1,1.55],[13.8,-8.6,2.7,2.1],[13.9,1.25,2.1,1.75],[12.6,10.8,3.,1.70]]
+	var styles := [6,4,5,7,-1,6,4,5,7]
 	for i in houses.size():
 		var v:Array=houses[i]
-		# face the front/stairs toward the village lane: players must SEE the way in.
-		# local front is -z; rotation.y theta puts it along (-sin t, -cos t).
 		var to_lane:Vector3=Vector3(0,0,v[1])-Vector3(v[0],0,v[1])
-		if abs(v[1])>20.0: to_lane=Vector3(v[0],0,0)-Vector3(v[0],0,v[1])  # southern rows face the village heart
+		if abs(v[1])>20.0: to_lane=Vector3(v[0],0,0)-Vector3(v[0],0,v[1])
 		var face_ang:float=atan2(-to_lane.x,-to_lane.z)+((i*13)%7-3)*0.02
-		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i,face_ang)
-		# raised plank walkway from the lane edge to the stair base — the flooded-lane
-		# vernacular; without it the houses read as decoration across water.
+		_shelter(Vector3(v[0],-.42,v[1]),v[2],v[3],i,face_ang,styles[i])
 		var front:=Vector3(-sin(face_ang),0,-cos(face_ang))
 		var hpos:=Vector3(v[0],0.0,v[1])
 		var stair_base:=hpos+front*4.0
 		var lane_pt:Vector3
 		if abs(v[1])>20.0:
-			lane_pt=Vector3(clampf(v[0],-6.5,6.5),0.0,-12.6*signf(v[1]))
+			lane_pt=Vector3(clampf(v[0],-6.5,6.5),0.0,12.6*signf(v[1]))
 		else:
 			lane_pt=Vector3(8.6*signf(v[0]),0.0,v[1])
 		_walkway(stair_base,lane_pt)
@@ -1574,3 +1617,179 @@ func _evidence_line(id:String, pos:Vector3, size:Vector3) -> void:
 	m.position=pos
 	m.name="EvidenceLine_"+id
 	add_child(m)
+
+func _st_xform_box(st:SurfaceTool, xf:Transform3D, size:Vector3, col:Color) -> void:
+	var hx:=size.x*0.5; var hy:=size.y*0.5; var hz:=size.z*0.5
+	var faces:Array=[
+		[Vector3(-hx,-hy,hz),Vector3(hx,-hy,hz),Vector3(hx,hy,hz),Vector3(-hx,hy,hz),0.88],
+		[Vector3(hx,-hy,-hz),Vector3(-hx,-hy,-hz),Vector3(-hx,hy,-hz),Vector3(hx,hy,-hz),0.82],
+		[Vector3(-hx,-hy,-hz),Vector3(-hx,-hy,hz),Vector3(-hx,hy,hz),Vector3(-hx,hy,-hz),0.80],
+		[Vector3(hx,-hy,hz),Vector3(hx,-hy,-hz),Vector3(hx,hy,-hz),Vector3(hx,hy,hz),0.86],
+		[Vector3(-hx,hy,hz),Vector3(hx,hy,hz),Vector3(hx,hy,-hz),Vector3(-hx,hy,-hz),1.00],
+		[Vector3(-hx,-hy,-hz),Vector3(hx,-hy,-hz),Vector3(hx,-hy,hz),Vector3(-hx,-hy,hz),0.65],
+	]
+	for f in faces:
+		var shade:float=f[4]
+		var c:=Color(col.r*shade,col.g*shade,col.b*shade,1.0)
+		var v0:Vector3=xf*f[0]; var v1:Vector3=xf*f[1]; var v2:Vector3=xf*f[2]; var v3:Vector3=xf*f[3]
+		var n:Vector3=(v1-v0).cross(v2-v0).normalized()
+		st.set_normal(n); st.set_color(c); st.add_vertex(v0)
+		st.set_normal(n); st.set_color(c); st.add_vertex(v1)
+		st.set_normal(n); st.set_color(c); st.add_vertex(v2)
+		st.set_normal(n); st.set_color(c); st.add_vertex(v0)
+		st.set_normal(n); st.set_color(c); st.add_vertex(v2)
+		st.set_normal(n); st.set_color(c); st.add_vertex(v3)
+
+func _terrain_terrace(parent:Node3D, st:SurfaceTool, center_pos:Vector3, size:Vector3, col_hex:String) -> void:
+	_st_xform_box(st, Transform3D(Basis.IDENTITY, center_pos), size, Color(col_hex))
+	var b:=StaticBody3D.new()
+	var cs:=CollisionShape3D.new()
+	var sh:=BoxShape3D.new(); sh.size=size
+	cs.shape=sh
+	b.add_child(cs)
+	b.position=center_pos
+	parent.add_child(b)
+
+func _terrain_ramp(parent:Node3D, st:SurfaceTool, p_low:Vector3, p_high:Vector3, width:float, col_hex:String, thick:float=0.22) -> void:
+	var span:=p_high-p_low
+	var length:=span.length()
+	if length<0.5: return
+	var flat_len:=Vector2(span.x,span.z).length()
+	var yaw:=atan2(span.x,span.z)
+	var pitch:=atan2(span.y,maxf(0.01,flat_len))
+	var basis:=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-pitch)
+	var mid:=(p_low+p_high)*0.5-Vector3(0.0,thick*0.5,0.0)
+	var sz:=Vector3(width,thick,length+0.45)
+	_st_xform_box(st, Transform3D(basis, mid), sz, Color(col_hex))
+	var b:=StaticBody3D.new()
+	var cs:=CollisionShape3D.new()
+	var sh:=BoxShape3D.new(); sh.size=sz
+	cs.shape=sh
+	b.add_child(cs)
+	b.transform=Transform3D(basis, mid)
+	parent.add_child(b)
+
+func _exp_prop(parent:Node3D, path:String, pos:Vector3, ry:float=0.0, sc:float=1.0) -> void:
+	if not ResourceLoader.exists(path): return
+	var n:Node3D=(load(path) as PackedScene).instantiate()
+	n.position=pos; n.rotation.y=ry
+	if sc!=1.0: n.scale=Vector3.ONE*sc
+	parent.add_child(n)
+
+func _build_expanded_world() -> void:
+	# Multi-elevation open-world wings (West/East/North/South), distance-culled in main.gd.
+	# Keeps canonical village/market/outskirt NPC heights untouched while expanding playable area ~2.5x.
+	var exp_w:=Node3D.new(); exp_w.name="ExpansionWest"; add_child(exp_w)
+	var exp_e:=Node3D.new(); exp_e.name="ExpansionEast"; add_child(exp_e)
+	var exp_n:=Node3D.new(); exp_n.name="ExpansionNorth"; add_child(exp_n)
+	var exp_s:=Node3D.new(); exp_s.name="ExpansionSouth"; add_child(exp_s)
+	var st_w:=SurfaceTool.new(); st_w.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_e:=SurfaceTool.new(); st_e.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_n:=SurfaceTool.new(); st_n.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_s:=SurfaceTool.new(); st_s.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# --- Broad safety ground skirts so expanded regions never drop to void ---
+	_terrain_terrace(exp_w, st_w, Vector3(-34.0, -0.60, 14.0), Vector3(28.0, 0.36, 70.0), "#3e4b3c")
+	_terrain_terrace(exp_e, st_e, Vector3(36.0, -1.06, 22.0), Vector3(36.0, 0.28, 76.0), "#2e3c34")
+	_terrain_terrace(exp_n, st_n, Vector3(3.0, -0.58, -33.0), Vector3(72.0, 0.32, 24.0), "#3d4a3a")
+	_terrain_terrace(exp_s, st_s, Vector3(8.0, -0.58, 52.0), Vector3(76.0, 0.32, 28.0), "#3e493b")
+
+	# --- WEST: Flood Levee (+1.50), Mid Orchard (+1.35), West Hilltop Overlook (+2.75) ---
+	_terrain_terrace(exp_w, st_w, Vector3(-23.0, 0.50, 22.0), Vector3(6.0, 2.0, 32.0), "#5b4f3d")
+	_terrain_ramp(exp_w, st_w, Vector3(-10.0, -0.42, 19.6), Vector3(-20.0, 1.50, 19.6), 3.2, "#6a5a44")
+	_terrain_ramp(exp_w, st_w, Vector3(-10.0, -0.42, 32.7), Vector3(-20.0, 1.50, 32.7), 3.2, "#6a5a44")
+	_terrain_terrace(exp_w, st_w, Vector3(-29.0, 0.35, 22.0), Vector3(11.0, 2.0, 28.0), "#4d5e43")
+	_terrain_ramp(exp_w, st_w, Vector3(-22.0, 1.50, 22.0), Vector3(-25.0, 1.35, 22.0), 4.0, "#5c503e")
+	_terrain_terrace(exp_w, st_w, Vector3(-38.5, 1.15, 8.0), Vector3(14.0, 3.2, 28.0), "#4c5442")
+	_terrain_ramp(exp_w, st_w, Vector3(-29.5, 1.35, 14.0), Vector3(-35.5, 2.75, 14.0), 3.4, "#6f5d47")
+	_shelter(Vector3(-29.5, 1.35, 16.5), 2.5, 1.8, 10, -PI*0.5, 5, exp_w)
+	_shelter(Vector3(-29.5, 1.35, 29.0), 2.6, 1.9, 11, -PI*0.5, 4, exp_w)
+	_shelter(Vector3(-39.5, 2.75, 4.0), 2.4, 1.7, 12, -PI*0.5, 7, exp_w)
+	_shelter(Vector3(-39.5, 2.75, 15.5), 2.3, 1.6, 13, -PI*0.5, 2, exp_w)
+	for tp in [[Vector3(-25.5,1.35,10.5),0.4],[Vector3(-33.5,2.75,-2.5),1.8],[Vector3(-42.5,2.75,20.0),2.6]]:
+		_exp_prop(exp_w, "res://assets/models/flora/tree_v0.glb", tp[0], tp[1], 0.85)
+	_exp_prop(exp_w, "res://assets/models/props/pbd_utility_pole.glb", Vector3(-32.5, 2.75, 8.5), -PI*0.5, 0.92)
+	set_meta("exp_beacon_west_hill", Vector3(-33.8, 2.75, 7.2))
+	set_meta("exp_totem_west_orchard", Vector3(-26.2, 1.35, 23.0))
+
+	# --- EAST: Sunken Flood Basin (-0.92, water -0.78), Elevated Boardwalk (+0.45), East Levee (+1.85), Watchtower (+3.60) ---
+	_terrain_terrace(exp_e, st_e, Vector3(25.0, -1.04, 23.0), Vector3(18.0, 0.24, 26.0), "#2e3932")
+	var basin_w:=MeshInstance3D.new()
+	var bplane:=PlaneMesh.new(); bplane.size=Vector2(17.5,25.5)
+	basin_w.mesh=bplane
+	var bw_mat:=StandardMaterial3D.new()
+	bw_mat.albedo_color=Color(0.08,0.18,0.21,0.72)
+	bw_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	bw_mat.roughness=0.22
+	basin_w.material_override=bw_mat
+	basin_w.position=Vector3(25.0,-0.78,23.0)
+	basin_w.name="EastBasin_water"
+	exp_e.add_child(basin_w)
+	# Elevated wooden boardwalk across the sunken basin
+	_terrain_terrace(exp_e, st_e, Vector3(25.0, 0.35, 22.5), Vector3(18.0, 0.20, 3.2), "#6e5136")
+	_terrain_ramp(exp_e, st_e, Vector3(10.0, -0.42, 22.5), Vector3(16.2, 0.45, 22.5), 3.0, "#755638")
+	_terrain_ramp(exp_e, st_e, Vector3(10.0, -0.42, 34.0), Vector3(17.0, -0.92, 34.0), 2.8, "#564838")
+	# East Levee (+1.85) + ramp up from boardwalk
+	_terrain_terrace(exp_e, st_e, Vector3(41.5, 0.45, 23.0), Vector3(15.0, 2.8, 38.0), "#5b513e")
+	_terrain_ramp(exp_e, st_e, Vector3(33.8, 0.45, 22.5), Vector3(39.8, 1.85, 22.5), 3.2, "#755638")
+	_terrain_ramp(exp_e, st_e, Vector3(32.5, -0.92, 32.0), Vector3(38.0, 1.85, 38.0), 3.2, "#63523d")
+	# Flood Watchtower Hill (+3.60)
+	_terrain_terrace(exp_e, st_e, Vector3(45.0, 1.60, -4.0), Vector3(12.0, 4.0, 16.0), "#5e4c3a")
+	_terrain_ramp(exp_e, st_e, Vector3(41.5, 1.85, 6.5), Vector3(41.5, 3.60, 0.5), 3.2, "#73583c")
+	_shelter(Vector3(43.2, 1.85, 15.0), 2.6, 1.9, 14, PI*0.5, 6, exp_e)
+	_shelter(Vector3(43.2, 1.85, 31.5), 2.5, 1.8, 15, PI*0.5, 5, exp_e)
+	_shelter(Vector3(45.5, 3.60, -6.5), 2.4, 1.7, 16, PI, 7, exp_e)
+	for tp in [[Vector3(37.0,1.85,10.0),0.9],[Vector3(47.0,1.85,37.0),2.2],[Vector3(40.5,3.60,-10.0),1.1]]:
+		_exp_prop(exp_e, "res://assets/models/flora/tree_v1.glb", tp[0], tp[1], 0.85)
+	_exp_prop(exp_e, "res://assets/models/props/pbd_zinc_barricade.glb", Vector3(36.2, 1.85, 20.0), -1.4, 0.9)
+	set_meta("exp_beacon_east_levee", Vector3(36.8, 1.85, 24.5))
+	set_meta("exp_totem_east_basin", Vector3(24.8, -0.92, 31.2))
+
+	# --- NORTH: 2 Arched Canal Footbridges + West North Hamlet (+0.85) + Broadcast Hill (+2.10) ---
+	for bx in [-5.5, 6.5]:
+		_terrain_terrace(exp_n, st_n, Vector3(bx, 0.45, -19.0), Vector3(2.8, 0.20, 4.2), "#7a5738")
+		_terrain_ramp(exp_n, st_n, Vector3(bx, -0.02, -14.2), Vector3(bx, 0.55, -17.0), 2.8, "#725033")
+		_terrain_ramp(exp_n, st_n, Vector3(bx, -0.42, -23.8), Vector3(bx, 0.55, -21.0), 2.8, "#725033")
+		# simple bridge handrails
+		_st_xform_box(st_n, Transform3D(Basis.IDENTITY, Vector3(bx-1.32,1.02,-19.0)), Vector3(0.10,0.10,4.2), Color("#593e28"))
+		_st_xform_box(st_n, Transform3D(Basis.IDENTITY, Vector3(bx+1.32,1.02,-19.0)), Vector3(0.10,0.10,4.2), Color("#593e28"))
+	_terrain_terrace(exp_n, st_n, Vector3(-20.0, 0.05, -33.0), Vector3(16.0, 1.6, 18.0), "#4b5a42")
+	_terrain_ramp(exp_n, st_n, Vector3(-11.0, -0.42, -28.0), Vector3(-15.5, 0.85, -28.0), 3.0, "#635440")
+	_terrain_terrace(exp_n, st_n, Vector3(23.0, 0.65, -33.0), Vector3(18.0, 2.9, 18.0), "#5a503e")
+	_terrain_ramp(exp_n, st_n, Vector3(13.0, -0.42, -26.0), Vector3(18.5, 2.10, -29.5), 3.2, "#6a5a44")
+	_shelter(Vector3(-21.0, 0.85, -34.0), 2.5, 1.8, 17, PI, 6, exp_n)
+	_shelter(Vector3(25.0, 2.10, -35.5), 2.5, 1.9, 18, PI, 4, exp_n)
+	_shelter(Vector3(17.5, 2.10, -35.5), 2.3, 1.7, 19, PI, 7, exp_n)
+	_exp_prop(exp_n, "res://assets/models/props/pbd_utility_pole.glb", Vector3(21.0, 2.10, -28.5), 0.0, 0.95)
+	_exp_prop(exp_n, "res://assets/models/flora/tree_v2.glb", Vector3(-26.0, 0.85, -30.0), 1.4, 0.85)
+	set_meta("exp_beacon_north_hill", Vector3(22.2, 2.10, -26.8))
+	set_meta("exp_totem_north_bank", Vector3(-14.2, 0.85, -31.0))
+
+	# --- SOUTH: Temple Hill (+2.15) & School Teacher's Hill (+1.85) ---
+	_terrain_terrace(exp_s, st_s, Vector3(-13.5, 0.65, 50.0), Vector3(17.0, 3.0, 16.0), "#505a46")
+	_terrain_ramp(exp_s, st_s, Vector3(-3.5, -0.42, 47.0), Vector3(-9.5, 2.15, 47.0), 3.2, "#6e5d46")
+	_terrain_terrace(exp_s, st_s, Vector3(35.0, 0.55, 53.0), Vector3(18.0, 2.6, 18.0), "#535842")
+	_terrain_ramp(exp_s, st_s, Vector3(20.5, -0.42, 52.0), Vector3(27.5, 1.85, 52.0), 3.2, "#6e5d46")
+	_shelter(Vector3(-15.0, 2.15, 51.0), 2.5, 1.8, 20, -PI*0.5, 5, exp_s)
+	_shelter(Vector3(36.0, 1.85, 49.5), 2.5, 1.8, 21, PI*0.5, 4, exp_s)
+	_shelter(Vector3(36.0, 1.85, 57.5), 2.4, 1.7, 22, PI*0.5, 3, exp_s)
+	_exp_prop(exp_s, "res://assets/models/flora/tree_v0.glb", Vector3(-19.5, 2.15, 44.5), 0.7, 0.88)
+	_exp_prop(exp_s, "res://assets/models/flora/tree_v1.glb", Vector3(41.5, 1.85, 46.0), 1.9, 0.85)
+	set_meta("exp_beacon_temple_hill", Vector3(-9.5, 2.15, 44.8))
+	set_meta("exp_totem_temple_ridge", Vector3(-14.5, 2.15, 55.8))
+
+	# Commit 1 batched terrain mesh per container (cast_shadow = OFF for GL Compatibility speed)
+	for pair in [[exp_w, st_w, "TerrainWest"], [exp_e, st_e, "TerrainEast"], [exp_n, st_n, "TerrainNorth"], [exp_s, st_s, "TerrainSouth"]]:
+		var mi:=MeshInstance3D.new()
+		mi.name=pair[2]
+		mi.mesh=(pair[1] as SurfaceTool).commit()
+		mi.material_override=_get_vc_mat()
+		mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(pair[0] as Node3D).add_child(mi)
+
+	# Expanded outer invisible perimeter walls: X in [-48..54], Z in [-46..126]
+	_solid(Vector3(-48.0, 2.5, 40.0), Vector3(1.2, 10.0, 174.0))
+	_solid(Vector3(54.0, 2.5, 40.0), Vector3(1.2, 10.0, 174.0))
+	_solid(Vector3(3.0, 2.5, -46.0), Vector3(104.0, 10.0, 1.2))
+	_solid(Vector3(3.0, 2.5, 126.0), Vector3(104.0, 10.0, 1.2))
+

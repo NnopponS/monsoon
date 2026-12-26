@@ -379,6 +379,24 @@ def add_belt_gear(ed: GLBEditor, kind: str) -> None:
         mb = MeshBuf()
         mb.add_lathe([(0.125, cy + 0.065), (0.145, cy + 0.095), (0.095, cy + 0.120)], center=(cx, 0.0, cz + 0.01), sides=14)
         ed.add_skinned_buf(0, mb, smat, "chest")
+    elif kind == "fon_headset":
+        # Radio operator headset resting around Fon's collar + handheld transceiver at waist
+        band_m = ed.add_material("Headset Band", base_color=(*hex_lin(INK), 1.0), roughness=0.55, metallic=0.25)
+        cup_m = ed.add_material("Headset Cups", base_color=(*hex_lin(OXIDE), 1.0), roughness=0.45, metallic=0.15)
+        ant_m = ed.add_material("Radio Metal", base_color=(*hex_lin(BRASS), 1.0), roughness=0.38, metallic=0.72)
+        hmb = MeshBuf()
+        hmb.add_tube([(cx - 0.088, cy + 0.135, cz - 0.055), (cx - 0.095, cy + 0.115, cz + 0.065), (cx, cy + 0.105, cz + 0.105), (cx + 0.095, cy + 0.115, cz + 0.065), (cx + 0.088, cy + 0.135, cz - 0.055)], 0.012, sides=6)
+        ed.add_skinned_buf(0, hmb, band_m, "chest")
+        cmb = MeshBuf()
+        for sx in (-1.0, 1.0):
+            cmb.add_sphere((cx + sx * 0.084, cy + 0.132, cz - 0.068), (0.030, 0.040, 0.042), 10, 7)
+        ed.add_skinned_buf(0, cmb, cup_m, "chest")
+        rmb = MeshBuf()
+        rmb.add_box((px_max + 0.030, py + 0.01, pz_mid - 0.02), (0.055, 0.13, 0.042))
+        ed.add_skinned_buf(0, rmb, band_m, "pelvis")
+        amb = MeshBuf()
+        amb.add_tube([(px_max + 0.038, py + 0.07, pz_mid - 0.02), (px_max + 0.042, py + 0.21, pz_mid - 0.02)], [0.006, 0.003], sides=5)
+        ed.add_skinned_buf(0, amb, ant_m, "pelvis")
 
 
 def rebuild_all() -> None:
@@ -453,6 +471,17 @@ def rebuild_all() -> None:
             "gear": "shawl",
             "shoulder": 0.86,
         },
+        "npc_fon": {
+            "donor": "assets/models/characters/player.glb",
+            "atlas": build_standard_atlas(
+                face_kwargs=dict(skin_hex="#d6a988", shadow_hex="#9c6c50", hair_hex="#1b181b", lip_hex="#aa5654", brow_w=9, eye_h=25, feminine=True),
+                skin_hex="#d6a988", hair_hex="#1b181b", shirt_hex="#466873", shirt_stripe="#314b54",
+                pants_hex="#263038", trim_hex="#eadec2", shoe_hex="#36261d", strap_hex="#7d5940", accent_hex=OXIDE, seed=90,
+            ),
+            "hair": ("bob", "#1b181b", None, False),
+            "gear": "fon_headset",
+            "shoulder": 0.82,
+        },
     }
 
     # 1. Mali (untouched geometry/rig for gesture & framing tests!)
@@ -463,7 +492,7 @@ def rebuild_all() -> None:
 
     # 2. Rest of cast
     for name, cfg in specs.items():
-        rel = f"assets/models/characters/{name}.glb"
+        rel = cfg.get("donor", f"assets/models/characters/{name}.glb")
         ed = GLBEditor(rel)
         ed.replace_image(0, cfg["atlas"], fmt="PNG")
         if cfg["shoulder"] is not None:
@@ -486,7 +515,7 @@ def rebuild_all() -> None:
         ed.save(CHAR_DIR / f"{name}.glb")
         print(f"rebuilt {name}.glb (hair={hkind}, gear={cfg['gear']})")
 
-    # 3. 5 Villager cloth atlases (matching new stylized atlas layout)
+    # 3. 5 male villager cloth atlases + 3 feminine cloth atlases (no male faces on women!)
     CLOTH_DIR.mkdir(parents=True, exist_ok=True)
     cloth_palettes = {
         "indigo": ("#2c4154", "#1d2c3a", "#26313a", OXIDE, 81),
@@ -500,6 +529,19 @@ def rebuild_all() -> None:
             face_kwargs=dict(skin_hex="#c4906b", shadow_hex="#84563c", hair_hex="#1f2124", lip_hex="#8b4f46", brow_w=12, eye_h=22),
             skin_hex="#c4906b", hair_hex="#1f2124", shirt_hex=sh, shirt_stripe=st,
             pants_hex=pa, trim_hex="#dfd1b2", shoe_hex="#3a291f", strap_hex="#73563a", accent_hex=ac, seed=sd,
+        )
+        atlas.save(CLOTH_DIR / f"{key}.png", optimize=True)
+        print(f"rebuilt cloth/{key}.png")
+    fem_palettes = {
+        "f_plum": ("#6b3d4f", "#4c2938", "#312833", PAPER, 91),
+        "f_olive": ("#4f664b", "#374934", "#2c312e", BRASS, 92),
+        "f_ochre": ("#a67a45", "#7a582e", "#35302a", OXIDE, 93),
+    }
+    for key, (sh, st, pa, ac, sd) in fem_palettes.items():
+        atlas = build_standard_atlas(
+            face_kwargs=dict(skin_hex="#d1a280", shadow_hex="#926348", hair_hex="#201a1b", lip_hex="#a55752", brow_w=9, eye_h=25, feminine=True),
+            skin_hex="#d1a280", hair_hex="#201a1b", shirt_hex=sh, shirt_stripe=st,
+            pants_hex=pa, trim_hex="#e6d7ba", shoe_hex="#3c2b22", strap_hex="#825f40", accent_hex=ac, seed=sd,
         )
         atlas.save(CLOTH_DIR / f"{key}.png", optimize=True)
         print(f"rebuilt cloth/{key}.png")

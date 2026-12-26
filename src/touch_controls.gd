@@ -173,25 +173,25 @@ func _build_toolbar() -> void:
 
 static func preset_layout(preset_name: String) -> Dictionary:
 	var d := {
-		"joystick":   {"nx": 0.14, "ny": 0.76, "scale": 1.0, "alpha": 0.80, "visible": true},
-		"sprint":     {"nx": 0.12, "ny": 0.54, "scale": 1.0, "alpha": 0.80, "visible": true},
-		"interact":   {"nx": 0.87, "ny": 0.72, "scale": 1.0, "alpha": 0.88, "visible": true},
-		"strike":     {"nx": 0.74, "ny": 0.80, "scale": 1.0, "alpha": 0.85, "visible": true},
-		"brace":      {"nx": 0.74, "ny": 0.60, "scale": 1.0, "alpha": 0.82, "visible": true},
-		"tool":       {"nx": 0.88, "ny": 0.52, "scale": 1.0, "alpha": 0.82, "visible": true},
-		"tool_cycle": {"nx": 0.92, "ny": 0.36, "scale": 1.0, "alpha": 0.78, "visible": true},
-		"flare":      {"nx": 0.62, "ny": 0.80, "scale": 1.0, "alpha": 0.78, "visible": true},
-		"heal":       {"nx": 0.62, "ny": 0.62, "scale": 1.0, "alpha": 0.78, "visible": true},
-		"wheel":      {"nx": 0.81, "ny": 0.14, "scale": 1.0, "alpha": 0.82, "visible": true},
-		"dossier":    {"nx": 0.70, "ny": 0.14, "scale": 1.0, "alpha": 0.82, "visible": true},
-		"pause":      {"nx": 0.93, "ny": 0.11, "scale": 1.0, "alpha": 0.88, "visible": true},
+		"joystick":   {"nx": 0.13, "ny": 0.77, "scale": 0.95, "alpha": 0.78, "visible": true},
+		"sprint":     {"nx": 0.11, "ny": 0.54, "scale": 0.92, "alpha": 0.78, "visible": true},
+		"interact":   {"nx": 0.89, "ny": 0.74, "scale": 1.0, "alpha": 0.88, "visible": true},
+		"strike":     {"nx": 0.77, "ny": 0.82, "scale": 0.94, "alpha": 0.85, "visible": true},
+		"brace":      {"nx": 0.77, "ny": 0.62, "scale": 0.92, "alpha": 0.82, "visible": true},
+		"tool":       {"nx": 0.90, "ny": 0.54, "scale": 0.92, "alpha": 0.82, "visible": true},
+		"tool_cycle": {"nx": 0.93, "ny": 0.37, "scale": 0.90, "alpha": 0.78, "visible": true},
+		"flare":      {"nx": 0.65, "ny": 0.84, "scale": 0.90, "alpha": 0.78, "visible": true},
+		"heal":       {"nx": 0.65, "ny": 0.66, "scale": 0.90, "alpha": 0.78, "visible": true},
+		"wheel":      {"nx": 0.77, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
+		"dossier":    {"nx": 0.86, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
+		"pause":      {"nx": 0.94, "ny": 0.11, "scale": 0.90, "alpha": 0.88, "visible": true},
 	}
 	if preset_name == "lefty":
 		for cid in d:
 			d[cid]["nx"] = clampf(1.0 - float(d[cid]["nx"]), 0.05, 0.95)
 	elif preset_name == "compact":
 		for cid in d:
-			d[cid]["scale"] = 0.85
+			d[cid]["scale"] = 0.82
 		d["flare"]["visible"] = false
 		d["heal"]["visible"] = false
 	return d
@@ -249,7 +249,7 @@ func _control_rect(cid: String) -> Rect2:
 	var base: Vector2 = m.get("size", Vector2(60, 60))
 	var sc := clampf(float(item.get("scale", 1.0)), 0.65, 1.50)
 	# Keep buttons comfortably scaled on very short/narrow phone screens
-	var vp_fit := clampf(minf(area.x / 844.0, area.y / 390.0), 0.72, 1.15)
+	var vp_fit := clampf(minf(area.x / 844.0, area.y / 390.0), 0.66, 1.05)
 	var sz := base * sc * vp_fit
 	var center := Vector2(float(item.get("nx", 0.5)) * area.x, float(item.get("ny", 0.5)) * area.y)
 	return Rect2(center - sz * 0.5, sz)

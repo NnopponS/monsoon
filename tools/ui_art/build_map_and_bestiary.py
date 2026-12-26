@@ -36,8 +36,8 @@ FONT_BOLD = str(ROOT / "assets/fonts/Norasi-Bold.ttf")
 FONT_TYPE = str(ROOT / "assets/fonts/TlwgTypewriter.ttf")
 
 MAP_W, MAP_H = 1024, 1280
-WX0, WX1 = -24.0, 28.0
-WZ0, WZ1 = -30.0, 104.0
+WX0, WX1 = -48.0, 54.0
+WZ0, WZ1 = -46.0, 126.0
 
 
 def wx(x: float) -> float:
@@ -55,19 +55,18 @@ def render_svg(svg: str, out_png: Path, w: int, h: int) -> None:
 
 
 def build_world_map() -> None:
-    # Exact game district & landmark coordinates projected onto parchment map
     grid = ""
-    for gx in range(-20, 28, 8):
+    for gx in range(-40, 54, 12):
         px = wx(gx)
         grid += f'<line x1="{px:.1f}" y1="0" x2="{px:.1f}" y2="{MAP_H}" stroke="{INK}" stroke-opacity="0.11" stroke-width="1"/>'
-    for gz in range(-24, 104, 12):
+    for gz in range(-40, 126, 14):
         pz = wz(gz)
         grid += f'<line x1="0" y1="{pz:.1f}" x2="{MAP_W}" y2="{pz:.1f}" stroke="{INK}" stroke-opacity="0.11" stroke-width="1"/>'
 
     # Canal winding through Khlong Tan down to Ta Lang
     canal_pts = [
-        (-8, -28), (-4, -18), (-1.5, -13), (0.8, -6), (2.2, 6),
-        (2.6, 20), (2.2, 34), (2.0, 48), (2.4, 62), (2.5, 76), (2.8, 92), (3.2, 103),
+        (-8, -45), (-4, -30), (-1.5, -18), (0.8, -6), (2.2, 6),
+        (2.6, 20), (2.2, 34), (2.0, 48), (2.4, 62), (2.5, 76), (2.8, 96), (3.2, 124),
     ]
     cd = f"M {wx(canal_pts[0][0]):.1f} {wz(canal_pts[0][1]):.1f} " + " ".join(
         f"L {wx(x):.1f} {wz(z):.1f}" for x, z in canal_pts[1:]
@@ -79,14 +78,20 @@ def build_world_map() -> None:
         f"L {wx(x):.1f} {wz(z):.1f}" for x, z in road_pts[1:]
     )
 
-    # Stilt houses footprints along village lane
+    # Stilt houses footprints (core + expanded hills + Ta Lang)
     houses = ""
-    for hx, hz in [(-5.5, 16), (-5.5, 22), (-5.5, 28), (-5.5, 33), (5.5, 18), (5.5, 24), (5.5, 30)]:
-        houses += f'<rect x="{wx(hx-2.0):.1f}" y="{wz(hz-1.8):.1f}" width="{(4.0/(WX1-WX0))*MAP_W:.1f}" height="{(3.6/(WZ1-WZ0))*MAP_H:.1f}" rx="2" fill="#8d6844" fill-opacity="0.55" stroke="{INK}" stroke-width="1.8"/>'
-
-    # Ta Lang boat sheds
-    for sx, sz in [(8.5, 70.5), (9.5, 76.8), (8.0, 83.5)]:
-        houses += f'<rect x="{wx(sx-1.8):.1f}" y="{wz(sz-1.5):.1f}" width="{(3.6/(WX1-WX0))*MAP_W:.1f}" height="{(3.0/(WZ1-WZ0))*MAP_H:.1f}" fill="#7f573b" fill-opacity="0.6" stroke="{INK}" stroke-width="1.8"/>'
+    house_pts = [
+        (-6.8, 16), (-7.0, 23), (-6.7, 30), (-6.6, 35.6), (6.8, 18), (6.6, 25), (6.9, 31),
+        (-16, -9), (-17, 1.6), (-14.5, 10.7), (-10.8, -24.4), (0.0, -27.0), (10.3, -24.2), (13.8, -8.6), (13.9, 1.3), (12.6, 10.8),
+        (-29.5, 16.5), (-29.5, 29.0), (-39.5, 4.0), (-39.5, 15.5),
+        (43.2, 15.0), (43.2, 31.5), (45.5, -6.5),
+        (-21.0, -34.0), (25.0, -35.5), (17.5, -35.5),
+        (-15.0, 51.0), (36.0, 49.5), (36.0, 57.5),
+        (8.5, 70.5), (9.5, 76.8), (8.0, 83.5),
+        (-12.5, 72.5), (-12.5, 83.0), (-12.5, 92.5), (27.5, 97.0),
+    ]
+    for hx, hz in house_pts:
+        houses += f'<rect x="{wx(hx-2.1):.1f}" y="{wz(hz-1.8):.1f}" width="{(4.2/(WX1-WX0))*MAP_W:.1f}" height="{(3.6/(WZ1-WZ0))*MAP_H:.1f}" rx="2" fill="#8d6844" fill-opacity="0.62" stroke="{INK}" stroke-width="1.4"/>'
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{MAP_W}" height="{MAP_H}" viewBox="0 0 {MAP_W} {MAP_H}">
   <defs>
@@ -95,76 +100,85 @@ def build_world_map() -> None:
       <stop offset="55%" stop-color="{PAPER}"/>
       <stop offset="100%" stop-color="{PAPER_DK}"/>
     </radialGradient>
-    <linearGradient id="canalG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{TEAL}"/>
-      <stop offset="50%" stop-color="{TEAL_LT}"/>
-      <stop offset="100%" stop-color="{TEAL}"/>
-    </linearGradient>
   </defs>
 
   <rect width="{MAP_W}" height="{MAP_H}" fill="url(#parch)"/>
   {grid}
 
-  <!-- Subtle paddy field hatches (west & east lowlands) -->
-  <g stroke="{TEAL}" stroke-opacity="0.22" stroke-width="1.4" stroke-dasharray="10 6">
-    <rect x="{wx(7)}" y="{wz(18)}" width="{wx(23)-wx(7)}" height="{wz(40)-wz(18)}" fill="{TEAL}" fill-opacity="0.06"/>
-    <rect x="{wx(-21)}" y="{wz(10)}" width="{wx(-9)-wx(-21)}" height="{wz(36)-wz(10)}" fill="{TEAL}" fill-opacity="0.06"/>
-    <rect x="{wx(-22)}" y="{wz(48)}" width="{wx(-3)-wx(-22)}" height="{wz(92)-wz(48)}" fill="{TEAL}" fill-opacity="0.09"/>
+  <!-- Multi-elevation hill terraces & sunken flood basin contours -->
+  <g stroke="{OXIDE}" stroke-opacity="0.55" stroke-width="1.8" stroke-dasharray="6 4">
+    <!-- West Levee & Orchard (+1.35..1.50) -->
+    <rect x="{wx(-34.5):.1f}" y="{wz(6):.1f}" width="{wx(-20)-wx(-34.5):.1f}" height="{wz(38)-wz(6):.1f}" rx="8" fill="#8a7a52" fill-opacity="0.22"/>
+    <!-- West Hilltop Overlook (+2.75) -->
+    <rect x="{wx(-45.5):.1f}" y="{wz(-6):.1f}" width="{wx(-31.5)-wx(-45.5):.1f}" height="{wz(22)-wz(-6):.1f}" rx="10" fill="#6f5a3e" fill-opacity="0.28"/>
+    <!-- East Levee (+1.85) -->
+    <rect x="{wx(34):.1f}" y="{wz(4):.1f}" width="{wx(49)-wx(34):.1f}" height="{wz(42)-wz(4):.1f}" rx="8" fill="#8a7a52" fill-opacity="0.22"/>
+    <!-- Watchtower Hill (+3.60) -->
+    <rect x="{wx(39):.1f}" y="{wz(-12):.1f}" width="{wx(51)-wx(39):.1f}" height="{wz(4)-wz(-12):.1f}" rx="10" fill="{OXIDE}" fill-opacity="0.24"/>
+    <!-- North West Hamlet (+0.85) & Broadcast Hill (+2.10) -->
+    <rect x="{wx(-28):.1f}" y="{wz(-42):.1f}" width="{wx(-12)-wx(-28):.1f}" height="{wz(-24)-wz(-42):.1f}" rx="8" fill="#6b7e54" fill-opacity="0.22"/>
+    <rect x="{wx(14):.1f}" y="{wz(-42):.1f}" width="{wx(32)-wx(14):.1f}" height="{wz(-24)-wz(-42):.1f}" rx="8" fill="#7d6442" fill-opacity="0.26"/>
+    <!-- Temple Hill (+2.15) & School Teacher's Hill (+1.85) -->
+    <rect x="{wx(-22):.1f}" y="{wz(42):.1f}" width="{wx(-5)-wx(-22):.1f}" height="{wz(58)-wz(42):.1f}" rx="8" fill="#6b7e54" fill-opacity="0.24"/>
+    <rect x="{wx(26):.1f}" y="{wz(44):.1f}" width="{wx(44)-wx(26):.1f}" height="{wz(62)-wz(44):.1f}" rx="8" fill="#6b7e54" fill-opacity="0.24"/>
+    <!-- Ta Lang West Hamlet (+0.95) & Red Mound Tier-2 Summit (+2.85) -->
+    <rect x="{wx(-18):.1f}" y="{wz(67):.1f}" width="{wx(-4)-wx(-18):.1f}" height="{wz(97)-wz(67):.1f}" rx="8" fill="#6b7e54" fill-opacity="0.24"/>
+    <rect x="{wx(21):.1f}" y="{wz(90):.1f}" width="{wx(32)-wx(21):.1f}" height="{wz(103)-wz(90):.1f}" rx="10" fill="{OXIDE}" fill-opacity="0.30"/>
   </g>
 
-  <!-- Flood contour rings around low bank & Ta Lang -->
-  <ellipse cx="{wx(16.5)}" cy="{wz(92)}" rx="108" ry="62" fill="{OXIDE}" fill-opacity="0.16" stroke="{OXIDE}" stroke-width="2" stroke-dasharray="6 4"/>
-  <ellipse cx="{wx(-11.8)}" cy="{wz(-5.8)}" rx="96" ry="52" fill="{INK}" fill-opacity="0.08" stroke="{OXIDE}" stroke-width="1.6" stroke-dasharray="4 4"/>
-  <ellipse cx="{wx(13.2)}" cy="{wz(-20.5)}" rx="90" ry="44" fill="{INK}" fill-opacity="0.07" stroke="{TEAL}" stroke-width="1.6"/>
+  <!-- East Sunken Flood Basin (-0.92m, flooded) -->
+  <rect x="{wx(16):.1f}" y="{wz(10):.1f}" width="{wx(34)-wx(16):.1f}" height="{wz(36)-wz(10):.1f}" rx="10" fill="{TEAL}" fill-opacity="0.34" stroke="{TEAL}" stroke-width="2.2"/>
+  <rect x="{wx(16):.1f}" y="{wz(21):.1f}" width="{wx(34)-wx(16):.1f}" height="{wz(24.5)-wz(21):.1f}" fill="#7a5638" fill-opacity="0.85" stroke="{INK}" stroke-width="1.2"/>
 
   <!-- Main canal channel -->
-  <path d="{cd}" fill="none" stroke="{INK}" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32"/>
-  <path d="{cd}" fill="none" stroke="{TEAL}" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="{cd}" fill="none" stroke="{MIST}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.45"/>
+  <path d="{cd}" fill="none" stroke="{INK}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.28"/>
+  <path d="{cd}" fill="none" stroke="{TEAL}" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="{cd}" fill="none" stroke="{MIST}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.45"/>
+
+  <!-- North Canal Footbridges -->
+  <rect x="{wx(-7.0):.1f}" y="{wz(-23.5):.1f}" width="{wx(-4.0)-wx(-7.0):.1f}" height="{wz(-14.5)-wz(-23.5):.1f}" fill="#8c623d" stroke="{INK}" stroke-width="1.8"/>
+  <rect x="{wx(5.0):.1f}" y="{wz(-23.5):.1f}" width="{wx(8.0)-wx(5.0):.1f}" height="{wz(-14.5)-wz(-23.5):.1f}" fill="#8c623d" stroke="{INK}" stroke-width="1.8"/>
+  <!-- Ta Lang Bridge -->
+  <rect x="{wx(0.5):.1f}" y="{wz(73.2):.1f}" width="{wx(6.2)-wx(0.5):.1f}" height="{wz(74.8)-wz(73.2):.1f}" fill="#8c623d" stroke="{INK}" stroke-width="1.6"/>
 
   <!-- Village footpath & motorbike track -->
-  <path d="{rd}" fill="none" stroke="#6f4a2e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/>
-  <path d="{rd}" fill="none" stroke="{IVORY}" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round"/>
+  <path d="{rd}" fill="none" stroke="#6f4a2e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/>
+  <path d="{rd}" fill="none" stroke="{IVORY}" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round"/>
 
   <!-- Market precinct -->
-  <rect x="{wx(-7.8)}" y="{wz(-9.5)}" width="{wx(7.2)-wx(-7.8)}" height="{wz(11.5)-wz(-9.5)}" rx="4" fill="#c79e65" fill-opacity="0.38" stroke="{INK}" stroke-width="2.4"/>
+  <rect x="{wx(-7.8):.1f}" y="{wz(-9.5):.1f}" width="{wx(7.2)-wx(-7.8):.1f}" height="{wz(11.5)-wz(-9.5):.1f}" rx="4" fill="#c79e65" fill-opacity="0.40" stroke="{INK}" stroke-width="2.0"/>
   <!-- Mali Grocery Shop -->
-  <rect x="{wx(-10.5)}" y="{wz(-5.5)}" width="{wx(-5.5)-wx(-10.5)}" height="{wz(-0.5)-wz(-5.5)}" fill="{OXIDE}" fill-opacity="0.65" stroke="{INK}" stroke-width="2.4"/>
+  <rect x="{wx(-10.5):.1f}" y="{wz(-5.5):.1f}" width="{wx(-5.5)-wx(-10.5):.1f}" height="{wz(-0.5)-wz(-5.5):.1f}" fill="{OXIDE}" fill-opacity="0.65" stroke="{INK}" stroke-width="2.0"/>
   <!-- Pump House 2 -->
-  <rect x="{wx(-14.5)}" y="{wz(-8.8)}" width="{wx(-9.2)-wx(-14.5)}" height="{wz(-3.6)-wz(-8.8)}" fill="{INK}" fill-opacity="0.35" stroke="{OXIDE}" stroke-width="2.5"/>
+  <rect x="{wx(-14.5):.1f}" y="{wz(-8.8):.1f}" width="{wx(-9.2)-wx(-14.5):.1f}" height="{wz(-3.6)-wz(-8.8):.1f}" fill="{INK}" fill-opacity="0.35" stroke="{OXIDE}" stroke-width="2.0"/>
   <!-- Wat Khlong Tan Temple -->
-  <rect x="{wx(4.5)}" y="{wz(42.5)}" width="{wx(12.2)-wx(4.5)}" height="{wz(49.2)-wz(42.5)}" fill="{OXIDE}" fill-opacity="0.42" stroke="{INK}" stroke-width="2.4"/>
+  <rect x="{wx(4.5):.1f}" y="{wz(42.5):.1f}" width="{wx(12.2)-wx(4.5):.1f}" height="{wz(49.2)-wz(42.5):.1f}" fill="{OXIDE}" fill-opacity="0.42" stroke="{INK}" stroke-width="2.0"/>
   <!-- School -->
-  <rect x="{wx(12.5)}" y="{wz(50.5)}" width="{wx(20.5)-wx(12.5)}" height="{wz(57.5)-wz(50.5)}" fill="{TEAL}" fill-opacity="0.38" stroke="{INK}" stroke-width="2.4"/>
-  <!-- Rice Mill -->
-  <rect x="{wx(-10.8)}" y="{wz(19.0)}" width="{wx(-5.6)-wx(-10.8)}" height="{wz(24.0)-wz(19.0)}" fill="#8d6844" fill-opacity="0.58" stroke="{INK}" stroke-width="2.2"/>
+  <rect x="{wx(12.5):.1f}" y="{wz(50.5):.1f}" width="{wx(20.5)-wx(12.5):.1f}" height="{wz(57.5)-wz(50.5):.1f}" fill="{TEAL}" fill-opacity="0.38" stroke="{INK}" stroke-width="2.0"/>
   <!-- Loudspeaker Tower -->
-  <circle cx="{wx(13.2)}" cy="{wz(-20.5)}" r="15" fill="{OXIDE}" stroke="{INK}" stroke-width="2.4"/>
-  <circle cx="{wx(13.2)}" cy="{wz(-20.5)}" r="26" fill="none" stroke="{OXIDE}" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <circle cx="{wx(13.2):.1f}" cy="{wz(-20.5):.1f}" r="11" fill="{OXIDE}" stroke="{INK}" stroke-width="2.0"/>
   <!-- Village Spirit Shrine -->
-  <polygon points="{wx(0)},{wz(36.9)-14} {wx(0)+12},{wz(36.9)} {wx(0)},{wz(36.9)+14} {wx(0)-12},{wz(36.9)}" fill="{BRASS}" stroke="{INK}" stroke-width="2"/>
+  <polygon points="{wx(0):.1f},{wz(37.8)-10:.1f} {wx(0)+9:.1f},{wz(37.8):.1f} {wx(0):.1f},{wz(37.8)+10:.1f} {wx(0)-9:.1f},{wz(37.8):.1f}" fill="{BRASS}" stroke="{INK}" stroke-width="1.8"/>
   <!-- Ta Lang Old Teak -->
-  <circle cx="{wx(10.5)}" cy="{wz(88.5)}" r="18" fill="#2c4a32" fill-opacity="0.72" stroke="{INK}" stroke-width="2.2"/>
-  <!-- Ta Lang Pier -->
-  <rect x="{wx(2.0)}" y="{wz(74.8)}" width="{wx(5.8)-wx(2.0)}" height="{wz(77.6)-wz(74.8)}" fill="#5e3d29" stroke="{INK}" stroke-width="2"/>
+  <circle cx="{wx(10.5):.1f}" cy="{wz(88.5):.1f}" r="12" fill="#2c4a32" fill-opacity="0.72" stroke="{INK}" stroke-width="1.8"/>
 
   {houses}
 
   <!-- Compass rose top-right -->
-  <g transform="translate(896, 134)">
-    <circle r="54" fill="{IVORY}" fill-opacity="0.55" stroke="{INK}" stroke-width="2.4"/>
-    <circle r="46" fill="none" stroke="{OXIDE}" stroke-width="1.2"/>
-    <polygon points="0,-42 9,0 0,42 -9,0" fill="{INK}"/>
-    <polygon points="0,-42 9,0 0,0" fill="{OXIDE}"/>
-    <polygon points="-40,0 0,-8 40,0 0,8" fill="{INK}" fill-opacity="0.55"/>
-    <text x="0" y="-60" text-anchor="middle" font-family="Norasi, serif" font-weight="700" font-size="22" fill="{OXIDE}">น / N</text>
+  <g transform="translate(906, 128)">
+    <circle r="48" fill="{IVORY}" fill-opacity="0.58" stroke="{INK}" stroke-width="2.4"/>
+    <circle r="40" fill="none" stroke="{OXIDE}" stroke-width="1.2"/>
+    <polygon points="0,-38 8,0 0,38 -8,0" fill="{INK}"/>
+    <polygon points="0,-38 8,0 0,0" fill="{OXIDE}"/>
+    <polygon points="-36,0 0,-7 36,0 0,7" fill="{INK}" fill-opacity="0.55"/>
+    <text x="0" y="-54" text-anchor="middle" font-family="Norasi, serif" font-weight="700" font-size="20" fill="{OXIDE}">น / N</text>
   </g>
 
   <!-- Double ruled outer survey border -->
   <rect x="20" y="20" width="{MAP_W-40}" height="{MAP_H-40}" fill="none" stroke="{INK}" stroke-width="4.2"/>
   <rect x="30" y="30" width="{MAP_W-60}" height="{MAP_H-60}" fill="none" stroke="{OXIDE}" stroke-width="1.6"/>
 
-  <!-- Archive stamp bottom-left (widened to fit text cleanly inside) -->
+  <!-- Archive stamp bottom-left -->
   <g transform="translate(208, 1170) rotate(-3)">
     <rect x="-156" y="-44" width="312" height="88" fill="{OXIDE}" fill-opacity="0.1" stroke="{OXIDE}" stroke-width="3.2"/>
     <rect x="-148" y="-36" width="296" height="72" fill="none" stroke="{OXIDE}" stroke-width="1.2"/>
@@ -174,31 +188,31 @@ def build_world_map() -> None:
     out_png = UI_DIR / "world_map.png"
     render_svg(svg, out_png, MAP_W, MAP_H)
 
-    # Stamp crisp Thai & Latin survey typography with Pillow
     img = Image.open(out_png).convert("RGBA")
     draw = ImageDraw.Draw(img)
-    f_title = ImageFont.truetype(FONT_BOLD, 34)
-    f_lbl = ImageFont.truetype(FONT_BOLD, 21)
-    f_sub = ImageFont.truetype(FONT_TYPE, 15)
+    f_title = ImageFont.truetype(FONT_BOLD, 32)
+    f_lbl = ImageFont.truetype(FONT_BOLD, 17)
+    f_sub = ImageFont.truetype(FONT_TYPE, 12)
 
-    # Title banner top-left
-    draw.rectangle([42, 42, 540, 128], fill=(245, 236, 212, 232), outline=(23, 38, 39, 255), width=2)
-    draw.text((58, 48), "แผนที่สำรวจคลองตาล · ๒๕๔๗", font=f_title, fill=(23, 38, 39, 255))
-    draw.text((60, 96), "BAN KHLONG TAN & TA LANG  /  HYDROLOGY SURVEY", font=f_sub, fill=(156, 72, 49, 255))
+    draw.rectangle([42, 42, 560, 126], fill=(245, 236, 212, 232), outline=(23, 38, 39, 255), width=2)
+    draw.text((58, 48), "แผนที่สำรวจคลองตาล · ๒๕๔๗ (ขยาย)", font=f_title, fill=(23, 38, 39, 255))
+    draw.text((60, 94), "BAN KHLONG TAN & TA LANG  /  2.5x ELEVATION SURVEY", font=f_sub, fill=(156, 72, 49, 255))
 
     labels = [
-        (13.2, -14.2, "หอกระจายข่าว", "TOWER"),
-        (-13.8, -13.0, "โรงสูบน้ำ ๒", "PUMP & VAULT"),
-        (-1.2, -15.6, "ท่าน้ำล่าง · ประตูน้ำ", "LOWER PIER"),
-        (0.0, 1.5, "ตลาดคลองตาล", "MARKET / MALI"),
-        (12.2, 24.5, "หมู่บ้านคลองตาล", "STILT ROW"),
-        (-13.8, 22.0, "โรงสี", "MILL"),
-        (-4.5, 39.2, "ศาลเพียงตา", "SHRINE"),
-        (8.6, 40.2, "วัดคลองตาล", "TEMPLE"),
-        (16.5, 59.5, "โรงเรียนวัด", "SCHOOL"),
-        (14.8, 72.5, "บ้านตาล่าง · ศาลา", "TA LANG"),
-        (5.5, 87.2, "ต้นตะเคียน", "OLD TEAK"),
-        (16.8, 98.2, "เนินดินแดง · หลุมศพ", "RED MOUND"),
+        (-21.5, -26.5, "ชุมชนเหนือตก (+0.9m)", "WEST NORTH HAMLET"),
+        (23.0, -39.5, "เนินหอกระจาย (+2.1m)", "BROADCAST HILL"),
+        (-38.0, 2.0, "สันเขาตก (+2.8m)", "WEST HILLTOP"),
+        (-29.0, 22.0, "สวนตะวันตก (+1.4m)", "ORCHARD RIDGE"),
+        (45.0, -10.5, "หอคอย (+3.6m)", "WATCHTOWER"),
+        (25.0, 14.5, "แอ่งน้ำท่วม (-0.9m)", "SUNKEN BASIN"),
+        (42.0, 24.0, "คันดินออก (+1.9m)", "EAST LEVEE"),
+        (0.0, 1.5, "ตลาดคลองตาล", "MARKET"),
+        (-13.5, 43.0, "เนินวัด (+2.2m)", "TEMPLE HILL"),
+        (8.5, 46.0, "วัดคลองตาล", "TEMPLE"),
+        (35.0, 44.5, "เนินครู (+1.9m)", "TEACHER HILL"),
+        (-12.0, 79.0, "ตาล่างตก (+1.0m)", "WEST BANK"),
+        (10.0, 79.0, "ตาล่าง · เรือนแพ", "TA LANG SHEDS"),
+        (26.5, 104.5, "ยอดเนินดินแดง (+2.9m)", "RED MOUND SUMMIT"),
     ]
     for lx, lz, th, en in labels:
         px, py = int(wx(lx)), int(wz(lz))
@@ -206,24 +220,22 @@ def build_world_map() -> None:
         tw = bb[2] - bb[0]
         eb = draw.textbbox((0, 0), en, font=f_sub)
         ew = eb[2] - eb[0]
-        bw = max(tw, ew) // 2 + 8
-        draw.rectangle([px - bw, py - 4, px + bw, py + 40], fill=(245, 236, 212, 216), outline=(23, 38, 39, 90), width=1)
-        draw.text((px - tw // 2, py - 3), th, font=f_lbl, fill=(23, 38, 39, 255))
-        draw.text((px - ew // 2, py + 21), en, font=f_sub, fill=(110, 48, 32, 245))
+        bw = max(tw, ew) // 2 + 6
+        draw.rectangle([px - bw, py - 3, px + bw, py + 34], fill=(245, 236, 212, 224), outline=(23, 38, 39, 95), width=1)
+        draw.text((px - tw // 2, py - 2), th, font=f_lbl, fill=(23, 38, 39, 255))
+        draw.text((px - ew // 2, py + 19), en, font=f_sub, fill=(110, 48, 32, 245))
 
-    # Stamp text cleanly centered inside rotated red border
     stamp_layer = Image.new("RGBA", (320, 96), (0, 0, 0, 0))
     sd = ImageDraw.Draw(stamp_layer)
     t1 = "ฝ่ายสำรวจ · ตุลาคม ๒๕๔๗"
     b1 = sd.textbbox((0, 0), t1, font=f_lbl)
     sd.text(((320 - (b1[2] - b1[0])) // 2, 16), t1, font=f_lbl, fill=(156, 72, 49, 240))
-    t2 = "SCALE 1:250 · FLOOD ZONES"
+    t2 = "ELEV -0.9m .. +3.6m · FLOOD ZONES"
     b2 = sd.textbbox((0, 0), t2, font=f_sub)
     sd.text(((320 - (b2[2] - b2[0])) // 2, 50), t2, font=f_sub, fill=(156, 72, 49, 225))
     stamp_rot = stamp_layer.rotate(3, resample=Image.BICUBIC, expand=True)
     img.alpha_composite(stamp_rot, (208 - stamp_rot.width // 2, 1170 - stamp_rot.height // 2))
 
-    # Paper grain + worn vignette
     arr = np.array(img, dtype=np.float32)
     rng = np.random.default_rng(2004)
     arr[:, :, :3] = np.clip(arr[:, :, :3] + rng.normal(0.0, 5.5, (MAP_H, MAP_W, 1)), 0, 255)

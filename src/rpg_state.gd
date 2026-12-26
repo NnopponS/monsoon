@@ -100,13 +100,13 @@ const SKILLS := {
 
 ## 7 Discoverable Open-World Districts (matching world coords in khlong_tan/outskirts/talang)
 const DISTRICTS := [
-	{"id": "market", "th": "ตลาดคลองตาล", "en": "Khlong Tan Market", "rect": Rect2(-10.5, -16.0, 19.0, 29.0), "travel": Vector3(0.0, 0.2, 6.0), "threat": 1, "desc_th": "ร้านป้ามะลิและตรอกตลาดริมน้ำ ฐานที่มั่นและจุดเสบียงหลัก", "desc_en": "Mali's grocery and wet riverside stalls. Party safe base and supply hub."},
-	{"id": "village", "th": "บ้านท้ายคุ้ง · โรงสี", "en": "Village Stilt Row & Mill", "rect": Rect2(-11.5, 13.0, 23.0, 26.0), "travel": Vector3(0.0, 0.2, 22.0), "threat": 2, "desc_th": "เรือนเสาสูง ๑๖ หลัง โรงสีเก่า และศาลเพียงตาประจำทางแยก", "desc_en": "Sixteen enterable stilt houses, the old rice mill, and the crossroads shrine."},
-	{"id": "pump", "th": "โรงสูบน้ำ ๒ · ห้องใต้ดิน", "en": "Pump House 2 & Vault", "rect": Rect2(-18.0, -12.0, 10.0, 12.0), "travel": Vector3(-10.2, 0.2, -5.8), "threat": 3, "desc_th": "จุดควบคุมประตูน้ำและทางลงห้องลับใต้ดินที่ช่างสมพรเคยทำงาน", "desc_en": "Backup sluice controls and the hatch to the hidden underground chamber."},
-	{"id": "tower", "th": "หอกระจายข่าว", "en": "Loudspeaker Tower", "rect": Rect2(8.0, -26.0, 12.0, 12.0), "travel": Vector3(12.2, 0.2, -19.5), "threat": 2, "desc_th": "เสาลำโพงริมตลิ่งฝั่งเหนือ ที่มาของเสียงวิทยุที่ถูกตัดต่อ", "desc_en": "North-bank broadcast mast where the spliced radio transmissions originated."},
-	{"id": "temple", "th": "วัดคลองตาล", "en": "Wat Khlong Tan Temple", "rect": Rect2(2.5, 39.5, 11.0, 11.0), "travel": Vector3(6.8, 0.2, 43.2), "threat": 2, "desc_th": "ศาลาและเจดีย์เก่าที่มีรอยแตก มีคนวางดอกไม้สดทุกเช้า", "desc_en": "Quiet courtyard, cracked stupa base, gong, and medicinal herb garden."},
-	{"id": "school", "th": "โรงเรียนวัดคลองตาล", "en": "Wat Khlong Tan School", "rect": Rect2(12.0, 48.0, 12.0, 12.0), "travel": Vector3(14.0, 0.2, 51.8), "threat": 2, "desc_th": "ห้องเรียนร้าง สมุดนักเรียน และแผงวัดฝนของครูแย้ม", "desc_en": "Abandoned classroom, drying registers, and Teacher Yaem's rain panel."},
-	{"id": "talang", "th": "บ้านตาล่าง · เนินดินแดง", "en": "Ta Lang & Red Mound", "rect": Rect2(0.0, 63.0, 24.0, 38.0), "travel": Vector3(5.6, 0.2, 75.5), "threat": 3, "desc_th": "ชุมชนใต้เขื่อน ต้นตะเคียนเก่า และหลุมศพไร้ชื่อหกหลุม", "desc_en": "Flooded downstream hamlet, the old teak, and six nameless graves."},
+	{"id": "market", "th": "ตลาดคลองตาล", "en": "Khlong Tan Market", "rect": Rect2(-12.0, -18.0, 24.0, 32.0), "travel": Vector3(0.0, 0.2, 6.0), "threat": 1, "desc_th": "ร้านป้ามะลิและตรอกตลาดริมน้ำ ฐานที่มั่นและจุดเสบียงหลัก", "desc_en": "Mali's grocery and wet riverside stalls. Party safe base and supply hub."},
+	{"id": "village", "th": "บ้านท้ายคุ้ง · โรงสี · เนินตะวันตก", "en": "Village, Mill & West Ridge", "rect": Rect2(-48.0, 8.0, 102.0, 32.0), "travel": Vector3(0.0, 0.2, 22.0), "threat": 2, "desc_th": "เรือนเสาสูงหลากแบบ เนินสวนตะวันตก แอ่งน้ำท่วมตะวันออก และศาลเพียงตา", "desc_en": "Diverse enterable stilt houses, West Orchard Ridge, East Sunken Basin, and shrine."},
+	{"id": "pump", "th": "โรงสูบน้ำ ๒ · สันเขาตะวันตก", "en": "Pump House 2 & West Hilltop", "rect": Rect2(-48.0, -18.0, 36.0, 26.0), "travel": Vector3(-10.2, 0.2, -5.8), "threat": 3, "desc_th": "จุดควบคุมประตูน้ำ ห้องลับใต้ดิน และจุดชมวิวสันเขาตะวันตก", "desc_en": "Backup sluice controls, hidden vault hatch, and West Hilltop overlook."},
+	{"id": "tower", "th": "หอกระจายข่าว · ฝั่งเหนือ · หอคอย", "en": "North Bank, Tower & Watchtower", "rect": Rect2(-48.0, -46.0, 102.0, 28.0), "travel": Vector3(12.2, 0.2, -19.5), "threat": 2, "desc_th": "สะพานคลองเหนือ เนินหอกระจายข่าว และเนินหอคอยเฝ้าน้ำ", "desc_en": "North canal bridges, Broadcast Hill, West North Hamlet, and Flood Watchtower Hill."},
+	{"id": "temple", "th": "วัดคลองตาล · เนินวัด", "en": "Wat Khlong Tan & Temple Hill", "rect": Rect2(-48.0, 40.0, 62.0, 24.0), "travel": Vector3(6.8, 0.2, 43.2), "threat": 2, "desc_th": "ศาลา เจดีย์เก่า สวนสมุนไพร และเนินวัดตะวันตก", "desc_en": "Quiet courtyard, stupa, herb garden, and western Temple Hill."},
+	{"id": "school", "th": "โรงเรียนวัด · เนินครู", "en": "School & Teacher's Hill", "rect": Rect2(14.0, 40.0, 40.0, 24.0), "travel": Vector3(14.0, 0.2, 51.8), "threat": 2, "desc_th": "ห้องเรียนร้าง แผงวัดฝน และบ้านครูแย้มบนเนินตะวันออก", "desc_en": "Abandoned classroom, rain gauge panel, and Teacher's Hill houses."},
+	{"id": "talang", "th": "บ้านตาล่าง · เนินดินแดง", "en": "Ta Lang & Red Mound Summit", "rect": Rect2(-48.0, 64.0, 102.0, 62.0), "travel": Vector3(5.6, 0.2, 75.5), "threat": 3, "desc_th": "ชุมชนใต้เขื่อน ฝั่งตะวันตก เรือนแพ และยอดเนินดินแดง", "desc_en": "Downstream settlement, enterable sheds, West-Bank Hamlet, and Red Mound Tier-2 Summit."},
 ]
 
 ## 10 Canon Ghosts for Bestiary (matching 01_DESIGN_BIBLE_TH.md §8)
@@ -147,6 +147,7 @@ const CRAFT_RECIPES := [
 	{"id": "copper_snare", "th": "บ่วงทองแดงดักเงา", "en": "Copper Snare", "desc_th": "เพิ่มลวดทองแดงพร้อมสายสิญจน์ (วางได้ไกลขึ้น)", "desc_en": "Refines 1 battery + 1 thread into a reinforced ward charge.", "cost": {"batteries": 1, "sacred_thread": 1}},
 	{"id": "lantern_refill", "th": "เติมน้ำมันตะเกียง", "en": "Refill Storm Lantern", "desc_th": "เติมน้ำมันตะเกียง +50% จากน้ำมันหล่อลื่น/สำรอง", "desc_en": "Restores +50% lantern oil from reserve oil.", "cost": {"lamp_oil_unit": 1}},
 	{"id": "shrine_offering", "th": "เครื่องไหว้ศาลเพียงตา", "en": "Shrine Offering Bundle", "desc_th": "ใช้ไหว้ศาลเพื่อเพิ่มความไว้ใจทีม +1 และเปิดทาง E5", "desc_en": "Place at the shrine for +1 Trust and E5 care progress.", "cost": {"sacred_thread": 1, "herbs_stock": 1}},
+	{"id": "flare_shell", "th": "ลูกพลุสัญญาณ (แดง)", "en": "Red Flare Shell", "desc_th": "ผสมน้ำมันสำรองกับลวดทองแดงเพื่อสร้างลูกพลุกันผี +1 นัด", "desc_en": "Craft 1 extra red flare shell from oil and copper wire.", "cost": {"lamp_oil_unit": 1, "copper_wire": 1}},
 ]
 
 const COMMAND_ORDERS := [
@@ -188,6 +189,10 @@ var member_order: Dictionary = {"khim": "follow", "aom": "follow", "ek": "follow
 var discovered_districts: Dictionary = {"market": true}
 var discovered_bestiary: Dictionary = {"g07": true}
 var lore_found: Dictionary = {}
+var looted_stashes: Dictionary = {}
+var lit_beacons: Dictionary = {}
+var purged_totems: Dictionary = {}
+var relic_count := 0
 var crafted_count := 0
 var initial_bonus_granted := false
 var audio_mix := {"vo": 1.0, "music": 0.85, "ambience": 0.85}
@@ -410,10 +415,23 @@ func use_active_tool(host) -> Dictionary:
 					host.rush_clock = 4.0 + (2.0 if has_skill_id("ton_echo_2") else 0.0)
 					staggered = true
 					discover_bestiary("g01", host)
+			var stash_hits := 0
+			if host.marks != null:
+				for mk in host.marks:
+					var ks := str(mk)
+					if ks.begins_with("stash_") and not looted_stashes.has(ks):
+						var sn := host.marks[mk] as Node3D
+						if sn != null and is_instance_valid(sn) and sn.global_position.distance_to(host.p.global_position) <= 24.0:
+							stash_hits += 1
 			if host.ambience:
 				host.ambience.play_event("res://assets/audio/radio_static.ogg", -11.0)
-			host.ui.say(host.t("เครื่องอัดเล่นเสียงย้อน! พื้นที่รอบตัวสะท้อนร่องรอยออกมา" if not staggered else "เสียงย้อนทำให้ผีริมน้ำชะงัก!", "Echo Trace played! Nearby acoustic residue resonates." if not staggered else "Echo Trace disrupts the waiting spirit!"))
-			return {"ok": true, "tool": "tape", "staggered": staggered}
+			var base_th := "เครื่องอัดเล่นเสียงย้อน! พื้นที่รอบตัวสะท้อนร่องรอยออกมา" if not staggered else "เสียงย้อนทำให้ผีริมน้ำชะงัก!"
+			var base_en := "Echo Trace played! Nearby acoustic residue resonates." if not staggered else "Echo Trace disrupts the waiting spirit!"
+			if stash_hits > 0:
+				base_th += " (พบสัญญาณของซ่อน %d จุดในระยะ!)" % stash_hits
+				base_en += " (Echo pings %d hidden stash(es) nearby!)" % stash_hits
+			host.ui.say(host.t(base_th, base_en))
+			return {"ok": true, "tool": "tape", "staggered": staggered, "stashes": stash_hits}
 		"bell":
 			tool_cd["bell"] = 6.0 * (0.65 if has_skill_id("khim_bell_3") else 1.0)
 			if host.ambience:
@@ -535,6 +553,12 @@ func craft(recipe_id: String, host) -> bool:
 				lamp_oil = minf(100.0, lamp_oil + 50.0)
 			"shrine_offering":
 				host.ui.add_inventory("item_flowers", host.t("ดอกไม้ไหว้ศาล", "Shrine Garland"))
+			"flare_shell":
+				var fid := "item_flare_c"
+				if not host.ui.inv_items.has("item_flare_a"): fid = "item_flare_a"
+				elif not host.ui.inv_items.has("item_flare_b"): fid = "item_flare_b"
+				host.ui.add_inventory(fid, host.t("ลูกพลุสีแดง", "Red Flare Shell"))
+				host.ui.say(host.t("ประกอบลูกพลุสัญญาณแดงเพิ่ม +1 นัด!", "Crafted +1 Red Flare Shell!"))
 		add_xp(15, host, host.t("คราฟต์อุปกรณ์", "Field Craft"))
 		if host.has_method("save_game"):
 			host.save_game()
@@ -770,6 +794,10 @@ func serialize() -> Dictionary:
 		"discovered_districts": discovered_districts.keys(),
 		"discovered_bestiary": discovered_bestiary.keys(),
 		"lore_found": lore_found.keys(),
+		"looted_stashes": looted_stashes.keys(),
+		"lit_beacons": lit_beacons.keys(),
+		"purged_totems": purged_totems.keys(),
+		"relic_count": relic_count,
 		"crafted_count": crafted_count,
 		"audio_mix": audio_mix.duplicate(),
 	}
@@ -797,6 +825,7 @@ func deserialize(d: Dictionary) -> void:
 	copper_wire = int(d.get("copper_wire", 2))
 	herbs_stock = int(d.get("herbs_stock", 2))
 	crafted_count = int(d.get("crafted_count", 0))
+	relic_count = int(d.get("relic_count", 0))
 	unlocked_skills.clear()
 	for sid in d.get("unlocked_skills", []):
 		unlocked_skills[str(sid)] = true
@@ -813,6 +842,15 @@ func deserialize(d: Dictionary) -> void:
 	lore_found.clear()
 	for lid in d.get("lore_found", []):
 		lore_found[str(lid)] = true
+	looted_stashes.clear()
+	for sid2 in d.get("looted_stashes", []):
+		looted_stashes[str(sid2)] = true
+	lit_beacons.clear()
+	for bid2 in d.get("lit_beacons", []):
+		lit_beacons[str(bid2)] = true
+	purged_totems.clear()
+	for tid2 in d.get("purged_totems", []):
+		purged_totems[str(tid2)] = true
 	var am = d.get("audio_mix", {})
 	if typeof(am) == TYPE_DICTIONARY:
 		for k in ["vo", "music", "ambience"]:

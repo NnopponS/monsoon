@@ -424,10 +424,11 @@ func update_guide(player_pos: Vector3, cam_yaw: float, stage: String, inv, marks
 	# arrow zero points up(-y); convert world bearing to screen rotation
 	arrow.rotation = -ang + PI
 	var vp := _ui_root.get_viewport_rect().size
-	arrow.position = Vector2(vp.x * 0.5, vp.y - 118)
+	var top_y: float = 58.0 if (vp.y <= 450.0) else 66.0
+	arrow.position = Vector2(vp.x * 0.5 - 18.0, top_y)
 	arrow.visible = true
 	# fade arrow as you close in
 	arrow.modulate.a = clampf(dist / 6.0, 0.25, 0.9)
 	dist_label.text = "%d m" % int(round(dist))
-	dist_label.position = arrow.position + Vector2(12, -8)
+	dist_label.position = Vector2(vp.x * 0.5 - 4.0, top_y - 9.0)
 	dist_label.visible = true

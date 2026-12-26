@@ -20,10 +20,10 @@ const PAPER := Color("#e0cba0")
 const IVORY := Color("#f5ecd4")
 const MIST := Color("#7ba8b0")
 
-const WORLD_X_MIN := -24.0
-const WORLD_X_MAX := 28.0
-const WORLD_Z_MIN := -30.0
-const WORLD_Z_MAX := 104.0
+const WORLD_X_MIN := -48.0
+const WORLD_X_MAX := 54.0
+const WORLD_Z_MIN := -46.0
+const WORLD_Z_MAX := 126.0
 
 var FONT_DISPLAY: Font
 var FONT_BODY: Font
@@ -75,6 +75,8 @@ var _map_ctrl: Control = null
 var _last_hud_sync := 0.0
 var _hud_members: Dictionary = {}
 var _tool_btns: Dictionary = {}
+var _utility_btns: Array[Button] = []
+var _last_touch_hud := false
 
 
 func setup(game) -> void:
@@ -192,21 +194,21 @@ func _build_hud() -> void:
 	district_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(district_badge)
 
-	# Bottom-left Party Strip
+	# Upper-left Party Strip (below quest HUD, clear of subtitles and touch stick)
 	party_strip.name = "PartyStrip"
 	party_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	party_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	party_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	party_strip.offset_left = 14
-	party_strip.offset_bottom = -14
-	party_strip.offset_top = -180
-	party_strip.offset_right = 268
-	party_strip.alignment = BoxContainer.ALIGNMENT_END
-	party_strip.add_theme_constant_override("separation", 4)
+	party_strip.offset_top = 74
+	party_strip.offset_right = 208
+	party_strip.offset_bottom = 204
+	party_strip.alignment = BoxContainer.ALIGNMENT_BEGIN
+	party_strip.add_theme_constant_override("separation", 3)
 	hud_layer.add_child(party_strip)
 
 	for mid in ["ton", "khim", "aom", "ek"]:
 		var card := Control.new()
-		card.custom_minimum_size = Vector2(215 if mid == "ton" else 188, 52 if mid == "ton" else 30)
+		card.custom_minimum_size = Vector2(192 if mid == "ton" else 170, 44 if mid == "ton" else 24)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.draw.connect(func(): _draw_party_card(card, mid))
 		party_strip.add_child(card)
@@ -216,12 +218,12 @@ func _build_hud() -> void:
 	hotbar.name = "ToolHotbar"
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hotbar.offset_right = -14
-	hotbar.offset_bottom = -14
-	hotbar.offset_top = -76
-	hotbar.offset_left = -352
+	hotbar.offset_right = -12
+	hotbar.offset_bottom = -12
+	hotbar.offset_top = -60
+	hotbar.offset_left = -290
 	hotbar.alignment = BoxContainer.ALIGNMENT_END
-	hotbar.add_theme_constant_override("separation", 5)
+	hotbar.add_theme_constant_override("separation", 4)
 	hud_layer.add_child(hotbar)
 
 	var tools := [
@@ -234,7 +236,7 @@ func _build_hud() -> void:
 		var tid: String = tspec[0]
 		var slot := Button.new()
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.custom_minimum_size = Vector2(56, 56)
+		slot.custom_minimum_size = Vector2(46, 46)
 		slot.icon = _get_icon(tspec[2])
 		slot.expand_icon = true
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -249,22 +251,22 @@ func _build_hud() -> void:
 		var lbl := Label.new()
 		lbl.name = "Qty"
 		lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		lbl.offset_left = -52
-		lbl.offset_top = -18
-		lbl.offset_right = -3
+		lbl.offset_left = -44
+		lbl.offset_top = -16
+		lbl.offset_right = -2
 		lbl.offset_bottom = -1
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		lbl.add_theme_font_override("font", FONT_MONO)
-		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_font_size_override("font_size", 10)
 		lbl.add_theme_color_override("font_color", IVORY)
 		lbl.add_theme_color_override("font_shadow_color", DEEP)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(lbl)
 		var keyl := Label.new()
 		keyl.text = tspec[1]
-		keyl.position = Vector2(4, 2)
+		keyl.position = Vector2(3, 1)
 		keyl.add_theme_font_override("font", FONT_MONO)
-		keyl.add_theme_font_size_override("font_size", 10)
+		keyl.add_theme_font_size_override("font_size", 9)
 		keyl.add_theme_color_override("font_color", BRASS)
 		keyl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(keyl)
@@ -272,10 +274,11 @@ func _build_hud() -> void:
 		_tool_btns[tid] = slot
 
 	# Quick Dossier & Command Wheel pill buttons
+	_utility_btns.clear()
 	for extra in [["wheel", "C", "tab_party"], ["dossier", "TAB", "tab_map"]]:
 		var eb := Button.new()
 		eb.focus_mode = Control.FOCUS_NONE
-		eb.custom_minimum_size = Vector2(44, 56)
+		eb.custom_minimum_size = Vector2(38, 46)
 		eb.icon = _get_icon(extra[2])
 		eb.expand_icon = true
 		eb.tooltip_text = extra[1]
@@ -286,30 +289,32 @@ func _build_hud() -> void:
 		)
 		var kl := Label.new()
 		kl.text = extra[1]
-		kl.position = Vector2(3, 2)
+		kl.position = Vector2(2, 1)
 		kl.add_theme_font_override("font", FONT_MONO)
-		kl.add_theme_font_size_override("font_size", 9)
+		kl.add_theme_font_size_override("font_size", 8)
 		kl.add_theme_color_override("font_color", PAPER)
 		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eb.add_child(kl)
 		_style_btn(eb, false, true)
+		eb.custom_minimum_size = Vector2(38, 46)
 		hotbar.add_child(eb)
+		_utility_btns.append(eb)
 
 
 func _build_toast() -> void:
 	toast_panel.visible = false
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_panel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.14, 0.14, 0.94), BRASS, 2, 12))
+	toast_panel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.14, 0.14, 0.94), BRASS, 2, 10))
 	toast_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	toast_panel.offset_left = 340
 	toast_panel.offset_right = -340
-	toast_panel.offset_top = 74
-	toast_panel.offset_bottom = 114
+	toast_panel.offset_top = 86
+	toast_panel.offset_bottom = 122
 	root.add_child(toast_panel)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	toast_label.add_theme_font_override("font", FONT_DISPLAY)
-	toast_label.add_theme_font_size_override("font_size", 18)
+	toast_label.add_theme_font_size_override("font_size", 16)
 	toast_label.add_theme_color_override("font_color", IVORY)
 	toast_panel.add_child(toast_label)
 
@@ -396,13 +401,49 @@ func _build_dossier() -> void:
 
 func _relayout() -> void:
 	var area := root.get_viewport_rect().size
-	var narrow := area.x < 640
-	compass.offset_left = 20 if narrow else 260
-	compass.offset_right = -64 if narrow else -260
-	party_strip.visible = not narrow
-	hotbar.offset_left = -(area.x - 16) if narrow else -352
-	toast_panel.offset_left = 18 if narrow else clampf(area.x * 0.22, 120, 340)
-	toast_panel.offset_right = -18 if narrow else -clampf(area.x * 0.22, 120, 340)
+	var narrow := area.x < 640.0
+	var compact_h := area.y <= 450.0 and not narrow
+	compass.offset_left = 20 if narrow else (220 if compact_h else 260)
+	compass.offset_right = -64 if narrow else (-220 if compact_h else -260)
+	# Party strip lives upper-left below quest HUD
+	party_strip.visible = true
+	party_strip.offset_left = 10 if narrow else 14
+	party_strip.offset_top = 66 if narrow else (62 if compact_h else 74)
+	party_strip.offset_right = (172 if narrow else (182 if compact_h else 208))
+	party_strip.offset_bottom = party_strip.offset_top + (38 if narrow else (106 if compact_h else 128))
+	party_strip.size.y = party_strip.offset_bottom - party_strip.offset_top
+	var ton_sz := Vector2(160, 36) if narrow else (Vector2(166, 38) if compact_h else Vector2(192, 44))
+	var ally_sz := Vector2(148, 20) if compact_h else Vector2(170, 24)
+	for mid in _hud_members:
+		var mc := _hud_members[mid] as Control
+		mc.visible = true if mid == "ton" else (not narrow)
+		mc.custom_minimum_size = ton_sz if mid == "ton" else ally_sz
+		mc.queue_redraw()
+	# Hotbar sizing & weapon badge stacked right above it
+	var t_sz := 38.0 if compact_h else 46.0
+	var u_w := 32.0 if compact_h else 38.0
+	var h_pad := 10.0 if compact_h else 12.0
+	var sep := 3 if compact_h else 4
+	hotbar.add_theme_constant_override("separation", sep)
+	for tid in _tool_btns:
+		var sb := _tool_btns[tid] as Button
+		sb.custom_minimum_size = Vector2(t_sz, t_sz)
+	for ub in _utility_btns:
+		ub.custom_minimum_size = Vector2(u_w, t_sz)
+	var hb_w := 4.0 * t_sz + 2.0 * u_w + 5.0 * float(sep) + 8.0
+	hotbar.offset_right = -h_pad
+	hotbar.offset_bottom = -h_pad
+	hotbar.offset_top = -(h_pad + t_sz + 4.0)
+	hotbar.offset_left = -(area.x - 16.0) if narrow else -(h_pad + hb_w)
+	if weapon_badge.get_parent() != null:
+		weapon_badge.offset_right = -h_pad
+		weapon_badge.offset_left = -h_pad
+		weapon_badge.offset_bottom = -(h_pad + t_sz + 6.0)
+		weapon_badge.offset_top = -(h_pad + t_sz + 28.0)
+	toast_panel.offset_left = 18 if narrow else clampf(area.x * 0.24, 140, 340)
+	toast_panel.offset_right = -18 if narrow else -clampf(area.x * 0.24, 140, 340)
+	toast_panel.offset_top = 72 if compact_h else 86
+	toast_panel.offset_bottom = 104 if compact_h else 122
 	var pad := 10.0 if narrow else 32.0
 	dossier_title.add_theme_font_size_override("font_size", 17 if narrow else 24)
 	dossier_panel.add_theme_stylebox_override("panel", _box(Color("#162323"), BRASS, 2, 10 if narrow else 14))
@@ -436,10 +477,10 @@ func _ensure_aaa_overlays() -> void:
 	weapon_badge.name = "WeaponBadge"
 	weapon_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	weapon_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	weapon_badge.offset_right = -16
-	weapon_badge.offset_left = -16
-	weapon_badge.offset_bottom = -78
-	weapon_badge.offset_top = -102
+	weapon_badge.offset_right = -12
+	weapon_badge.offset_left = -12
+	weapon_badge.offset_bottom = -64
+	weapon_badge.offset_top = -86
 	weapon_badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	weapon_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var badge_sb := StyleBoxFlat.new()
@@ -459,6 +500,7 @@ func _ensure_aaa_overlays() -> void:
 	weapon_badge.add_theme_constant_override("shadow_offset_y", 1)
 	weapon_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(weapon_badge)
+	_relayout()
 	fps_label.name = "FpsOverlay"
 	fps_label.position = Vector2(14, 10)
 	fps_label.add_theme_font_override("font", FONT_MONO)
@@ -671,49 +713,61 @@ func _draw_party_card(c: Control, mid: String) -> void:
 	var w := c.size.x
 	var h := c.size.y
 	var ink := Color("#080d0e")
-	c.draw_rect(Rect2(3, 3, w - 3, h - 3), Color(0.03, 0.05, 0.06, 0.90), true)
-	c.draw_rect(Rect2(0, 0, w - 3, h - 3), Color(0.07, 0.12, 0.13, 0.94), true)
-	c.draw_rect(Rect2(0, 0, 5, h - 3), Color("#ffd257") if is_ton else Color("#3b968e"), true)
-	c.draw_rect(Rect2(0, 0, w - 3, h - 3), ink, false, 2.5)
+	c.draw_rect(Rect2(2, 2, w - 2, h - 2), Color(0.03, 0.05, 0.06, 0.86), true)
+	c.draw_rect(Rect2(0, 0, w - 2, h - 2), Color(0.07, 0.12, 0.13, 0.90), true)
+	c.draw_rect(Rect2(0, 0, 4, h - 2), Color("#ffd257") if is_ton else Color("#3b968e"), true)
+	c.draw_rect(Rect2(0, 0, w - 2, h - 2), ink, false, 2.0)
 	var ptex := _get_portrait(mid)
-	var ps := h - 9
+	var ps := maxf(14.0, h - 6.0)
 	if ptex:
-		c.draw_rect(Rect2(7, 3, ps, ps), ink, false, 2.0)
-		c.draw_texture_rect(ptex, Rect2(7, 3, ps, ps), false)
-	var tx := ps + 14
+		c.draw_rect(Rect2(6, 2, ps, ps), ink, false, 1.5)
+		c.draw_texture_rect(ptex, Rect2(6, 2, ps, ps), false)
+	var tx := ps + 11.0
 	var meta: Dictionary = RPGStateScript.PARTY_META[mid]
 	var name_s := str(meta["name_th"] if host.ui.th else meta["name_en"])
 	if is_ton:
-		c.draw_string(FONT_DISPLAY, Vector2(tx + 1, 16), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 6, 14, ink)
-		c.draw_string(FONT_DISPLAY, Vector2(tx, 15), "%s  Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 6, 14, IVORY)
+		var ty := roundf(h * 0.31)
+		c.draw_string(FONT_DISPLAY, Vector2(tx + 1, ty + 1), "%s Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 44, 12, ink)
+		c.draw_string(FONT_DISPLAY, Vector2(tx, ty), "%s Lv.%d" % [name_s, host.rpg.level], HORIZONTAL_ALIGNMENT_LEFT, w - tx - 44, 12, IVORY)
 		if host.rpg.skill_points > 0:
-			c.draw_string(FONT_MONO, Vector2(w - 54, 15), "+%dSP" % host.rpg.skill_points, HORIZONTAL_ALIGNMENT_RIGHT, 44, 11, Color("#ffd257"))
+			c.draw_string(FONT_MONO, Vector2(w - 48, ty), "+%dSP" % host.rpg.skill_points, HORIZONTAL_ALIGNMENT_RIGHT, 40, 10, Color("#ffd257"))
 		var hp_f := clampf(float(host.hp) / maxf(1.0, float(host.hp_max)), 0.0, 1.0)
 		var st_f := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
 		var dr_f := clampf(float(host.horror.dread), 0.0, 1.0) if host.horror else 0.0
-		var bw := w - tx - 12
+		var bw := maxf(24.0, w - tx - 9.0)
+		var y_hp := roundf(h * 0.42)
+		var h_hp := maxf(5.0, roundf(h * 0.16))
+		var y_st := roundf(h * 0.64)
+		var h_st := maxf(4.0, roundf(h * 0.12))
+		var y_dr := roundf(h * 0.81)
+		var h_dr := maxf(3.0, roundf(h * 0.10))
 		# HP bar with smooth delayed damage trail
-		c.draw_rect(Rect2(tx, 20, bw, 8), Color("#1f0f0d"), true)
-		c.draw_rect(Rect2(tx, 20, bw * maxf(hp_f, _hp_trail), 8), Color("#ffd257"), true)
-		c.draw_rect(Rect2(tx, 20, bw * hp_f, 8), Color("#e64833"), true)
-		c.draw_rect(Rect2(tx, 20, bw, 8), ink, false, 1.5)
+		c.draw_rect(Rect2(tx, y_hp, bw, h_hp), Color("#1f0f0d"), true)
+		c.draw_rect(Rect2(tx, y_hp, bw * maxf(hp_f, _hp_trail), h_hp), Color("#ffd257"), true)
+		c.draw_rect(Rect2(tx, y_hp, bw * hp_f, h_hp), Color("#e64833"), true)
+		c.draw_rect(Rect2(tx, y_hp, bw, h_hp), ink, false, 1.2)
 		# Stamina bar with delayed spend trail
-		c.draw_rect(Rect2(tx, 30, bw, 6), Color("#0d2224"), true)
-		c.draw_rect(Rect2(tx, 30, bw * maxf(st_f, _st_trail), 6), Color("#b4f6fa"), true)
-		c.draw_rect(Rect2(tx, 30, bw * st_f, 6), Color("#5ee3e8"), true)
-		c.draw_rect(Rect2(tx, 30, bw, 6), ink, false, 1.5)
+		c.draw_rect(Rect2(tx, y_st, bw, h_st), Color("#0d2224"), true)
+		c.draw_rect(Rect2(tx, y_st, bw * maxf(st_f, _st_trail), h_st), Color("#b4f6fa"), true)
+		c.draw_rect(Rect2(tx, y_st, bw * st_f, h_st), Color("#5ee3e8"), true)
+		c.draw_rect(Rect2(tx, y_st, bw, h_st), ink, false, 1.2)
 		# Dread bar (fiery marigold)
-		c.draw_rect(Rect2(tx, 38, bw, 5), Color("#19140d"), true)
-		c.draw_rect(Rect2(tx, 38, bw * dr_f, 5), Color("#ffd257"), true)
-		c.draw_rect(Rect2(tx, 38, bw, 5), ink, false, 1.5)
+		c.draw_rect(Rect2(tx, y_dr, bw, h_dr), Color("#19140d"), true)
+		c.draw_rect(Rect2(tx, y_dr, bw * dr_f, h_dr), Color("#ffd257"), true)
+		c.draw_rect(Rect2(tx, y_dr, bw, h_dr), ink, false, 1.0)
 	else:
 		var tval := int(host.rpg.member_trust.get(mid, 50))
 		var band: Dictionary = host.rpg.trust_band(tval)
-		c.draw_string(FONT_BODY, Vector2(tx, 18), name_s, HORIZONTAL_ALIGNMENT_LEFT, 74, 13, IVORY)
-		c.draw_circle(Vector2(w - 17, 13), 6.0, ink)
-		c.draw_circle(Vector2(w - 17, 13), 4.2, Color(str(band["col"])))
-		var ord := str(host.rpg.member_order.get(mid, "follow"))
-		c.draw_string(FONT_MONO, Vector2(tx + 54, 17), ord.to_upper().left(6), HORIZONTAL_ALIGNMENT_LEFT, 64, 10, Color("#7ef4ff"))
+		var base_y := roundf(h * 0.68)
+		c.draw_string(FONT_BODY, Vector2(tx, base_y), name_s, HORIZONTAL_ALIGNMENT_LEFT, 54, 11, IVORY)
+		c.draw_circle(Vector2(w - 12, h * 0.48), 5.0, ink)
+		c.draw_circle(Vector2(w - 12, h * 0.48), 3.4, Color(str(band["col"])))
+		var status_s := ""
+		if host.get("party_ai") != null and host.party_ai.has_method("state_label"):
+			status_s = str(host.party_ai.state_label(mid, host.ui.th))
+		if status_s == "":
+			status_s = str(host.rpg.member_order.get(mid, "follow")).to_upper().left(6)
+		c.draw_string(FONT_MONO, Vector2(tx + 44, base_y), status_s, HORIZONTAL_ALIGNMENT_LEFT, maxf(32.0, w - tx - 62.0), 9, Color("#7ef4ff"))
 
 
 # ---------- 8-Way Radial Command Wheel ----------
@@ -1088,6 +1142,19 @@ func _draw_survey_map(mc: Control) -> void:
 		var found: bool = host.rpg.discovered_districts.has(d["id"])
 		mc.draw_circle(dp, 6.0, TEAL if found else Color(0.15, 0.2, 0.2, 0.6))
 		mc.draw_arc(dp, 6.0, 0, TAU, 16, IVORY if found else PAPER, 1.4)
+
+	# Sanctuary beacons & cursed totems
+	for mk in host.marks:
+		var ks := str(mk)
+		if ks.begins_with("lamp_gen_"):
+			var bp: Vector2 = proj.call(host.marks[mk].global_position)
+			var lit: bool = host.rpg.lit_beacons.has(ks)
+			mc.draw_circle(bp, 5.2, Color("#ffcf66") if lit else Color("#3b4444"))
+			mc.draw_arc(bp, 5.2, 0, TAU, 12, IVORY if lit else BRASS, 1.4)
+		elif ks.begins_with("totem_") and not host.rpg.purged_totems.has(ks):
+			var tp: Vector2 = proj.call(host.marks[mk].global_position)
+			mc.draw_colored_polygon(PackedVector2Array([tp + Vector2(0, -6), tp + Vector2(6, 5), tp + Vector2(-6, 5)]), Color("#c84332"))
+			mc.draw_polyline(PackedVector2Array([tp + Vector2(0, -6), tp + Vector2(6, 5), tp + Vector2(-6, 5), tp + Vector2(0, -6)]), IVORY, 1.2)
 
 	# Active objective pin
 	var tid := ""

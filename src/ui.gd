@@ -33,6 +33,7 @@ const HUD_BONE:=Color("#f7edd7")
 const HUD_HONEY:=Color("#e0ae72")
 const HUD_QUIET:=Color("#c6c8be")
 var compact_fight_prompt:=false
+var touch_hud_active:=false
 var caption_age := 0.0
 var modal := false
 var active_style := ""
@@ -131,12 +132,20 @@ func _ready():
 	pause_button.pressed.connect(func():pause_requested.emit())
 	root.add_child(caption)
 	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	caption.offset_left=28; caption.offset_right=-28; caption.offset_top=-169; caption.offset_bottom=-88
+	caption.offset_left=220; caption.offset_right=-310; caption.offset_top=-138; caption.offset_bottom=-66
 	caption.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
 	caption.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label_style(caption,21,Color.WHITE)
+	var cap_sb := StyleBoxFlat.new()
+	cap_sb.bg_color = Color(0.03, 0.06, 0.07, 0.74)
+	cap_sb.set_corner_radius_all(6)
+	cap_sb.content_margin_left = 14
+	cap_sb.content_margin_right = 14
+	cap_sb.content_margin_top = 5
+	cap_sb.content_margin_bottom = 5
+	caption.add_theme_stylebox_override("normal", cap_sb)
+	label_style(caption,18,Color.WHITE)
 	root.add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color=Color(0,0,0,0)
@@ -227,6 +236,52 @@ func clamp_button_scroll():
 	var pad_h:float=2.0 if active_style=="tune" else 8.0
 	buttons_scroll.custom_minimum_size.y=minf(content_h+pad_h,avail)
 
+func set_subtitle_layout(touch_on: bool) -> void:
+	if touch_hud_active != touch_on:
+		touch_hud_active = touch_on
+		fit()
+
+func _layout_caption_and_prompt() -> void:
+	var area := root.get_viewport_rect().size
+	var narrow := area.x < 640.0
+	var compact_h := area.y <= 450.0 and not narrow
+	if touch_hud_active:
+		# Mobile touch controls occupy bottom-left & bottom-right: float subtitles in upper-center clear of party_strip
+		caption.anchor_left = 0.0; caption.anchor_right = 1.0
+		caption.anchor_top = 0.0; caption.anchor_bottom = 0.0
+		if narrow:
+			caption.offset_left = 14.0; caption.offset_right = -14.0
+			caption.offset_top = 122.0; caption.offset_bottom = 192.0
+		else:
+			caption.offset_left = 220.0; caption.offset_right = -260.0
+			caption.offset_top = 74.0; caption.offset_bottom = 132.0
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		caption.grow_vertical = Control.GROW_DIRECTION_END
+		caption.add_theme_font_size_override("font_size", 15)
+	else:
+		caption.anchor_left = 0.0; caption.anchor_right = 1.0
+		caption.anchor_top = 1.0; caption.anchor_bottom = 1.0
+		var safe_l := 14.0 if narrow else (24.0 if compact_h else 220.0)
+		var safe_r := 14.0 if narrow else (256.0 if compact_h else 310.0)
+		var bot_y := -96.0 if narrow else (-54.0 if compact_h else -66.0)
+		var top_y := -172.0 if narrow else (-114.0 if compact_h else -138.0)
+		caption.offset_left = safe_l; caption.offset_right = -safe_r
+		caption.offset_top = top_y; caption.offset_bottom = bot_y
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		caption.add_theme_font_size_override("font_size", 15 if (narrow or compact_h) else 18)
+	if not compact_fight_prompt:
+		prompt.anchor_left = 0.0; prompt.anchor_right = 0.0
+		prompt.anchor_top = 1.0; prompt.anchor_bottom = 1.0
+		var p_safe_l := 16.0 if narrow else (24.0 if compact_h else 220.0)
+		var p_safe_r := 16.0 if narrow else (256.0 if compact_h else 310.0)
+		var safe_w := maxf(140.0, area.x - p_safe_l - p_safe_r)
+		var half := minf(170.0, (safe_w - 16.0) * 0.5)
+		var cx := p_safe_l + safe_w * 0.5
+		var ph := 44.0 if DisplayServer.is_touchscreen_available() else 38.0
+		prompt.offset_left = cx - half; prompt.offset_right = cx + half
+		prompt.offset_bottom = -10.0; prompt.offset_top = -(10.0 + ph)
+
 func fit():
 	var area:=root.get_viewport_rect().size
 	stack.custom_minimum_size.x=minf(620.0,maxf(232.0,area.x-86.0))
@@ -237,8 +292,7 @@ func fit():
 	quest.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	label_style(quest,17 if area.x<480 else 18,HUD_BONE)
 	hud.position=Vector2(16 if area.x<480 else 24,18 if area.x<480 else 21)
-	var half:=minf(205.0,(area.x-32.0)/2.0)
-	prompt.offset_left=-half;prompt.offset_right=half
+	_layout_caption_and_prompt()
 
 # Keep the sweep and the walker's feet visible. A touch device still uses the
 # ordinary 44+ px field button; desktop gets one quiet line below the objective.
@@ -257,8 +311,6 @@ func combat_prompt_mode(active:bool):
 			prompt.add_theme_constant_override("shadow_offset_y",2)
 		else:
 			prompt.mouse_filter=Control.MOUSE_FILTER_STOP
-			prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-			prompt.offset_top=-84;prompt.offset_bottom=-30
 			button_style(prompt,false);tool_key_style(prompt,false);fit()
 	if compact:
 		var quest_rect:=quest.get_global_rect()
@@ -272,13 +324,15 @@ func add_inventory(id:String,label:String):
 	if inv_items.has(id):return
 	if inv_box==null:
 		inv_box=VBoxContainer.new()
-		inv_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		inv_box.offset_left=14;inv_box.offset_bottom=-16;inv_box.offset_top=-150
-		inv_box.add_theme_constant_override("separation",3)
+		inv_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		inv_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		inv_box.offset_right=-14;inv_box.offset_left=-210;inv_box.offset_top=60;inv_box.offset_bottom=260
+		inv_box.add_theme_constant_override("separation",2)
 		root.add_child(inv_box)
 	var row:=Label.new()
 	row.text="◈ "+label
-	label_style(row,13,Color("#d8c99b"))
+	row.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	label_style(row,12,Color("#d8c99b"))
 	inv_box.add_child(row)
 	inv_items[id]=row
 

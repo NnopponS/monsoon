@@ -62,10 +62,10 @@
         <circle cx="147" cy="116" r="2.9" fill="#172627"/>
         <circle cx="112" cy="115" r="0.9" fill="#f5ecd4"/>
         <circle cx="148" cy="115" r="0.9" fill="#f5ecd4"/>
-        <path d="M101 114 Q110 109 119 114 M137 114 Q146 109 155 114" fill="none" stroke="#2a1f1e" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M98 104 Q110 99 121 104" fill="none" stroke="#363230" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M135 104 Q146 99 158 104" fill="none" stroke="#363230" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M116 141 Q128 144 140 141" fill="none" stroke="#7a443c" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M101 114 Q110 109 119 114 M137 114 Q146 109 155 114" fill="none" stroke="#2a1f1e" stroke-width="2.4" stroke-linecap="round"/><path d="M101 113 L97 110 M155 113 L159 110" stroke="#2a1f1e" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M98 104 Q110 99 121 104" fill="none" stroke="#363230" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M135 104 Q146 99 158 104" fill="none" stroke="#363230" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M116 141 Q128 144 140 141" fill="none" stroke="#964d47" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M84 108 C81 58 102 44 128 45 C156 44 175 58 172 108
         C162 84 148 74 128 76 C112 72 96 86 84 108 Z" fill="#363230" stroke="#172627" stroke-width="3"/>
         <path d="M98 68 Q122 52 154 68" fill="none" stroke="#6e6863" stroke-width="2.8" stroke-linecap="round"/>

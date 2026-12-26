@@ -26,9 +26,13 @@ const Display = preload("res://src/ui.gd")
 const RPGStateScript = preload("res://src/rpg_state.gd")
 const OpenWorldScript = preload("res://src/open_world.gd")
 const RPGUIScript = preload("res://src/rpg_ui.gd")
+const PartyAIScript = preload("res://src/party_ai.gd")
 var rpg = RPGStateScript.new()
 var open_world = null
 var rpg_ui = null
+var party_ai = null
+var knife_combo_hits := 0
+var _exp_nodes: Array = []
 const ACTORS = {"mali":"characters/mali","party_khim":"characters/party_khim","party_aom":"characters/party_aom","party_ek":"characters/party_ek","ghost":"enemies/ghosts/g01_phrai_nam"}
 var inv=Case.new()
 var boatman=inv.boatman
@@ -334,15 +338,16 @@ func _ready():
 					if gmat is StandardMaterial3D:
 						var gd:StandardMaterial3D=gmat.duplicate()
 						gd.emission_enabled=true
-						gd.emission=Color("#5a7a8a")
-						gd.emission_energy_multiplier=0.75
+						gd.emission=Color("#476868")
+						gd.emission_energy_multiplier=0.72
 						gm.set_surface_override_material(gsi,gd)
 			var glight:=OmniLight3D.new()
 			glight.name="ghost_corpse_light"
-			glight.light_color=Color("#86b8c9")
+			glight.light_color=Color("#78b8a9")
 			glight.light_energy=1.35
-			glight.omni_range=7.0
-			glight.omni_attenuation=1.4
+			glight.omni_range=7.5
+			glight.omni_attenuation=1.35
+			glight.shadow_enabled=false
 			glight.position=Vector3(0,1.4,0)
 			actor.add_child(glight)
 		PbdStyle.apply_tree(actor,0.011,true)
@@ -468,6 +473,7 @@ func _ready():
 	rpg_ui.name="RPGInterface"
 	add_child(rpg_ui)
 	rpg_ui.setup(self)
+	party_ai=PartyAIScript.new()
 	rpg.apply_stat_bonuses(self)
 	audio_mix=AudioMix.new()
 	audio_mix.name="AudioMix"
@@ -589,7 +595,7 @@ func item_name(k:String)->String:
 	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal3":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal4":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal5":["สมุนไพรห้างเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"],"boat_hire":["เรือรับจ้างนั่งทอดคลอง","canal hire boat"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
-	var npc_names:={"npc_fon":["ฟน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
+	var npc_names:={"npc_fon":["ฝน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
 	if k=="motorbike": return t("มอเตอร์ไซค์ประจำทีม","the party motorbike")
 	var c2_names:={"c2_temple":["ศาลาวัดคลองตาล สมุดทำบุญ","the temple sala — the merit book"],"c2_shed1":["เรือนกระท่อมหลังแรก","the first boat-shed"],"c2_shed2":["เรือนกระท่อมหลังที่สอง","the second boat-shed"],"c2_sala":["ศาลาริมน้ำ ลังของที่ยังไม่มีเจ้าของ","the pier sala — the unclaimed crate"],"c2_teak":["ต้นตะเคียนและสะพานไม้","the old teak and the plank bridge"],"c2_graves":["หลุมศพไร้ชื่อ","the nameless graves"]}
 	if c2_names.has(k): return t(c2_names[k][0],c2_names[k][1])
@@ -599,7 +605,7 @@ func item_name(k:String)->String:
 	if k.begins_with("coffin_"): return t("โลงไม้ไร้ชื่อ ห่อผ้าขาว","a nameless palm-wood coffin, white cloth strip")
 	if k=="c2_mound_drop": return t("หลุมใหม่บนเนินดินแดง","the fresh plots up the red mound")
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
-	if open_world!=null and (k.begins_with("lore_") or k.begins_with("supply_")):
+	if open_world!=null and (k.begins_with("lore_") or k.begins_with("supply_") or k.begins_with("stash_") or k.begins_with("lamp_gen_") or k.begins_with("totem_")):
 		return open_world.label_for_interact(k)
 	return ""
 func targets()->Array:
@@ -620,7 +626,12 @@ func targets()->Array:
 		stage_targets.append(id)
 	if inv.stage not in ["","entry","fight"]:
 		for mk in marks:
-			if str(mk).begins_with("lore_") or str(mk).begins_with("supply_"):
+			var mks:=str(mk)
+			if mks.begins_with("lore_") or mks.begins_with("supply_") or mks.begins_with("lamp_gen_"):
+				stage_targets.append(mk)
+			elif mks.begins_with("stash_") and (rpg==null or not rpg.looted_stashes.has(mks)):
+				stage_targets.append(mk)
+			elif mks.begins_with("totem_") and (rpg==null or not rpg.purged_totems.has(mks)):
 				stage_targets.append(mk)
 	if inv.stage in ["investigate","listen","rally","compare","decide","meet"]:
 		for k in marks:
@@ -686,27 +697,21 @@ func nearest_to_player()->String:
 			if k not in ["item_pipe","item_knife"]:
 				var gg:Node3D=actors["ghost"]
 				if gg.visible and gg.global_position.distance_to(p.global_position)<3.5:continue
-		# no interactions through walls: the sightline from the camera to the target must be clear
-		# the trapdoor is a floor fixture in a cramped aisle — shelf lips and the
-		# counter edge occlude the downward ray from every standing angle, making
-		# the prompt flicker exactly when the player is on top of it.
-		if is_instance_valid(p.cam) and k!="chamber_hatch" and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_") or k.begins_with("x_")):
+		if is_instance_valid(p.cam) and k!="chamber_hatch" and (k.begins_with("item_") or k.begins_with("npc_") or k.begins_with("q_") or k.begins_with("hide_") or k.begins_with("chamber_") or k.begins_with("x_") or k.begins_with("stash_") or k.begins_with("lamp_gen_") or k.begins_with("totem_")):
 			var q:=PhysicsRayQueryParameters3D.create(p.cam.global_position,focus.global_position,1,[p.get_rid()])
 			q.hit_from_inside=true
 			var hit:Dictionary=get_world_3d().direct_space_state.intersect_ray(q)
-			# a hit right at the target is the target's own fixture — only earlier blockage
-			# occludes. tolerance is generous: small props sit inside crates/table lips and
-			# a strict ray makes them impossible to pick up from any angle
-			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>0.95:continue
+			var occ_tol:float=1.15 if k.begins_with("stash_") else 0.95
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(focus.global_position)>occ_tol:continue
 		var value:=flat.length()-facing*0.65
 		if k.begins_with("x_") or k.begins_with("npc_") or k=="radio": value+=1.4
-		# story-critical interactions outrank flavor loot when both are in reach:
-		# the figure/ledger/boat/hatch must never lose the prompt to an oil can
 		if k=="mali": value-=2.0
 		elif k in ["ghost","ledger","notice","crate","weighhouse","dock","chamber_hatch","chamber_exit","barrier","sluice_gate"]: value-=1.1
 		elif k=="chamber_valve": value-=1.1
 		elif k.begins_with("item_") or k.begins_with("q_"): value+=0.5
 		if k.begins_with("q_"): value+=1.0
+		if k.begins_with("stash_"): value+=1.6
+		elif k.begins_with("lamp_gen_") or k.begins_with("totem_"): value+=1.2
 		if k.begins_with("lore_") or k.begins_with("supply_"): value+=2.4
 		if value<score: best=k;score=value
 	return best
@@ -720,220 +725,8 @@ var _ek_taunt_cd := 0.0
 var _aom_lamp: OmniLight3D = null
 
 func update_party_followers(dt:float):
-	if _ek_taunt_cd > 0.0: _ek_taunt_cd = maxf(0.0, _ek_taunt_cd - dt)
-	for fk in ["party_khim","party_aom","party_ek"]:
-		if not actors.has(fk) or not is_instance_valid(actors[fk]): continue
-		var fol:Node3D=actors[fk]
-		if not _follower_meshes.has(fk):
-			_follower_meshes[fk] = fol.find_children("*","MeshInstance3D",true,false)
-		if not _follower_anims.has(fk):
-			_follower_anims[fk] = fol.find_child("AnimationPlayer",true,false)
-		var campos:Vector3=p.cam.global_position if is_instance_valid(p.cam) else p.global_position
-		var fd:float=fol.global_position.distance_to(campos)
-		var target_t:float=clampf(1.0-(fd-1.7)/1.9,0.0,1.0)
-		if target_t>0.0:
-			target_t=target_t*0.94
-		var cur:float=float(fol.get_meta("fade_t",0.0))
-		cur=lerpf(cur,target_t,minf(1.0,dt*9.0))
-		fol.set_meta("fade_t",cur)
-		for fmi in (_follower_meshes[fk] as Array):
-			if is_instance_valid(fmi):
-				(fmi as MeshInstance3D).transparency=cur
-	if canon!=null or inv.stage in ["entry","fight","rally"]:return
-	if ui.modal:return
-	if boat_riding or moto_riding:
-		var seats:Dictionary={"party_khim":Vector3(-0.45,0,0.55),"party_aom":Vector3(0.45,0,0.75),"party_ek":Vector3(0,0,1.15)}
-		for fk2 in seats:
-			if not actors.has(fk2) or not is_instance_valid(actors[fk2]): continue
-			var fol2:Node3D=actors[fk2]
-			var off:Vector3=seats[fk2]
-			var yaw:float=p.rotation.y
-			var rot:=Vector3(off.x*cos(yaw)+off.z*sin(yaw),0,-off.x*sin(yaw)+off.z*cos(yaw))
-			fol2.global_position=p.global_position+rot+Vector3(0,-0.1,0)
-			fol2.rotation.y=yaw
-			var ap_ride:AnimationPlayer=_follower_anims.get(fk2,null) as AnimationPlayer
-			if ap_ride and ap_ride.has_animation("Idle_Breathe") and ap_ride.current_animation!="Idle_Breathe":
-				ap_ride.play("Idle_Breathe",0.28)
-		return
-	var trail:Array=get_meta("party_trail",[])
-	if trail.is_empty() or (trail[-1] as Vector3).distance_to(p.global_position)>0.35:
-		trail.append(p.global_position)
-		if trail.size()>240: trail.pop_front()
-		set_meta("party_trail",trail)
-	var gaps:Dictionary={"party_khim":2.3,"party_aom":3.4,"party_ek":4.5}
-	if hidden_in!="":
-		gaps={"party_khim":4.5,"party_aom":6.0,"party_ek":7.5}
-	elif p.global_position.x<-8.3 and p.global_position.x>-16.5 and p.global_position.z<-0.3 and p.global_position.z>-5.3:
-		gaps={"party_khim":3.4,"party_aom":5.0,"party_ek":6.6}
-	elif order_mode=="defend":
-		gaps={"party_khim":0.9,"party_aom":1.3,"party_ek":1.7}
-	elif order_mode=="attack":
-		gaps={"party_khim":1.1,"party_aom":1.5,"party_ek":1.9}
-	elif order_mode=="heal":
-		gaps={"party_khim":1.5,"party_aom":3.2,"party_ek":4.2}
-		if not downed and hp<hp_max*0.75:
-			hp=minf(hp_max*0.75,hp+2.8*dt)
-	elif order_mode=="investigate":
-		gaps={"party_khim":2.5,"party_aom":1.8,"party_ek":3.8}
-	elif order_mode=="retreat":
-		gaps={"party_khim":3.2,"party_aom":4.2,"party_ek":5.2}
-	if actors.has("party_aom") and is_instance_valid(actors["party_aom"]):
-		if _aom_lamp == null or not is_instance_valid(_aom_lamp):
-			_aom_lamp = actors["party_aom"].find_child("aom_lantern_light",true,false) as OmniLight3D
-		if _aom_lamp != null:
-			_aom_lamp.light_energy = 2.4 if order_mode=="investigate" else 1.7
-	# Tactical order: Attack -> Ek bangs pipe near prowling spirit to briefly stagger/distract it
-	if order_mode=="attack" and _ek_taunt_cd<=0.0 and actors.has("party_ek") and actors.has("ghost") and is_instance_valid(actors["ghost"]) and actors["ghost"].visible:
-		var gd_ek:float=actors["ghost"].global_position.distance_to(p.global_position)
-		if gd_ek<7.5 and gd_ek>1.2:
-			_ek_taunt_cd=6.0
-			var away:Vector3=(actors["ghost"].global_position-actors["party_ek"].global_position)
-			away.y=0.0
-			if away.length_squared()>0.01:
-				actors["ghost"].set_meta("knock_vel", away.normalized()*2.4)
-				actors["ghost"].set_meta("knock_t", 0.30)
-				if actors["ghost"] not in _knockback_targets: _knockback_targets.append(actors["ghost"])
-			if rush_state==2: rush_state=0; rush_clock=12.0
-			if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -9.0, 0.07, 0.08)
-			if ui: ui.say(t("เอก: “เฮ้ย ทางนี้!” — เอกเคาะท่อเบี่ยงความสนใจเงาให้ชั่วครู่","Ek bangs his pipe to draw the figure's attention!"))
-	var space := get_world_3d().direct_space_state if is_inside_tree() else null
-	for k in gaps:
-		if not actors.has(k):continue
-		var a:Node3D=actors[k]
-		if not a.is_inside_tree():continue
-		if a.get_meta("order","follow")=="hold" or order_mode=="hold":continue
-		var target:Vector3=p.global_position
-		var need:float=gaps[k]
-		var acc:float=0.0
-		var prev:Vector3=p.global_position
-		var found:=false
-		for i in range(trail.size()-1,-1,-1):
-			var pt:Vector3=trail[i]
-			acc+=prev.distance_to(pt)
-			prev=pt
-			if acc>=need:
-				target=pt
-				found=true
-				break
-		if not found and trail.size()>0:
-			target=trail[0]
-		# Tactical order: Investigate -> Aom turns toward nearest unread lore note within 15m
-		if k=="party_aom" and order_mode=="investigate" and rpg!=null:
-			var best_l := Vector3.ZERO
-			var best_ld := 15.0
-			for lk in marks:
-				if not str(lk).begins_with("lore_") or rpg.lore_found.has(lk): continue
-				var lpos:Vector3=(marks[lk] as Node3D).global_position
-				var ld:float=lpos.distance_to(p.global_position)
-				if ld<best_ld:
-					best_ld=ld; best_l=lpos
-			if best_ld<15.0:
-				var toward:Vector3=(best_l-p.global_position)
-				toward.y=0.0
-				if toward.length()>0.3:
-					target=p.global_position+toward.normalized()*minf(2.6,toward.length()*0.6)
-		var flank:Dictionary={"party_khim":0.62,"party_aom":-0.62,"party_ek":1.05}
-		var tdir:Vector3=p.global_position-target
-		tdir.y=0
-		if tdir.length()>0.1:
-			var perp:Vector3=Vector3(-tdir.z,0,tdir.x).normalized()
-			target+=perp*flank.get(k,0.6)
-		var fwd:Vector3=-p.global_transform.basis.z
-		fwd.y=0
-		if fwd.length()>0.01:
-			fwd=fwd.normalized()
-			var rel:Vector3=a.global_position-p.global_position
-			rel.y=0
-			var rl:float=rel.length()
-			if rl>0.3 and rl<4.5:
-				var ahead:float=fwd.dot(rel/rl)
-				if ahead>0.22:
-					var side:=Vector3(-fwd.z,0,fwd.x)
-					var ssign:float=1.0 if side.dot(rel)>=0 else -1.0
-					target=a.global_position+side*ssign*(ahead*2.6+1.1)
-		target.y=a.global_position.y
-		var d:float=a.global_position.distance_to(target)
-		if d>9.0:
-			a.global_position=target
-			a.set_meta("is_moving",false)
-			continue
-		var was_moving:bool=bool(a.get_meta("is_moving",false))
-		var should_move:bool=(d>0.22) if was_moving else (d>0.42)
-		if should_move:
-			a.set_meta("is_moving",true)
-			var flat:=Vector3(target.x-a.global_position.x,0,target.z-a.global_position.z)
-			var dist:float=flat.length()
-			if dist<0.04:continue
-			var dir:Vector3=flat/dist
-			for k2 in gaps:
-				if k2==k or not actors.has(k2):continue
-				var o:Node3D=actors[k2]
-				if not o.is_inside_tree():continue
-				var away:=Vector3(a.global_position.x-o.global_position.x,0,a.global_position.z-o.global_position.z)
-				var od:float=away.length()
-				if od<0.72 and od>0.001:
-					dir=(dir+away.normalized()*(0.72-od)*2.2).normalized()
-			var cam3d:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
-			if cam3d:
-				var ca:=Vector3(a.global_position.x-cam3d.global_position.x,0,a.global_position.z-cam3d.global_position.z)
-				var cad:float=ca.length()
-				if cad<2.1 and cad>0.001:
-					dir=(dir+ca.normalized()*(2.1-cad)*3.4).normalized()
-			var pa:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
-			var pad:float=pa.length()
-			if pad<1.3 and pad>0.001:
-				dir=(dir+pa.normalized()*(1.3-pad)*2.6).normalized()
-			var pfwd:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
-			var tof:=Vector3(a.global_position.x-p.global_position.x,0,a.global_position.z-p.global_position.z)
-			var clear_r:float=2.4 if inv.stage not in ["listen","act3"] else 3.0
-			var cone_dot:float=0.25 if inv.stage not in ["listen","act3"] else 0.05
-			if tof.length()<clear_r and pfwd.dot(tof.normalized())>cone_dot:
-				var side:=Vector3(-pfwd.z,0,pfwd.x)
-				if side.dot(tof)<0.0: side=-side
-				dir=(dir+(side-pfwd*0.6).normalized()*1.7).normalized()
-			# Waist-height forward wall probe: steer tangentially along wall normal instead of grinding
-			if space!=null and dir.length_squared()>0.01:
-				var w_orig:=a.global_position+Vector3(0.0,0.85,0.0)
-				var wq:=PhysicsRayQueryParameters3D.create(w_orig,w_orig+dir*0.55,1)
-				var wh:Dictionary=space.intersect_ray(wq)
-				if not wh.is_empty():
-					var wn:Vector3=wh["normal"]
-					wn.y=0.0
-					if wn.length_squared()>0.01:
-						wn=wn.normalized()
-						var tang:=Vector3(-wn.z,0.0,wn.x)
-						if tang.dot(dir)<0.0: tang=-tang
-						dir=(tang*0.85+wn*0.35).normalized()
-			var speed:float=clampf(dist*3.0,0.9,5.6)
-			a.global_position+=dir*speed*dt
-			# Throttled ground-height alignment so party climbs ramps/porches smoothly
-			var yc:float=float(_follower_y_clock.get(k,0.0))-dt
-			if yc<=0.0 and space!=null:
-				_follower_y_clock[k]=0.15
-				var gq:=PhysicsRayQueryParameters3D.create(Vector3(a.global_position.x,a.global_position.y+1.4,a.global_position.z),Vector3(a.global_position.x,a.global_position.y-1.6,a.global_position.z),1)
-				var gh:Dictionary=space.intersect_ray(gq)
-				if not gh.is_empty():
-					_follower_y_target[k]=(gh["position"] as Vector3).y
-			else:
-				_follower_y_clock[k]=yc
-			if _follower_y_target.has(k):
-				a.global_position.y=lerpf(a.global_position.y,float(_follower_y_target[k]),minf(1.0,dt*8.0))
-			a.rotation.y=lerp_angle(a.rotation.y,atan2(-dir.x,-dir.z),min(1.0,dt*10.0))
-			var ap:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
-			if ap and ap.has_animation("Walk"):
-				if ap.current_animation!="Walk":ap.play("Walk",0.22)
-				ap.speed_scale=clampf(speed/1.35,0.55,1.95)
-		else:
-			a.set_meta("is_moving",false)
-			var to_p:Vector3=p.global_position-a.global_position
-			to_p.y=0.0
-			var pd:float=to_p.length()
-			if pd>0.3 and pd<4.5:
-				a.rotation.y=lerp_angle(a.rotation.y,atan2(-to_p.x,-to_p.z),minf(1.0,dt*4.5))
-			var ap2:AnimationPlayer=_follower_anims.get(k,null) as AnimationPlayer
-			if ap2 and ap2.has_animation("Idle_Breathe"):
-				if ap2.current_animation!="Idle_Breathe":ap2.play("Idle_Breathe",0.28)
-				ap2.speed_scale=1.0
+	if party_ai==null: party_ai=PartyAIScript.new()
+	party_ai.tick(self, dt)
 
 func tick_surge(dt):
 	# the second surge runs on a real clock: from the moment Ek opens the water
@@ -1298,6 +1091,11 @@ func _update_chamber_glows(dt:float=0.05):
 		_talang_water = world.find_child("TaLang_current",true,false) as Node3D if is_instance_valid(world) else null
 		_name_waiter = world.find_child("name_waiter",true,false) as Node3D if is_instance_valid(world) else null
 		_hatch_seam_light = world.find_child("hatch_seam_light",true,false) as OmniLight3D if is_instance_valid(world) else null
+		_exp_nodes.clear()
+		if is_instance_valid(world):
+			for e_def in [["ExpansionWest",Vector3(-32,1.5,14)],["ExpansionEast",Vector3(36,1.0,18)],["ExpansionNorth",Vector3(2,1.0,-32)],["ExpansionSouth",Vector3(10,1.5,52)]]:
+				var en:=world.find_child(str(e_def[0]),true,false) as Node3D
+				if en!=null: _exp_nodes.append([en,e_def[1]])
 		for gl2 in find_children("chamber_candle_glow","OmniLight3D",true,false):
 			_chamber_glows.append(gl2)
 		for gi2 in find_children("item_pickup_glow","OmniLight3D",true,false):
@@ -1364,6 +1162,12 @@ func _update_chamber_glows(dt:float=0.05):
 		var show_tl:bool=(p.global_position.z>=34.0) or boat_riding
 		if _talang_node.visible!=show_tl:
 			_talang_node.visible=show_tl
+	# Distance-cull expanded world wings past 70m (keeps Q=0 market_lane/village_row fast)
+	for ep in _exp_nodes:
+		var enode:=ep[0] as Node3D
+		if not is_instance_valid(enode): continue
+		var e_show:bool=(not underground) and p.global_position.distance_squared_to(ep[1] as Vector3)<(70.0*70.0)
+		if enode.visible!=e_show: enode.visible=e_show
 	# Cull house & school interiors outside close viewing range
 	var hi_sq := 18.0 * 18.0
 	for hi_n in _house_interiors:
@@ -2960,7 +2764,7 @@ func take_world_item(id:String):
 	tw.tween_property(node,"scale",Vector3.ZERO,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():node.visible=false)
 	marks.erase(id)
-	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal3":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal4":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal5":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_knife":t("มีดหมอเล่มเดิมของร้าน คมยังอยู่","The shop’s old kitchen knife. Still sharp.")}[id]
+	var label:String={"item_gear":t("เฟืองสนิม","Rusty gear"),"item_oil":t("กระป๋องน้ำมัน","Oil can"),"item_flowers":t("พวงดอกไม้","Flower garland"),"item_incense":t("ธูปหอม","Incense sticks"),"item_candle":t("เทียนเล่ม","Votive candle"),"item_kite":t("ว่าวของโอ๊ต","the kite"),"item_trap":t("ลอบที่ผูกด้ายดำ","Black-thread fish trap"),"item_tape_small":t("ม้วนเทปเล็กในกล่องส่งสัญญาณ","Small tape from the transmitter box"),"item_battery":t("แบตเตอรี่หอส่งเสียง","Tower battery"),"item_pipe":t("ท่อนข่อยสนามหนักๆ จับถนัดมือ","A heavy dockyard pipe. Good grip."),"item_flaregun":t("ปืนพลุสัญญาณของคนเดินเรือ สนิมแต่ยังใช้ได้","A boatman's flare pistol. Rusted, but it works."),"item_flare_a":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_b":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_flare_c":t("ลูกพลุสีแดงหนึ่งนัด","One red flare shell."),"item_heal":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal2":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal3":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal4":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_heal5":t("สมุนไพรสดๆ ห้ามเลือดได้","Fresh staunching herbs."),"item_knife":t("มีดหมอเล่มเดิมของร้าน คมยังอยู่","The shop’s old kitchen knife. Still sharp.")}[id]
 	ui.add_inventory(id,label)
 	if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/pickup_item.ogg", -9.5, 0.06, 0.05)
 	if id == "item_pipe":
@@ -3107,7 +2911,40 @@ func rally_tick():
 				start_canon([rid],"plain")
 			return
 
+var _ghost_twitch:Dictionary={}
+func _tick_ghost_horror(node:Node3D, key:String, dt:float, allow_light:bool=true):
+	if not is_instance_valid(node) or not node.visible: return
+	var pd:float=node.global_position.distance_to(p.global_position)
+	if pd>16.0: return
+	if allow_light and (key!="main" or rush_state!=1):
+		var gl:OmniLight3D=node.find_child("ghost_corpse_light",true,false) as OmniLight3D
+		if gl:
+			var flk:float=sin(elapsed*6.7+float(key.hash()%17))*0.18+sin(elapsed*17.3)*0.11
+			var stutter:float=-0.45 if fmod(elapsed+float(absi(key.hash())%5)*0.7,3.4)<0.09 else 0.0
+			gl.light_energy=clampf(1.32+flk+stutter,0.45,1.85)
+	if reduced_motion or pd>14.0:
+		node.rotation.z=lerpf(node.rotation.z,0.0,minf(1.0,dt*10.0))
+		return
+	var st:Dictionary=_ghost_twitch.get(key,{"cd":randf_range(2.5,5.0),"t":0.0,"rz":0.0,"ry":0.0,"base_ry":node.rotation.y})
+	if float(st.t)>0.0:
+		st.t=float(st.t)-dt
+		var snap:float=1.0 if float(st.t)>0.0 else 0.0
+		node.rotation.z=float(st.rz)*snap
+		node.rotation.y=float(st.base_ry)+float(st.ry)*snap
+	else:
+		node.rotation.z=lerpf(node.rotation.z,0.0,minf(1.0,dt*14.0))
+		st.cd=float(st.cd)-dt
+		if float(st.cd)<=0.0:
+			st.cd=randf_range(2.5,5.0)
+			st.t=0.08
+			st.base_ry=node.rotation.y
+			st.rz=randf_range(0.09,0.19)*(1.0 if randi()%2==0 else -1.0)
+			st.ry=randf_range(0.11,0.28)*(1.0 if randi()%2==0 else -1.0)
+	_ghost_twitch[key]=st
+
 func ghost_extras_tick(dt:float):
+	if actors.has("ghost") and is_instance_valid(actors.ghost):
+		_tick_ghost_horror(actors.ghost,"main",dt,true)
 	if _name_waiter == null and world != null:
 		_name_waiter = world.find_child("name_waiter", true, false) as Node3D
 	if is_instance_valid(_name_waiter):
@@ -3118,6 +2955,7 @@ func ghost_extras_tick(dt:float):
 		var g03:Node3D=ghost_extras.stepsire
 		if is_instance_valid(g03) and g03.visible:
 			g03.position.y=0.05*sin(elapsed*1.3)
+			_tick_ghost_horror(g03,"stepsire",dt,false)
 			var dd:float=g03.global_position.distance_to(p.global_position)
 			if dd<2.2 or has_meta("canon_A4_done"):
 				g03.visible=false
@@ -3129,6 +2967,7 @@ func ghost_extras_tick(dt:float):
 	if ghost_extras.has("hands"):
 		var g04:Node3D=ghost_extras.hands
 		if is_instance_valid(g04):
+			if g04.visible: _tick_ghost_horror(g04,"hands",dt,false)
 			hands_clock-=dt
 			if inv.stage=="listen" and not ui.modal and canon==null and hands_clock<=0.0:
 				hands_clock=randf_range(24.0,50.0)
@@ -3149,6 +2988,7 @@ func ghost_extras_tick(dt:float):
 			g02.visible=true
 		elif is_instance_valid(g02) and g02.visible and not has_meta("preta_seen"):
 			g02.position.y=-0.2+0.08*sin(elapsed*0.9)
+			_tick_ghost_horror(g02,"preta",dt,false)
 			var fwd2:=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
 			var tog:Vector3=g02.global_position-p.global_position
 			if tog.length()<11.0 and fwd2.dot(tog.normalized())>0.7:
@@ -3206,13 +3046,19 @@ func interact():
 		var fdist:float=Vector2(cfoot.x-p.global_position.x,cfoot.z-p.global_position.z).length()
 		var soft:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
 		if fdist<1.05 or soft:
-			if not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch"]):
+			var ow_front:=false
+			if (nearest.begins_with("stash_") or nearest.begins_with("lore_") or nearest.begins_with("supply_")) and marks.has(nearest):
+				var od:Vector3=(marks[nearest] as Node3D).global_position-p.global_position
+				var oflat:=Vector2(od.x,od.z)
+				var oa:Vector3=-p.global_transform.basis.z
+				ow_front=oflat.length()<2.1 and (oflat.length()<0.4 or Vector2(oa.x,oa.z).normalized().dot(oflat.normalized())>0.35)
+			if nearest=="" or (not ow_front and not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest.begins_with("c2_") or nearest.begins_with("q_") or nearest.begins_with("lamp_gen_") or nearest.begins_with("totem_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","shrine"])):
 				climb_house(cpn)
 				return
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
 		return
-	if open_world!=null and (nearest.begins_with("lore_") or nearest.begins_with("supply_")):
+	if open_world!=null and (nearest.begins_with("lore_") or nearest.begins_with("supply_") or nearest.begins_with("stash_") or nearest.begins_with("lamp_gen_") or nearest.begins_with("totem_")):
 		open_world.try_interact(nearest)
 		return
 	# chapter 2: the rice mill holds the Namwan thread — once the graves scene
@@ -4165,7 +4011,7 @@ func can_reach_post()->bool:
 
 func melee_cooldown()->float:
 	var cd:=0.72
-	if ui.inv_items.has("item_knife") and not ui.inv_items.has("item_pipe"): cd=0.42
+	if equipped_weapon=="knife" or (ui.inv_items.has("item_knife") and not ui.inv_items.has("item_pipe")): cd=0.72*0.72
 	elif not ui.inv_items.has("item_pipe"): cd=0.55
 	if inv.trust>=3: cd*=0.78
 	if rpg!=null: cd*=rpg.melee_cd_mult()
@@ -4697,7 +4543,7 @@ func _tick_active_flares(dt: float) -> void:
 func try_fire_flare():
 	if not ui.inv_items.has("item_flaregun"):return
 	var shell:=""
-	for cid in ["item_flare_a","item_flare_b"]:
+	for cid in ["item_flare_a","item_flare_b","item_flare_c"]:
 		if ui.inv_items.has(cid): shell=cid;break
 	if shell=="":
 		ui.say(t("คลิกแห้งๆ — ลูกพลุหมดแล้ว","A dry click — no flare shells left."))
@@ -4783,7 +4629,8 @@ func try_melee_swing(heavy: bool = false):
 		# dropped inputs read as unresponsive, buffered ones read as intentional
 		set_meta("melee_buffer",0.25)
 		return
-	var cost := 16.0 if heavy else 11.0
+	var is_knife:bool=(equipped_weapon=="knife" and ui.inv_items.has("item_knife"))
+	var cost := (14.0 if is_knife else 16.0) if heavy else (10.0 if is_knife else 11.0)
 	if stamina < (cost + 1.0):
 		ui.say(t("แขนคุณหนักอึ้ง ไม่มีแรงจะฟาด","Your arms are leaden — no strength to swing."))
 		return
@@ -5178,9 +5025,10 @@ func tick_melee(dt:float):
 			resolve_melee_hit()
 
 func melee_power()->float:
-	# pipe heaviest, knife light but fast, unarmed weakest; trust sharpens impact
 	var pw:=0.45
-	if ui.inv_items.has("item_pipe"): pw=1.0
+	if equipped_weapon=="club" and ui.inv_items.has("item_pipe"): pw=1.20
+	elif equipped_weapon=="knife" and ui.inv_items.has("item_knife"): pw=0.68
+	elif ui.inv_items.has("item_pipe"): pw=1.0
 	elif ui.inv_items.has("item_knife"): pw=0.6
 	if inv.trust>=5: pw*=1.5
 	elif inv.trust>=3: pw*=1.25
@@ -5188,14 +5036,14 @@ func melee_power()->float:
 	return pw
 
 func _delayed_guardian_barks():
-	# fires-and-forgets: the weapon impact line gets its two seconds first
 	await get_tree().create_timer(2.2).timeout
 	if canon_scene_exists("GHOST-GUARDIAN-01"): play_scene_barks("GHOST-GUARDIAN-01")
 	if canon_scene_exists("SYS-GHOST-IMMUNE"): play_scene_barks("SYS-GHOST-IMMUNE")
 
 func resolve_melee_hit():
-	# cone check against visible hostile figures — the prowling ghost repels
 	var fwd:Vector3=Vector3(sin(p.yaw),0,cos(p.yaw))*-1.0
+	var is_club:bool=(equipped_weapon=="club" and ui.inv_items.has("item_pipe"))
+	var is_knife:bool=(equipped_weapon=="knife" and ui.inv_items.has("item_knife"))
 	var hit:=false
 	var target:Node3D=null
 	var candidates:Array=[]
@@ -5209,45 +5057,57 @@ func resolve_melee_hit():
 	var best_to:=Vector3.ZERO
 	var heavy := heavy_swing_active
 	var rng:float=(3.4+(0.4 if inv.trust>=5 else 0.0))*(1.25 if heavy else 1.0)
+	var cone_min:float=0.24 if is_club else 0.32
+	# Allow shattering cursed totems with a single melee blow!
+	if open_world!=null and open_world.has_method("try_smash_totem"):
+		if open_world.try_smash_totem(p.global_position, fwd, rng):
+			_spawn_hit_sparks(p.global_position + fwd * 1.4 + Vector3(0, 1.2, 0), true)
+			if rpg_ui!=null: rpg_ui.flash_hit_confirm(true)
+			heavy_swing_active = false
+			return
 	for cand in candidates:
 		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
 		var toc:Vector3=cand.global_position-p.global_position
 		toc.y=0
 		var dc:float=toc.length()
-		if dc<rng and dc<best_dist and fwd.dot(toc.normalized())>0.32:
+		if dc<rng and dc<best_dist and fwd.dot(toc.normalized())>cone_min:
 			best_dist=dc
 			best_to=toc
 			target=cand
 	if target!=null:
 		hit=true
+		var knife_crit:=false
+		if is_knife:
+			knife_combo_hits+=1
+			if knife_combo_hits%3==0: knife_crit=true
 		var to:=best_to
 		var rush_counter := (rush_state == 2) or (heavy and rush_state == 1)
-		if horror: horror.blood_flash((0.50 if heavy else 0.35)*melee_power())
-		# impact shake: brief violent rotational kick on the active camera
+		if horror:
+			horror.blood_flash((0.50 if (heavy or knife_crit) else 0.35)*melee_power())
+			if knife_crit: horror.dread=maxf(0.0,horror.dread-0.08)
 		var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 		if shake_cam:
-			var kx:float=(0.052 if heavy else 0.035)*melee_power()
+			var kx:float=(0.052 if (heavy or knife_crit) else 0.035)*melee_power()
 			var kz:float=(randf()-0.5)*(0.08 if heavy else 0.05)
 			shake_cam.rotation.x+=kx
 			shake_cam.rotation.z+=kz
 			set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
 			set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
-		set_meta("hitstop_t",0.095 if (heavy or rush_counter) else 0.055)
-		if rpg_ui!=null: rpg_ui.flash_hit_confirm(heavy or rush_counter)
-		_spawn_hit_sparks(target.global_position + Vector3(0, 1.2, 0), heavy or rush_counter)
+		set_meta("hitstop_t",0.095 if (heavy or rush_counter or knife_crit) else 0.055)
+		if rpg_ui!=null: rpg_ui.flash_hit_confirm(heavy or rush_counter or knife_crit)
+		_spawn_hit_sparks(target.global_position + Vector3(0, 1.2, 0), heavy or rush_counter or knife_crit)
 		if not reduced_motion and p!=null and p.cam!=null:
-			vm_fov_kick=5.8 if heavy else 4.0
-		stamina=maxf(0.0,stamina-(18.0 if heavy else 14.0))
+			vm_fov_kick=5.8 if (heavy or knife_crit) else 4.0
+		stamina=maxf(0.0,stamina-((14.0 if is_knife else 18.0) if heavy else (10.0 if is_knife else 14.0)))
 		if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
 			melee_player.stream=load("res://assets/audio/melee_hit.ogg")
-			melee_player.volume_db=0.0 if heavy else -2.0
-			melee_player.pitch_scale=(0.82 if heavy else randf_range(0.9,1.08))
+			melee_player.volume_db=0.0 if (heavy or knife_crit) else -2.0
+			melee_player.pitch_scale=(1.18 if knife_crit else (0.82 if heavy else randf_range(0.9,1.08)))
 			melee_player.play()
-		# repel: damped smooth knockback away from the player
 		if not has_meta("ghost_struck_once"):
 			set_meta("ghost_struck_once",true)
 			_delayed_guardian_barks()
-		var mult:=1.6*(1.75 if heavy else 1.0)
+		var mult:=1.6*(1.75 if heavy else 1.0)*(1.65 if knife_crit else 1.0)
 		if rush_counter:
 			mult=5.0*(1.2 if heavy else 1.0)
 			rush_state=0
@@ -5259,9 +5119,11 @@ func resolve_melee_hit():
 		target.set_meta("knock_vel",push*8.8)
 		target.set_meta("knock_t",0.22)
 		if target not in _knockback_targets: _knockback_targets.append(target)
-		target.set_meta("flash_t",0.55 if heavy else 0.5)
+		target.set_meta("flash_t",0.55 if (heavy or knife_crit) else 0.5)
 		if not rush_counter:
-			if heavy:
+			if knife_crit:
+				ui.say(t("ฟันคริติคอลจังหวะ 3! คมมีดกรีดผ่านเงาจนสะท้านถอย","Critical 3rd slash! The blade tears through cold shadow!"))
+			elif heavy:
 				ui.say(t("ฟาดหนักเต็มแรง! เงามันกระเด็นถอยไปไกล","A crushing overhead blow — the figure reels far back!"))
 			elif ui.inv_items.has("item_pipe"):
 				ui.say(t("ท่อนไม้ปะทะเนื้อเย็น เงามันถอยไปครู่หนึ่ง","The blow connects with cold flesh. The figure recoils for a moment."))

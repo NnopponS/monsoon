@@ -63,8 +63,8 @@ func build(world: Node3D) -> void:
 	var darkwood: Material = _mk_mat.call(Color("#4e3422"), 0.16, 0.84)
 	var mudm: Material = _mk_mat.call(Color("#4c3a2b"), 0.0, 0.90)
 
-	# --- ground: the district slab, z 62..100, plus canal cut visual banks.
-	_solid(root, Vector3(8.0, -0.56, 81.0), Vector3(44.0, 0.28, 38.0))
+	# --- ground: expanded district slab covering West-Bank Hamlet & Red Mound Tier-2 Summit ---
+	_solid(root, Vector3(11.0, -0.56, 92.5), Vector3(62.0, 0.28, 59.0))
 	var water := ShaderMaterial.new()
 	var shader := Shader.new()
 	shader.code = """
@@ -86,11 +86,11 @@ void fragment(){
 }"""
 	water.shader = shader
 	var wp := MeshInstance3D.new()
-	var wplane := PlaneMesh.new(); wplane.size = Vector2(5.5, 86.0)
+	var wplane := PlaneMesh.new(); wplane.size = Vector2(5.5, 96.0)
 	wp.mesh = wplane
 	wp.material_override = water
 	wp.name = "TaLang_current"
-	wp.position = Vector3(2.0, -0.38, 55.0)
+	wp.position = Vector3(2.0, -0.38, 60.0)
 	root.add_child(wp)
 	# Batched textured mud embankments sloping into canal (42 boxes -> 1 draw call)
 	var bmm := MultiMesh.new()
@@ -110,7 +110,7 @@ void fragment(){
 	banks.multimesh = bmm
 	banks.material_override = mudm
 	root.add_child(banks)
-	_solid(root, Vector3(-0.9, -0.2, 79.25), Vector3(0.4, 1.6, 35.5))
+	_solid(root, Vector3(-20.0, 1.0, 92.0), Vector3(1.0, 4.0, 58.0))
 
 	var place_glb := func(parent: Node3D, path: String, pos: Vector3, ry: float = 0.0, node_name: String = "", sc: float = 1.0) -> Node3D:
 		if not ResourceLoader.exists(path):
@@ -130,12 +130,13 @@ void fragment(){
 	place_glb.call(root, "res://assets/models/talang/talang_pier.glb", Vector3(3.6, 0.0, pier_z), 0.0, "TaLang_pier")
 	_solid(root, Vector3(3.6, 0.05, pier_z), Vector3(4.4, 0.12, 2.8))
 
-	# --- three patched boat-shed houses on the east bank ---
+	# --- three enterable patched boat-shed houses on the east bank (+Z doorway) ---
 	var sheds := [
-		{"glb": "res://assets/models/talang/talang_shed_a.glb", "pos": Vector3(8.5, -0.42, 70.5), "ry": -0.35, "w": 3.6, "d": 3.0},
-		{"glb": "res://assets/models/talang/talang_shed_b.glb", "pos": Vector3(9.5, -0.42, 76.8), "ry": 0.15, "w": 3.2, "d": 2.8},
-		{"glb": "res://assets/models/talang/talang_shed_c.glb", "pos": Vector3(8.0, -0.42, 83.5), "ry": -0.1, "w": 3.8, "d": 3.2},
+		{"glb": "res://assets/models/talang/talang_shed_a.glb", "pos": Vector3(8.5, -0.42, 70.5), "ry": -0.35, "w": 3.6, "d": 3.0, "id": "shed_a"},
+		{"glb": "res://assets/models/talang/talang_shed_b.glb", "pos": Vector3(9.5, -0.42, 76.8), "ry": 0.15, "w": 3.2, "d": 2.8, "id": "shed_b"},
+		{"glb": "res://assets/models/talang/talang_shed_c.glb", "pos": Vector3(8.0, -0.42, 83.5), "ry": -0.1, "w": 3.8, "d": 3.2, "id": "shed_c"},
 	]
+	var cps_tl: Array = world.get_meta("climb_points", [])
 	for sh in sheds:
 		var shed := Node3D.new()
 		shed.position = sh["pos"]
@@ -143,10 +144,45 @@ void fragment(){
 		root.add_child(shed)
 		var w: float = sh["w"]; var dd: float = sh["d"]
 		place_glb.call(shed, str(sh["glb"]), Vector3.ZERO, 0.0)
-		_solid(shed, Vector3(0, 0.8, 0), Vector3(w, 0.1, dd))
+		_solid(shed, Vector3(0, 0.8, 0), Vector3(w, 0.1, dd + 0.35))
 		_solid(shed, Vector3(0, 1.85, -dd / 2), Vector3(w, 2.0, 0.12))
 		_solid(shed, Vector3(-w / 2, 1.85, 0), Vector3(0.12, 2.0, dd))
 		_solid(shed, Vector3(w / 2, 1.85, 0), Vector3(0.12, 2.0, dd))
+		# Split +Z front wall leaving clear doorway gap [-0.55..+0.63]
+		var lw: float = maxf(0.2, w * 0.5 - 0.55)
+		var rw: float = maxf(0.2, w * 0.5 - 0.63)
+		_solid(shed, Vector3(-w * 0.5 + lw * 0.5, 1.85, dd * 0.5), Vector3(lw, 2.0, 0.12))
+		_solid(shed, Vector3(w * 0.5 - rw * 0.5, 1.85, dd * 0.5), Vector3(rw, 2.0, 0.12))
+		# Walkable front ramp aligned with +Z steps (-0.42 -> +0.82)
+		var ramp_b := StaticBody3D.new()
+		var rcs := CollisionShape3D.new()
+		var rbs := BoxShape3D.new(); rbs.size = Vector3(1.45, 0.10, 2.55)
+		rcs.shape = rbs
+		ramp_b.add_child(rcs)
+		ramp_b.position = Vector3(0.0, 0.22, dd * 0.5 + 1.05)
+		ramp_b.rotation.x = atan2(1.24, 2.2)
+		shed.add_child(ramp_b)
+		var foot_w: Vector3 = shed.transform * Vector3(0.0, 0.12, dd * 0.5 + 2.15)
+		var lip_w: Vector3 = shed.transform * Vector3(0.0, 0.92, dd * 0.2)
+		var in_dir := lip_w - foot_w; in_dir.y = 0.0
+		cps_tl.append({"foot": foot_w, "lip": lip_w, "in": lip_w + in_dir.normalized() * 1.3})
+		# Batched interior + hidden loot stash anchor
+		var ist := SurfaceTool.new(); ist.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if world.has_method("_st_box"):
+			world._st_box(ist, Vector3(-w * 0.28, 1.12, -dd * 0.22), Vector3(0.85, 0.56, 0.52), Color("#5c432d"))
+			world._st_box(ist, Vector3(w * 0.28, 1.02, -dd * 0.25), Vector3(0.64, 0.44, 0.48), Color("#4b3c2a"), 0.08)
+			world._st_box(ist, Vector3(0.0, 0.88, -dd * 0.30), Vector3(1.2, 0.04, 0.72), Color("#6a5c38"))
+		var imi := MeshInstance3D.new()
+		imi.name = "HouseInterior"
+		imi.mesh = ist.commit()
+		if world.has_method("_get_vc_mat"): imi.material_override = world._get_vc_mat()
+		imi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		imi.visibility_range_end = 18.0
+		shed.add_child(imi)
+		var sta := Node3D.new(); sta.name = "loot_stash_a_" + str(sh["id"])
+		sta.position = Vector3(-w * 0.26, 1.18, -dd * 0.20)
+		shed.add_child(sta)
+	world.set_meta("climb_points", cps_tl)
 	if ResourceLoader.exists("res://assets/models/props/boat_hull.glb"):
 		var hp: PackedScene = load("res://assets/models/props/boat_hull.glb")
 		var hull: Node3D = hp.instantiate()
@@ -280,9 +316,34 @@ void fragment(){
 		apparition.rotation.y = 0.5
 		root.add_child(apparition)
 
-	# --- boundary collision walls ---
-	_solid(root, Vector3(23.5, 1.0, 82.0), Vector3(1.0, 4.0, 40.0))
-	_solid(root, Vector3(14.0, 1.0, 99.5), Vector3(20.0, 4.0, 1.0))
-	_solid(root, Vector3(14.0, 1.0, 63.5), Vector3(20.0, 4.0, 1.0))
-	_solid(root, Vector3(21.5, 1.0, 92.0), Vector3(1.0, 4.0, 16.0))
-	print("TaLang built: pier, sheds, bridge, teak, graves, sala")
+	# --- Red Mound Tier-2 Summit (+2.85m) with enterable ruin house ---
+	var summit_st := SurfaceTool.new(); summit_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if world.has_method("_terrain_terrace") and world.has_method("_terrain_ramp"):
+		# West-Bank Hamlet low levee (+0.95m) linked to TaLang_bridge at z=74
+		world._terrain_terrace(root, summit_st, Vector3(-11.0, 0.25, 82.0), Vector3(14.0, 1.4, 30.0), "#4b5a42")
+		world._terrain_ramp(root, summit_st, Vector3(0.5, 0.02, 74.0), Vector3(-4.2, 0.95, 74.0), 2.8, "#6e5136")
+		world._terrain_ramp(root, summit_st, Vector3(-3.0, -0.42, 86.0), Vector3(-5.0, 0.95, 86.0), 2.8, "#5d4c3b")
+		if world.has_method("_shelter"):
+			world._shelter(Vector3(-12.5, 0.95, 72.5), 2.4, 1.8, 23, -PI * 0.5, 6, root)
+			world._shelter(Vector3(-12.5, 0.95, 83.0), 2.4, 1.8, 24, -PI * 0.5, 5, root)
+			world._shelter(Vector3(-12.5, 0.95, 92.5), 2.3, 1.7, 25, -PI * 0.5, 7, root)
+		# Red Mound Tier-2 Summit (+2.85m) + ramp from lower mound (+1.20m)
+		world._terrain_terrace(root, summit_st, Vector3(26.5, 1.25, 96.5), Vector3(11.0, 3.2, 13.0), "#743f29")
+		world._terrain_ramp(root, summit_st, Vector3(18.5, 1.20, 93.0), Vector3(22.5, 2.85, 93.0), 3.0, "#663925")
+		if world.has_method("_shelter"):
+			world._shelter(Vector3(27.5, 2.85, 97.0), 2.3, 1.7, 26, PI * 0.5, 7, root)
+		var smi := MeshInstance3D.new()
+		smi.name = "TaLang_ExpansionTerrain"
+		smi.mesh = summit_st.commit()
+		if world.has_method("_get_vc_mat"): smi.material_override = world._get_vc_mat()
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(smi)
+	world.set_meta("exp_beacon_talang_west", Vector3(-6.8, 0.95, 77.5))
+	world.set_meta("exp_totem_talang_mound", Vector3(24.0, 2.85, 91.5))
+
+	# --- boundary collision walls (expanded X:-20..42, Z:63.5..122) ---
+	_solid(root, Vector3(41.5, 1.5, 92.5), Vector3(1.0, 5.0, 58.0))
+	_solid(root, Vector3(11.0, 1.5, 121.5), Vector3(62.0, 5.0, 1.0))
+	_solid(root, Vector3(-11.0, 1.5, 63.5), Vector3(18.0, 5.0, 1.0))
+	_solid(root, Vector3(27.0, 1.5, 63.5), Vector3(28.0, 5.0, 1.0))
+	print("TaLang built: pier, enterable sheds, west hamlet, red mound summit, bridge, teak, graves, sala")

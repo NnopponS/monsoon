@@ -72,7 +72,7 @@ CHARS = {
     "fon": dict(
         bg="#293138", shirt="#526a73", collar="#e0cba0", accent="#9c4831",
         skin="#d6a988", skin_sh="#a37658", hair="#1b181b", hair_hi="#433840",
-        fw=36, jaw=149, brow_y=106, age=0, gender="f", hstyle="bob", extra="headset",
+        fw=37, jaw=152, brow_y=106, age=0, gender="f", hstyle="bob", extra="headset",
         label="FON · ฝน",
     ),
     "rit": dict(
@@ -286,19 +286,21 @@ def make_portrait(cid: str, c: dict) -> None:
         <circle cx="145" cy="115" r="2.2" fill="{IVORY}" fill-opacity="0.75"/>'''
     else:
         lid = "#2a1f1e" if c["gender"] == "f" else INK
+        lash = f'<path d="M101 113 L97 110 M155 113 L159 110" stroke="{lid}" stroke-width="1.8" stroke-linecap="round"/>' if c["gender"] == "f" else ""
         eyes = f'''<ellipse cx="110" cy="116" rx="7.5" ry="4.2" fill="{IVORY}" stroke="{INK}" stroke-width="2"/>
         <ellipse cx="146" cy="116" rx="7.5" ry="4.2" fill="{IVORY}" stroke="{INK}" stroke-width="2"/>
         <circle cx="111" cy="116" r="2.9" fill="{INK}"/>
         <circle cx="147" cy="116" r="2.9" fill="{INK}"/>
         <circle cx="112" cy="115" r="0.9" fill="{IVORY}"/>
         <circle cx="148" cy="115" r="0.9" fill="{IVORY}"/>
-        <path d="M101 114 Q110 109 119 114 M137 114 Q146 109 155 114" fill="none" stroke="{lid}" stroke-width="2.4" stroke-linecap="round"/>'''
+        <path d="M101 114 Q110 109 119 114 M137 114 Q146 109 155 114" fill="none" stroke="{lid}" stroke-width="2.4" stroke-linecap="round"/>{lash}'''
 
-    brow_tilt = -2 if cid in ("aom", "sek", "ek", "nop") else (1 if cid in ("khim", "mali", "chuen") else 0)
-    brows = f'''<path d="M98 {by-brow_tilt} Q110 {by-5} 121 {by+brow_tilt}" fill="none" stroke="{c['hair']}" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M135 {by+brow_tilt} Q146 {by-5} 158 {by-brow_tilt}" fill="none" stroke="{c['hair']}" stroke-width="3.6" stroke-linecap="round"/>'''
+    brow_tilt = -2 if cid in ("aom", "sek", "ek", "nop") else (1 if cid in ("khim", "mali", "chuen", "fon") else 0)
+    bw_stroke = "2.5" if c["gender"] == "f" else "3.6"
+    brows = f'''<path d="M98 {by-brow_tilt} Q110 {by-5} 121 {by+brow_tilt}" fill="none" stroke="{c['hair']}" stroke-width="{bw_stroke}" stroke-linecap="round"/>
+    <path d="M135 {by+brow_tilt} Q146 {by-5} 158 {by-brow_tilt}" fill="none" stroke="{c['hair']}" stroke-width="{bw_stroke}" stroke-linecap="round"/>'''
 
-    mouth_col = "#7a443c" if c["gender"] == "f" else "#7d4f41"
+    mouth_col = "#964d47" if c["gender"] == "f" else "#7d4f41"
     if is_ghost:
         mouth = f'<path d="M120 142 Q128 139 136 142 Q128 148 120 142 Z" fill="{DEEP}"/>'
     elif cid in ("mali", "chuen", "yaem"):

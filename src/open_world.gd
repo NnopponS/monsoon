@@ -34,7 +34,15 @@ var _lore_glints: Dictionary = {}
 var _echo_ring: MeshInstance3D = null
 var _krahang: Node3D = null
 var _guardian: Node3D = null
+var _hill_preta: Node3D = null
 var _motes: GPUParticles3D = null
+var _stash_glints: Dictionary = {}
+var _stash_nodes: Dictionary = {}
+var _beacon_lights: Dictionary = {}
+var _beacon_nodes: Dictionary = {}
+var _totem_nodes: Dictionary = {}
+var _totem_embers: Dictionary = {}
+var _hill_preta_seen := false
 
 
 func setup(game) -> void:
@@ -45,6 +53,9 @@ func setup(game) -> void:
 			break
 	_spawn_lore_notes()
 	_spawn_supply_stations()
+	_spawn_house_stashes()
+	_spawn_sanctuary_beacons()
+	_spawn_cursed_totems()
 	_spawn_phi_khomot_decoys()
 	_spawn_extra_canon_spirits()
 	_setup_ambient_motes()
@@ -202,6 +213,182 @@ func _spawn_extra_canon_spirits() -> void:
 		_guardian.position = Vector3(0.0, -0.36, 37.1)
 		_guardian.visible = false
 		host.world.add_child(_guardian)
+	if ResourceLoader.exists("res://assets/models/enemies/ghosts/g02_preta.glb"):
+		_hill_preta = (load("res://assets/models/enemies/ghosts/g02_preta.glb") as PackedScene).instantiate()
+		_hill_preta.name = "hill_preta"
+		_hill_preta.position = Vector3(-37.5, 2.75, -1.5)
+		_hill_preta.rotation.y = 0.65
+		_hill_preta.visible = false
+		host.world.add_child(_hill_preta)
+
+
+func _spawn_house_stashes() -> void:
+	if host == null or host.world == null:
+		return
+	var anchors: Array = host.world.find_children("loot_stash_*", "Node3D", true, false)
+	var extra_spots := [
+		Vector3(-12.2, 0.92, -3.4), # Mali backroom shelf
+		Vector3(7.4, 0.45, 47.0),   # Temple stupa niche
+		Vector3(14.8, 0.55, 52.8),  # School teacher's desk
+	]
+	var chest_mat := StandardMaterial3D.new()
+	chest_mat.albedo_color = Color("#5a3e28")
+	chest_mat.roughness = 0.85
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = Color("#c89844")
+	band_mat.metallic = 0.55
+	band_mat.roughness = 0.45
+	var cursed_mat := StandardMaterial3D.new()
+	cursed_mat.albedo_color = Color("#6e2922")
+	cursed_mat.roughness = 0.88
+	var glint_mat := StandardMaterial3D.new()
+	glint_mat.albedo_color = Color("#ffd166")
+	glint_mat.emission_enabled = true
+	glint_mat.emission = Color("#ffbd44")
+	glint_mat.emission_energy_multiplier = 1.9
+
+	var positions: Array[Vector3] = []
+	for a in anchors:
+		if a is Node3D and is_instance_valid(a):
+			positions.append((a as Node3D).global_position)
+	for ep in extra_spots:
+		positions.append(ep)
+
+	for i in positions.size():
+		var sid := "stash_%02d" % i
+		var cursed := (i % 4 == 3)
+		var holder := Node3D.new()
+		holder.name = sid
+		holder.position = positions[i]
+		holder.set_meta("stash_idx", i)
+		holder.set_meta("cursed", cursed)
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(0.42, 0.24, 0.30)
+		body.mesh = bm
+		body.material_override = cursed_mat if cursed else chest_mat
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(body)
+		var strap := MeshInstance3D.new()
+		var sm := BoxMesh.new(); sm.size = Vector3(0.44, 0.06, 0.32)
+		strap.mesh = sm
+		strap.material_override = band_mat
+		strap.position.y = 0.05
+		strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(strap)
+		var glint := MeshInstance3D.new()
+		var gm := SphereMesh.new(); gm.radius = 0.042; gm.height = 0.084
+		glint.mesh = gm
+		glint.material_override = glint_mat.duplicate()
+		glint.position = Vector3(0.0, 0.24, 0.0)
+		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(glint)
+		host.world.add_child(holder)
+		host.marks[sid] = holder
+		_stash_nodes[sid] = holder
+		_stash_glints[sid] = glint
+
+
+func _spawn_sanctuary_beacons() -> void:
+	if host == null or host.world == null:
+		return
+	var defs := [
+		["lamp_gen_west_hill", "exp_beacon_west_hill", Vector3(-33.8, 2.75, 7.2)],
+		["lamp_gen_east_levee", "exp_beacon_east_levee", Vector3(36.8, 1.85, 24.5)],
+		["lamp_gen_north_hill", "exp_beacon_north_hill", Vector3(22.2, 2.10, -26.8)],
+		["lamp_gen_temple_hill", "exp_beacon_temple_hill", Vector3(-9.5, 2.15, 44.8)],
+		["lamp_gen_talang_west", "exp_beacon_talang_west", Vector3(-6.8, 0.95, 77.5)],
+	]
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color("#3b4444"); pole_mat.roughness = 0.72; pole_mat.metallic = 0.45
+	var gen_mat := StandardMaterial3D.new()
+	gen_mat.albedo_color = Color("#7d4029"); gen_mat.roughness = 0.78
+	var bulb_mat := StandardMaterial3D.new()
+	bulb_mat.albedo_color = Color("#ffe088"); bulb_mat.emission_enabled = true; bulb_mat.emission = Color("#ffb64c"); bulb_mat.emission_energy_multiplier = 2.0
+	for d in defs:
+		var bid := str(d[0])
+		var pos: Vector3 = host.world.get_meta(str(d[1]), d[2])
+		var node := Node3D.new()
+		node.name = bid
+		node.position = pos
+		var gen := MeshInstance3D.new()
+		var gm := BoxMesh.new(); gm.size = Vector3(0.58, 0.56, 0.44)
+		gen.mesh = gm; gen.position.y = 0.28; gen.material_override = gen_mat
+		gen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(gen)
+		var pole := MeshInstance3D.new()
+		var pm := CylinderMesh.new(); pm.top_radius = 0.05; pm.bottom_radius = 0.07; pm.height = 3.2; pm.radial_segments = 8
+		pole.mesh = pm; pole.position.y = 1.6; pole.material_override = pole_mat
+		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(pole)
+		var head := MeshInstance3D.new()
+		var hm := BoxMesh.new(); hm.size = Vector3(0.38, 0.22, 0.22)
+		head.mesh = hm; head.position.y = 3.15; head.material_override = bulb_mat.duplicate()
+		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(head)
+		var ol := OmniLight3D.new()
+		ol.name = "BeaconGlow"
+		ol.light_color = Color("#ffbf6a")
+		ol.omni_range = 16.0
+		ol.omni_attenuation = 1.15
+		ol.shadow_enabled = false
+		ol.position.y = 3.0
+		ol.light_energy = 2.4 if (host.rpg != null and host.rpg.lit_beacons.has(bid)) else 0.0
+		node.add_child(ol)
+		host.world.add_child(node)
+		host.marks[bid] = node
+		_beacon_nodes[bid] = node
+		_beacon_lights[bid] = ol
+
+
+func _spawn_cursed_totems() -> void:
+	if host == null or host.world == null:
+		return
+	var defs := [
+		["totem_west_orchard", "exp_totem_west_orchard", Vector3(-26.2, 1.35, 23.0), "g04"],
+		["totem_east_basin", "exp_totem_east_basin", Vector3(24.8, -0.92, 31.2), "g01"],
+		["totem_north_bank", "exp_totem_north_bank", Vector3(-14.2, 0.85, -31.0), "g05"],
+		["totem_temple_ridge", "exp_totem_temple_ridge", Vector3(-14.5, 2.15, 55.8), "g02"],
+		["totem_talang_mound", "exp_totem_talang_mound", Vector3(24.0, 2.85, 91.5), "g08"],
+	]
+	var stake_mat := StandardMaterial3D.new()
+	stake_mat.albedo_color = Color("#2c2422"); stake_mat.roughness = 0.94
+	var cloth_mat := StandardMaterial3D.new()
+	cloth_mat.albedo_color = Color("#7e261f"); cloth_mat.roughness = 0.88
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.albedo_color = Color("#ff5b3b"); ember_mat.emission_enabled = true; ember_mat.emission = Color("#d93622"); ember_mat.emission_energy_multiplier = 2.2
+	for d in defs:
+		var tid := str(d[0])
+		var pos: Vector3 = host.world.get_meta(str(d[1]), d[2])
+		var node := Node3D.new()
+		node.name = tid
+		node.position = pos
+		node.set_meta("bestiary", str(d[3]))
+		var stake := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.05; cm.bottom_radius = 0.11; cm.height = 1.95; cm.radial_segments = 7
+		stake.mesh = cm; stake.position.y = 0.95; stake.rotation.z = 0.09; stake.material_override = stake_mat
+		stake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(stake)
+		var bar := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(0.68, 0.10, 0.08)
+		bar.mesh = bm; bar.position.y = 1.48; bar.rotation.z = -0.14; bar.material_override = stake_mat
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(bar)
+		var rib := MeshInstance3D.new()
+		var rm := BoxMesh.new(); rm.size = Vector3(0.14, 0.72, 0.03)
+		rib.mesh = rm; rib.position = Vector3(0.22, 1.12, 0.05); rib.material_override = cloth_mat
+		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(rib)
+		var ember := MeshInstance3D.new()
+		var sm := SphereMesh.new(); sm.radius = 0.09; sm.height = 0.18
+		ember.mesh = sm; ember.position = Vector3(0.0, 1.72, 0.08); ember.material_override = ember_mat
+		ember.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(ember)
+		if host.rpg != null and host.rpg.purged_totems.has(tid):
+			node.visible = false
+		host.world.add_child(node)
+		host.marks[tid] = node
+		_totem_nodes[tid] = node
+		_totem_embers[tid] = ember
 
 
 func spawn_ward_visual(pos: Vector3, radius: float) -> void:
@@ -269,16 +456,65 @@ func tick(dt: float) -> void:
 		w.position = bp + Vector3(sin(host.elapsed * 0.6 + ph) * 1.1, sin(host.elapsed * 1.4 + ph) * 0.22, cos(host.elapsed * 0.5 + ph) * 0.9)
 		if host.p and w.global_position.distance_to(host.p.global_position) < 9.0:
 			host.rpg.discover_bestiary("g03", host)
-	# G05 Krahang glides over eastern paddies during heavy rain / storm nights
+	# G05 Krahang glides over eastern paddies & East Sunken Basin/Watchtower during storms or east exploration
 	if _krahang != null and is_instance_valid(_krahang):
-		var storm: bool = str(current_weather()["id"]) in ["heavy_rain", "storm_night"]
+		var east_visit: bool = host.p != null and host.p.global_position.x > 18.0
+		var storm: bool = str(current_weather()["id"]) in ["heavy_rain", "storm_night"] or east_visit
 		_krahang.visible = storm
 		if storm:
 			var kt: float = host.elapsed * 0.25
-			_krahang.position = Vector3(18.0 + sin(kt) * 8.0, 5.2 + sin(kt * 2.3) * 0.65, 34.0 + cos(kt * 0.7) * 9.0)
+			var cx: float = 28.0 if east_visit else 18.0
+			_krahang.position = Vector3(cx + sin(kt) * 9.0, 5.4 + sin(kt * 2.3) * 0.65, 24.0 + cos(kt * 0.7) * 11.0)
 			_krahang.rotation.y = kt + PI * 0.5
-			if host.p and (_krahang.global_position.distance_to(host.p.global_position) < 22.0 or host.rpg.echo_pulse_t > 0.0):
+			if host.p and (_krahang.global_position.distance_to(host.p.global_position) < 24.0 or host.rpg.echo_pulse_t > 0.0):
 				host.rpg.discover_bestiary("g05", host)
+	# Hillside Preta silhouette on West Hilltop
+	if _hill_preta != null and is_instance_valid(_hill_preta) and not _hill_preta_seen and host.p != null:
+		var pd_hp: float = _hill_preta.global_position.distance_to(host.p.global_position)
+		_hill_preta.visible = (host.p.global_position.x < -22.0 and pd_hp < 22.0)
+		if _hill_preta.visible and pd_hp < 7.5:
+			_hill_preta_seen = true
+			_hill_preta.visible = false
+			host.rpg.discover_bestiary("g02", host)
+			if host.horror: host.horror.jumpscare(0.45, "sting")
+			host.ui.say(host.t("เงาผีร่างสูงยืนมองมาจากยอดเนินตะวันตก — วูบเดียวก็หายไปกับม่านฝน", "A gaunt silhouette watched from West Hilltop — gone in the blink of the rain."))
+	# Hidden house stash glint pulse (brighter during Echo Trace or lantern high-beam)
+	var boost_glint: bool = float(host.rpg.echo_pulse_t) > 0.0 or bool(host.rpg.lantern_high_beam)
+	for sid in _stash_glints:
+		var sg: MeshInstance3D = _stash_glints[sid]
+		if not is_instance_valid(sg): continue
+		var opened: bool = host.rpg.looted_stashes.has(sid)
+		sg.visible = not opened
+		if not opened:
+			sg.position.y = 0.24 + 0.04 * sin(host.elapsed * (5.2 if boost_glint else 2.2) + float(absi(sid.hash()) % 9))
+			var smat := sg.material_override as StandardMaterial3D
+			if smat != null:
+				smat.emission_energy_multiplier = 3.6 if boost_glint else 1.5
+	# Sanctuary Floodlight Beacon safe aura (drain dread, restore stamina, repel ghost)
+	for bid in _beacon_lights:
+		var bl: OmniLight3D = _beacon_lights[bid]
+		var bn: Node3D = _beacon_nodes.get(bid, null) as Node3D
+		if not is_instance_valid(bl) or not is_instance_valid(bn): continue
+		var is_lit: bool = host.rpg.lit_beacons.has(bid)
+		bl.light_energy = (2.35 + 0.15 * sin(host.elapsed * 9.0)) if is_lit else 0.0
+		if is_lit and host.p != null and bn.global_position.distance_to(host.p.global_position) <= 8.0:
+			if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.18 * dt)
+			host.stamina = minf(float(host.stamina_max), float(host.stamina) + 14.0 * dt)
+		if is_lit and host.actors.has("ghost") and is_instance_valid(host.actors.ghost) and host.actors.ghost.visible:
+			var g_to: Vector3 = host.actors.ghost.global_position - bn.global_position
+			g_to.y = 0.0
+			if g_to.length() > 0.05 and g_to.length() < 7.0:
+				host.actors.ghost.global_position += g_to.normalized() * 3.0 * dt
+	# Cursed Totem ember pulse
+	for tid in _totem_embers:
+		var te: MeshInstance3D = _totem_embers[tid]
+		var tn: Node3D = _totem_nodes.get(tid, null) as Node3D
+		var purged: bool = host.rpg.purged_totems.has(tid)
+		if is_instance_valid(tn) and tn.visible == purged:
+			tn.visible = not purged
+		if is_instance_valid(te) and not purged:
+			var ts := 0.85 + 0.25 * sin(host.elapsed * 4.5 + float(absi(tid.hash()) % 7))
+			te.scale = Vector3.ONE * ts
 	# G07 Mae Ya Nang shimmers softly behind the tended Crossroads Shrine
 	if _guardian != null and is_instance_valid(_guardian):
 		var tended: bool = int(host.get_meta("offerings_placed", 0)) >= 3
@@ -333,7 +569,139 @@ func label_for_interact(id: String) -> String:
 	for st in SUPPLY_STATIONS:
 		if st["id"] == id:
 			return host.t(st["th"], st["en"])
+	if id.begins_with("stash_"):
+		return host.t("ค้นของซ่อนในบ้าน", "Search hidden stash")
+	if id.begins_with("lamp_gen_"):
+		var lit: bool = host != null and host.rpg != null and host.rpg.lit_beacons.has(id)
+		return host.t("ไฟสปอตไลต์กันภัย (จุดแล้ว)" if lit else "จุดไฟสปอตไลต์กันภัย", "Sanctuary beacon (Lit)" if lit else "Ignite sanctuary floodlight")
+	if id.begins_with("totem_"):
+		return host.t("ปลด/ทำลายเสาอาคม", "Unbind cursed totem")
 	return ""
+
+
+func _open_stash(sid: String) -> bool:
+	if host == null or host.rpg == null or not _stash_nodes.has(sid):
+		return false
+	if host.rpg.looted_stashes.has(sid):
+		host.ui.say(host.t("กล่องนี้ค้นหมดแล้ว", "This stash is already empty."))
+		return false
+	var sn: Node3D = _stash_nodes[sid]
+	var idx: int = int(sn.get_meta("stash_idx", 0))
+	var cursed: bool = bool(sn.get_meta("cursed", false))
+	host.rpg.looted_stashes[sid] = true
+	if _stash_glints.has(sid) and is_instance_valid(_stash_glints[sid]):
+		(_stash_glints[sid] as Node3D).visible = false
+	var mult := 2 if cursed else 1
+	var loot_th := ""
+	var loot_en := ""
+	match idx % 6:
+		0:
+			host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 1 * mult)
+			host.rpg.lamp_oil_unit = mini(8, host.rpg.lamp_oil_unit + 1)
+			loot_th = "ถ่าน AA +%d · น้ำมัน +1" % mult; loot_en = "+%d AA Battery · +1 Oil" % mult
+		1:
+			host.rpg.sacred_thread = mini(host.rpg.max_resource_cap(8), host.rpg.sacred_thread + 1 * mult)
+			host.rpg.copper_wire = mini(host.rpg.max_resource_cap(8), host.rpg.copper_wire + 1)
+			loot_th = "สายสิญจน์ +%d · ทองแดง +1" % mult; loot_en = "+%d Thread · +1 Copper" % mult
+		2:
+			host.rpg.herbs_stock = mini(10, host.rpg.herbs_stock + 1 * mult)
+			host.rpg.lamp_oil = minf(100.0, host.rpg.lamp_oil + 25.0 * mult)
+			loot_th = "สมุนไพร +%d · น้ำมันตะเกียง +%d%%" % [mult, 25 * mult]; loot_en = "+%d Herbs · +%d%% Oil" % [mult, 25 * mult]
+		3:
+			host.rpg.relic_count += 1
+			host.inv.trust = mini(8, host.inv.trust + 1)
+			host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 2)
+			host.rpg.sacred_thread = mini(host.rpg.max_resource_cap(8), host.rpg.sacred_thread + 2)
+			loot_th = "เครื่องรางทองเหลือง +1! (ถ่าน/สายสิญจน์ x2)"; loot_en = "+1 Brass Spirit Relic! (x2 Supplies)"
+		4:
+			if not host.ui.inv_items.has("item_flare_c"):
+				host.ui.add_inventory("item_flare_c", host.t("ลูกพลุสีแดง", "Red Flare Shell"))
+				loot_th = "ลูกพลุสีแดง +1!"; loot_en = "+1 Red Flare Shell!"
+			else:
+				host.rpg.copper_wire = mini(host.rpg.max_resource_cap(8), host.rpg.copper_wire + 2)
+				loot_th = "ทองแดง +2"; loot_en = "+2 Copper Wire"
+		_:
+			host.rpg.herbs_stock = mini(10, host.rpg.herbs_stock + 1 * mult)
+			host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 1)
+			loot_th = "สมุนไพร +%d · ถ่าน +1" % mult; loot_en = "+%d Herbs · +1 Battery" % mult
+	var xp_amt := 60 if cursed else 28
+	if cursed:
+		if host.horror:
+			host.horror.dread = minf(1.0, float(host.horror.dread) + 0.12)
+			host.horror.jumpscare(0.28, "sting2")
+		var pool := ["g01", "g02", "g03", "g04", "g05", "g08"]
+		host.rpg.discover_bestiary(pool[idx % pool.size()], host)
+		host.ui.say(host.t("กล่องต้องสาป! ไอเย็นพุ่งใส่หน้า — แต่ได้ของคุ้ม: " + loot_th, "Cursed stash! Cold breath bursts out — double haul: " + loot_en))
+	else:
+		host.ui.say(host.t("พบของซ่อนในบ้าน: " + loot_th, "Found hidden stash: " + loot_en))
+	host.rpg.add_xp(xp_amt, host, host.t("ของซ่อน", "Hidden Stash"))
+	if host.ambience and host.ambience.has_method("play_sfx"):
+		host.ambience.play_sfx("res://assets/audio/pickup_item.ogg", -6.0, 0.06, 0.05)
+	if host.get("rpg_ui") != null and host.rpg_ui.has_method("show_toast"):
+		host.rpg_ui.show_toast(host.t(("ของต้องสาป! " if cursed else "ได้ของซ่อน: ") + loot_th, ("CURSED! " if cursed else "STASH: ") + loot_en), "loot")
+	if host.has_method("save_game"):
+		host.save_game()
+	return true
+
+
+func _ignite_beacon(bid: String) -> bool:
+	if host == null or host.rpg == null or not _beacon_lights.has(bid):
+		return false
+	if host.rpg.lit_beacons.has(bid):
+		if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.15)
+		host.stamina = float(host.stamina_max)
+		host.ui.say(host.t("แสงไฟอุ่นยังส่องสว่างอยู่ — พักหายใจได้ชั่วครู่", "The floodlight burns steady — safe to catch your breath."))
+		return true
+	host.rpg.lit_beacons[bid] = true
+	(_beacon_lights[bid] as OmniLight3D).light_energy = 2.4
+	host.inv.trust = mini(8, host.inv.trust + 1)
+	if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.20)
+	host.rpg.add_xp(45, host, host.t("จุดไฟกันภัย", "Beacon Lit"))
+	if host.ambience and host.ambience.has_method("play_sfx"):
+		host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -5.0, 0.04, 0.08)
+	host.ui.say(host.t("จุดสปอตไลต์กันภัยสำเร็จ! รัศมี 8 ม. ขับไล่ความหวาดผวาและเงาร้าย (%d/5)" % host.rpg.lit_beacons.size(), "Sanctuary floodlight ignited! Safe 8m zone calms dread & repels ghosts (%d/5)" % host.rpg.lit_beacons.size()))
+	if host.has_method("save_game"):
+		host.save_game()
+	return true
+
+
+func _purge_totem(tid: String, smashed: bool = false) -> bool:
+	if host == null or host.rpg == null or not _totem_nodes.has(tid):
+		return false
+	if host.rpg.purged_totems.has(tid):
+		return false
+	host.rpg.purged_totems[tid] = true
+	var tn: Node3D = _totem_nodes[tid]
+	tn.visible = false
+	var gid := str(tn.get_meta("bestiary", "g08"))
+	host.rpg.discover_bestiary(gid, host)
+	host.rpg.sacred_thread = mini(host.rpg.max_resource_cap(8), host.rpg.sacred_thread + 1)
+	host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 1)
+	if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.25)
+	host.rpg.add_xp(65, host, host.t("ปลดเสาอาคม", "Totem Purged"))
+	if host.ambience and host.ambience.has_method("play_sfx"):
+		host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -4.0, 0.05, 0.06)
+		if smashed:
+			host.ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -5.0, 0.06, 0.04)
+	host.ui.say(host.t(("ฟาดเสาอาคมแตกกระจาย! " if smashed else "คลายปมเสาอาคมสำเร็จ! ") + "ความหวาดผวาลดฮวบ (+1 สายสิญจน์/ถ่าน, %d/5)" % host.rpg.purged_totems.size(), ("Shattered the cursed totem! " if smashed else "Unbound the cursed totem! ") + "Dread fades (+1 Thread/Battery, %d/5)" % host.rpg.purged_totems.size()))
+	if host.has_method("save_game"):
+		host.save_game()
+	return true
+
+
+func try_smash_totem(pos: Vector3, fwd: Vector3, rng: float) -> bool:
+	for tid in _totem_nodes:
+		if host.rpg != null and host.rpg.purged_totems.has(tid):
+			continue
+		var tn: Node3D = _totem_nodes[tid]
+		if not is_instance_valid(tn) or not tn.visible:
+			continue
+		var toc: Vector3 = tn.global_position - pos
+		toc.y = 0.0
+		var dc := toc.length()
+		if dc < rng + 0.5 and (dc < 1.2 or fwd.dot(toc.normalized()) > 0.25):
+			return _purge_totem(tid, true)
+	return false
 
 
 func try_interact(id: String) -> bool:
@@ -345,4 +713,10 @@ func try_interact(id: String) -> bool:
 	for st in SUPPLY_STATIONS:
 		if st["id"] == id:
 			return host.rpg.resupply_at(id, host)
+	if id.begins_with("stash_"):
+		return _open_stash(id)
+	if id.begins_with("lamp_gen_"):
+		return _ignite_beacon(id)
+	if id.begins_with("totem_"):
+		return _purge_totem(id, false)
 	return false

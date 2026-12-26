@@ -18,6 +18,8 @@ var deadzone := 0.15
 func _ready():
 	collision_layer = 2
 	collision_mask = 1
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.28
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.74
@@ -112,15 +114,23 @@ func is_evading() -> bool:
 
 func _detect_surface() -> String:
 	var gp := global_position
+	if gp.y < -0.58:
+		return "water"
 	if gp.y < -0.18:
 		return "water"
-	if gp.y > 0.45:
-		return "wood"
 	if gp.x > -8.5 and gp.x < 8.5 and gp.z > -15.5 and gp.z < 13.8:
 		return "wood"
 	if gp.x < -8.0 and gp.x > -16.8 and gp.z < -0.2 and gp.z > -5.6:
 		return "wood"
 	if gp.z > 64.0 and gp.x > 2.0 and gp.x < 11.8:
+		return "wood"
+	if gp.z < -14.0 and gp.z > -24.0 and (absf(gp.x + 5.5) < 1.6 or absf(gp.x - 6.5) < 1.6):
+		return "wood"
+	if gp.x > 16.0 and gp.x < 34.0 and gp.z > 20.0 and gp.z < 26.0 and gp.y > 0.25:
+		return "wood"
+	if absf(gp.x) > 16.0 and gp.y > 0.6:
+		return "mud"
+	if gp.y > 0.45:
 		return "wood"
 	return "mud"
 
