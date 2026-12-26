@@ -148,6 +148,8 @@ const CRAFT_RECIPES := [
 	{"id": "lantern_refill", "th": "เติมน้ำมันตะเกียง", "en": "Refill Storm Lantern", "desc_th": "เติมน้ำมันตะเกียง +50% จากน้ำมันหล่อลื่น/สำรอง", "desc_en": "Restores +50% lantern oil from reserve oil.", "cost": {"lamp_oil_unit": 1}},
 	{"id": "shrine_offering", "th": "เครื่องไหว้ศาลเพียงตา", "en": "Shrine Offering Bundle", "desc_th": "ใช้ไหว้ศาลเพื่อเพิ่มความไว้ใจทีม +1 และเปิดทาง E5", "desc_en": "Place at the shrine for +1 Trust and E5 care progress.", "cost": {"sacred_thread": 1, "herbs_stock": 1}},
 	{"id": "flare_shell", "th": "ลูกพลุสัญญาณ (แดง)", "en": "Red Flare Shell", "desc_th": "ผสมน้ำมันสำรองกับลวดทองแดงเพื่อสร้างลูกพลุกันผี +1 นัด", "desc_en": "Craft 1 extra red flare shell from oil and copper wire.", "cost": {"lamp_oil_unit": 1, "copper_wire": 1}},
+	{"id": "incense_decoy", "th": "ธูปล่อวิญญาณ", "en": "Incense Decoy", "desc_th": "ธูปหอมล่อผีให้เบี่ยงทางไปจุดอื่นนาน 12 วินาที", "desc_en": "Lures nearby spirits away from doorways for 12s.", "cost": {"sacred_thread": 1, "herbs_stock": 1}},
+	{"id": "blessed_oil", "th": "น้ำมันปลุกเสกทาอาวุธ", "en": "Blessed Weapon Oil", "desc_th": "เคลือบอาวุธระยะประชิดแรงขึ้น +45% นาน 30 วินาที", "desc_en": "Coats melee weapons in ward oil (+45% stability dmg, 30s).", "cost": {"lamp_oil_unit": 1, "sacred_thread": 1}},
 ]
 
 const COMMAND_ORDERS := [
@@ -182,8 +184,13 @@ var herbs_stock := 2
 var tool_cd := {"tape": 0.0, "bell": 0.0, "lantern": 0.0, "thread": 0.0}
 var resupply_cd := 0.0
 var echo_pulse_t := 0.0
+var blessed_weapon_t := 0.0
+var survey_reveal_t := 0.0
+var brightness_mult := 1.0
 
 var unlocked_skills: Dictionary = {}  # skill_id -> true
+var unlocked_upgrades: Dictionary = {}
+var seen_hints: Dictionary = {}
 var member_trust: Dictionary = {"ton": 65, "khim": 58, "aom": 42, "ek": 48}
 var member_order: Dictionary = {"khim": "follow", "aom": "follow", "ek": "follow"}
 var discovered_districts: Dictionary = {"market": true}
@@ -349,6 +356,15 @@ func spirit_damage_mult() -> float:
 	return m
 
 
+func mark_hint_once(hid: String, host, msg: String) -> bool:
+	if seen_hints.has(hid):
+		return false
+	seen_hints[hid] = true
+	if host != null and host.get("rpg_ui") != null and host.rpg_ui.has_method("show_toast"):
+		host.rpg_ui.show_toast(msg, "district")
+	return true
+
+
 func tick(dt: float, host) -> void:
 	for k in tool_cd:
 		if float(tool_cd[k]) > 0.0:
@@ -357,9 +373,13 @@ func tick(dt: float, host) -> void:
 		resupply_cd = maxf(0.0, resupply_cd - dt)
 	if echo_pulse_t > 0.0:
 		echo_pulse_t = maxf(0.0, echo_pulse_t - dt)
+	if blessed_weapon_t > 0.0:
+		blessed_weapon_t = maxf(0.0, blessed_weapon_t - dt)
+	if survey_reveal_t > 0.0:
+		survey_reveal_t = maxf(0.0, survey_reveal_t - dt)
 	# High-beam lantern drains oil slowly and calms/slows ghosts in sight
 	if lantern_high_beam and host != null and not host.ui.modal and host.canon == null:
-		var drain := 2.4 * (0.65 if has_skill_id("aom_stf_1") else 1.0)
+		var drain := 2.4 * (0.65 if has_skill_id("aom_stf_1") else 1.0) * (0.70 if unlocked_upgrades.has("upg_lantern") else 1.0)
 		lamp_oil = maxf(0.0, lamp_oil - drain * dt)
 		if lamp_oil <= 0.0:
 			lantern_high_beam = false
@@ -367,12 +387,12 @@ func tick(dt: float, host) -> void:
 				host.ui.say(host.t("น้ำมันตะเกียงหมด — กดเติมที่กระเป๋าหรือจุดเสบียง", "Lamp oil depleted — refill in Dossier [I] or at a village supply."))
 		elif has_skill_id("aom_lant_3") and host.horror:
 			host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.06 * dt)
-	# Sync player's actual SpotLight3D intensity with high-beam toggle
+	# Sync player's actual SpotLight3D range/angle with high-beam toggle (+ lantern upgrade)
 	if host != null and host.p != null and is_instance_valid(host.p._lantern):
 		var lamp: SpotLight3D = host.p._lantern
-		lamp.spot_range = (24.0 if has_skill_id("aom_lant_2") else 20.0) if lantern_high_beam else 11.0
+		var upg_bonus := 4.0 if unlocked_upgrades.has("upg_lantern") else 0.0
+		lamp.spot_range = ((24.0 if has_skill_id("aom_lant_2") else 20.0) + upg_bonus) if lantern_high_beam else 11.0
 		lamp.spot_angle = 36.0 if lantern_high_beam else 42.0
-		lamp.light_energy = 3.2 if lantern_high_beam else 1.6
 	# Passive Khim triage (Village Medic Tier 3)
 	if has_skill_id("khim_med_3") and host != null and not host.downed and host.hp < host.hp_max * 0.6:
 		host.hp = minf(host.hp_max, host.hp + 1.8 * dt)
@@ -392,6 +412,10 @@ func select_tool(tool_id: String, host = null) -> bool:
 func use_active_tool(host) -> Dictionary:
 	if host == null or host.inv.stage == "fight":
 		return {"ok": false, "reason": "blocked"}
+	if host.get("haunt_director") != null and host.haunt_director.phi_am_active:
+		host.haunt_director.break_phi_am()
+		return {"ok": true, "tool": "wake"}
+	# Quick-deploy carried incense decoy if standing near an active threat
 	var cd := float(tool_cd.get(active_tool, 0.0))
 	if cd > 0.0:
 		return {"ok": false, "reason": "cooldown"}
@@ -415,6 +439,16 @@ func use_active_tool(host) -> Dictionary:
 					host.rush_clock = 4.0 + (2.0 if has_skill_id("ton_echo_2") else 0.0)
 					staggered = true
 					discover_bestiary("g01", host)
+			if host.get("haunt_director") != null:
+				if host.haunt_director.expose_near(host.p.global_position, radius, "tape", host) > 0:
+					staggered = true
+			# Record echo-trace bonus clue near 4 side-quest sites
+			if host.marks != null:
+				for sqk in ["q_shadow", "q_paddy", "q_kiln", "q_observatory"]:
+					if host.marks.has(sqk) and not host.has_meta("echo_sq_" + sqk):
+						var sqm := host.marks[sqk] as Node3D
+						if is_instance_valid(sqm) and sqm.global_position.distance_to(host.p.global_position) <= 12.0:
+							host.set_meta("echo_sq_" + sqk, true)
 			var stash_hits := 0
 			if host.marks != null:
 				for mk in host.marks:
@@ -425,8 +459,8 @@ func use_active_tool(host) -> Dictionary:
 							stash_hits += 1
 			if host.ambience:
 				host.ambience.play_event("res://assets/audio/radio_static.ogg", -11.0)
-			var base_th := "เครื่องอัดเล่นเสียงย้อน! พื้นที่รอบตัวสะท้อนร่องรอยออกมา" if not staggered else "เสียงย้อนทำให้ผีริมน้ำชะงัก!"
-			var base_en := "Echo Trace played! Nearby acoustic residue resonates." if not staggered else "Echo Trace disrupts the waiting spirit!"
+			var base_th := "เครื่องอัดเล่นเสียงย้อน! พื้นที่รอบตัวสะท้อนร่องรอยออกมา" if not staggered else "เสียงย้อนทำให้ผีริมน้ำชะงักและเปิดจุดอ่อน!"
+			var base_en := "Echo Trace played! Nearby acoustic residue resonates." if not staggered else "Echo Trace disrupts and EXPOSES the spirit!"
 			if stash_hits > 0:
 				base_th += " (พบสัญญาณของซ่อน %d จุดในระยะ!)" % stash_hits
 				base_en += " (Echo pings %d hidden stash(es) nearby!)" % stash_hits
@@ -446,9 +480,14 @@ func use_active_tool(host) -> Dictionary:
 					host.rush_state = 0
 					pushed = true
 					discover_bestiary("g02", host)
+			if host.get("haunt_director") != null:
+				if host.haunt_director.expose_near(host.p.global_position, range_m, "bell", host) > 0:
+					pushed = true
+			if host.get("party_ai") != null and host.party_ai.has_method("clear_panic"):
+				host.party_ai.clear_panic()
 			if has_skill_id("khim_bell_2") and host.horror:
 				host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.12)
-			host.ui.say(host.t("ขิมสั่นกระดิ่งทองเหลือง — เสียงใสก้องตัดความมืด" if not pushed else "เสียงกระดิ่งผลักเงาร้ายถอยห่าง!", "Brass bell chimes cleanly through the rain." if not pushed else "The bell chime forces the spirit back!"))
+			host.ui.say(host.t("ขิมสั่นกระดิ่งทองเหลือง — เสียงใสก้องตัดความมืด" if not pushed else "เสียงกระดิ่งผลักเงาร้ายถอยห่างและเปิดจุดอ่อน!", "Brass bell chimes cleanly through the rain." if not pushed else "The bell chime forces the spirit back and exposes it!"))
 			return {"ok": true, "tool": "bell", "pushed": pushed}
 		"lantern":
 			if not lantern_high_beam and lamp_oil <= 2.0:
@@ -461,6 +500,8 @@ func use_active_tool(host) -> Dictionary:
 				if d < 8.5:
 					discover_bestiary("g04", host)
 					host.ui.say(host.t("แสงตะเกียงสาดจับเงาไว้!", "The focused beam catches the shadow!"))
+			if lantern_high_beam and host.get("haunt_director") != null:
+				host.haunt_director.expose_near(host.p.global_position, 14.0, "lantern", host)
 			return {"ok": true, "tool": "lantern", "on": lantern_high_beam}
 		"thread":
 			if sacred_thread <= 0 and not host.ui.inv_items.has("item_ward"):
@@ -477,6 +518,8 @@ func use_active_tool(host) -> Dictionary:
 				host.ward_positions.append(spot)
 				if host.get("open_world") != null and host.open_world.has_method("spawn_ward_visual"):
 					host.open_world.spawn_ward_visual(spot, ward_radius())
+				if host.get("haunt_director") != null:
+					host.haunt_director.expose_near(spot, ward_radius() + 2.5, "thread", host)
 				discover_bestiary("g08", host)
 				host.ui.say(host.t("ผูกวงสายสิญจน์ลงพื้น — ผีจะไม่กล้าก้าวเข้ามา", "Sacred thread bound — spirits recoil from this ring."))
 			return {"ok": true, "tool": "thread"}
@@ -559,6 +602,14 @@ func craft(recipe_id: String, host) -> bool:
 				elif not host.ui.inv_items.has("item_flare_b"): fid = "item_flare_b"
 				host.ui.add_inventory(fid, host.t("ลูกพลุสีแดง", "Red Flare Shell"))
 				host.ui.say(host.t("ประกอบลูกพลุสัญญาณแดงเพิ่ม +1 นัด!", "Crafted +1 Red Flare Shell!"))
+			"incense_decoy":
+				host.ui.add_inventory("item_decoy", host.t("ธูปล่อวิญญาณ", "Incense Decoy"))
+				if host.get("haunt_director") != null and host.p != null:
+					host.haunt_director.drop_incense_decoy(host.p.global_position + Vector3(sin(host.p.yaw), 0.0, cos(host.p.yaw)) * -2.2)
+				host.ui.say(host.t("จุดธูปล่อวิญญาณวางลงพื้น — ผีจะถูกดึงไปทางอื่น 12 วินาที!", "Lit an incense decoy — spirits lured away for 12s!"))
+			"blessed_oil":
+				blessed_weapon_t = 30.0
+				host.ui.say(host.t("ทาน้ำมันปลุกเสกบนอาวุธ! (+45% พลังขับไล่ 30 วินาที)", "Blessed oil coats your weapon! (+45% stability dmg for 30s)"))
 		add_xp(15, host, host.t("คราฟต์อุปกรณ์", "Field Craft"))
 		if host.has_method("save_game"):
 			host.save_game()
@@ -798,6 +849,8 @@ func serialize() -> Dictionary:
 		"lit_beacons": lit_beacons.keys(),
 		"purged_totems": purged_totems.keys(),
 		"relic_count": relic_count,
+		"unlocked_upgrades": unlocked_upgrades.keys(),
+		"seen_hints": seen_hints.keys(),
 		"crafted_count": crafted_count,
 		"audio_mix": audio_mix.duplicate(),
 	}
@@ -826,6 +879,12 @@ func deserialize(d: Dictionary) -> void:
 	herbs_stock = int(d.get("herbs_stock", 2))
 	crafted_count = int(d.get("crafted_count", 0))
 	relic_count = int(d.get("relic_count", 0))
+	unlocked_upgrades.clear()
+	for uid in d.get("unlocked_upgrades", []):
+		unlocked_upgrades[str(uid)] = true
+	seen_hints.clear()
+	for hid in d.get("seen_hints", []):
+		seen_hints[str(hid)] = true
 	unlocked_skills.clear()
 	for sid in d.get("unlocked_skills", []):
 		unlocked_skills[str(sid)] = true

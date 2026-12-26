@@ -3,6 +3,13 @@ extends Node
 ## first-person movement and render ONLY peers with a pose in this room's real roster.
 const OpeningScene = preload("res://src/ch1_opening.gd")
 const DEFAULT_BODY = preload("res://assets/models/characters/player.glb")
+const SEAT_MODELS := [
+	"res://assets/models/characters/player.glb",
+	"res://assets/models/characters/party_khim.glb",
+	"res://assets/models/characters/party_aom.glb",
+	"res://assets/models/characters/party_ek.glb",
+]
+const SEAT_NAMES := ["Ton", "Khim", "Aom", "Ek"]
 const PAGES = ["", "p00", "shutter", "talk", "ask", "ledger", "notice", "crate", "compare", "decide", "tune", "boatman_retry", "boatman_rope", "done"]
 const STAGES = ["entry","meet","investigate","compare","decide","listen","rally","fight","rope","done"]
 const BEATS = ["package","phone","fon","unsigned","doubt","departure"]
@@ -91,11 +98,37 @@ func _pose(id:String,d:Dictionary):
 	if absf(pos.x)>100 or absf(pos.z)>100 or pos.y< -6 or pos.y>18:return
 	var yaw:=wrapf(float(d.yaw),-PI,PI)
 	if not peers.has(id):
+		var seat_i := clampi(_seat(id), 0, SEAT_MODELS.size() - 1)
 		var carrier:=Node3D.new()
-		carrier.name="RoomCompanion"+str(_seat(id))
+		carrier.name="RoomCompanion"+str(seat_i)
 		g.world.add_child(carrier)
-		var model:Node3D=DEFAULT_BODY.instantiate()
+		var model_path: String = str(SEAT_MODELS[seat_i])
+		var model: Node3D = (load(model_path) as PackedScene).instantiate() if ResourceLoader.exists(model_path) else DEFAULT_BODY.instantiate()
 		carrier.add_child(model)
+		var lbl := Label3D.new()
+		lbl.name = "PeerLabel"
+		var p_name: String = str(SEAT_NAMES[seat_i])
+		if is_instance_valid(link) and seat_i < link.players.size() and link.players[seat_i] is Dictionary:
+			var rn := str(link.players[seat_i].get("name", ""))
+			if rn != "": p_name = rn
+		lbl.text = p_name
+		lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		lbl.position = Vector3(0.0, 2.02, 0.0)
+		lbl.font_size = 34
+		lbl.pixel_size = 0.0045
+		lbl.modulate = Color("#f5ecd4")
+		lbl.outline_modulate = Color("#0e1819")
+		lbl.outline_size = 8
+		carrier.add_child(lbl)
+		var torch := SpotLight3D.new()
+		torch.name = "PeerFlashlight"
+		torch.position = Vector3(0.0, 1.46, -0.22)
+		torch.light_color = Color("#ffe8bf")
+		torch.light_energy = 1.1
+		torch.spot_range = 9.0
+		torch.spot_angle = 42.0
+		torch.shadow_enabled = false
+		carrier.add_child(torch)
 		peers[id]=carrier
 		carrier.global_position=pos;carrier.rotation.y=yaw
 		var tracks:=model.find_children("*","AnimationPlayer",true,false)
@@ -183,6 +216,16 @@ func _intent(id:String,action:String,data:Dictionary):
 		if g.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and g.boatman.ring(at):
 			if g.knock_audio:g.boatman_view.bell_strike.play()
 			g.combat_hud()
+	elif action=="dazzle" and not g.ui.modal and g.has_method("try_flashlight_dazzle"):
+		g.try_flashlight_dazzle()
+	elif action=="flare" and not g.ui.modal and g.has_method("try_fire_flare"):
+		g.try_fire_flare()
+	elif action=="melee" and not g.ui.modal and g.has_method("try_melee_swing"):
+		g.try_melee_swing(bool(data.get("heavy", false)))
+	elif action=="open_world" and not g.ui.modal and g.get("open_world")!=null:
+		var ow_t:=str(data.get("target",""))
+		if ow_t.begins_with("stash_") or ow_t.begins_with("lore_") or ow_t.begins_with("supply_") or ow_t.begins_with("lamp_gen_") or ow_t.begins_with("totem_") or ow_t=="watchtower_lamp":
+			g.open_world.try_interact(ow_t)
 
 func _process(dt:float):
 	if not active or not is_instance_valid(link):return

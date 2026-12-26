@@ -32,7 +32,7 @@ A stylized **2004 Thai Flood Noir Open-World Horror RPG** built with **Godot 4.7
 - **4 Signature Tools (`1–4` / `F` or `Y/△`):** Tape Recorder, Brass Bell, Storm Lantern, and Sacred Thread/Copper Ward Rings.
 - **Online Co-op (1–4 Players):** Static PeerJS + WebRTC data-channel rooms directly on GitHub Pages — zero account or backend server required.
 
-### AAA Action-Horror Gameplay, Audio & HUD Polish (Phase 7–9)
+### AAA Action-Horror Gameplay, Audio & HUD Polish (Phase 7–10)
 - **Combat & Movement Feel:** Directional **Evade / Dodge Roll** (`Space` or `B/○` with left stick) with brief grab/sweep grace immunity, net-zero camera roll, whoosh SFX, and haptics; **weapon cycling** (`V` / mouse wheel / `D-Pad Down` / `R3`) across owned weapons with draw-up pose & auto-equip on pickup; **hold-to-charge heavy pipe smash** (`Hold LMB >= 0.32s`) with overhead arc, `1.25×` reach, `1.75×` knockback, rush-telegraph break, hit sparks, and `0.095s` hitstop; **fast knife combos** (`0.72×` cooldown, 3rd-hit crit) & **heavy club** (`1.20×` power, 1-blow totem smash); **flashlight dazzle burst** (`LMB` with flashlight); **parabolic arcing flare gun projectiles** with bounce/stick, craftable `flare_shell`, ember `GPUParticles3D`, flickering light, and `6.5m` spirit repel; alternating 2-hit diagonal melee combos, smooth damped knockback, buffered swing SFX, sprint stamina synergy, dynamic sprint FOV (`+3.5°`), landing dip, and surface-accurate (`wood` / `water` / `mud`) footsteps.
 - **Tactical Party, Atmosphere & Diegetic HUD:** `Defend` order cuts spirit damage `-25%` and boosts ward pushback `+25%`; `Attack` order triggers Ek's pipe-bang distraction; `Investigate` steers Aom toward the nearest unread lore note with brighter lantern. Dual-player `1.4s` BGM crossfading with `whisper` re-entry, 2-pulse lightning flicker with delayed thunder, ambient mist/firefly `GPUParticles3D` motes, peripheral wet-lens `storm_rim` vignette, Boatman brass recovery pulse + sweep spray + bell shockwave VFX. Dynamic reticle with target brackets, charge arc, `×` hit-confirm flash, directional threat/damage edge arcs, gold-bordered dark `weapon_badge` pill (`[V]`), delayed-drain HP/stamina trail bars, and toggleable **`F10` FPS / ms / preset overlay**.
 - **Phase 8 World Grounding, NPC AI & Best-Practices Polish:** Village stilt houses rotated to their real `-Z` porches/stairs/lanterns facing the lane (stilts seated firmly into turf, outer `(0,-27)` bank grounded, invisible `TaLang` canal barrier moved to `z=61.5..97.0`), `SpiritShrine` & altar lifted flush onto the road end, market tarps/poles/barricades/drums/boulders grounded clear of stalls and stairs. Human NPCs and party followers face **forward** along `-Z`, crossfade smoothly into staggered `Idle_Breathe` when paused/static/riding, carry bone-attached baskets, follow 18 ground-matched routes with smooth acceleration/deceleration, stride sync, personal-space yielding (`1.45m`), wall-probe tangent steering, and `TaLang` visibility culling.
@@ -43,6 +43,11 @@ A stylized **2004 Thai Flood Noir Open-World Horror RPG** built with **Godot 4.7
   - **2.5× Larger Multi-Elevation Map & 8 Thai House Styles:** Expanded bounds (`X: -48..54, Z: -46..126`) with `-0.92m` East Basin boardwalk, levees, hilltop watchtower (`+3.60m`), arched North Canal bridges, Broadcast/Temple/School hills, Red Mound Tier-2 Summit (`+2.85m`), West-Bank Hamlet (`+0.95m`), and refreshed `world_map.png`. Added 4 new house GLBs (`house_shophouse`, `house_concrete_mix`, `house_boathouse`, `house_ruin`), 4 themed batched `HouseInterior` layouts, and enterable Ta Lang boat sheds (`talang_shed_a/b/c`).
   - **Hidden Loot Stashes, Sanctuary Beacons, Cursed Totems & Save v2:** Hidden `stash_*` caches inside every enterable house + 3 landmarks (cursed double-haul stashes, relics, craftable `flare_shell`, and Echo Trace `24m` ping), 5 `lamp_gen_*` sanctuary floodlights (`8m` dread-drain/repel zones), 5 breakable `totem_*` stakes, expanded hillside hauntings (`paddy_krahang`, `hill_preta`), and v2 save persistence.
   - **Smarter Companion AI (`src/party_ai.gd`):** 3-whisker obstacle steering, `1.6s` stuck recovery, `0.12s` ground-ray climbing, camera-cone clearing, autonomous Khim heal/bell-peel, Aom lantern-slow/loot-spotting/rear-warning, and Ek intercept/pipe-clang/doorway-watch.
+- **Phase 10 Deep-Audit Overhaul (12 Sub-Phases):**
+  - **Haunt Director & Territory Spirits (`src/haunt_director.gd`):** Dedicated `HauntSpirits` container with roaming territory spirits (`basin_phrai`, `ridge_preta`, `house_hands`, `teak_guard`, 5 `guard_totem_*`), `lightning_silhouette` flashes, boat `ride_stalker`, `ch4_lantern_1..3`, `IncenseDecoy`, sound-alerting AI, `Phi Am` sleep-paralysis checks (break free with `Space`/`F`/pad), `G03` oil drain/dispel, `G04` unlit house ambush, and `G05` storm swoops.
+  - **Escalating Horror, Stealth & Survival Loop:** Fixed dread calm bug, added dread edge static/grain (`reduced_motion`-safe), **peek & hold-breath hiding** (`-12 dB` audio calm, `0.30×` dread build, breath gauge & gasp), `party_lantern` proximity flicker/blackout, Ch2A3 flood wading drag (`0.86×`), boat free-look, `180°` quick-turn (`X` / `L3+Down` / touch `180°`), low-HP downed respawn loop at beacon/camp, knife lunge counter-parry, and spirit stability damage/exposure.
+  - **Relic Upgrade Bench, Padlocked Stashes & World Events (`src/relic_upgrades.gd`, `src/open_world.gd`):** Upgradeable Pipe, Knife, Flare Gun, and Lantern using collected relics; `incense_decoy` & `blessed_oil` crafting (`blessed_weapon_t` golden tint); padlocked bonus stashes (pick, cut with `upg_knife`, or noisy smash); Watchtower sweeping `32m` lamp (`survey_reveal_t` stash/spirit map pings); noisy beacon cranking; and dynamic darkness progression scaled by brightness setting.
+  - **UX, Settings, Touch & Co-op Upgrades:** `SpiritStability` bar, `SaveBadge`, `BreathGauge`, `+N` SP Dossier badge, Flare ammo counter, `seen_hints` onboarding, **Large subtitles** layout (`+3px`), 7 new Settings (Master/VO/BGM/SFX volumes, Brightness, FOV, Large subtitles), widened `world_map.png` title banner (`413.8 KB`), optional touch `EVADE`/`WEAP`/`180°` + hold-to-charge club, and co-op `SEAT_MODELS`/overhead labels/peer headlights/action relays.
 
 ### Unified 3D Art Style (Phase 6–8 · Retro-Modern Thai Flood Noir · Blender 4.0.2)
 All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing, shaders, viewmodels, and RPG HUD share one bold **POSTAL: Brain Damaged–inspired** retro-modern painterly **2004 Thai Flood Noir** visual language (*visual study reference only — 100% original art, zero extracted assets*):
@@ -75,7 +80,7 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 - **100% Native Thai Voices (`1,182/1,182` TH + `1,182/1,182` EN):** Re-voiced Thai with a hybrid native Thai pipeline (`th-TH-NiwatNeural` male + `google-th-female` female/child with `atempo` pacing), natural Praat/Parselmouth formant & pitch sculpting across all 44 speakers, `14 ms` raised-cosine fades, Pedalboard diegetic FX, and 2-pass FFmpeg `ebur128` mastering (`vo/` = `98 MB`: `47 MB` TH + `51 MB` EN).
 - **Even Broadcast Loudness:** `-16.0 LUFS` median in both locales (`p5–p95` active-RMS spread `1.25 dB` TH / `1.61 dB` EN), zero silent, clipped, or missing clips (`audit_vo.py` 0 failures).
 - **Remastered 48 kHz SFX & Foley (`tools/audio_master/remaster_sfx.py`):** All 63 `assets/audio/*.ogg` files (`6.4 MB` total) mastered `<= 48 kHz` (`soxr`), `< 8 ms` one-shot attack, `0.35 s` equal-power loop crossfades (`edge < 0.01`), peaks `<= -2.0 dBFS`, plus **8 new foley SFX** (`step_water`, `evade_whoosh`, `torch_dazzle`, `pipe_clang`, `pickup_item`, `weapon_draw`, `ui_click`, `ward_chime`) and pooled 2D/3D SFX playback (`cap 10/6`, underground suppression).
-- **7-Bus Mix (`default_bus_layout.tres`):** `Master` (Limiter), `BGM`, `Ambience`, `SFX`, `VO` (subtle Compressor `-12 dB / 1.5:1`), `VO_Radio` (EQ6), and `VO_Ghost` (Reverb `wet=0.07`) with `81` routed non-clean lines (`data/vo_routing.json`) and full-length banter timing. Verified **29/29** isolated Godot 4.7.2 regression tests passing (incl. `phase9_overhaul_test` **82/82**, `phase8_polish_audit_test` **50/50**, `house_entry` **9/9**, `vo_audio_mix_test` **58/58**, `walkthrough` **483/483**).
+- **7-Bus Mix (`default_bus_layout.tres`):** `Master` (Limiter), `BGM`, `Ambience`, `SFX`, `VO` (subtle Compressor `-12 dB / 1.5:1`), `VO_Radio` (EQ6), and `VO_Ghost` (Reverb `wet=0.07`) with `81` routed non-clean lines (`data/vo_routing.json`) and full-length banter timing. Verified **30/30** isolated Godot 4.7.2 regression tests passing (incl. `phase10_deep_audit_test` **84/84**, `phase9_overhaul_test` **82/82**, `phase8_polish_audit_test` **50/50**, `ch1_frontend_test` **771/771**, `house_entry` **9/9**, `vo_audio_mix_test` **58/58**, `walkthrough` **483/483**).
 
 ---
 
@@ -84,15 +89,16 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 | Action | Keyboard / Mouse | Xbox (Default) | PlayStation (Default) | Touch HUD |
 |---|---|---|---|---|
 | Move / Look | `WASD` / Mouse (`Q/R`) | `L Stick` / `R Stick` | `L Stick` / `R Stick` | Virtual Stick / Drag Right |
-| Interact / Confirm / Climb | `E` | `A` | `✕` | `USE` / `สำรวจ` |
-| Back / Cancel / Evade (moving) | `Esc` / `Space` (evade) | `B` (evade w/ `L Stick`) | `○` (evade w/ `L Stick`) | `✕` / `Pause` |
+| Interact / Confirm / Climb / Break Free | `E` (`Space`/`F` Phi Am) | `A` | `✕` | `USE` / `สำรวจ` |
+| Back / Cancel / Evade (moving) | `Esc` / `Space` (evade) | `B` (evade w/ `L Stick`) | `○` (evade w/ `L Stick`) | `✕` / `EVADE` (optional) |
 | Ring Bell (Fight) / Strike | `LMB` / `F` | `X` | `□` | `HIT` / `BELL` |
 | Use Active Tool | `F` | `Y` | `△` | `TOOL` / `ใช้` |
 | Brace (Fight) / Ward / Prev Tab | `RMB` / `G` | `LB` | `L1` | `WARD` / `BRACE` |
 | Command Wheel / Next Tab | `C` | `RB` | `R1` | `CMD` / `ทีม` |
 | Fire Flare Gun | `RMB` (or `LMB` w/ flare) | `LT` | `L2` | `FLARE` / `พลุ` |
-| Melee / Heavy Smash / Dazzle | `LMB` (`Hold LMB` pipe) | `RT` | `R2` | `HIT` / `ฟาด` |
-| Cycle Weapon | `V` / Mouse Wheel | `D-Down` / `RS` | `D-Down` / `R3` | — |
+| Melee / Heavy Smash / Dazzle | `LMB` (`Hold LMB` pipe) | `RT` | `R2` | `HIT` (hold charge) |
+| Cycle Weapon | `V` / Mouse Wheel | `D-Down` / `RS` | `D-Down` / `R3` | `WEAP` (optional) |
+| Quick Turn `180°` | `X` | `LS` + `Stick Down` | `L3` + `Stick Down` | `180°` (optional) |
 | Sprint (Hold / Toggle) | `Shift` | `LS` | `L3` | `RUN` / `วิ่ง` (toggle) |
 | Heal with Herbs | `H` | `D-Up` | `D-Up` | `HEAL` / `ยา` |
 | Previous / Next Tool | `1–4` | `D-Left` / `D-Right` | `D-Left` / `D-Right` | `NEXT` / `สลับ` |
@@ -123,9 +129,9 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 | `pier` | `285` | **`126`** | **`-55.8%`** | `219` / `522` (`2`) |
 | `chamber` *(underground)* | `110` | **`111`** | `~0%` | `109` / `107` (`0`) |
 
-*(Phase 9 expanded 2.5× map measured OpenGL3 `960×540` draw calls `Q=0 / Q=1 / Q=2`: `market_lane` **`585 / 501 / 572`**, `village_row` **`321 / 505 / 1,561`**, `outskirts_temple` **`321 / 494 / 675`**, `pier` **`317 / 487 / 550`**, `chamber` **`25 / 26 / 23`**.)*
+*(Phase 9 expanded 2.5× map measured OpenGL3 `960×540` draw calls `Q=0 / Q=1 / Q=2`: `market_lane` **`585 / 501 / 572`**, `village_row` **`321 / 505 / 1,561`**, `outskirts_temple` **`321 / 494 / 675`**, `pier` **`317 / 487 / 550`**, `chamber` **`25 / 26 / 23`**. Phase 10 with `HauntSpirits`, `Expansion*` `vrange`, and GL Compatibility `OmniLight3D` shadow trim: `market_lane` **`795 / 1,250 / 1,375`**, `village_row` **`680 / 1,094 / 1,105`** (`-29.2%` on `Q=2`), `outskirts_temple` **`319 / 594 / 659`**, `pier` **`133 / 214 / 241`**, `chamber` **`114 / 112 / 112`**.)*
 
-- **Web Payload Optimizations:** Mobile+desktop VRAM texture compression enabled (`export_presets.cfg`), `tests/docs/art/tools/*.blend` excluded from PCK, `icon.png` (`2.29 MB → 36.6 KB`), `world_map.png` (Phase 7: `1.74 MB → 167.8 KB`; Phase 9 expanded map: `1.81 MB → 414.2 KB`), 63 Phase 7 + 32 Phase 9 orphaned ghost textures purged (`13.6 MB + 1.60 MB`), VO shrunk `104.86 MB → 78.00 MB`.
+- **Web Payload Optimizations:** Mobile+desktop VRAM texture compression enabled (`export_presets.cfg`), `tests/docs/art/tools/*.blend` excluded from PCK, `icon.png` (`2.29 MB → 36.6 KB`), `world_map.png` (Phase 7: `1.74 MB → 167.8 KB`; Phase 9 expanded map: `1.81 MB → 414.2 KB`; Phase 10 widened banner: **`413.8 KB`**), 63 Phase 7 + 32 Phase 9 orphaned ghost textures purged (`13.6 MB + 1.60 MB`), VO shrunk `104.86 MB → 78.00 MB`.
 - **Measured CPU-Only Software Benchmark (`tests/benchmark_trace.gd`, Mesa llvmpipe `960×540` — relative reference; real GPUs run far faster):**
 
 | Location | Low (`avg / p95 ms`) | Standard (`avg / p95 ms`) | High (`avg / p95 ms`) |
@@ -143,8 +149,9 @@ All characters, ghosts, stilt houses, landmarks, CC0 props, flora, map dressing,
 ## Develop & Verify / การพัฒนาและทดสอบ
 
 - **Run:** Open `project.godot` in **Godot 4.7.2** and press **F5**.
-- **Isolated Tests (`29/29` PASS — 0 errors):** Always use `tests/run_isolated.sh` so test runs never touch real player saves:
+- **Isolated Tests (`30/30` PASS — 0 errors):** Always use `tests/run_isolated.sh` so test runs never touch real player saves:
   ```sh
+  bash tests/run_isolated.sh tests/phase10_deep_audit_test.gd
   bash tests/run_isolated.sh tests/phase9_overhaul_test.gd
   bash tests/run_isolated.sh tests/phase8_polish_audit_test.gd
   bash tests/run_isolated.sh tests/aaa_gameplay_perf_test.gd

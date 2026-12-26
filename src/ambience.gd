@@ -2,6 +2,8 @@ extends Node
 ## Layered ambient audio: rain bed, wind, distant monsoon music.
 ## Volumes balance against dialogue (VO at unity). All loops are seamless.
 
+signal lightning_flashed(is_close: bool)
+
 var rain: AudioStreamPlayer
 var wind: AudioStreamPlayer
 var bgm: AudioStreamPlayer
@@ -196,6 +198,7 @@ func tick(dt: float) -> void:
 		_thunder_delay = randf_range(0.35, 0.65) if is_close else randf_range(0.75, 1.25)
 		_flash = 1.0
 		_flash_pulse2 = 0.22
+		emit_signal("lightning_flashed", is_close)
 	if _thunder_delay > 0.0:
 		_thunder_delay -= dt
 		if _thunder_delay <= 0.0 and _pending_thunder != "" and ResourceLoader.exists(_pending_thunder):

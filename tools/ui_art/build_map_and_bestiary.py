@@ -194,7 +194,7 @@ def build_world_map() -> None:
     f_lbl = ImageFont.truetype(FONT_BOLD, 17)
     f_sub = ImageFont.truetype(FONT_TYPE, 12)
 
-    draw.rectangle([42, 42, 560, 126], fill=(245, 236, 212, 232), outline=(23, 38, 39, 255), width=2)
+    draw.rectangle([42, 42, 594, 126], fill=(245, 236, 212, 232), outline=(23, 38, 39, 255), width=2)
     draw.text((58, 48), "แผนที่สำรวจคลองตาล · ๒๕๔๗ (ขยาย)", font=f_title, fill=(23, 38, 39, 255))
     draw.text((60, 94), "BAN KHLONG TAN & TA LANG  /  2.5x ELEVATION SURVEY", font=f_sub, fill=(156, 72, 49, 255))
 

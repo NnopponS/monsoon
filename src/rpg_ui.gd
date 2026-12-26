@@ -10,6 +10,7 @@ extends CanvasLayer
 ## Strictly stays hidden during ui.modal / canon / title / opening / done screens.
 
 const RPGStateScript = preload("res://src/rpg_state.gd")
+const RelicUpgrades = preload("res://src/relic_upgrades.gd")
 
 const INK := Color("#172627")
 const DEEP := Color("#0e1819")
@@ -459,12 +460,24 @@ var _last_pad_sig := ""
 var reticle_layer := Control.new()
 var weapon_badge := Label.new()
 var fps_label := Label.new()
+var stability_panel := PanelContainer.new()
+var stability_lbl := Label.new()
+var stability_bar := ProgressBar.new()
+var save_badge := Label.new()
+var breath_panel := PanelContainer.new()
+var breath_bar := ProgressBar.new()
+var breath_lbl := Label.new()
+var dossier_sp_badge := Label.new()
+var _saved_t := 0.0
 var show_fps := false
 var _fps_clock := 0.0
 var _hit_confirm_t := 0.0
 var _hit_confirm_heavy := false
 var _hp_trail := 1.0
 var _st_trail := 1.0
+
+func notify_saved() -> void:
+	_saved_t = 1.6
 
 func _ensure_aaa_overlays() -> void:
 	if reticle_layer.get_parent() != null:
@@ -500,6 +513,89 @@ func _ensure_aaa_overlays() -> void:
 	weapon_badge.add_theme_constant_override("shadow_offset_y", 1)
 	weapon_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(weapon_badge)
+
+	# Spirit Stability Bar (top-center below compass, shown only during nearby spirit engagement)
+	stability_panel.name = "SpiritStability"
+	stability_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stability_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	stability_panel.offset_left = -132; stability_panel.offset_right = 132
+	stability_panel.offset_top = 68; stability_panel.offset_bottom = 102
+	stability_panel.add_theme_stylebox_override("panel", _box(Color(0.06, 0.10, 0.11, 0.86), OXIDE, 1, 4))
+	var stab_col := VBoxContainer.new()
+	stab_col.add_theme_constant_override("separation", 2)
+	stability_panel.add_child(stab_col)
+	stability_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stability_lbl.add_theme_font_override("font", FONT_MONO)
+	stability_lbl.add_theme_font_size_override("font_size", 10)
+	stability_lbl.add_theme_color_override("font_color", IVORY)
+	stab_col.add_child(stability_lbl)
+	stability_bar.max_value = 100.0; stability_bar.value = 100.0
+	stability_bar.custom_minimum_size = Vector2(220, 7)
+	stability_bar.show_percentage = false
+	stability_bar.modulate = Color("#5ee3e8")
+	stab_col.add_child(stability_bar)
+	stability_panel.visible = false
+	hud_layer.add_child(stability_panel)
+
+	# Auto-Save Badge (tucked cleanly top-right beside pause button)
+	save_badge.name = "SaveBadge"
+	save_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	save_badge.offset_left = -180; save_badge.offset_right = -64
+	save_badge.offset_top = 18; save_badge.offset_bottom = 42
+	save_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	save_badge.add_theme_font_override("font", FONT_MONO)
+	save_badge.add_theme_font_size_override("font_size", 11)
+	save_badge.add_theme_color_override("font_color", Color("#9ecaa0"))
+	save_badge.add_theme_color_override("font_shadow_color", DEEP)
+	save_badge.add_theme_constant_override("shadow_offset_y", 1)
+	save_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	save_badge.visible = false
+	root.add_child(save_badge)
+
+	# Hide-mode Breath Gauge (only visible when hidden_in != "")
+	breath_panel.name = "BreathGauge"
+	breath_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	breath_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	breath_panel.offset_left = -110; breath_panel.offset_right = 110
+	breath_panel.offset_top = -188; breath_panel.offset_bottom = -152
+	breath_panel.add_theme_stylebox_override("panel", _box(Color(0.05, 0.10, 0.11, 0.86), MIST, 1, 4))
+	var b_col := VBoxContainer.new()
+	b_col.add_theme_constant_override("separation", 2)
+	breath_panel.add_child(b_col)
+	breath_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	breath_lbl.add_theme_font_override("font", FONT_MONO)
+	breath_lbl.add_theme_font_size_override("font_size", 10)
+	breath_lbl.add_theme_color_override("font_color", PAPER)
+	b_col.add_child(breath_lbl)
+	breath_bar.max_value = 100.0; breath_bar.value = 100.0
+	breath_bar.custom_minimum_size = Vector2(180, 6)
+	breath_bar.show_percentage = false
+	breath_bar.modulate = Color("#7ef4ff")
+	b_col.add_child(breath_bar)
+	breath_panel.visible = false
+	hud_layer.add_child(breath_panel)
+
+	# +N SP pill badge on the Dossier hotbar button
+	if _utility_btns.size() >= 2 and dossier_sp_badge.get_parent() == null:
+		var d_btn := _utility_btns[1] as Button
+		dossier_sp_badge.name = "SpBadge"
+		dossier_sp_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		dossier_sp_badge.offset_left = -28; dossier_sp_badge.offset_right = 4
+		dossier_sp_badge.offset_top = -6; dossier_sp_badge.offset_bottom = 10
+		dossier_sp_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var sp_sb := StyleBoxFlat.new()
+		sp_sb.bg_color = OXIDE
+		sp_sb.border_color = BRASS
+		sp_sb.set_border_width_all(1)
+		sp_sb.set_corner_radius_all(6)
+		dossier_sp_badge.add_theme_stylebox_override("normal", sp_sb)
+		dossier_sp_badge.add_theme_font_override("font", FONT_MONO)
+		dossier_sp_badge.add_theme_font_size_override("font_size", 9)
+		dossier_sp_badge.add_theme_color_override("font_color", Color("#ffe5a3"))
+		dossier_sp_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dossier_sp_badge.visible = false
+		d_btn.add_child(dossier_sp_badge)
+
 	_relayout()
 	fps_label.name = "FpsOverlay"
 	fps_label.position = Vector2(14, 10)
@@ -566,6 +662,13 @@ func _process(dt: float) -> void:
 	_ensure_aaa_overlays()
 	if _hit_confirm_t > 0.0:
 		_hit_confirm_t = maxf(0.0, _hit_confirm_t - dt)
+	if _saved_t > 0.0:
+		_saved_t = maxf(0.0, _saved_t - dt)
+		save_badge.visible = true
+		save_badge.text = host.t("● บันทึกแล้ว", "● SAVED")
+		save_badge.modulate.a = clampf(_saved_t * 1.2, 0.0, 1.0)
+	elif save_badge.visible:
+		save_badge.visible = false
 	var hp_f0 := clampf(float(host.hp) / maxf(1.0, float(host.hp_max)), 0.0, 1.0)
 	var st_f0 := clampf(float(host.stamina) / maxf(1.0, float(host.stamina_max)), 0.0, 1.0)
 	_hp_trail = hp_f0 if hp_f0 > _hp_trail else lerpf(_hp_trail, hp_f0, minf(1.0, dt * 2.2))
@@ -579,12 +682,23 @@ func _process(dt: float) -> void:
 			var ms := 1000.0 / maxf(1.0, float(fps))
 			fps_label.text = "%d FPS · %.1f ms · %s" % [fps, ms, qname]
 	var touch_play: bool = host.get("touch_controls") != null and host.touch_controls.is_play_hud_active()
+	if touch_play != _last_touch_hud:
+		_last_touch_hud = touch_play
+		if host.ui != null and host.ui.has_method("set_subtitle_layout"):
+			host.ui.set_subtitle_layout(touch_play)
 	var show_hud: bool = not host.ui.modal and host.canon == null and host.page not in ["cover", "online", "p00", "done"] and not dossier_open and not wheel_open and host.inv.stage not in ["", "entry"]
 	hud_layer.visible = show_hud
 	hotbar.visible = not touch_play
 	reticle_layer.visible = show_hud and str(host.get("hidden_in")) == ""
 	if reticle_layer.visible:
 		reticle_layer.queue_redraw()
+	var is_hid := show_hud and str(host.get("hidden_in")) != "" and host.p != null
+	breath_panel.visible = is_hid
+	if is_hid:
+		breath_bar.value = float(host.p.breath_left)
+		var hb_on: bool = bool(host.p.holding_breath)
+		breath_bar.modulate = Color("#ffd257") if hb_on else Color("#7ef4ff")
+		breath_lbl.text = host.t("กลั้นหายใจ... [Shift/Space]" if hb_on else "ลมหายใจ · [Shift/Space] กลั้น", "HOLDING BREATH..." if hb_on else "BREATH · Hold [Shift/Space]")
 	if wheel_open:
 		var ids := Input.get_connected_joypads()
 		if not ids.is_empty():
@@ -633,10 +747,28 @@ func refresh_hud() -> void:
 		"club": wname = "ประแจท่อ" if host.ui.th else "PIPE WRENCH"
 		"knife": wname = "มีดอีโต้" if host.ui.th else "E-TO MACHETE"
 		"flaregun":
-			var fc := int(host.ui.inv_items.has("item_flare_a")) + int(host.ui.inv_items.has("item_flare_b"))
+			var fc := int(host.ui.inv_items.has("item_flare_a")) + int(host.ui.inv_items.has("item_flare_b")) + int(host.ui.inv_items.has("item_flare_c"))
 			wname = ("ปืนพลุ x%d" if host.ui.th else "FLARE GUN x%d") % fc
 		"pbd_flashlight": wname = "ไฟฉาย" if host.ui.th else "FLASHLIGHT"
 	weapon_badge.text = ("%s · [V]" % wname) if wname != "" else ""
+	if dossier_sp_badge.get_parent() != null:
+		var sp_n: int = int(host.rpg.skill_points)
+		dossier_sp_badge.visible = sp_n > 0
+		dossier_sp_badge.text = "+%d" % sp_n
+	var hd = host.get("haunt_director")
+	if hd != null and host.p != null and stability_panel.get_parent() != null:
+		var sp_info: Dictionary = hd.nearest_engaging_spirit(host.p.global_position, 14.0)
+		if sp_info.is_empty():
+			stability_panel.visible = false
+		else:
+			stability_panel.visible = true
+			var exp_b: bool = bool(sp_info.get("exposed", false))
+			var snm := str(sp_info["name_th"] if host.ui.th else sp_info["name_en"])
+			var wt := str(sp_info.get("weak_tool", "tape")).to_upper()
+			stability_lbl.text = ("%s · [%s]" % [snm, wt]) + (("  ★ " + host.t("เปิดจุดอ่อน!", "EXPOSED!")) if exp_b else "")
+			stability_bar.max_value = maxf(1.0, float(sp_info.get("max_stability", 100.0)))
+			stability_bar.value = float(sp_info.get("stability", 100.0))
+			stability_bar.modulate = Color("#ffd257") if exp_b else Color("#5ee3e8")
 	for mid in _hud_members:
 		(_hud_members[mid] as Control).queue_redraw()
 	var ic = host.get("input_cfg")
@@ -653,7 +785,7 @@ func refresh_hud() -> void:
 				if ch is Label:
 					(ch as Label).text = ic.token_label(ic.binding_of("command_wheel")) if pad_on else "C"
 			for ch in d_btn.get_children():
-				if ch is Label:
+				if ch is Label and ch != dossier_sp_badge:
 					(ch as Label).text = ic.token_label(ic.binding_of("dossier")) if pad_on else "TAB"
 	for tid in _tool_btns:
 		var btn: Button = _tool_btns[tid]
@@ -1155,6 +1287,15 @@ func _draw_survey_map(mc: Control) -> void:
 			var tp: Vector2 = proj.call(host.marks[mk].global_position)
 			mc.draw_colored_polygon(PackedVector2Array([tp + Vector2(0, -6), tp + Vector2(6, 5), tp + Vector2(-6, 5)]), Color("#c84332"))
 			mc.draw_polyline(PackedVector2Array([tp + Vector2(0, -6), tp + Vector2(6, 5), tp + Vector2(-6, 5), tp + Vector2(0, -6)]), IVORY, 1.2)
+		elif ks.begins_with("stash_") and float(host.rpg.survey_reveal_t) > 0.0 and not host.rpg.looted_stashes.has(ks):
+			var sp2: Vector2 = proj.call(host.marks[mk].global_position)
+			mc.draw_rect(Rect2(sp2 - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), Color("#ffd166"), true)
+			mc.draw_rect(Rect2(sp2 - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), INK, false, 1.0)
+	if float(host.rpg.survey_reveal_t) > 0.0 and host.get("haunt_director") != null:
+		for sm in host.haunt_director.survey_markers():
+			var gp: Vector2 = proj.call(sm["pos"])
+			var gc := Color("#ff5b3b") if bool(sm.get("active", false)) else Color("#6ff2ea")
+			mc.draw_arc(gp, 6.5, 0, TAU, 14, gc, 1.8)
 
 	# Active objective pin
 	var tid := ""
@@ -1223,8 +1364,8 @@ func _render_inventory_tab() -> void:
 	res_panel.add_theme_stylebox_override("panel", _box(Color("#1f2e2d"), BRASS, 1, 10))
 	var rl := Label.new()
 	rl.text = host.t(
-		"ถ่าน AA: %d   ·   น้ำมันตะเกียง: %d%% (สำรอง %d)   ·   สายสิญจน์: %d   ·   ลวดทองแดง: %d   ·   สมุนไพร: %d" % [host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock],
-		"Batteries: %d   ·   Lamp Oil: %d%% (%d cans)   ·   Thread: %d   ·   Copper: %d   ·   Herbs: %d" % [host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock]
+		"เครื่องราง: %d   ·   ถ่าน AA: %d   ·   น้ำมันตะเกียง: %d%% (%d)   ·   สายสิญจน์: %d   ·   ลวดทองแดง: %d   ·   สมุนไพร: %d" % [host.rpg.relic_count, host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock],
+		"Relics: %d   ·   Batteries: %d   ·   Lamp Oil: %d%% (%d)   ·   Thread: %d   ·   Copper: %d   ·   Herbs: %d" % [host.rpg.relic_count, host.rpg.batteries, int(round(host.rpg.lamp_oil)), host.rpg.lamp_oil_unit, host.rpg.sacred_thread, host.rpg.copper_wire, host.rpg.herbs_stock]
 	)
 	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rl.add_theme_font_override("font", FONT_MONO)
@@ -1232,6 +1373,48 @@ func _render_inventory_tab() -> void:
 	rl.add_theme_color_override("font_color", IVORY)
 	res_panel.add_child(rl)
 	dossier_body.add_child(res_panel)
+
+	var h_upg := Label.new()
+	h_upg.text = host.t("แท่นอัปเกรดเครื่องราง (Relic Upgrade Bench)", "RELIC UPGRADE BENCH")
+	h_upg.add_theme_font_override("font", FONT_DISPLAY)
+	h_upg.add_theme_font_size_override("font_size", 18)
+	h_upg.add_theme_color_override("font_color", Color("#ffd257"))
+	dossier_body.add_child(h_upg)
+
+	for u in RelicUpgrades.all():
+		var uid: String = str(u["id"])
+		var owned_u: bool = host.rpg.unlocked_upgrades.has(uid)
+		var can_u: bool = RelicUpgrades.can_buy(uid, host.rpg)
+		var ucard := PanelContainer.new()
+		ucard.add_theme_stylebox_override("panel", _box(Color("#243330") if owned_u else Color("#1c2827"), Color("#9ecaa0") if owned_u else (BRASS if can_u else Color("#3b4745")), 1, 8))
+		var urow := HBoxContainer.new()
+		ucard.add_child(urow)
+		var utx := VBoxContainer.new()
+		utx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		urow.add_child(utx)
+		var unm := Label.new()
+		unm.text = ("✓ " if owned_u else "") + host.t(str(u["th"]), str(u["en"]))
+		unm.add_theme_font_override("font", FONT_DISPLAY)
+		unm.add_theme_font_size_override("font_size", 16)
+		unm.add_theme_color_override("font_color", Color("#9ecaa0") if owned_u else (IVORY if can_u else Color("#8a9592")))
+		utx.add_child(unm)
+		var uds := Label.new()
+		uds.text = host.t(str(u["desc_th"]), str(u["desc_en"])) + "  ·  " + host.t("ใช้ %d เครื่องราง" % int(u["cost"]), "%d Relic(s)" % int(u["cost"]))
+		uds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		uds.add_theme_font_size_override("font_size", 12)
+		uds.add_theme_color_override("font_color", PAPER)
+		utx.add_child(uds)
+		var ub := Button.new()
+		ub.text = host.t("มีแล้ว" if owned_u else "อัปเกรด", "Owned" if owned_u else "Upgrade")
+		ub.disabled = owned_u or not can_u
+		_style_btn(ub, can_u and not owned_u, true)
+		ub.pressed.connect(func():
+			if RelicUpgrades.buy(uid, host.rpg, host):
+				_dossier_note(host.t("อัปเกรดสำเร็จ: %s" % str(u["th"]), "Upgraded: %s" % str(u["en"])))
+				_rebuild_dossier()
+		)
+		urow.add_child(ub)
+		dossier_body.add_child(ucard)
 
 	var h_craft := Label.new()
 	h_craft.text = host.t("คราฟต์ภาคสนาม (Field Crafting)", "FIELD CRAFTING")

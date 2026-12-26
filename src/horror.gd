@@ -42,14 +42,18 @@ shader_type canvas_item;
 uniform float strength : hint_range(0.0, 1.0) = 0.0;
 uniform float pulse = 0.0;
 uniform float storm_rim : hint_range(0.0, 1.0) = 0.0;
+uniform float grain_on : hint_range(0.0, 1.0) = 1.0;
 void fragment(){
 	vec2 uv = UV - 0.5;
 	float d = length(uv) * (1.55 - strength * 0.5 - pulse * 0.1);
 	float dark = smoothstep(0.32, 0.85, d) * (0.35 + strength * 0.6);
 	float edge = smoothstep(0.36, 0.72, length(uv)) * storm_rim;
 	float streak = sin(UV.x * 55.0 + TIME * 1.4) * sin(UV.y * 28.0 - TIME * 4.5);
+	float gmask = smoothstep(0.45, 1.0, strength) * smoothstep(0.28, 0.72, length(uv)) * grain_on;
+	float n = fract(sin(dot(floor(UV * 260.0) + floor(TIME * 18.0), vec2(12.9898, 78.233))) * 43758.5453);
 	vec3 tint = mix(vec3(0.01, 0.0, 0.02), vec3(0.28, 0.44, 0.52), max(0.0, streak) * edge * 0.35);
-	COLOR = vec4(tint, clamp(dark + edge * 0.14, 0.0, 0.88));
+	tint += vec3(0.09, 0.11, 0.11) * (n - 0.5) * gmask;
+	COLOR = vec4(tint, clamp(dark + edge * 0.14 + gmask * 0.08 * n, 0.0, 0.88));
 }
 """
 	var vmat := ShaderMaterial.new()
@@ -316,10 +320,10 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		target = 0.55
 	elif stage in ["rally", "fight"]:
 		target = 0.7
-	if calm:
-		target *= 0.8
 	elif stage in ["investigate", "compare", "decide"]:
 		target = 0.22
+	if calm:
+		target *= 0.8
 	if ghost_visible:
 		target = maxf(target, 0.65)
 	if ghost_dist < 7.0:
@@ -327,16 +331,21 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 	var d_rate := 0.7
 	if g != null and g.get("rpg") != null:
 		d_rate *= g.rpg.dread_build_mult() if target > dread else g.rpg.dread_decay_mult()
+	var holding_b: bool = g != null and g.p != null and bool(g.p.get("holding_breath"))
+	if holding_b and target > dread:
+		d_rate *= 0.30
 	dread = lerpf(dread, target, minf(1.0, dt * d_rate))
-	# vignette + pulse with heartbeat cadence + peripheral storm rain rim
+	# vignette + pulse with heartbeat cadence + peripheral storm rain rim + dread grain
 	if vig_rect and vig_rect.material:
 		var pulse := 0.5 + 0.5 * sin(g.elapsed * (2.0 + dread * 4.0))
 		var smat := vig_rect.material as ShaderMaterial
 		smat.set_shader_parameter("strength", dread)
 		smat.set_shader_parameter("pulse", pulse * dread)
-		var q_ok: bool = g.get("quality_step") != null and int(g.quality_step) > 0 and not bool(g.get("reduced_motion"))
+		var red_m: bool = bool(g.get("reduced_motion")) if g != null else false
+		var q_ok: bool = g.get("quality_step") != null and int(g.quality_step) > 0 and not red_m
 		var rlvl: float = float(g.ambience.rain_level) if g.get("ambience") != null else 0.0
 		smat.set_shader_parameter("storm_rim", (rlvl * 0.7 + dread * 0.3) if (q_ok and stage not in ["", "entry"]) else 0.0)
+		smat.set_shader_parameter("grain_on", 0.0 if red_m else 1.0)
 	# flash decay
 	if flash_rect.color.a > 0.001:
 		var c := flash_rect.color
@@ -355,12 +364,13 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 			_znoise = randf_range(-s, s) * 0.6
 			g.view_cam.rotation.z += _znoise
 			shake = maxf(0.0, shake - dt * 1.9)
-	# heartbeat volume follows dread; audible from 0.4 up
+	# heartbeat volume follows dread; audible from 0.4 up (quieter while holding breath)
+	var b_quiet := -12.0 if holding_b else 0.0
 	if heartbeat.stream:
 		if dread > 0.4:
 			if not heartbeat.playing:
 				heartbeat.play()
-			heartbeat.volume_db = -26.0 + (dread - 0.4) * 30.0
+			heartbeat.volume_db = -26.0 + (dread - 0.4) * 30.0 + b_quiet
 			heartbeat.pitch_scale = 0.9 + dread * 0.45
 		else:
 			heartbeat.volume_db = -80.0
@@ -369,7 +379,7 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		if dread > 0.72:
 			if not breath_player.playing:
 				breath_player.play()
-			breath_player.volume_db = -24.0 + (dread - 0.72) * 38.0
+			breath_player.volume_db = -24.0 + (dread - 0.72) * 38.0 + b_quiet
 		else:
 			breath_player.volume_db = -80.0
 	# lamp flicker events while scared
@@ -377,10 +387,7 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		flicker_left -= dt
 		if g.field_effect:
 			g.field_effect.light_energy = maxf(0.05, g.field_effect.light_energy * (0.4 + randf() * 0.9))
-	# ambient scares directed, not clocked: fixed 24-50s rolls fire whether the
-	# player is primed or numb, so peaks stop meaning anything. instead — after a
-	# big scare the valley is protected (respite), and a player who has stayed
-	# calm too long gets pressure sooner and slightly louder (habituation).
+	# ambient scares directed across Chapters 1-4 (no 6-whisper cap)
 	respite = maxf(0.0, respite - dt)
 	if dread < 0.3:
 		since_calm += dt
@@ -390,12 +397,16 @@ func tick(dt: float, stage: String, ghost_visible: bool, ghost_dist: float) -> v
 		ambient_clock -= dt
 	if ambient_clock <= 0.0:
 		var pressure := clampf(since_calm / 45.0, 0.0, 1.0)
-		ambient_clock = randf_range(24.0, 50.0) * (1.0 - pressure * 0.45)
+		ambient_clock = randf_range(24.0, 48.0) * (1.0 - pressure * 0.45)
 		since_calm = 0.0
-		if stage == "listen" and whisper_count < 6:
+		if stage in ["listen", "act3", "ch2a2", "ch2a3", "ch3", "ch4"]:
 			whisper_count += 1
-			_play_scare("whisper" if randf() < 0.6 else "steps", -14.0 + pressure * 3.0)
+			respite = maxf(respite, 18.0)
+			var pick := randf()
+			var key := "whisper" if pick < 0.48 else ("steps" if pick < 0.80 else "slam")
+			_play_scare(key, -14.0 + pressure * 3.0)
 			dread = minf(1.0, dread + 0.12)
-		elif stage in ["investigate", "compare"] and randf() < 0.35 + pressure * 0.2:
-			_play_scare("slam" if randf() < 0.4 else "whisper", -18.0 + pressure * 3.0)
+		elif stage in ["investigate", "compare", "ch2a1"] and randf() < 0.45 + pressure * 0.25:
+			respite = maxf(respite, 18.0)
+			_play_scare("slam" if randf() < 0.45 else "whisper", -18.0 + pressure * 3.0)
 			dread = minf(1.0, dread + 0.06)

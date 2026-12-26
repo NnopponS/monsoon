@@ -14,6 +14,25 @@ var touch_sprint := false
 var external_touch_pad := false
 var invert_y := false
 var deadzone := 0.15
+var base_fov := 68.0
+var hide_peeking := false
+var hide_base_yaw := 0.0
+var holding_breath := false
+var breath_left := 100.0
+var boat_free_look := false
+var quick_turn_cd := 0.0
+var _qt_left := 0.0
+var _qt_rate := 0.0
+var _lantern_blackout_t := 0.0
+var _lantern_blackout_cd := 6.0
+
+func start_quick_turn() -> bool:
+	if quick_turn_cd > 0.0 or (locked and not boat_free_look) or hide_peeking:
+		return false
+	quick_turn_cd = 0.55
+	_qt_left = 0.18
+	_qt_rate = PI / 0.18
+	return true
 
 func _ready():
 	collision_layer = 2
@@ -29,7 +48,7 @@ func _ready():
 	add_child(shape)
 	cam = Camera3D.new()
 	cam.position.y = 1.56
-	cam.fov = 68
+	cam.fov = base_fov
 	cam.near = 0.07
 	add_child(cam)
 	cam.current = true
@@ -58,7 +77,12 @@ func _ready():
 
 func look_delta(delta:Vector2):
 	yaw -= delta.x * 0.0026 * look_scale
-	pitch = clampf(pitch - delta.y * 0.0026 * look_scale, -1.15, 1.10)
+	if hide_peeking:
+		var rel := wrapf(yaw - hide_base_yaw, -PI, PI)
+		yaw = hide_base_yaw + clampf(rel, -0.85, 0.85)
+		pitch = clampf(pitch - delta.y * 0.0026 * look_scale, -0.38, 0.38)
+	else:
+		pitch = clampf(pitch - delta.y * 0.0026 * look_scale, -1.15, 1.10)
 	rotation.y = yaw
 	cam.rotation.x = pitch
 
@@ -68,12 +92,12 @@ func face(point:Vector3):
 	rotation.y = yaw
 
 func _unhandled_input(ev):
-	if locked: return
+	if locked and not hide_peeking and not boat_free_look: return
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if Time.get_ticks_msec()>ignore_look_until and ev.relative.length()<200.0: look_delta(ev.relative)
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			if not external_touch_pad and ev.position.x < get_viewport().get_visible_rect().size.x * 0.46 and touch_walk == -1:
+			if not external_touch_pad and not hide_peeking and not boat_free_look and ev.position.x < get_viewport().get_visible_rect().size.x * 0.46 and touch_walk == -1:
 				touch_walk = ev.index
 				touch_origin = ev.position
 			elif touch_look == -1: touch_look = ev.index
@@ -84,7 +108,7 @@ func _unhandled_input(ev):
 			if touch_look == ev.index: touch_look = -1
 	if ev is InputEventScreenDrag:
 		if touch_look == ev.index: look_delta(ev.relative * 2.0)
-		if not external_touch_pad and touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
+		if not external_touch_pad and not hide_peeking and not boat_free_look and touch_walk == ev.index: stick = ((ev.position-touch_origin)/64.0).limit_length()
 
 var step_player:AudioStreamPlayer=null
 var _step_wood_stream:AudioStream=null
@@ -209,9 +233,46 @@ func _step_audio(dt: float, moving: bool) -> void:
 func _physics_process(dt: float) -> void:
 	if evade_cd > 0.0: evade_cd = maxf(0.0, evade_cd - dt)
 	if evade_grace_t > 0.0: evade_grace_t = maxf(0.0, evade_grace_t - dt)
+	if quick_turn_cd > 0.0: quick_turn_cd = maxf(0.0, quick_turn_cd - dt)
+	if _qt_left > 0.0:
+		var step_dt := minf(dt, _qt_left)
+		_qt_left -= step_dt
+		yaw = wrapf(yaw + _qt_rate * step_dt, -PI, PI)
+		rotation.y = yaw
+	if hide_peeking:
+		var pad_hb := false
+		if host_game != null and host_game.get("input_cfg") != null and not Input.get_connected_joypads().is_empty():
+			pad_hb = host_game.input_cfg.is_held("sprint") or host_game.input_cfg.is_held("brace_ward")
+		var wants_hb: bool = Input.is_key_pressed(KEY_SHIFT) or touch_sprint or pad_hb
+		if wants_hb and breath_left > 1.0:
+			holding_breath = true
+			breath_left = maxf(0.0, breath_left - 24.0 * dt)
+			if breath_left <= 0.0:
+				holding_breath = false
+				if host_game != null:
+					if host_game.ambience and host_game.ambience.has_method("play_sfx"):
+						host_game.ambience.play_sfx("res://assets/audio/breath_fear.ogg", -4.0, 0.05, 0.2)
+					if host_game.horror:
+						host_game.horror.dread = minf(1.0, float(host_game.horror.dread) + 0.20)
+					if host_game.get("haunt_director") != null:
+						host_game.haunt_director.alert_noise(global_position, 16.0)
+		else:
+			holding_breath = false
+			breath_left = minf(100.0, breath_left + 18.0 * dt)
+	else:
+		holding_breath = false
+		breath_left = minf(100.0, breath_left + 28.0 * dt)
 	if locked:
 		velocity = Vector3.ZERO
 		is_sprinting = false
+		if boat_free_look and not Input.get_connected_joypads().is_empty():
+			var b_dz := clampf(deadzone, 0.05, 0.45)
+			var b_look := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+			if b_look.length() > b_dz:
+				var bm := clampf((b_look.length() - b_dz) / (1.0 - b_dz), 0.0, 1.0)
+				var bc := b_look.normalized() * (bm * bm)
+				if invert_y: bc.y = -bc.y
+				look_delta(bc * dt * 920.0)
 		return
 	var keyturn:=float(Input.is_key_pressed(KEY_R))-float(Input.is_key_pressed(KEY_Q))
 	if keyturn!=0.0: look_delta(Vector2(keyturn*dt*750.0,0))
@@ -249,6 +310,8 @@ func _physics_process(dt: float) -> void:
 	var rpg_ref = host.get("rpg") if host else null
 	if carrying_heavy:
 		speed *= 0.72 * (rpg_ref.carry_speed_mult() if rpg_ref != null and rpg_ref.has_method("carry_speed_mult") else 1.0)
+	if host_game != null and host_game.inv != null and host_game.inv.stage == "ch2a3" and float(host_game.surge_clock) >= 0.0 and global_position.y < -0.15:
+		speed *= 0.86
 	if host and host.has_method("has_skill") and host.has_skill(3):
 		speed *= 1.08
 	if rpg_ref != null and rpg_ref.has_method("move_speed_mult"):
@@ -294,10 +357,30 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	if _lantern:
 		_flicker_t += dt * 9.0
+		var red_m := host_game != null and bool(host_game.get("reduced_motion"))
+		var high_b: bool = host_game != null and host_game.get("rpg") != null and bool(host_game.rpg.lantern_high_beam)
+		var base_e := 3.2 if high_b else 1.6
 		var bonus := 0.0
 		if host_game != null and host_game.get("torch_dazzle_t") != null and float(host_game.torch_dazzle_t) > 0.0:
 			bonus = 2.4 * clampf(float(host_game.torch_dazzle_t) / 0.65, 0.0, 1.0)
-		_lantern.light_energy = 1.6 + sin(_flicker_t) * 0.08 + sin(_flicker_t * 2.7) * 0.05 + bonus
+		var danger := false
+		if host_game != null:
+			if host_game.get("rush_state") != null and int(host_game.rush_state) in [1, 2]:
+				danger = true
+			elif host_game.get("haunt_director") != null and host_game.haunt_director.is_any_ghost_close(global_position, 8.5):
+				danger = true
+		var flick_mult := 1.0
+		if danger:
+			_lantern_blackout_cd -= dt
+			if _lantern_blackout_t > 0.0:
+				_lantern_blackout_t = maxf(0.0, _lantern_blackout_t - dt)
+				flick_mult = 0.42 if red_m else 0.14
+			elif _lantern_blackout_cd <= 0.0:
+				_lantern_blackout_cd = randf_range(5.5, 9.5)
+				_lantern_blackout_t = 0.32
+			else:
+				flick_mult = 0.85 if red_m else clampf(0.65 + 0.35 * sin(_flicker_t * 4.3), 0.35, 1.05)
+		_lantern.light_energy = (base_e + sin(_flicker_t) * 0.08 + sin(_flicker_t * 2.7) * 0.05) * flick_mult + bonus
 	if cam != null:
 		var red_motion := host_game != null and bool(host_game.get("reduced_motion"))
 		# Net-zero evade camera roll
@@ -313,8 +396,8 @@ func _process(dt: float) -> void:
 			bob = sin(bob_phase) * (0.042 if is_sprinting else 0.024)
 		land_dip = lerpf(land_dip, 0.0, minf(1.0, dt * 10.0))
 		cam.position.y = _base_cam_y + bob + land_dip
-		# Dynamic sprint FOV (coordinates cleanly with melee FOV kick)
+		# Dynamic sprint FOV (coordinates cleanly with melee FOV kick and user base_fov)
 		var want_fov_off := (3.5 if (is_sprinting and not red_motion and not locked) else 0.0)
 		sprint_fov_off = lerpf(sprint_fov_off, want_fov_off, minf(1.0, dt * 7.5))
 		var kick_fov: float = float(host_game.vm_fov_kick) if (host_game != null and host_game.get("vm_fov_kick") != null) else 0.0
-		cam.fov = 68.0 + sprint_fov_off + kick_fov
+		cam.fov = base_fov + sprint_fov_off + kick_fov

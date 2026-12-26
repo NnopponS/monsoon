@@ -38,10 +38,15 @@ var _hill_preta: Node3D = null
 var _motes: GPUParticles3D = null
 var _stash_glints: Dictionary = {}
 var _stash_nodes: Dictionary = {}
+var _padlock_nodes: Dictionary = {}
 var _beacon_lights: Dictionary = {}
 var _beacon_nodes: Dictionary = {}
+var beacon_cranking: Dictionary = {}
 var _totem_nodes: Dictionary = {}
 var _totem_embers: Dictionary = {}
+var _watchtower_node: Node3D = null
+var _watchtower_spot: SpotLight3D = null
+var _sun_ref: DirectionalLight3D = null
 var _hill_preta_seen := false
 
 
@@ -51,11 +56,17 @@ func setup(game) -> void:
 		for node in host.world.find_children("*", "WorldEnvironment", true, false):
 			_env_mat = (node as WorldEnvironment).environment
 			break
+		_sun_ref = host.world.get("_sun") as DirectionalLight3D if "_sun" in host.world else null
+		if _sun_ref == null:
+			for dl in host.world.find_children("*", "DirectionalLight3D", true, false):
+				_sun_ref = dl as DirectionalLight3D
+				break
 	_spawn_lore_notes()
 	_spawn_supply_stations()
 	_spawn_house_stashes()
 	_spawn_sanctuary_beacons()
 	_spawn_cursed_totems()
+	_spawn_watchtower_lamp()
 	_spawn_phi_khomot_decoys()
 	_spawn_extra_canon_spirits()
 	_setup_ambient_motes()
@@ -254,14 +265,20 @@ func _spawn_house_stashes() -> void:
 	for ep in extra_spots:
 		positions.append(ep)
 
+	var iron_mat := StandardMaterial3D.new()
+	iron_mat.albedo_color = Color("#24292e")
+	iron_mat.metallic = 0.78
+	iron_mat.roughness = 0.38
 	for i in positions.size():
 		var sid := "stash_%02d" % i
 		var cursed := (i % 4 == 3)
+		var padlocked := (i % 7 == 5)
 		var holder := Node3D.new()
 		holder.name = sid
 		holder.position = positions[i]
 		holder.set_meta("stash_idx", i)
 		holder.set_meta("cursed", cursed)
+		holder.set_meta("padlocked", padlocked)
 		var body := MeshInstance3D.new()
 		var bm := BoxMesh.new(); bm.size = Vector3(0.42, 0.24, 0.30)
 		body.mesh = bm
@@ -271,10 +288,20 @@ func _spawn_house_stashes() -> void:
 		var strap := MeshInstance3D.new()
 		var sm := BoxMesh.new(); sm.size = Vector3(0.44, 0.06, 0.32)
 		strap.mesh = sm
-		strap.material_override = band_mat
+		strap.material_override = iron_mat if padlocked else band_mat
 		strap.position.y = 0.05
 		strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(strap)
+		if padlocked:
+			var lock_mi := MeshInstance3D.new()
+			var lm := BoxMesh.new(); lm.size = Vector3(0.09, 0.11, 0.06)
+			lock_mi.name = "Padlock"
+			lock_mi.mesh = lm
+			lock_mi.material_override = iron_mat
+			lock_mi.position = Vector3(0.0, 0.02, 0.18)
+			lock_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(lock_mi)
+			_padlock_nodes[sid] = lock_mi
 		var glint := MeshInstance3D.new()
 		var gm := SphereMesh.new(); gm.radius = 0.042; gm.height = 0.084
 		glint.mesh = gm
@@ -286,6 +313,39 @@ func _spawn_house_stashes() -> void:
 		host.marks[sid] = holder
 		_stash_nodes[sid] = holder
 		_stash_glints[sid] = glint
+
+
+func _spawn_watchtower_lamp() -> void:
+	if host == null or host.world == null:
+		return
+	var pos := Vector3(41.5, 3.60, -14.5)
+	_watchtower_node = Node3D.new()
+	_watchtower_node.name = "watchtower_lamp"
+	_watchtower_node.position = pos
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color("#343c3d"); pole_mat.metallic = 0.5; pole_mat.roughness = 0.65
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new(); pm.top_radius = 0.06; pm.bottom_radius = 0.08; pm.height = 3.0; pm.radial_segments = 8
+	pole.mesh = pm; pole.position.y = 1.5; pole.material_override = pole_mat
+	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_watchtower_node.add_child(pole)
+	var head := MeshInstance3D.new()
+	var hm := BoxMesh.new(); hm.size = Vector3(0.46, 0.28, 0.34)
+	head.mesh = hm; head.position.y = 3.05; head.material_override = pole_mat
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_watchtower_node.add_child(head)
+	_watchtower_spot = SpotLight3D.new()
+	_watchtower_spot.name = "WatchtowerSearchlight"
+	_watchtower_spot.position = Vector3(0.0, 3.05, 0.0)
+	_watchtower_spot.light_color = Color("#ffd68a")
+	_watchtower_spot.spot_range = 32.0
+	_watchtower_spot.spot_angle = 36.0
+	_watchtower_spot.light_energy = 0.0
+	_watchtower_spot.shadow_enabled = false
+	_watchtower_spot.rotation_degrees = Vector3(-22.0, -35.0, 0.0)
+	_watchtower_node.add_child(_watchtower_spot)
+	host.world.add_child(_watchtower_node)
+	host.marks["watchtower_lamp"] = _watchtower_node
 
 
 func _spawn_sanctuary_beacons() -> void:
@@ -490,13 +550,22 @@ func tick(dt: float) -> void:
 			var smat := sg.material_override as StandardMaterial3D
 			if smat != null:
 				smat.emission_energy_multiplier = 3.6 if boost_glint else 1.5
-	# Sanctuary Floodlight Beacon safe aura (drain dread, restore stamina, repel ghost)
+	# Sanctuary Floodlight Beacon safe aura (drain dread, restore stamina, repel ghost) + 2.6s sputter ramp
 	for bid in _beacon_lights:
 		var bl: OmniLight3D = _beacon_lights[bid]
 		var bn: Node3D = _beacon_nodes.get(bid, null) as Node3D
 		if not is_instance_valid(bl) or not is_instance_valid(bn): continue
 		var is_lit: bool = host.rpg.lit_beacons.has(bid)
-		bl.light_energy = (2.35 + 0.15 * sin(host.elapsed * 9.0)) if is_lit else 0.0
+		if beacon_cranking.has(bid):
+			var rem: float = float(beacon_cranking[bid]) - dt
+			if rem <= 0.0:
+				beacon_cranking.erase(bid)
+			else:
+				beacon_cranking[bid] = rem
+				var prog_b := 1.0 - (rem / 2.6)
+				bl.light_energy = (0.35 + prog_b * 2.0) * (0.45 + 0.55 * absf(sin(host.elapsed * 29.0)))
+		else:
+			bl.light_energy = (2.35 + 0.15 * sin(host.elapsed * 9.0)) if is_lit else 0.0
 		if is_lit and host.p != null and bn.global_position.distance_to(host.p.global_position) <= 8.0:
 			if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.18 * dt)
 			host.stamina = minf(float(host.stamina_max), float(host.stamina) + 14.0 * dt)
@@ -505,6 +574,12 @@ func tick(dt: float) -> void:
 			g_to.y = 0.0
 			if g_to.length() > 0.05 and g_to.length() < 7.0:
 				host.actors.ghost.global_position += g_to.normalized() * 3.0 * dt
+	# Watchtower searchlight sweep when activated
+	if _watchtower_spot != null and is_instance_valid(_watchtower_spot):
+		var sr_on: bool = float(host.rpg.survey_reveal_t) > 0.0
+		_watchtower_spot.light_energy = lerpf(_watchtower_spot.light_energy, 3.4 if sr_on else 0.0, minf(1.0, dt * 3.0))
+		if sr_on:
+			_watchtower_spot.rotation_degrees.y = -35.0 + sin(host.elapsed * 0.65) * 48.0
 	# Cursed Totem ember pulse
 	for tid in _totem_embers:
 		var te: MeshInstance3D = _totem_embers[tid]
@@ -555,11 +630,25 @@ func tick(dt: float) -> void:
 		if want_motes:
 			_motes.global_position = host.p.global_position + Vector3(0, 1.4, 0)
 			_motes.amount_ratio = 0.45 if q_step == 1 else 1.0
-	# Smooth fog/ambient modulation
+	# Smooth fog/ambient darkness curve (calm -> storm/hunt -> indoors/chamber) scaled by user brightness
 	if _env_mat != null and host.inv.stage not in ["entry"]:
 		var w := current_weather()
-		_env_mat.fog_density = lerpf(_env_mat.fog_density, float(w["fog_d"]), minf(1.0, dt * 0.18))
-		_env_mat.fog_light_color = _env_mat.fog_light_color.lerp(w["fog"], minf(1.0, dt * 0.18))
+		var br: float = clampf(float(host.rpg.brightness_mult), 0.75, 1.45)
+		var in_chamber: bool = host.p != null and host.p.global_position.y < -1.2
+		var under_roof: bool = host.p != null and host.get("haunt_director") != null and host.haunt_director.is_under_roof(host.p.global_position)
+		var is_hunt: bool = (host.inv.stage in ["listen", "act3", "rally", "ch2a3"]) or (str(w["id"]) in ["heavy_rain", "storm_night"]) or (int(host.get("rush_state")) > 0)
+		var t_amb: float = 0.22 if (in_chamber or under_roof) else (0.28 if is_hunt else 0.48)
+		var t_sun: float = 0.15 if (in_chamber or under_roof) else (0.20 if is_hunt else 0.45)
+		var t_fog_b: float = 10.0 if (in_chamber or under_roof) else (12.0 if is_hunt else 22.0)
+		# Keep Mali's market introduction comfortably readable
+		if host.p != null and not is_hunt and not in_chamber and host.p.global_position.z < 5.0 and absf(host.p.global_position.x) < 6.0:
+			t_amb = maxf(t_amb, 0.44)
+		_env_mat.fog_density = lerpf(_env_mat.fog_density, float(w["fog_d"]), minf(1.0, dt * 0.22))
+		_env_mat.fog_light_color = _env_mat.fog_light_color.lerp(w["fog"], minf(1.0, dt * 0.22))
+		_env_mat.ambient_light_energy = lerpf(_env_mat.ambient_light_energy, t_amb * br, minf(1.0, dt * 0.45))
+		_env_mat.fog_depth_begin = lerpf(_env_mat.fog_depth_begin, t_fog_b, minf(1.0, dt * 0.35))
+		if _sun_ref != null and is_instance_valid(_sun_ref):
+			_sun_ref.light_energy = lerpf(_sun_ref.light_energy, t_sun * br, minf(1.0, dt * 0.45))
 
 
 func label_for_interact(id: String) -> String:
@@ -569,7 +658,13 @@ func label_for_interact(id: String) -> String:
 	for st in SUPPLY_STATIONS:
 		if st["id"] == id:
 			return host.t(st["th"], st["en"])
+	if id == "watchtower_lamp":
+		var sr_on: bool = host != null and host.rpg != null and float(host.rpg.survey_reveal_t) > 0.0
+		return host.t("เปิดไฟฉายหอสังเกตการณ์ (ส่องแผนที่ 45 วิ)" if not sr_on else "ไฟหอสังเกตการณ์กำลังส่อง", "Activate watchtower searchlight (45s map reveal)" if not sr_on else "Watchtower searchlight sweeping")
 	if id.begins_with("stash_"):
+		var sn_l: Node3D = _stash_nodes.get(id, null) as Node3D
+		if sn_l != null and bool(sn_l.get_meta("padlocked", false)):
+			return host.t("ค้นกล่องล็อก (ลวดทองแดง / ทุบ / มีดอัปเกรด)", "Unlock stash (Copper / Smash / Upgraded Knife)")
 		return host.t("ค้นของซ่อนในบ้าน", "Search hidden stash")
 	if id.begins_with("lamp_gen_"):
 		var lit: bool = host != null and host.rpg != null and host.rpg.lit_beacons.has(id)
@@ -579,7 +674,7 @@ func label_for_interact(id: String) -> String:
 	return ""
 
 
-func _open_stash(sid: String) -> bool:
+func _open_stash(sid: String, smashed_lock: bool = false) -> bool:
 	if host == null or host.rpg == null or not _stash_nodes.has(sid):
 		return false
 	if host.rpg.looted_stashes.has(sid):
@@ -588,10 +683,38 @@ func _open_stash(sid: String) -> bool:
 	var sn: Node3D = _stash_nodes[sid]
 	var idx: int = int(sn.get_meta("stash_idx", 0))
 	var cursed: bool = bool(sn.get_meta("cursed", false))
+	var padlocked: bool = bool(sn.get_meta("padlocked", false))
+	var bonus_lock := false
+	if padlocked:
+		if smashed_lock:
+			bonus_lock = true
+			sn.set_meta("padlocked", false)
+			if _padlock_nodes.has(sid) and is_instance_valid(_padlock_nodes[sid]):
+				(_padlock_nodes[sid] as Node3D).visible = false
+			if host.get("haunt_director") != null:
+				host.haunt_director.alert_noise(sn.global_position, 22.0)
+			if host.ambience and host.ambience.has_method("play_sfx"):
+				host.ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -5.0, 0.06, 0.04)
+		elif host.rpg.unlocked_upgrades.has("upg_knife"):
+			bonus_lock = true
+			sn.set_meta("padlocked", false)
+			if _padlock_nodes.has(sid) and is_instance_valid(_padlock_nodes[sid]):
+				(_padlock_nodes[sid] as Node3D).visible = false
+			host.ui.say(host.t("มีดอัปเกรดตัดแม่กุญแจออกเงียบกริบ!", "Your upgraded blade snaps the padlock silently!"))
+		elif int(host.rpg.copper_wire) >= 1:
+			host.rpg.copper_wire -= 1
+			bonus_lock = true
+			sn.set_meta("padlocked", false)
+			if _padlock_nodes.has(sid) and is_instance_valid(_padlock_nodes[sid]):
+				(_padlock_nodes[sid] as Node3D).visible = false
+			host.ui.say(host.t("ใช้ลวดทองแดงงัดแม่กุญแจออกเงียบๆ", "Picked the padlock silently with copper wire."))
+		else:
+			host.ui.say(host.t("แม่กุญแจเหล็กล็อกแน่น! ใช้ลวดทองแดงงัด หรือฟาดทุบด้วยอาวุธ", "Padlocked shut! Use copper wire to pick it or smash it open with a melee swing."))
+			return false
 	host.rpg.looted_stashes[sid] = true
 	if _stash_glints.has(sid) and is_instance_valid(_stash_glints[sid]):
 		(_stash_glints[sid] as Node3D).visible = false
-	var mult := 2 if cursed else 1
+	var mult := 2 if (cursed or bonus_lock) else 1
 	var loot_th := ""
 	var loot_en := ""
 	match idx % 6:
@@ -624,7 +747,11 @@ func _open_stash(sid: String) -> bool:
 			host.rpg.herbs_stock = mini(10, host.rpg.herbs_stock + 1 * mult)
 			host.rpg.batteries = mini(host.rpg.max_resource_cap(10), host.rpg.batteries + 1)
 			loot_th = "สมุนไพร +%d · ถ่าน +1" % mult; loot_en = "+%d Herbs · +1 Battery" % mult
-	var xp_amt := 60 if cursed else 28
+	if bonus_lock:
+		host.rpg.relic_count += 1
+		loot_th = "เครื่องรางทองเหลือง +1! · " + loot_th
+		loot_en = "+1 Spirit Relic! · " + loot_en
+	var xp_amt := 75 if bonus_lock else (60 if cursed else 28)
 	if cursed:
 		if host.horror:
 			host.horror.dread = minf(1.0, float(host.horror.dread) + 0.12)
@@ -632,6 +759,8 @@ func _open_stash(sid: String) -> bool:
 		var pool := ["g01", "g02", "g03", "g04", "g05", "g08"]
 		host.rpg.discover_bestiary(pool[idx % pool.size()], host)
 		host.ui.say(host.t("กล่องต้องสาป! ไอเย็นพุ่งใส่หน้า — แต่ได้ของคุ้ม: " + loot_th, "Cursed stash! Cold breath bursts out — double haul: " + loot_en))
+	elif bonus_lock:
+		host.ui.say(host.t("เปิดกล่องล็อกพิเศษสำเร็จ: " + loot_th, "Opened padlocked bonus stash: " + loot_en))
 	else:
 		host.ui.say(host.t("พบของซ่อนในบ้าน: " + loot_th, "Found hidden stash: " + loot_en))
 	host.rpg.add_xp(xp_amt, host, host.t("ของซ่อน", "Hidden Stash"))
@@ -644,6 +773,21 @@ func _open_stash(sid: String) -> bool:
 	return true
 
 
+func try_smash_padlock(pos: Vector3, fwd: Vector3, rng: float) -> bool:
+	for sid in _stash_nodes:
+		if host.rpg != null and host.rpg.looted_stashes.has(sid):
+			continue
+		var sn: Node3D = _stash_nodes[sid]
+		if not is_instance_valid(sn) or not bool(sn.get_meta("padlocked", false)):
+			continue
+		var toc: Vector3 = sn.global_position - pos
+		toc.y = 0.0
+		var dc := toc.length()
+		if dc < rng + 0.5 and (dc < 1.2 or fwd.dot(toc.normalized()) > 0.25):
+			return _open_stash(sid, true)
+	return false
+
+
 func _ignite_beacon(bid: String) -> bool:
 	if host == null or host.rpg == null or not _beacon_lights.has(bid):
 		return false
@@ -653,13 +797,19 @@ func _ignite_beacon(bid: String) -> bool:
 		host.ui.say(host.t("แสงไฟอุ่นยังส่องสว่างอยู่ — พักหายใจได้ชั่วครู่", "The floodlight burns steady — safe to catch your breath."))
 		return true
 	host.rpg.lit_beacons[bid] = true
-	(_beacon_lights[bid] as OmniLight3D).light_energy = 2.4
+	beacon_cranking[bid] = 2.6
+	(_beacon_lights[bid] as OmniLight3D).light_energy = 1.25
+	var bn: Node3D = _beacon_nodes.get(bid, null) as Node3D
+	if bn != null and host.get("haunt_director") != null:
+		host.haunt_director.alert_noise(bn.global_position, 26.0)
 	host.inv.trust = mini(8, host.inv.trust + 1)
 	if host.horror: host.horror.dread = maxf(0.0, float(host.horror.dread) - 0.20)
 	host.rpg.add_xp(45, host, host.t("จุดไฟกันภัย", "Beacon Lit"))
 	if host.ambience and host.ambience.has_method("play_sfx"):
+		if ResourceLoader.exists("res://assets/audio/boat_engine.ogg"):
+			host.ambience.play_sfx("res://assets/audio/boat_engine.ogg", -9.0, 0.03, 0.78)
 		host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -5.0, 0.04, 0.08)
-	host.ui.say(host.t("จุดสปอตไลต์กันภัยสำเร็จ! รัศมี 8 ม. ขับไล่ความหวาดผวาและเงาร้าย (%d/5)" % host.rpg.lit_beacons.size(), "Sanctuary floodlight ignited! Safe 8m zone calms dread & repels ghosts (%d/5)" % host.rpg.lit_beacons.size()))
+	host.ui.say(host.t("หมุนเครื่องปั่นไฟติด! เสียงดังล่อเงารอบข้าง (%d/5)" % host.rpg.lit_beacons.size(), "Cranked the floodlight generator! The racket may draw spirits (%d/5)" % host.rpg.lit_beacons.size()))
 	if host.has_method("save_game"):
 		host.save_game()
 	return true
@@ -707,6 +857,19 @@ func try_smash_totem(pos: Vector3, fwd: Vector3, rng: float) -> bool:
 func try_interact(id: String) -> bool:
 	if host == null or host.rpg == null:
 		return false
+	if id == "watchtower_lamp":
+		host.rpg.survey_reveal_t = 45.0
+		host.rpg.add_xp(40, host, host.t("เปิดไฟหอสังเกตการณ์", "Watchtower Activated"))
+		if host.ambience and host.ambience.has_method("play_sfx"):
+			host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -4.0, 0.04, 0.08)
+		if host.get("haunt_director") != null and _watchtower_node != null:
+			host.haunt_director.alert_noise(_watchtower_node.global_position, 24.0)
+		host.ui.say(host.t("ไฟฉายหอสังเกตการณ์กวาดทั่วคุ้งคลอง — เปิดตำแหน่งกล่องซ่อนและวิญญาณบนแผนที่ 45 วินาที!", "Watchtower searchlight sweeps the basin — hidden stashes and spirits revealed on map for 45s!"))
+		if host.get("rpg_ui") != null and host.rpg_ui.has_method("show_toast"):
+			host.rpg_ui.show_toast(host.t("แผนที่สว่าง 45 วิ!", "MAP REVEALED 45s!"), "loot")
+		if host.has_method("save_game"):
+			host.save_game()
+		return true
 	for n in RPGStateScript.LORE_NOTES:
 		if n["id"] == id:
 			return host.rpg.read_lore(id, host)

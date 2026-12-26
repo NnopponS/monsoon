@@ -20,11 +20,20 @@ var _aom_spot_cd := 0.0
 var _aom_warn_cd := 0.0
 var _ek_clang_cd := 0.0
 var _aom_lamp: OmniLight3D = null
+var _shaken_t: Dictionary = {"khim": 0.0, "aom": 0.0, "ek": 0.0}
+
+
+func clear_panic() -> void:
+	for k in _shaken_t:
+		_shaken_t[k] = 0.0
+		if str(_states.get(k, "")) == "shaken":
+			_states[k] = "follow"
 
 
 func state_label(mid: String, th: bool) -> String:
 	var st: String = str(_states.get(mid, "follow"))
 	match st:
+		"shaken": return "ตื่นตระหนก" if th else "SHAKEN"
 		"healing": return "รักษา" if th else "HEAL"
 		"peeling": return "ตีระฆัง" if th else "BELL"
 		"warding": return "ชะลอเงา" if th else "WARD"
@@ -220,30 +229,52 @@ func tick(host, dt: float) -> void:
 	elif order == "retreat":
 		gaps = {"party_khim": 3.2, "party_aom": 4.2, "party_ek": 5.2}
 
+	for sk_k in _shaken_t:
+		if float(_shaken_t[sk_k]) > 0.0:
+			_shaken_t[sk_k] = maxf(0.0, float(_shaken_t[sk_k]) - dt)
+	var near_beacon := false
+	if host.open_world != null and host.rpg != null:
+		for bid_p in host.rpg.lit_beacons:
+			var bnode_p: Node3D = host.open_world._beacon_nodes.get(bid_p, null) as Node3D
+			if is_instance_valid(bnode_p) and bnode_p.global_position.distance_to(host.p.global_position) <= 9.0:
+				near_beacon = true
+				break
+	if near_beacon:
+		clear_panic()
+	elif host.horror != null and float(host.horror.dread) >= 0.78 and order != "defend":
+		for sk_k2 in _shaken_t:
+			if float(_shaken_t[sk_k2]) <= 0.0 and randf() < dt * 0.25:
+				_shaken_t[sk_k2] = 8.5
+
+	var inside_alone: bool = _is_inside_house(host) or host.p.global_position.y < -1.2
+
 	# --- Autonomous tactical behaviors (active whenever not explicitly Holding) ---
 	if order != "hold":
 		# 1. KHIM: Auto-heal (<60% HP) & Bell-peel looming/rushing ghost
 		if host.actors.has("party_khim") and is_instance_valid(host.actors["party_khim"]):
-			var kh: Node3D = host.actors["party_khim"]
-			if not host.downed and float(host.hp) < float(host.hp_max) * 0.60 and _khim_heal_cd <= 0.0:
-				_khim_heal_cd = 18.0
-				_states["khim"] = "healing"
-				host.hp = minf(float(host.hp_max), float(host.hp) + 18.0)
-				if host.ambience and host.ambience.has_method("play_sfx"):
-					host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -11.0, 0.04, 0.06)
-				host.ui.say(host.t("ขิม: “อย่าฝืนนะ เดี๋ยวฉันทำแผลให้!” (+18 HP)", "Khim: \"Hold still — patching you up!\" (+18 HP)"))
-			elif ghost_vis and _khim_bell_cd <= 0.0 and (host.rush_state in [1, 2] or (ghost_dist < 4.5 and not ghost_in_front)):
-				_khim_bell_cd = 14.0
-				_states["khim"] = "peeling"
-				var push_dir: Vector3 = ghost.global_position - kh.global_position
-				push_dir.y = 0.0
-				ghost.global_position += push_dir.normalized() * 2.8 if push_dir.length_squared() > 0.01 else Vector3.BACK * 2.8
-				_push_ghost(host, ghost, push_dir, 4.2, 0.28)
-				host.rush_state = 0
-				host.rush_clock = maxf(float(host.rush_clock), 10.0)
-				if host.ambience and host.ambience.has_method("play_sfx"):
-					host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -5.0, 0.05, 0.08)
-				host.ui.say(host.t("ขิมสั่นกระดิ่งขัดจังหวะเงาร้ายให้!", "Khim rings her brass bell, peeling the ghost back!"))
+			if float(_shaken_t["khim"]) > 0.0:
+				_states["khim"] = "shaken"
+			elif not inside_alone:
+				var kh: Node3D = host.actors["party_khim"]
+				if not host.downed and float(host.hp) < float(host.hp_max) * 0.60 and _khim_heal_cd <= 0.0:
+					_khim_heal_cd = 28.0
+					_states["khim"] = "healing"
+					host.hp = minf(float(host.hp_max), float(host.hp) + 18.0)
+					if host.ambience and host.ambience.has_method("play_sfx"):
+						host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -11.0, 0.04, 0.06)
+					host.ui.say(host.t("ขิม: “อย่าฝืนนะ เดี๋ยวฉันทำแผลให้!” (+18 HP)", "Khim: \"Hold still — patching you up!\" (+18 HP)"))
+				elif ghost_vis and _khim_bell_cd <= 0.0 and (host.rush_state in [1, 2] or (ghost_dist < 4.5 and not ghost_in_front)):
+					_khim_bell_cd = 14.0
+					_states["khim"] = "peeling"
+					var push_dir: Vector3 = ghost.global_position - kh.global_position
+					push_dir.y = 0.0
+					ghost.global_position += push_dir.normalized() * 2.8 if push_dir.length_squared() > 0.01 else Vector3.BACK * 2.8
+					_push_ghost(host, ghost, push_dir, 4.2, 0.28)
+					host.rush_state = 0
+					host.rush_clock = maxf(float(host.rush_clock), 10.0)
+					if host.ambience and host.ambience.has_method("play_sfx"):
+						host.ambience.play_sfx("res://assets/audio/ward_chime.ogg", -5.0, 0.05, 0.08)
+					host.ui.say(host.t("ขิมสั่นกระดิ่งขัดจังหวะเงาร้ายให้!", "Khim rings her brass bell, peeling the ghost back!"))
 
 		# 2. AOM: Lantern slow aura (5.5m), stash/lore/beacon spotter (11m), rear-threat warning
 		if host.actors.has("party_aom") and is_instance_valid(host.actors["party_aom"]):
@@ -251,47 +282,57 @@ func tick(host, dt: float) -> void:
 			if _aom_lamp == null or not is_instance_valid(_aom_lamp):
 				_aom_lamp = ao.find_child("aom_lantern_light", true, false) as OmniLight3D
 			var aom_warding := false
-			if ghost_vis and ghost.global_position.distance_to(ao.global_position) <= 5.5:
-				aom_warding = true
-				_states["aom"] = "warding"
-				ghost.set_meta("aom_slow_t", 0.35)
-				if host.rush_state == 2:
-					ghost.global_position += (ghost.global_position - ao.global_position).normalized() * 1.4 * dt
+			if float(_shaken_t["aom"]) > 0.0:
+				_states["aom"] = "shaken"
+			elif not inside_alone:
+				if ghost_vis and ghost.global_position.distance_to(ao.global_position) <= 5.5:
+					aom_warding = true
+					_states["aom"] = "warding"
+					ghost.set_meta("aom_slow_t", 0.35)
+					if host.rush_state == 2:
+						ghost.global_position += (ghost.global_position - ao.global_position).normalized() * 1.4 * dt
+				if ghost_vis and ghost_dist < 10.0 and _aom_warn_cd <= 0.0:
+					var tg: Vector3 = ghost.global_position - host.p.global_position
+					tg.y = 0.0
+					if tg.length() > 0.2 and pfwd.dot(tg.normalized()) < -0.2:
+						_aom_warn_cd = 16.0
+						_states["aom"] = "warning"
+						host.ui.say(host.t("อ้อม: “ระวังข้างหลัง! เงามันตามมา!”", "Aom: \"Behind you! The shadow is closing in!\""))
 			if _aom_lamp != null:
-				_aom_lamp.light_energy = 2.6 if (aom_warding or order == "investigate") else 1.7
-			if ghost_vis and ghost_dist < 10.0 and _aom_warn_cd <= 0.0:
-				var tg: Vector3 = ghost.global_position - host.p.global_position
-				tg.y = 0.0
-				if tg.length() > 0.2 and pfwd.dot(tg.normalized()) < -0.2:
-					_aom_warn_cd = 16.0
-					_states["aom"] = "warning"
-					host.ui.say(host.t("อ้อม: “ระวังข้างหลัง! เงามันตามมา!”", "Aom: \"Behind you! The shadow is closing in!\""))
+				_aom_lamp.light_energy = 2.6 if (aom_warding or order == "investigate") else (1.1 if float(_shaken_t["aom"]) > 0.0 else 1.7)
 
-		# 3. EK: Intercept & pipe-clang knockback, or doorway watch when Ton enters a house
+		# 3. EK: Intercept & pipe-clang knockback, or doorway watch when Ton enters a house/chamber
 		if host.actors.has("party_ek") and is_instance_valid(host.actors["party_ek"]):
-			var ek: Node3D = host.actors["party_ek"]
-			var ek_atk: bool = (order == "attack" and ghost_dist < 7.5 and ghost_dist > 1.2)
-			if ghost_vis and _ek_clang_cd <= 0.0 and (ek_atk or host.rush_state == 2 or (ghost_dist < 4.8 and not ghost_in_front)):
-				_ek_clang_cd = 6.0 if order == "attack" else 10.0
-				if host.get("_ek_taunt_cd") != null:
-					host._ek_taunt_cd = _ek_clang_cd
-				_states["ek"] = "intercepting"
-				var ek_away: Vector3 = ghost.global_position - ek.global_position
-				ek_away.y = 0.0
-				_push_ghost(host, ghost, ek_away, 5.2, 0.32)
-				if host.rush_state == 2:
-					host.rush_state = 0
-					host.rush_clock = maxf(float(host.rush_clock), 12.0)
-				if host.ambience and host.ambience.has_method("play_sfx"):
-					host.ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -6.0, 0.07, 0.06)
-				host.ui.say(host.t("เอก: “ถอยไปต้น ทางนี้ฉันกันเอง!” (เอกฟาดท่อขวางทาง)", "Ek clangs his pipe between you and the ghost!"))
-			elif ghost_vis and ghost_dist < 8.0:
-				_states["ek"] = "intercepting"
-			elif _is_inside_house(host):
+			if float(_shaken_t["ek"]) > 0.0:
+				_states["ek"] = "shaken"
+			elif inside_alone:
 				_states["ek"] = "watching"
+			else:
+				var ek: Node3D = host.actors["party_ek"]
+				var ek_atk: bool = (order == "attack" and ghost_dist < 7.5 and ghost_dist > 1.2)
+				if ghost_vis and _ek_clang_cd <= 0.0 and (ek_atk or host.rush_state == 2 or (ghost_dist < 4.8 and not ghost_in_front)):
+					_ek_clang_cd = 6.0 if order == "attack" else 13.0
+					if host.get("_ek_taunt_cd") != null:
+						host._ek_taunt_cd = _ek_clang_cd
+					_states["ek"] = "intercepting"
+					var ek_away: Vector3 = ghost.global_position - ek.global_position
+					ek_away.y = 0.0
+					_push_ghost(host, ghost, ek_away, 5.2, 0.32)
+					if host.rush_state == 2:
+						host.rush_state = 0
+						host.rush_clock = maxf(float(host.rush_clock), 12.0)
+					if host.ambience and host.ambience.has_method("play_sfx"):
+						host.ambience.play_sfx("res://assets/audio/pipe_clang.ogg", -6.0, 0.07, 0.06)
+					host.ui.say(host.t("เอก: “ถอยไปต้น ทางนี้ฉันกันเอง!” (เอกฟาดท่อขวางทาง)", "Ek clangs his pipe between you and the ghost!"))
+				elif ghost_vis and ghost_dist < 8.0:
+					_states["ek"] = "intercepting"
+		if inside_alone:
+			for m_in in ["khim", "aom", "ek"]:
+				if str(_states[m_in]) != "shaken":
+					_states[m_in] = "watching"
 
 	var space: PhysicsDirectSpaceState3D = host.get_world_3d().direct_space_state if host.is_inside_tree() else null
-	var spot_info: Dictionary = _find_spot_target(host) if order != "hold" else {}
+	var spot_info: Dictionary = _find_spot_target(host) if (order != "hold" and not inside_alone) else {}
 	if not spot_info.is_empty() and _states["aom"] == base_state and _aom_spot_cd <= 0.0:
 		_aom_spot_cd = 20.0
 		_states["aom"] = "spotting"
@@ -307,6 +348,13 @@ func tick(host, dt: float) -> void:
 		if not a.is_inside_tree():
 			continue
 		if a.get_meta("order", "follow") == "hold" or order == "hold":
+			continue
+		# Alone-indoors horror beat: keep companions outside houses and underground chambers
+		if inside_alone:
+			a.set_meta("is_moving", false)
+			var ap_w: AnimationPlayer = _follower_anims.get(k, null) as AnimationPlayer
+			if ap_w and ap_w.has_animation("Idle_Breathe") and ap_w.current_animation != "Idle_Breathe":
+				ap_w.play("Idle_Breathe", 0.28)
 			continue
 		var target: Vector3 = host.p.global_position
 		var need: float = gaps[k]

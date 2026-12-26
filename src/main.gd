@@ -27,11 +27,18 @@ const RPGStateScript = preload("res://src/rpg_state.gd")
 const OpenWorldScript = preload("res://src/open_world.gd")
 const RPGUIScript = preload("res://src/rpg_ui.gd")
 const PartyAIScript = preload("res://src/party_ai.gd")
+const HauntDirectorScript = preload("res://src/haunt_director.gd")
 var rpg = RPGStateScript.new()
 var open_world = null
+var haunt_director = null
 var rpg_ui = null
 var party_ai = null
 var knife_combo_hits := 0
+var _trauma_t := 0.0
+var _sub_size_large := false
+var _brightness_step := 1
+var _fov_step := 0
+var _vol_steps := {"master": 0, "vo": 0, "bgm": 0, "sfx": 0}
 var _exp_nodes: Array = []
 const ACTORS = {"mali":"characters/mali","party_khim":"characters/party_khim","party_aom":"characters/party_aom","party_ek":"characters/party_ek","ghost":"enemies/ghosts/g01_phrai_nam"}
 var inv=Case.new()
@@ -105,6 +112,9 @@ var next_probe:=0.0
 const KNOCK_TIMES := [0.35, 0.67, 1.70, 2.75, 3.06, 3.39]
 const OPTIONS_FILE := "user://khlong_tan_options.cfg"
 const LOOK_STEPS := [0.65, 1.0, 1.4]
+const VOL_STEPS := [1.0, 0.75, 0.5, 0.25, 0.0]
+const BRIGHT_STEPS := [0.82, 1.0, 1.18, 1.35]
+const FOV_STEPS := [68.0, 76.0, 84.0]
 var knock_audio:=true
 var reduced_motion:=false
 var look_step:=1
@@ -469,6 +479,12 @@ func _ready():
 	open_world.name="OpenWorldDirector"
 	add_child(open_world)
 	open_world.setup(self)
+	haunt_director=HauntDirectorScript.new()
+	haunt_director.name="HauntDirector"
+	add_child(haunt_director)
+	haunt_director.setup(self)
+	if ambience!=null and ambience.has_signal("lightning_flashed") and not ambience.lightning_flashed.is_connected(haunt_director.on_lightning_flash):
+		ambience.lightning_flashed.connect(haunt_director.on_lightning_flash)
 	rpg_ui=RPGUIScript.new()
 	rpg_ui.name="RPGInterface"
 	add_child(rpg_ui)
@@ -592,7 +608,7 @@ func sync_scale():
 		view_cam.look_at(target+aim)
 func t(th:String,en:String)->String: return ui.pair(th,en)
 func item_name(k:String)->String:
-	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal3":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal4":["สมุนไพรห้างเลือด","staunching herbs"],"item_heal5":["สมุนไพรห้างเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"],"boat_hire":["เรือรับจ้างนั่งทอดคลอง","canal hire boat"]}
+	var names={"barrier":["สลักประตูตลาด","Market gate bolt"],"mali":["ป้ามะลิ","Aunt Mali"],"ledger":["สมุดรับของ","Dispatch ledger"],"notice":["ประกาศท่าเรือ","Pier notice"],"crate":["ใบรับข้าว","Rice receipt"],"ghost":["เงาที่ท่าน้ำ","Figure by the pier"],"dock":["เรือที่นัดไว้","Rally boat"],"weighhouse":["ตาชั่งข้าว","Rice scale"],"sluice":["ทางระบายน้ำรอง","Backup sluice"],"item_gear":["เฟืองสนิม","Rusty gear"],"item_oil":["กระป๋องน้ำมัน","Oil can"],"item_flowers":["พวงดอกไม้","Flower garland"],"item_incense":["ธูปหอม","Incense sticks"],"item_candle":["เทียนเล่ม","Votive candle"],"item_kite":["ว่าวของโอ๊ต","the kite"],"item_trap":["ลอบผูกด้ายดำ","bound fish trap"],"item_tape_small":["ม้วนเทปเล็ก","small tape"],"item_battery":["แบตเตอรี่หอ","tower battery"],"item_pipe":["ท่อนข่อยสนาม","dockyard pipe"],"item_flaregun":["ปืนพลุสัญญาณเก่า","old flare pistol"],"item_flare_a":["ลูกพลุสีแดง","red flare shell"],"item_flare_b":["ลูกพลุสีแดง","red flare shell"],"item_heal":["สมุนไพรห้ามเลือด","staunching herbs"],"item_heal2":["สมุนไพรห้ามเลือด","staunching herbs"],"item_heal3":["สมุนไพรห้ามเลือด","staunching herbs"],"item_heal4":["สมุนไพรห้ามเลือด","staunching herbs"],"item_heal5":["สมุนไพรห้ามเลือด","staunching herbs"],"item_knife":["มีดหมอทำครัว","kitchen knife"],"shrine":["ศาลพระภูมิ","Spirit shrine"],"radio":["วิทยุในร้าน","Shop radio"],"hide_under1":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under2":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_under3":["ใต้ถุนบ้าน (ที่ซ่อน)","under the stilt house (hiding)"],"hide_jars":["หลังแจกันน้ำ (ที่ซ่อน)","behind the water jars (hiding)"],"hide_school":["ใต้ถุนโรงเรียน (ที่ซ่อน)","under the schoolhouse (hiding)"],"q_icehouse":["ตู้แช่น้ำแข็ง","icehouse chest"],"q_looms":["เครื่องทอผ้า","hand loom"],"q_kiln":["เตาเผาดิน","clay kiln"],"q_shadow":["เงาบนผนังร้าน","shadow on the shop wall"],"q_rainlab":["แผงวัดฝน","rain gauge"],"q_observatory":["เสาวัดระดับน้ำ","water-level post"],"q_botany":["สวนสมุนไพร","herb garden"],"q_typeset":["ลูกพิมพ์","type blocks"],"q_masks":["หน้ากาก","hanging masks"],"q_paddy":["หุ่นไล่กา","scarecrow"],"q_mill":["โรงสีข้าว","rice mill"],"q_boatyard":["เรือรอซ่อม","boat in repair"],"q_gong":["ฆ้องวัด","temple gong"],"q_relay":["กล่องทวนสัญญาณ","relay box"],"chamber_hatch":["ฝาช่องบริการใต้โรงสูบ","service hatch under the pump house"],"chamber_valve":["วาล์วบานหลัก","main gate valve"],"chamber_bundles":["ของผูกที่เรียงอยู่","rows of bound belongings"],"chamber_tapes":["เทปเสียงคนตาย","the dead's tape recordings"],"chamber_exit":["ทางขึ้น","the way up"],"camp_spot":["มุมพักในร้าน","resting corner of the shop"],"boat_hire":["เรือรับจ้างนั่งทอดคลอง","canal hire boat"]}
 	if names.has(k): return t(names[k][0],names[k][1])
 	if k.begins_with("x_"): return t("ดูใกล้ๆ","Look closer")
 	var npc_names:={"npc_fon":["ฝน","Fon"],"npc_kwan":["ขวัญ","Kwan"],"npc_chuen":["ชื่น","Chuen"],"npc_rit":["ลุงฤทธิ์","Uncle Rit"],"npc_yaem":["ครูแย้ม","Teacher Yaem"],"npc_oat":["โอ๊ต","Oat"],"npc_khwan":["ลุงขวัญ","Uncle Khwan"]}
@@ -605,7 +621,8 @@ func item_name(k:String)->String:
 	if k.begins_with("coffin_"): return t("โลงไม้ไร้ชื่อ ห่อผ้าขาว","a nameless palm-wood coffin, white cloth strip")
 	if k=="c2_mound_drop": return t("หลุมใหม่บนเนินดินแดง","the fresh plots up the red mound")
 	if npc_names.has(k): return t(npc_names[k][0],npc_names[k][1])
-	if open_world!=null and (k.begins_with("lore_") or k.begins_with("supply_") or k.begins_with("stash_") or k.begins_with("lamp_gen_") or k.begins_with("totem_")):
+	if k.begins_with("ch4_lantern_"): return t("จุดตะเกียงคืนเรียกชื่อ","Light ceremonial lantern bowl")
+	if open_world!=null and (k.begins_with("lore_") or k.begins_with("supply_") or k.begins_with("stash_") or k.begins_with("lamp_gen_") or k.begins_with("totem_") or k=="watchtower_lamp"):
 		return open_world.label_for_interact(k)
 	return ""
 func targets()->Array:
@@ -627,7 +644,7 @@ func targets()->Array:
 	if inv.stage not in ["","entry","fight"]:
 		for mk in marks:
 			var mks:=str(mk)
-			if mks.begins_with("lore_") or mks.begins_with("supply_") or mks.begins_with("lamp_gen_"):
+			if mks.begins_with("lore_") or mks.begins_with("supply_") or mks.begins_with("lamp_gen_") or mks=="watchtower_lamp" or mks.begins_with("ch4_lantern_"):
 				stage_targets.append(mk)
 			elif mks.begins_with("stash_") and (rpg==null or not rpg.looted_stashes.has(mks)):
 				stage_targets.append(mk)
@@ -759,6 +776,7 @@ func _process(dt):
 	tick_surge(dt)
 	if rpg!=null: rpg.tick(dt,self)
 	if open_world!=null: open_world.tick(dt)
+	if haunt_director!=null: haunt_director.tick(dt)
 	if audio_mix!=null:
 		var any_vo:bool=(vo_player!=null and vo_player.playing) or (opening!=null and opening.vo_pl!=null and opening.vo_pl.playing)
 		audio_mix.set_vo_playing(any_vo)
@@ -983,13 +1001,7 @@ func _process(dt):
 		combat_hud();return
 	nearest=nearest_to_player()
 	var cp=climb_near()
-	var climb_wins:bool=false
-	if cp!=null:
-		var cf2:Vector3=cp["foot"]
-		var fd2:float=Vector2(cf2.x-p.global_position.x,cf2.z-p.global_position.z).length()
-		var soft2:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
-		if (fd2<1.05 or soft2) and not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch"]):
-			climb_wins=true
+	var climb_wins:bool=should_climb_override(cp,nearest)
 	if hidden_in!="":
 		# hidden: the only affordance is slipping out — no interaction noise
 		ui.prompt.visible=false
@@ -1021,6 +1033,22 @@ func climb_near() -> Variant:
 			return {"foot":lip,"lip":foot,"down":true}
 	return null
 
+func should_climb_override(cpn: Variant, near_id: String) -> bool:
+	if cpn == null:
+		return false
+	var cfoot: Vector3 = cpn["foot"]
+	var fdist: float = Vector2(cfoot.x - p.global_position.x, cfoot.z - p.global_position.z).length()
+	var soft: bool = near_id == "" or near_id.begins_with("x_") or near_id.begins_with("npc_")
+	if not (fdist < 1.05 or soft):
+		return false
+	var ow_front := false
+	if (near_id.begins_with("stash_") or near_id.begins_with("lore_") or near_id.begins_with("supply_")) and marks.has(near_id):
+		var od: Vector3 = (marks[near_id] as Node3D).global_position - p.global_position
+		var oflat := Vector2(od.x, od.z)
+		var oa: Vector3 = -p.global_transform.basis.z
+		ow_front = oflat.length() < 2.1 and (oflat.length() < 0.4 or Vector2(oa.x, oa.z).normalized().dot(oflat.normalized()) > 0.35)
+	return near_id == "" or (not ow_front and not (near_id.begins_with("item_") or near_id.begins_with("hide_") or near_id.begins_with("c2_") or near_id.begins_with("q_") or near_id.begins_with("lamp_gen_") or near_id.begins_with("totem_") or near_id.begins_with("ch4_lantern_") or near_id in ["ghost","mali","ledger","barrier","dock","chamber_hatch","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","shrine","watchtower_lamp"]))
+
 func climb_house(cp:Dictionary):
 	p.locked=true
 	ui.prompt.visible=false
@@ -1028,15 +1056,22 @@ func climb_house(cp:Dictionary):
 	var lip:Vector3=cp["lip"]
 	p.face(lip)
 	var t0:=0.0
-	while t0<1.25:
+	var rung2:=false
+	if ambience and ambience.has_method("play_sfx") and ResourceLoader.exists("res://assets/audio/step_wood.ogg"):
+		ambience.play_sfx("res://assets/audio/step_wood.ogg", -8.0, 0.05, 0.05)
+	while t0<0.48:
 		await get_tree().physics_frame
 		t0+=get_physics_process_delta_time()
-		var k:float=clampf(t0/1.25,0,1)
+		var k:float=clampf(t0/0.48,0,1)
+		if not rung2 and k>=0.5:
+			rung2=true
+			if ambience and ambience.has_method("play_sfx") and ResourceLoader.exists("res://assets/audio/step_wood.ogg"):
+				ambience.play_sfx("res://assets/audio/step_wood.ogg", -7.5, 0.05, 0.05)
 		var pos:Vector3=from.lerp(lip,k)
 		# two rung-steps: double frequency bob, plus a small lateral sway like
 		# weight shifting foot to foot
-		pos.y=lerpf(from.y,lip.y,k)+absf(sin(k*PI*2.0))*0.16
-		pos+=p.global_transform.basis.x*sin(k*PI*4.0)*0.03
+		pos.y=lerpf(from.y,lip.y,k)+absf(sin(k*PI*2.0))*0.14
+		pos+=p.global_transform.basis.x*sin(k*PI*4.0)*0.025
 		p.global_position=pos
 		p.velocity=Vector3.ZERO
 	p.global_position=lip
@@ -1121,32 +1156,25 @@ func _update_chamber_glows(dt:float=0.05):
 			_surface_nodes.append(c)
 	if underground!=_surface_hidden:
 		_surface_hidden=underground
+		_cull_clock=0.0
 		for sn in _surface_nodes:
-			if is_instance_valid(sn):sn.visible=not underground
+			if not is_instance_valid(sn): continue
+			if underground:
+				sn.visible=false
+			else:
+				if sn==_talang_node or str(sn.name).begins_with("Expansion") or str(sn.name) in ["paddy_krahang","shrine_guardian","hill_preta"] or str(sn.name).begins_with("totem_"):
+					continue
+				sn.visible=true
 	if is_instance_valid(_service_chamber) and _service_chamber.visible != underground:
 		_service_chamber.visible = underground
-	# Hero local shadow cap on High preset (at most 2 nearest active lights within 14m)
+	# Keep OmniLight3D shadows disabled in GL Compatibility (6 cubemap faces cost +600..890 draws/frame);
+	# High preset retains directional sun shadow (24m), full 1.0 render scale, 100% rain/motes, and 52m light fade.
 	_shadow_clock -= dt
-	if quality_step == 2 and _shadow_clock <= 0.0:
-		_shadow_clock = 0.25
-		var cands: Array = []
+	if _shadow_clock <= 0.0:
+		_shadow_clock = 0.5
 		for dl_s in _dist_lights:
-			if not is_instance_valid(dl_s): continue
-			var o_s := dl_s as OmniLight3D
-			if not o_s.visible or o_s.light_energy <= 0.15 or underground:
-				if o_s.shadow_enabled: o_s.shadow_enabled = false
-				continue
-			var dsq: float = o_s.global_position.distance_squared_to(p.global_position)
-			if dsq < 14.0 * 14.0:
-				cands.append([dsq, o_s])
-			elif o_s.shadow_enabled:
-				o_s.shadow_enabled = false
-		cands.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
-		for idx in cands.size():
-			var o_c := cands[idx][1] as OmniLight3D
-			var want_sh := idx < 2
-			if o_c.shadow_enabled != want_sh:
-				o_c.shadow_enabled = want_sh
+			if is_instance_valid(dl_s) and (dl_s as OmniLight3D).shadow_enabled:
+				(dl_s as OmniLight3D).shadow_enabled = false
 	if _cull_clock>0.0:
 		return
 	_cull_clock=0.20
@@ -1162,19 +1190,23 @@ func _update_chamber_glows(dt:float=0.05):
 		var show_tl:bool=(p.global_position.z>=34.0) or boat_riding
 		if _talang_node.visible!=show_tl:
 			_talang_node.visible=show_tl
-	# Distance-cull expanded world wings past 70m (keeps Q=0 market_lane/village_row fast)
+	# Distance-cull expanded world wings scaled by quality_step
+	var exp_r:float=[48.0,62.0,74.0][clampi(quality_step,0,2)]
+	var exp_sq:float=exp_r*exp_r
 	for ep in _exp_nodes:
 		var enode:=ep[0] as Node3D
 		if not is_instance_valid(enode): continue
-		var e_show:bool=(not underground) and p.global_position.distance_squared_to(ep[1] as Vector3)<(70.0*70.0)
+		var e_show:bool=(not underground) and p.global_position.distance_squared_to(ep[1] as Vector3)<exp_sq
 		if enode.visible!=e_show: enode.visible=e_show
-	# Cull house & school interiors outside close viewing range
-	var hi_sq := 18.0 * 18.0
+	# Cull house & school interiors outside close viewing range scaled by quality_step
+	var hi_r:float=[14.0,18.0,20.0][clampi(quality_step,0,2)]
+	var hi_sq := hi_r * hi_r
 	for hi_n in _house_interiors:
 		if not is_instance_valid(hi_n): continue
 		var h_show := (not underground) and (hi_n as Node3D).global_position.distance_squared_to(p.global_position) < hi_sq
 		if (hi_n as Node3D).visible != h_show: (hi_n as Node3D).visible = h_show
-	var si_sq := 24.0 * 24.0
+	var si_r:float=[18.0,24.0,28.0][clampi(quality_step,0,2)]
+	var si_sq := si_r * si_r
 	for si_n in _school_interiors:
 		if not is_instance_valid(si_n): continue
 		var s_show := (not underground) and (si_n as Node3D).global_position.distance_squared_to(p.global_position) < si_sq
@@ -1431,6 +1463,21 @@ func cover_look()->Vector3:
 	# On a tall screen the lettering sits below the storefront, not over the lamp.
 	return Vector3(-8.20,2.58 if area.x<area.y else 2.68,-2.62 if area.x<area.y else 0.16)
 
+func apply_user_settings():
+	if audio_mix!=null:
+		audio_mix.master_vol=float(VOL_STEPS[clampi(int(_vol_steps.get("master",0)),0,VOL_STEPS.size()-1)])
+		audio_mix.vo_vol=float(VOL_STEPS[clampi(int(_vol_steps.get("vo",0)),0,VOL_STEPS.size()-1)])
+		audio_mix.bgm_vol=float(VOL_STEPS[clampi(int(_vol_steps.get("bgm",0)),0,VOL_STEPS.size()-1)])
+		audio_mix.sfx_vol=float(VOL_STEPS[clampi(int(_vol_steps.get("sfx",0)),0,VOL_STEPS.size()-1)])
+		audio_mix.apply_volumes()
+	if rpg!=null:
+		rpg.brightness_mult=float(BRIGHT_STEPS[clampi(_brightness_step,0,BRIGHT_STEPS.size()-1)])
+	if p!=null:
+		p.base_fov=float(FOV_STEPS[clampi(_fov_step,0,FOV_STEPS.size()-1)])
+	if ui!=null:
+		ui.large_subtitles=_sub_size_large
+		ui.fit()
+
 func load_options():
 	var config:=ConfigFile.new()
 	if config.load(OPTIONS_FILE)==OK:
@@ -1439,6 +1486,11 @@ func load_options():
 		quality_step=clampi(int(config.get_value("player","quality",1)),0,2)
 		look_step=clampi(int(config.get_value("player","look",1)),0,2)
 		reduced_motion=bool(config.get_value("player","reduced_motion",false))
+		for vk in ["master","vo","bgm","sfx"]:
+			_vol_steps[vk]=clampi(int(config.get_value("audio","vol_"+vk,0)),0,VOL_STEPS.size()-1)
+		_brightness_step=clampi(int(config.get_value("player","brightness_step",1)),0,BRIGHT_STEPS.size()-1)
+		_fov_step=clampi(int(config.get_value("player","fov_step",0)),0,FOV_STEPS.size()-1)
+		_sub_size_large=bool(config.get_value("player","sub_size_large",false))
 		if input_cfg!=null: input_cfg.load_from_config(config)
 		if touch_controls!=null: touch_controls.load_from_config(config)
 	elif OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
@@ -1446,6 +1498,7 @@ func load_options():
 	apply_quality()
 	p.look_scale=LOOK_STEPS[look_step]
 	ui.reduced_motion=reduced_motion
+	apply_user_settings()
 	refresh_control_prompts()
 
 func _on_joy_connection_changed(dev_id:int, connected:bool):
@@ -1493,31 +1546,33 @@ func apply_quality():
 		if sun!=null:
 			sun.shadow_enabled=(quality_step>0)
 			if quality_step>0:
-				sun.directional_shadow_max_distance=18.0 if quality_step==1 else 30.0
+				sun.directional_shadow_max_distance=18.0 if quality_step==1 else 24.0
 		for n in world.find_children("*","OmniLight3D",true,false):
 			var lamp:=n as OmniLight3D
 			if not _is_hero_or_excluded_light(lamp):
 				lamp.shadow_enabled=false
 		_shadow_clock=0.0
-		var vrange:float=[58.0,92.0,145.0][quality_step]
-		for dname in ["Outskirts","TaLang","VillageFoliage"]:
+		var vrange:float=[52.0,78.0,98.0][quality_step]
+		var hi_vr:float=[14.0,18.0,20.0][quality_step]
+		var si_vr:float=[18.0,24.0,28.0][quality_step]
+		for dname in ["Outskirts","TaLang","VillageFoliage","ExpansionWest","ExpansionEast","ExpansionNorth","ExpansionSouth"]:
 			var dn:=world.find_child(dname,true,false)
 			if dn:
 				for mi in dn.find_children("*","MeshInstance3D",true,false):
 					var m:=mi as MeshInstance3D
 					var ml:=m.name.to_lower()
-					if m.name=="TaLang_current" or "water" in ml or m.name in ["Ridge_ring","Outskirts_trees","TaLang_banks"]:
+					if m.name=="TaLang_current" or "water" in ml or m.name in ["Ridge_ring","Outskirts_trees","TaLang_banks","TerrainWest","TerrainEast","TerrainNorth","TerrainSouth"]:
 						m.visibility_range_end=0.0
 					elif m.name=="HouseInterior":
-						m.visibility_range_end=18.0
+						m.visibility_range_end=hi_vr
 					elif m.name=="SchoolInterior":
-						m.visibility_range_end=24.0
+						m.visibility_range_end=si_vr
 					else:
 						m.visibility_range_end=vrange
 		for hi_m in world.find_children("HouseInterior","MeshInstance3D",true,false):
-			(hi_m as MeshInstance3D).visibility_range_end=18.0
+			(hi_m as MeshInstance3D).visibility_range_end=hi_vr
 		for si_m in world.find_children("SchoolInterior","MeshInstance3D",true,false):
-			(si_m as MeshInstance3D).visibility_range_end=24.0
+			(si_m as MeshInstance3D).visibility_range_end=si_vr
 		PbdStyle.set_outlines_enabled(world,false)
 		for ak in actors:
 			if is_instance_valid(actors[ak]): PbdStyle.set_outlines_enabled(actors[ak],true)
@@ -1533,6 +1588,11 @@ func save_options():
 	config.set_value("player","knocks",knock_audio)
 	config.set_value("player","look",look_step)
 	config.set_value("player","reduced_motion",reduced_motion)
+	for vk in ["master","vo","bgm","sfx"]:
+		config.set_value("audio","vol_"+vk,int(_vol_steps.get(vk,0)))
+	config.set_value("player","brightness_step",_brightness_step)
+	config.set_value("player","fov_step",_fov_step)
+	config.set_value("player","sub_size_large",_sub_size_large)
 	if input_cfg!=null: input_cfg.save_to_config(config)
 	if touch_controls!=null: touch_controls.save_to_config(config)
 	var status:=config.save(OPTIONS_FILE)
@@ -1749,16 +1809,22 @@ func sheet(id:String,feedback:String=""):
 			tag=t("ตาล่าง  /  ต้นตะเคียน","TA LANG  /  THE OLD TEAK")
 			title=t("เรียกชื่อคนที่รอ","Speak the waiting one's name")
 			body=t("น้ำในคลองนิ่งสนิท เงาตรงโคนตะเคียนหันมาช้าๆ ทั้งปาร์ตี้จ้องมึง — ทุกเบาะที่เก็บมา ตอนนี้คือคำตอบเดียวที่มันรอ เรียกผิด มันจะไม่โกรธ แต่มันจะรอต่อไปอีก","The canal goes dead still. The shape by the teak turns slowly. The whole party is watching you — every clue you gathered comes down to the one answer it waits for. A wrong name will not anger it. It will simply wait on.")
-			opts=[["name_teak_correct",t("น้ำหวาน สุขใจดี","Namwan Sukjaidee")],["name_teak_wrong_a",t("น้ำผึ้ง สุขใจดี","Namphueng Sukjaidee")],["name_teak_wrong_b",t("น้ำหวาน ใจแก้ว","Namwan Jaikaew")],["name_teak_wrong_c",t("น้ำพริ้ม สุขใจดี","Namphrim Sukjaidee")],["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")]]
+			var nt_opts:Array=[["name_teak_correct",t("น้ำหวาน สุขใจดี","Namwan Sukjaidee")],["name_teak_wrong_a",t("น้ำผึ้ง สุขใจดี","Namphueng Sukjaidee")],["name_teak_wrong_b",t("น้ำหวาน ใจแก้ว","Namwan Jaikaew")],["name_teak_wrong_c",t("น้ำพริ้ม สุขใจดี","Namphrim Sukjaidee")]]
+			nt_opts.shuffle()
+			nt_opts.append(["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")])
+			opts=nt_opts
 		"naming_watcher":
 			tag=t("คืนเรียกชื่อ  /  ศาลาริมคลอง","NAMING NIGHT  /  THE CANAL SHRINE")
 			title=t("ชื่อของสิ่งที่เฝ้าคลอง","The name of what watches the canal")
 			body=t("ตะเกียงลอยเต็มคลอง ทั้งตำบลเงียบ ของเก่ายืนอยู่กลางวงแสง ร้อยปีที่มันเฝ้าคลองนี้โดยไม่มีใครเรียกมัน — เบาะจากทั้งตำบลรวมกันเป็นชื่อเดียว พูดมันออกไปให้คลองได้ยิน","Lanterns crowd the canal. The whole district holds its breath. The old one stands in the ring of light — a hundred years watching this water, unnamed. The clues from every house gather into one name. Say it so the canal can hear.")
-			opts=[["name_watcher_correct",t("ช่างตาล","Tan the woodworker")],["name_watcher_wrong_a",t("ช่างต้น","Ton the woodworker")],["name_watcher_wrong_b",t("ช่างทอง","Thong the woodworker")],["name_watcher_wrong_c",t("ช่างถนอม","Thanom the woodworker")],["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")]]
+			var nw_opts:Array=[["name_watcher_correct",t("ช่างตาล","Tan the woodworker")],["name_watcher_wrong_a",t("ช่างต้น","Ton the woodworker")],["name_watcher_wrong_b",t("ช่างทอง","Thong the woodworker")],["name_watcher_wrong_c",t("ช่างถนอม","Thanom the woodworker")]]
+			nw_opts.shuffle()
+			nw_opts.append(["back_game",t("ยังไม่เรียก ขอนึกก่อน","Not yet — think it over")])
+			opts=nw_opts
 		"c2crate":
 			tag=t("ตาล่าง  /  ท่าน้ำ","TA LANG  /  THE PIER")
 			title=t("ลังของที่เหลือ","The crate of what is left")
-			body=t("ลังไม้ฝาเฉไฉ เชือกขาดครึ่งเส้น ข้างในมัดผ้าเรียงกันเงียบๆ ป้ายกระดาษหลุดไปครึ่ง แต่ละมัดเคยเป็นของใครบ้านหนึ่ง","A slat-sided wooden crate, the rope half-rotted. Inside, cloth bundles wait in rows. The paper tags are half-gone — but each bundle used to belong to someone.")
+			body=t("ลังไม้ฝาเผยอ เชือกขาดครึ่งเส้น ข้างในมัดผ้าเรียงกันเงียบๆ ป้ายกระดาษหลุดไปครึ่ง แต่ละมัดเคยเป็นของใครบ้านหนึ่ง","A slat-sided wooden crate, the rope half-rotted. Inside, cloth bundles wait in rows. The paper tags are half-gone — but each bundle used to belong to someone.")
 			opts=[]
 			var carried:=carrying_bundle()
 			if carried!="":
@@ -1803,7 +1869,7 @@ func sheet(id:String,feedback:String=""):
 			tag=t("มรสุม   /   "+chapter_label(),"MONSOON   /   "+chapter_label_en())
 			title=t("พักที่ชายคา","Under the Eaves")
 			body=feedback
-			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["skills",t("สกิลของต้น","Ton's skills")],["dossier",t("แฟ้มภาคสนาม · แผนที่ / เควสต์ / สกิล","Field Dossier · Map / Quests / Skills")],["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)")],["touch_editor",t("จัดปุ่มมือถือ","Edit Mobile Buttons")]]
+			opts=[["leave",t("เล่นต่อ","Resume")],["settings",t("ตั้งค่า","Settings")],["controls",t("วิธีควบคุม","Controls")],["quit_title",t("บันทึกและออกสู่หน้าเริ่ม","Save and quit to title")],["restart_confirm",t("เริ่มบทใหม่","Restart chapter")],["save2",t("บันทึกลงช่อง 2","Save to slot 2")],["save3",t("บันทึกลงช่อง 3","Save to slot 3")],["dossier",t("แฟ้มภาคสนาม · แผนที่ / เควสต์ / สกิล","Field Dossier · Map / Quests / Skills")],["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)")],["touch_editor",t("จัดปุ่มมือถือ","Edit Mobile Buttons")]]
 		"settings":
 			tag=t("เครื่องมือภาคสนาม","FIELD KIT")
 			title=t("ตั้งค่า","Settings")
@@ -1817,6 +1883,13 @@ func sheet(id:String,feedback:String=""):
 				["motion",t("การเคลื่อนไหวเมนู","Menu motion"),t("ลดลง","Reduced") if reduced_motion else t("เต็ม","Full"),int(not reduced_motion)],
 				["quality",t("คุณภาพภาพ","Visual quality"),[t("ต่ำ","Low"),t("มาตรฐาน","Standard"),t("สูง","High")][quality_step]+"  ·  %d/3"%(quality_step+1),quality_step],
 				["lang",t("ภาษา","Language"),"ไทย" if ui.th else "English"],
+				["vol_master",t("เสียงรวม","Master volume"),"%d%%"%int(round(VOL_STEPS[int(_vol_steps["master"])]*100.0)),int(_vol_steps["master"])],
+				["vol_vo",t("เสียงพากย์","Voice volume"),"%d%%"%int(round(VOL_STEPS[int(_vol_steps["vo"])]*100.0)),int(_vol_steps["vo"])],
+				["vol_bgm",t("เสียงดนตรี","Music volume"),"%d%%"%int(round(VOL_STEPS[int(_vol_steps["bgm"])]*100.0)),int(_vol_steps["bgm"])],
+				["vol_sfx",t("เสียงเอฟเฟกต์","SFX volume"),"%d%%"%int(round(VOL_STEPS[int(_vol_steps["sfx"])]*100.0)),int(_vol_steps["sfx"])],
+				["brightness",t("ความสว่าง","Brightness"),[t("มืดจัด","Dark"),t("ปกติ","Normal"),t("สว่าง","Bright"),t("สว่างมาก","High")][_brightness_step],_brightness_step],
+				["fov",t("มุมมองกล้อง (FOV)","Camera FOV"),"%d°"%int(FOV_STEPS[_fov_step]),_fov_step],
+				["sub_size",t("ขนาดคำบรรยาย","Subtitle size"),t("ใหญ่","Large") if _sub_size_large else t("ปกติ","Normal"),int(_sub_size_large)],
 				["controller_cfg",t("ตั้งค่าจอย (Xbox / PS)","Controller (Xbox / PS)"),gm_lbl],
 				["touch_mode",t("ปุ่มสัมผัสมือถือ","Mobile touch HUD"),tm_lbl],
 				["touch_editor",t("จัดตำแหน่งปุ่มมือถือ","Edit mobile buttons")],
@@ -2499,6 +2572,23 @@ func act(code:String):
 		"motion":
 			reduced_motion=not reduced_motion;ui.reduced_motion=reduced_motion
 			save_options();sheet(page);ui.focus_choice(code);return
+		"vol_master","vol_vo","vol_bgm","vol_sfx":
+			var vk:=code.trim_prefix("vol_")
+			_vol_steps[vk]=(int(_vol_steps[vk])+1)%VOL_STEPS.size()
+			apply_user_settings()
+			save_options();sheet(page);ui.focus_choice(code);return
+		"brightness":
+			_brightness_step=(_brightness_step+1)%BRIGHT_STEPS.size()
+			apply_user_settings()
+			save_options();sheet(page);ui.focus_choice(code);return
+		"fov":
+			_fov_step=(_fov_step+1)%FOV_STEPS.size()
+			apply_user_settings()
+			save_options();sheet(page);ui.focus_choice(code);return
+		"sub_size":
+			_sub_size_large=not _sub_size_large
+			apply_user_settings()
+			save_options();sheet(page);ui.focus_choice(code);return
 		"retry_pull":
 			if inv.retry_boatman():open_fight()
 			return
@@ -2777,7 +2867,9 @@ func take_world_item(id:String):
 	ui.say(t("เก็บ%sใส่กระเป๋า","%s goes into the bag.")%label)
 	if id in ["item_pipe","item_knife"] and not has_meta("melee_taught"):
 		set_meta("melee_taught",true)
-		ui.say(t("คลิกซ้ายเพื่อฟาด (กดค้างฟาดหนักเมื่อถือท่อ) · [V]/ลูกกลิ้งเมาส์สลับอาวุธ · [Space] กลิ้งหลบ","Left-click to swing (hold with pipe for heavy smash) · [V]/wheel cycle weapon · [Space] evade."))
+		var h_msg:=t("คลิกซ้ายฟาด / กดค้างฟาดหนัก · [V] สลับอาวุธ · [X] หันหลัง 180°","LMB swing / hold heavy smash · [V] cycle weapon · [X] 180° quick-turn")
+		if rpg!=null: rpg.mark_hint_once("hint_pipe",self,h_msg)
+		else: ui.say(h_msg)
 	# physical combine: oil + gear = greased gear
 	if ui.inv_items.has("item_gear") and ui.inv_items.has("item_oil") and not ui.inv_items.has("greased_gear"):
 		await get_tree().create_timer(1.1).timeout
@@ -2824,7 +2916,10 @@ func enter_hide(id:String):
 	# sit at the edge, facing out: the player can watch the streetlight sweep past
 	p.global_position=spot+out*0.55+Vector3(0,0.02,0)
 	p.face(p.global_position+out*3.0)
-	ui.say(t("คุณหลบซ่อนอยู่ที่นี่ ห้ามขยับ กด E เพื่อออก","You squeeze into hiding. Don't move. Press E to slip out."))
+	p.hide_peeking=true
+	p.hide_base_yaw=p.yaw
+	p.holding_breath=false
+	ui.say(t("หลบซ่อนแล้ว · หันมองได้ · กดค้าง [Shift/Space] กลั้นหายใจ · [E] ออก","Hidden — peek around, hold [Shift/Space] to hold breath, press [E] to exit."))
 
 func exit_hide():
 	if marks.has(hidden_in):
@@ -2833,6 +2928,8 @@ func exit_hide():
 		p.global_position=spot+out*1.9+Vector3(0,0.02,0)
 		p.face(p.global_position+out*3.0)
 	hidden_in=""
+	p.hide_peeking=false
+	p.holding_breath=false
 	p.locked=false
 	ui.say(t("คุณค่อยๆไถลออกจากที่ซ่อน","You slip back out of hiding."))
 
@@ -2924,7 +3021,13 @@ func _tick_ghost_horror(node:Node3D, key:String, dt:float, allow_light:bool=true
 			gl.light_energy=clampf(1.32+flk+stutter,0.45,1.85)
 	if reduced_motion or pd>14.0:
 		node.rotation.z=lerpf(node.rotation.z,0.0,minf(1.0,dt*10.0))
+		node.rotation.x=lerpf(node.rotation.x,0.0,minf(1.0,dt*10.0))
+		node.scale=Vector3.ONE
 		return
+	var target_rx:float=0.24 if (key=="main" and rush_state==2) else (-0.18 if float(node.get_meta("knock_t",0.0))>0.0 else 0.0)
+	node.rotation.x=lerpf(node.rotation.x,target_rx,minf(1.0,dt*10.0))
+	var br:float=1.0+0.025*sin(elapsed*2.4+float(absi(key.hash())%7))
+	node.scale=Vector3(1.0,br,1.0)
 	var st:Dictionary=_ghost_twitch.get(key,{"cd":randf_range(2.5,5.0),"t":0.0,"rz":0.0,"ry":0.0,"base_ry":node.rotation.y})
 	if float(st.t)>0.0:
 		st.t=float(st.t)-dt
@@ -3041,24 +3144,16 @@ func interact():
 		return
 	nearest=nearest_to_player()
 	var cpn=climb_near()
-	if cpn!=null:
-		var cfoot:Vector3=cpn["foot"]
-		var fdist:float=Vector2(cfoot.x-p.global_position.x,cfoot.z-p.global_position.z).length()
-		var soft:bool=nearest=="" or nearest.begins_with("x_") or nearest.begins_with("npc_")
-		if fdist<1.05 or soft:
-			var ow_front:=false
-			if (nearest.begins_with("stash_") or nearest.begins_with("lore_") or nearest.begins_with("supply_")) and marks.has(nearest):
-				var od:Vector3=(marks[nearest] as Node3D).global_position-p.global_position
-				var oflat:=Vector2(od.x,od.z)
-				var oa:Vector3=-p.global_transform.basis.z
-				ow_front=oflat.length()<2.1 and (oflat.length()<0.4 or Vector2(oa.x,oa.z).normalized().dot(oflat.normalized())>0.35)
-			if nearest=="" or (not ow_front and not (nearest.begins_with("item_") or nearest.begins_with("hide_") or nearest.begins_with("c2_") or nearest.begins_with("q_") or nearest.begins_with("lamp_gen_") or nearest.begins_with("totem_") or nearest in ["ghost","mali","ledger","barrier","dock","chamber_hatch","notice","crate","weighhouse","radio","camp_spot","sluice","boat_hire","shrine"])):
-				climb_house(cpn)
-				return
+	if should_climb_override(cpn, nearest):
+		climb_house(cpn)
+		return
 	if nearest.begins_with("hide_"):
 		enter_hide(nearest)
 		return
-	if open_world!=null and (nearest.begins_with("lore_") or nearest.begins_with("supply_") or nearest.begins_with("stash_") or nearest.begins_with("lamp_gen_") or nearest.begins_with("totem_")):
+	if nearest.begins_with("ch4_lantern_") and haunt_director!=null:
+		haunt_director.ignite_ch4_lantern(nearest)
+		return
+	if open_world!=null and (nearest.begins_with("lore_") or nearest.begins_with("supply_") or nearest.begins_with("stash_") or nearest.begins_with("lamp_gen_") or nearest.begins_with("totem_") or nearest=="watchtower_lamp"):
 		open_world.try_interact(nearest)
 		return
 	# chapter 2: the rice mill holds the Namwan thread — once the graves scene
@@ -3115,6 +3210,9 @@ func interact():
 			return
 		set_meta(done_key,true)
 		inv.trust+=1
+		if nearest in ["q_shadow","q_paddy","q_kiln","q_observatory"] and has_meta("echo_sq_"+nearest) and rpg!=null:
+			rpg.add_xp(30,self,t("เบาะแสเสียงสะท้อน","Echo Clue Bonus"))
+			ui.say(t("ข้อมูลจากคลื่นเทปช่วยไขความจริงได้เร็วขึ้น! (+30 XP)","Your tape echo clue reveals extra truth! (+30 XP)"))
 		save_game()
 		start_canon([sq_scene],"plain")
 		return
@@ -3305,6 +3403,9 @@ func interact():
 					if canon_scene_exists(cid): rest_seq.append(cid)
 				save_game()
 				start_canon(rest_seq,"plain")
+			else:
+				if haunt_director!=null and inv.stage not in ["entry","meet"]:
+					haunt_director.trigger_phi_am_check("c2_sala")
 		"c2_teak":
 			if inv.stage=="ch2a1" and not has_meta("canon_C2A1_11"):
 				set_meta("canon_C2A1_11",true)
@@ -3461,6 +3562,9 @@ func interact():
 				start_canon([camp_seq[cidx]],"plain")
 			else:
 				ui.say(t("มุมพักที่คุ้นเคย กลิ่นข้าวหุงและไม้เก่า ใจนิ่งลงหน่อย","The familiar corner. Rice steam and old wood. Your nerves settle a little."))
+				if haunt_director!=null and inv.stage not in ["entry","meet"]:
+					if haunt_director.trigger_phi_am_check("camp_spot"):
+						return
 				if horror: horror.dread=maxf(0.0,horror.dread-0.3)
 		"radio":
 			# canon MID03: Sek's voice comes over the wireless once the team has the tapes
@@ -3498,11 +3602,6 @@ func interact():
 			elif inv.stage=="decide":sheet("decide")
 		"ledger","notice","crate":sheet(nearest)
 		"weighhouse":start_canon(["SQ-weighhouse"],"plain")
-		"radio":
-			var rs:Array=["RADIO-BOUND-01","RADIO-BOUND-02","RADIO-BOUND-03","RADIO-EDIT-01","RADIO-EDIT-02","RADIO-LIVE-01","RADIO-LIVE-02","RADIO-LIVE-03","RADIO-NOP-01"]
-			var heard:int=int(get_meta("radio_heard",0))
-			play_scene_barks(rs[heard%rs.size()])
-			set_meta("radio_heard",heard+1)
 		"item_gear","item_oil","item_flowers","item_incense","item_candle","item_kite","item_trap","item_tape_small","item_battery","item_pipe","item_flaregun","item_flare_a","item_flare_b","item_heal","item_heal2","item_heal3","item_heal4","item_heal5","item_knife":take_world_item(nearest)
 		"shrine":
 			if inv.stage=="ch4" and has_meta("canon_C4A1_01") and not has_meta("canon_C4A2_01"):
@@ -3615,6 +3714,8 @@ func handle_pad_action(action_id:String, raw_ev:InputEvent=null)->bool:
 			back_from_sheet(); return true
 		return false
 	# Free-roam actions
+	if haunt_director!=null and haunt_director.phi_am_active and action_id in ["interact","use_tool"]:
+		haunt_director.break_phi_am(); return true
 	if action_id=="interact" and not latch_return:
 		if nearest_to_player()=="": set_meta("ibuf",0.18)
 		interact(); return true
@@ -3626,6 +3727,8 @@ func handle_pad_action(action_id:String, raw_ev:InputEvent=null)->bool:
 			sdir = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 		if sdir.length() > 0.25:
 			p.try_evade(sdir); return true
+	if action_id=="quick_turn" and canon==null and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null:
+		p.start_quick_turn(); return true
 	if action_id=="pause":
 		sheet("pause"); return true
 	if canon==null and not latch_return and inv.stage not in ["","entry","fight"] and page not in ["cover","online","p00","done"]:
@@ -3663,6 +3766,10 @@ func _input(ev):
 	if not is_node_ready() or not ui.is_inside_tree(): return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_F10 and rpg_ui!=null:
 		rpg_ui.toggle_fps_overlay()
+		get_viewport().set_input_as_handled()
+		return
+	if haunt_director!=null and haunt_director.phi_am_active and ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SPACE, KEY_F]:
+		haunt_director.break_phi_am()
 		get_viewport().set_input_as_handled()
 		return
 	if ev is InputEventMouseButton and not ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT and melee_charging:
@@ -3708,30 +3815,16 @@ func _input(ev):
 	if touch_controls!=null and touch_controls.handle_input(ev):
 		get_viewport().set_input_as_handled()
 		return
-	# TEMP-QA-ONLY: keyboard teleports for round-4 visual inspection; revert after test.
-	var qa_spots:={
-		KEY_F1:[Vector3(0,0.2,14.0),Vector3(0,0.2,30.0)],
-		KEY_F2:[Vector3(0,0.2,28.0),Vector3(0,0.2,38.0)],
-		KEY_F3:[Vector3(1.5,0.2,38.0),Vector3(7.5,0.2,46.0)],
-		KEY_F4:[Vector3(8.0,0.2,43.7),Vector3(8.7,0.8,44.9)],
-		KEY_F5:[Vector3(11.5,0.2,49.5),Vector3(16.5,0.2,55.0)],
-		KEY_F6:[Vector3(-7.5,0.2,-6.0),Vector3(-12.5,0.2,-6.0)],
-		KEY_F7:[Vector3(-9.5,0.2,-8.5),Vector3(14.0,0.2,-22.0)],
-		KEY_F8:[Vector3(-4.6,0.2,16.7),Vector3(-4.6,0.2,18.0)],
-		KEY_F9:[Vector3(-4.0,0.2,-10.5),Vector3(-4.0,0.2,-13.5)],
-	}
-	if ev is InputEventKey and ev.pressed and not ev.echo and qa_spots.has(ev.keycode) and canon==null and not ui.modal:
-		var spec:Array=qa_spots[ev.keycode]
-		p.global_position=spec[0]
-		p.face(spec[1])
-		get_viewport().set_input_as_handled()
-		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_SPACE and tune_sheet_open():
 		register_tap()
 		get_viewport().set_input_as_handled()
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_SPACE and canon==null and not ui.modal and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null:
 		p.try_evade()
+		get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_X and canon==null and not ui.modal and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null:
+		p.start_quick_turn()
 		get_viewport().set_input_as_handled()
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and combat_input_key(ev.keycode):
@@ -3810,6 +3903,10 @@ func _input(ev):
 		elif ev.keycode==KEY_ESCAPE and inv.stage!="done":
 			back_from_sheet();get_viewport().set_input_as_handled()
 	if (ev is InputEventJoypadButton and ev.pressed) or (ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]):
+		if ev is InputEventJoypadButton and ev.pressed and ev.button_index==JOY_BUTTON_LEFT_STICK and canon==null and not ui.modal and hidden_in=="" and inv.stage not in ["","entry"] and page not in ["cover","online","p00","done"] and p!=null and Input.get_joy_axis(0, JOY_AXIS_LEFT_Y) > 0.65:
+			p.start_quick_turn()
+			get_viewport().set_input_as_handled()
+			return
 		if input_cfg!=null:
 			var tok:String=input_cfg.token_from_event(ev)
 			var aid:String=input_cfg.action_for_token(tok)
@@ -3898,6 +3995,7 @@ func save_game():
 			valid=typeof(back)==TYPE_DICTIONARY and back.get("stage","")==inv.stage
 		if valid:
 			DirAccess.rename_absolute(tmp_path,final_path)
+			if rpg_ui!=null and rpg_ui.has_method("notify_saved"): rpg_ui.notify_saved()
 		else:
 			DirAccess.remove_absolute(tmp_path)
 			push_warning("save write validation failed; previous save preserved")
@@ -4189,6 +4287,7 @@ func start_boat_ride(target:Vector3):
 	ride_glimpse_done=false
 	ride_exit_lock=p.locked
 	p.locked=true
+	p.boat_free_look=true
 	var start:Vector3=p.global_position
 	# waypoints: slide to canal center, run the channel, then ease to the dock
 	var enter:=Vector3(0.0,-0.30,start.z)
@@ -4240,7 +4339,7 @@ func start_boat_ride(target:Vector3):
 			if ride_boat: ride_boat.add_child(ap)
 			else: world.add_child(ap); ap.global_position=p.global_position
 			ap.play()
-	ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง","The boat slides along the canal, water drumming under the hull."))
+	ui.say(t("เรือแล่นไปตามคลอง น้ำตีใต้ท้องเรือดังก้อง — หันมองรอบข้างได้","The boat slides along the canal — look around freely; flare or dazzle any shadows!"))
 
 func ride_sample(path:PackedVector3Array,ratio:float)->Vector3:
 	if path.size()<2: return path[0] if path.size()>0 else Vector3.ZERO
@@ -4263,16 +4362,19 @@ var ride_glimpse_done:=false
 func tick_boat_ride(dt:float):
 	if not boat_riding:return
 	ride_t+=dt
-	# bank glimpse: the figure standing in the dark between the stilt houses
-	if not ride_glimpse_done and inv.stage in ["compare","decide","rally"] and actors.has("ghost"):
-		var gg:Node3D=actors["ghost"]
-		if is_instance_valid(gg) and ride_t/ride_dur>0.4 and ride_t/ride_dur<0.75:
-			if not gg.visible:
-				var ahead:=ride_sample(ride_path,minf(1.0,ride_t/ride_dur+0.1))
-				gg.global_position=Vector3(ahead.x+2.8,-0.1,ahead.z+1.5)
+	# bank glimpse & interactive river stalker: fire flare or flashlight dazzle to repel!
+	if not ride_glimpse_done and ride_t/ride_dur>0.4 and ride_t/ride_dur<0.75:
+		var ahead_g:=ride_sample(ride_path,minf(1.0,ride_t/ride_dur+0.1))
+		var gpos:=Vector3(ahead_g.x+2.8,-0.1,ahead_g.z+1.5)
+		ride_glimpse_done=true
+		if haunt_director!=null:
+			haunt_director.spawn_ride_stalker(gpos)
+		if inv.stage in ["compare","decide","rally"] and actors.has("ghost"):
+			var gg:Node3D=actors["ghost"]
+			if is_instance_valid(gg) and not gg.visible:
+				gg.global_position=gpos
 				gg.visible=true
-				ride_glimpse_done=true
-				if horror: horror.dread=minf(1.0,horror.dread+0.12)
+		if horror: horror.dread=minf(1.0,horror.dread+0.12)
 	# end of glimpse: hide again once the boat is past
 	if ride_glimpse_done and actors.has("ghost"):
 		var gg2:Node3D=actors["ghost"]
@@ -4294,6 +4396,9 @@ func tick_boat_ride(dt:float):
 	if ratio>=1.0:
 		p.global_position=ride_arrive
 		boat_riding=false
+		p.boat_free_look=false
+		if haunt_director!=null:
+			haunt_director.clear_ride_stalker()
 		for nd in world.find_children("ride_audio","AudioStreamPlayer3D",true,false):
 			nd.queue_free()
 		if ride_boat and is_instance_valid(ride_boat):
@@ -4392,7 +4497,15 @@ func try_flashlight_dazzle() -> bool:
 	if actors.has("ghost") and is_instance_valid(actors.ghost): cands.append(actors.ghost)
 	for gk in ghost_extras:
 		if is_instance_valid(ghost_extras[gk]): cands.append(ghost_extras[gk])
+	if haunt_director != null:
+		for hn in haunt_director.active_ghost_nodes():
+			if is_instance_valid(hn) and hn not in cands: cands.append(hn)
 	var stunned := false
+	if haunt_director != null:
+		haunt_director.expose_near(p.global_position, 8.5, "lantern", self)
+		if boat_riding: haunt_director.repel_ride_stalker(self)
+	if party_ai != null and party_ai.has_method("clear_panic"):
+		party_ai.clear_panic()
 	for cand in cands:
 		if not (cand is Node3D) or not cand.is_inside_tree() or not cand.visible: continue
 		var to_c: Vector3 = (cand as Node3D).global_position - p.global_position
@@ -4528,13 +4641,21 @@ func _tick_active_flares(dt: float) -> void:
 			var fade := clampf(bt / 2.0, 0.0, 1.0)
 			var flick := 0.85 + 0.15 * sin(elapsed * 37.0 + float(i) * 2.1)
 			flight.light_energy = 6.5 * fade * flick
-		# Active burning flare repels ghosts within 6.5m
+		# Active burning flare repels ghosts within 6.5m and sears stability
+		var f_targets: Array = []
 		if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
-			var away: Vector3 = actors.ghost.global_position - pos
+			f_targets.append(actors.ghost)
+		if haunt_director != null:
+			for hn_f in haunt_director.active_ghost_nodes():
+				if is_instance_valid(hn_f) and hn_f not in f_targets: f_targets.append(hn_f)
+		for ftg in f_targets:
+			var away: Vector3 = (ftg as Node3D).global_position - pos
 			away.y = 0.0
 			var dl := away.length()
 			if dl > 0.05 and dl < 6.5:
-				actors.ghost.global_position += away.normalized() * 2.8 * dt
+				(ftg as Node3D).global_position += away.normalized() * 2.8 * dt
+				if haunt_director != null and dl < 6.0:
+					haunt_director.apply_stability_damage(ftg as Node3D, 8.0 * dt, self, "flare")
 		if bt <= 0.0:
 			fnode.queue_free()
 			_active_flares.remove_at(i)
@@ -4549,7 +4670,12 @@ func try_fire_flare():
 		ui.say(t("คลิกแห้งๆ — ลูกพลุหมดแล้ว","A dry click — no flare shells left."))
 		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/dry_click.ogg", -4.0, 0.04, 0.08)
 		return
-	ui.remove_inventory(shell)
+	var upg_flare: bool = (rpg != null and rpg.unlocked_upgrades.has("upg_flare"))
+	var spared := upg_flare and randf() < 0.30
+	if not spared:
+		ui.remove_inventory(shell)
+	else:
+		ui.say(t("ปลอกพลุอัปเกรดประหยัดกระสุนไว้ได้ 1 นัด!", "Upgraded breech spares your flare shell!"))
 	vm_recoil_t = 0.25
 	save_game()
 	if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/flare_bang.ogg", -3.0, 0.03, 0.10)
@@ -4557,6 +4683,8 @@ func try_fire_flare():
 	if horror:
 		horror.flash_rect.color=Color(1.0,0.75,0.6,0.85)
 		horror.dread=maxf(0.0,horror.dread-0.35)
+	if party_ai != null and party_ai.has_method("clear_panic"):
+		party_ai.clear_panic()
 	var fwd:Vector3=-p.global_transform.basis.z.normalized()
 	var start_pos:Vector3=p.global_position+Vector3(0,1.45,0)+fwd*0.55
 	var fnode:=Node3D.new()
@@ -4605,10 +4733,21 @@ func try_fire_flare():
 		"light":flare_light,
 		"pos":start_pos,
 		"vel":fwd*13.5+Vector3.UP*3.8,
-		"burn_t":6.5,
+		"burn_t":9.1 if upg_flare else 6.5,
 		"stuck":false,
 		"bounces":0,
 	})
+	if haunt_director != null:
+		haunt_director.expose_near(start_pos, 12.0, "flare", self)
+		if boat_riding: haunt_director.repel_ride_stalker(self)
+		for hn_fl in haunt_director.active_ghost_nodes():
+			if is_instance_valid(hn_fl) and hn_fl.global_position.distance_to(p.global_position) < 12.0:
+				var fto: Vector3 = hn_fl.global_position - p.global_position
+				fto.y = 0.0
+				hn_fl.set_meta("knock_vel", fto.normalized() * 28.0)
+				hn_fl.set_meta("knock_t", 0.28)
+				if hn_fl not in _knockback_targets: _knockback_targets.append(hn_fl)
+				haunt_director.apply_stability_damage(hn_fl, 45.0, self, "flare")
 	# Immediate recoil if the ghost is dangerously close at muzzle flash
 	if actors.has("ghost") and is_instance_valid(actors.ghost) and actors.ghost.is_inside_tree() and actors.ghost.visible:
 		var to:Vector3=actors.ghost.global_position-p.global_position
@@ -4617,7 +4756,8 @@ func try_fire_flare():
 			actors.ghost.set_meta("knock_vel",to.normalized()*34.0)
 			actors.ghost.set_meta("knock_t",0.30)
 			if actors.ghost not in _knockback_targets: _knockback_targets.append(actors.ghost)
-			ui.say(t("แสงพลุแดงฉาน เงานั้นร้องไสลบเข้าหาความมืด","The red glare floods the dark. The figure shrieks and recoils into the black."))
+			if haunt_director != null: haunt_director.apply_stability_damage(actors.ghost, 45.0, self, "flare")
+			ui.say(t("แสงพลุแดงฉาน เงานั้นร้องโหยหวนแล้วถอยลับเข้าความมืด","The red glare floods the dark. The figure shrieks and recoils into the black."))
 		else:
 			ui.say(t("พลุลอยไฟแดงเหนือคลอง แสงสะท้อนน้ำเป็นทางยาว","The flare arcs red over the canal, its light smearing a long path on the water."))
 	else:
@@ -4688,7 +4828,8 @@ func tick_ghost_rush(dt:float):
 				if not rush_telegraphed and canon_scene_exists("SYS-BOSS-TELEGRAPH"):
 					play_scene_barks("SYS-BOSS-TELEGRAPH")
 				rush_telegraphed=true
-				ui.say(t("เงามันแข็งทื่อ ไอเย็นพุ่งจากปาก—มันกำลังจะพุ่ง! หันหน้าเข้าหาแล้วเตรียมฟาดสวน","The figure goes rigid, breath pouring cold — it is about to RUSH. Face it and time your swing!"))
+				if rpg!=null: rpg.mark_hint_once("hint_rush",self,t("ไฟฉาย [V]/คลิก หรือ [Space] หลบก่อนสวนกลับ!","Flashlight dazzle, [Space] evade, or counter-strike!"))
+				ui.say(t("มันกำลังจะพุ่ง! เตรียมสวนหรือหลบ","It is about to RUSH! Counter or evade!"))
 				if horror: horror.dread=minf(1.0,horror.dread+0.18)
 	elif rush_state==1:
 		# the corpse-light flares hard during the telegraph — a readable visual
@@ -4761,6 +4902,9 @@ func tick_combat(dt:float):
 		hp_bar.value=hp; st_bar.value=stamina
 	if ui.modal or canon!=null:
 		return
+	if _trauma_t > 0.0:
+		_trauma_t = maxf(0.0, _trauma_t - dt)
+		if horror: horror.dread = minf(1.0, maxf(float(horror.dread), 0.35) + 0.015 * dt)
 	if _ghost_hit_arc_cd>0.0: _ghost_hit_arc_cd=maxf(0.0,_ghost_hit_arc_cd-dt)
 	# stamina regen
 	var st_regen:float=11.5 if (rpg!=null and rpg.has_skill_id("ek_eng_1")) else 9.0
@@ -4801,8 +4945,25 @@ func tick_combat(dt:float):
 			downed=false
 			hp=hp_max*(0.6 if fast_rev else 0.4)
 			hp_low_barked=false
+			_trauma_t=10.0
+			if rpg!=null:
+				if int(rpg.batteries)>0: rpg.batteries-=1
+				elif float(rpg.lamp_oil)>0.0: rpg.lamp_oil=maxf(0.0,float(rpg.lamp_oil)-15.0)
+			if inv.stage!="listen" and p!=null:
+				var safe_pos:Vector3=marks.camp_spot.global_position if marks.has("camp_spot") else p.global_position
+				var best_bd:=INF
+				if rpg!=null:
+					for bid in rpg.lit_beacons:
+						if marks.has(bid):
+							var bp:Vector3=(marks[bid] as Node3D).global_position
+							var d_b:float=bp.distance_to(p.global_position)
+							if d_b<best_bd:
+								best_bd=d_b
+								safe_pos=bp+Vector3(1.2,0.1,0.0)
+				p.global_position=safe_pos
+				p.velocity=Vector3.ZERO
 			play_scene_barks("SYS-REVIVE-SUCCESS")
-			ui.say(t("ขิมพยุงคุณลุกขึ้น “ยังไม่ตายนะต้น”","Khim hauls you upright. \u201cNot dead yet, Ton.\u201d"))
+			ui.say(t("ขิมพยุงคุณลุกขึ้น “ยังไม่ตายนะต้น” — แต่เสียแรงไปมาก","Khim hauls you upright. “Not dead yet, Ton.” — shaken, supplies lost."))
 	# slow heal in the safe room corner
 	if inv.stage in ["investigate","listen","rally","compare","decide"] and marks.has("camp_spot") and p.global_position.distance_to(marks.camp_spot.global_position)<2.5 and hp<hp_max:
 		hp=minf(hp_max,hp+4.0*dt)
@@ -4824,6 +4985,15 @@ func damage_player(amount:float):
 		hp=1.0
 	else:
 		hp=maxf(0.0,hp-amount)
+	if hp<=30.0 and not hp_low_barked:
+		hp_low_barked=true
+		play_scene_barks("SYS-HP-LOW")
+	if hp<=0.0:
+		hp=0.0
+		downed=true
+		revive_progress=0.0
+		play_scene_barks("SYS-ALLY-DOWN")
+		ui.say(t("คุณล้มลง หายใจแฮ่กๆ—แก๊งวิ่งเข้ามาหาม","You collapse, wheezing — the gang rushes to you."))
 
 func try_heal():
 	var hid:=""
@@ -4849,7 +5019,7 @@ func try_place_ward():
 		ward_positions.append(p.global_position+Vector3(sin(p.yaw),0,cos(p.yaw))*-1.2)
 		if ambience and ambience.has_method("play_sfx"): ambience.play_sfx("res://assets/audio/ward_chime.ogg", -8.5, 0.04, 0.15)
 		play_scene_barks("SYS-WARD-PLACED")
-		ui.say(t("คุณวางของาการไว้บนพื้น อากาศรอบตัวหนักขึ้นเย็นลง","You set the ward on the ground. The air turns heavier, colder."))
+		ui.say(t("คุณวางเครื่องรางกันผีลงบนพื้น อากาศรอบตัวหนักขึ้นเย็นลง","You set the ward on the ground. The air turns heavier, colder."))
 
 func party_order(order:String):
 	order_mode=order
@@ -4963,6 +5133,12 @@ func pose_viewmodel():
 	else:
 		vm_root.rotation_degrees=sway_rot+eq_rot+rec_rot
 		vm_root.position=Vector3(0.37,-0.17,-0.46)+bob_off+eq_off+rec_off
+	for vc in vm_root.get_children():
+		if vc is OmniLight3D:
+			var blessed_on:bool=(rpg!=null and float(rpg.blessed_weapon_t)>0.0)
+			(vc as OmniLight3D).light_color=Color("#ffd257") if blessed_on else Color("#ffe0b8")
+			(vc as OmniLight3D).light_energy=0.68 if blessed_on else 0.30
+			break
 
 func tick_melee(dt:float):
 	if vm_equip_t>0.0: vm_equip_t=maxf(0.0,vm_equip_t-dt)
@@ -5050,6 +5226,9 @@ func resolve_melee_hit():
 	if actors.has("ghost") and is_instance_valid(actors.ghost): candidates.append(actors.ghost)
 	for gk in ghost_extras:
 		if is_instance_valid(ghost_extras[gk]): candidates.append(ghost_extras[gk])
+	if haunt_director!=null:
+		for hn in haunt_director.active_ghost_nodes():
+			if is_instance_valid(hn) and hn not in candidates: candidates.append(hn)
 	if world:
 		for ch in world.find_children("mimic_belle*","Node3D",true,false):
 			candidates.append(ch)
@@ -5058,10 +5237,16 @@ func resolve_melee_hit():
 	var heavy := heavy_swing_active
 	var rng:float=(3.4+(0.4 if inv.trust>=5 else 0.0))*(1.25 if heavy else 1.0)
 	var cone_min:float=0.24 if is_club else 0.32
-	# Allow shattering cursed totems with a single melee blow!
+	# Allow shattering cursed totems or padlocks with a single melee blow!
 	if open_world!=null and open_world.has_method("try_smash_totem"):
 		if open_world.try_smash_totem(p.global_position, fwd, rng):
 			_spawn_hit_sparks(p.global_position + fwd * 1.4 + Vector3(0, 1.2, 0), true)
+			if rpg_ui!=null: rpg_ui.flash_hit_confirm(true)
+			heavy_swing_active = false
+			return
+	if open_world!=null and open_world.has_method("try_smash_padlock"):
+		if open_world.try_smash_padlock(p.global_position, fwd, rng):
+			_spawn_hit_sparks(p.global_position + fwd * 1.3 + Vector3(0, 0.7, 0), true)
 			if rpg_ui!=null: rpg_ui.flash_hit_confirm(true)
 			heavy_swing_active = false
 			return
@@ -5082,45 +5267,52 @@ func resolve_melee_hit():
 			if knife_combo_hits%3==0: knife_crit=true
 		var to:=best_to
 		var rush_counter := (rush_state == 2) or (heavy and rush_state == 1)
+		var knife_parry := is_knife and (rush_state == 2 or float(target.get_meta("loom", 0.0)) > 1.0)
 		if horror:
-			horror.blood_flash((0.50 if (heavy or knife_crit) else 0.35)*melee_power())
-			if knife_crit: horror.dread=maxf(0.0,horror.dread-0.08)
+			horror.blood_flash((0.50 if (heavy or knife_crit or knife_parry) else 0.35)*melee_power())
+			if knife_crit or knife_parry: horror.dread=maxf(0.0,horror.dread-0.12)
 		var shake_cam:Camera3D=view_cam if (view_cam and view_cam.current) else (p.cam if p else null)
 		if shake_cam:
-			var kx:float=(0.052 if (heavy or knife_crit) else 0.035)*melee_power()
+			var kx:float=(0.052 if (heavy or knife_crit or knife_parry) else 0.035)*melee_power()
 			var kz:float=(randf()-0.5)*(0.08 if heavy else 0.05)
 			shake_cam.rotation.x+=kx
 			shake_cam.rotation.z+=kz
 			set_meta("cam_kick_x",float(get_meta("cam_kick_x",0.0))+kx)
 			set_meta("cam_kick_z",float(get_meta("cam_kick_z",0.0))+kz)
-		set_meta("hitstop_t",0.095 if (heavy or rush_counter or knife_crit) else 0.055)
-		if rpg_ui!=null: rpg_ui.flash_hit_confirm(heavy or rush_counter or knife_crit)
-		_spawn_hit_sparks(target.global_position + Vector3(0, 1.2, 0), heavy or rush_counter or knife_crit)
+		set_meta("hitstop_t",0.095 if (heavy or rush_counter or knife_crit or knife_parry) else 0.055)
+		if rpg_ui!=null: rpg_ui.flash_hit_confirm(heavy or rush_counter or knife_crit or knife_parry)
+		_spawn_hit_sparks(target.global_position + Vector3(0, 1.2, 0), heavy or rush_counter or knife_crit or knife_parry)
 		if not reduced_motion and p!=null and p.cam!=null:
-			vm_fov_kick=5.8 if (heavy or knife_crit) else 4.0
+			vm_fov_kick=5.8 if (heavy or knife_crit or knife_parry) else 4.0
 		stamina=maxf(0.0,stamina-((14.0 if is_knife else 18.0) if heavy else (10.0 if is_knife else 14.0)))
 		if melee_player and ResourceLoader.exists("res://assets/audio/melee_hit.ogg"):
 			melee_player.stream=load("res://assets/audio/melee_hit.ogg")
-			melee_player.volume_db=0.0 if (heavy or knife_crit) else -2.0
-			melee_player.pitch_scale=(1.18 if knife_crit else (0.82 if heavy else randf_range(0.9,1.08)))
+			melee_player.volume_db=0.0 if (heavy or knife_crit or knife_parry) else -2.0
+			melee_player.pitch_scale=(1.22 if knife_parry else (1.18 if knife_crit else (0.82 if heavy else randf_range(0.9,1.08))))
 			melee_player.play()
+		if knife_parry and ambience and ambience.has_method("play_sfx"):
+			ambience.play_sfx("res://assets/audio/ward_chime.ogg", -4.0, 0.05, 0.06)
 		if not has_meta("ghost_struck_once"):
 			set_meta("ghost_struck_once",true)
 			_delayed_guardian_barks()
 		var mult:=1.6*(1.75 if heavy else 1.0)*(1.65 if knife_crit else 1.0)
-		if rush_counter:
+		if rush_counter or knife_parry:
 			mult=5.0*(1.2 if heavy else 1.0)
 			rush_state=0
 			rush_clock=randf_range(24.0,40.0)
 			rush_telegraphed=false
 			if canon_scene_exists("SYS-BOSS-WINDOW"): play_scene_barks("SYS-BOSS-WINDOW")
-			ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
+			ui.say(t("ปัดป้องสวนกลับเต็มคม! เงาเซถอยเปิดช่องว่าง","Counter-parry! The blade shatters the lunge!")) if knife_parry else ui.say(t("ท่อนสวนเข้าเต็มๆ กลางความเร็วของมัน เงากระเด็นถอยห่างออกไป","The counter catches it mid-rush — the figure is hurled back."))
+		var stab_dmg := 70.0 if knife_parry else (62.0 if heavy else (52.0 if knife_crit else 32.0))
+		var stab_src := "parry" if knife_parry else ("knife_crit" if knife_crit else ("club" if is_club else "melee"))
+		if haunt_director!=null:
+			haunt_director.apply_stability_damage(target, stab_dmg, self, stab_src)
 		var push:Vector3=to.normalized()*mult*melee_power()
 		target.set_meta("knock_vel",push*8.8)
 		target.set_meta("knock_t",0.22)
 		if target not in _knockback_targets: _knockback_targets.append(target)
-		target.set_meta("flash_t",0.55 if (heavy or knife_crit) else 0.5)
-		if not rush_counter:
+		target.set_meta("flash_t",0.55 if (heavy or knife_crit or knife_parry) else 0.5)
+		if not rush_counter and not knife_parry:
 			if knife_crit:
 				ui.say(t("ฟันคริติคอลจังหวะ 3! คมมีดกรีดผ่านเงาจนสะท้านถอย","Critical 3rd slash! The blade tears through cold shadow!"))
 			elif heavy:

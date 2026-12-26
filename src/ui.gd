@@ -34,6 +34,7 @@ const HUD_HONEY:=Color("#e0ae72")
 const HUD_QUIET:=Color("#c6c8be")
 var compact_fight_prompt:=false
 var touch_hud_active:=false
+var large_subtitles:=false
 var caption_age := 0.0
 var modal := false
 var active_style := ""
@@ -245,31 +246,32 @@ func _layout_caption_and_prompt() -> void:
 	var area := root.get_viewport_rect().size
 	var narrow := area.x < 640.0
 	var compact_h := area.y <= 450.0 and not narrow
+	var sub_bump := 3 if large_subtitles else 0
 	if touch_hud_active:
 		# Mobile touch controls occupy bottom-left & bottom-right: float subtitles in upper-center clear of party_strip
 		caption.anchor_left = 0.0; caption.anchor_right = 1.0
 		caption.anchor_top = 0.0; caption.anchor_bottom = 0.0
 		if narrow:
 			caption.offset_left = 14.0; caption.offset_right = -14.0
-			caption.offset_top = 122.0; caption.offset_bottom = 192.0
+			caption.offset_top = 122.0; caption.offset_bottom = 204.0 if large_subtitles else 192.0
 		else:
 			caption.offset_left = 220.0; caption.offset_right = -260.0
-			caption.offset_top = 74.0; caption.offset_bottom = 132.0
+			caption.offset_top = 74.0; caption.offset_bottom = 142.0 if large_subtitles else 132.0
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		caption.grow_vertical = Control.GROW_DIRECTION_END
-		caption.add_theme_font_size_override("font_size", 15)
+		caption.add_theme_font_size_override("font_size", 15 + sub_bump)
 	else:
 		caption.anchor_left = 0.0; caption.anchor_right = 1.0
 		caption.anchor_top = 1.0; caption.anchor_bottom = 1.0
 		var safe_l := 14.0 if narrow else (24.0 if compact_h else 220.0)
 		var safe_r := 14.0 if narrow else (256.0 if compact_h else 310.0)
 		var bot_y := -96.0 if narrow else (-54.0 if compact_h else -66.0)
-		var top_y := -172.0 if narrow else (-114.0 if compact_h else -138.0)
+		var top_y := (-186.0 if narrow else (-128.0 if compact_h else -152.0)) if large_subtitles else (-172.0 if narrow else (-114.0 if compact_h else -138.0))
 		caption.offset_left = safe_l; caption.offset_right = -safe_r
 		caption.offset_top = top_y; caption.offset_bottom = bot_y
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		caption.add_theme_font_size_override("font_size", 15 if (narrow or compact_h) else 18)
+		caption.add_theme_font_size_override("font_size", (15 if (narrow or compact_h) else 18) + sub_bump)
 	if not compact_fight_prompt:
 		prompt.anchor_left = 0.0; prompt.anchor_right = 0.0
 		prompt.anchor_top = 1.0; prompt.anchor_bottom = 1.0

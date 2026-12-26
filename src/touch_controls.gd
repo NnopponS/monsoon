@@ -24,6 +24,9 @@ const CONTROL_META: Array[Dictionary] = [
 	{"id": "sprint", "th": "วิ่ง (สลับเปิด/ปิด)", "en": "Sprint Toggle", "short_th": "วิ่ง", "short_en": "RUN", "size": Vector2(60, 60), "required": false, "kind": "button"},
 	{"id": "flare", "th": "ยิงพลุ", "en": "Flare", "short_th": "พลุ", "short_en": "FLARE", "size": Vector2(56, 56), "required": false, "kind": "button"},
 	{"id": "heal", "th": "รักษา", "en": "Heal", "short_th": "ยา", "short_en": "HEAL", "size": Vector2(56, 56), "required": false, "kind": "button"},
+	{"id": "evade", "th": "กลิ้งหลบ", "en": "Evade", "short_th": "หลบ", "short_en": "DODGE", "size": Vector2(56, 56), "required": false, "kind": "button"},
+	{"id": "weapon_cycle", "th": "สลับอาวุธ", "en": "Cycle Weapon", "short_th": "อาวุธ", "short_en": "WEAP", "size": Vector2(52, 52), "required": false, "kind": "button"},
+	{"id": "quick_turn", "th": "หันหลัง 180°", "en": "Quick Turn 180°", "short_th": "180°", "short_en": "180°", "size": Vector2(50, 50), "required": false, "kind": "button"},
 	{"id": "wheel", "th": "วงล้อทีม", "en": "Command Wheel", "short_th": "ทีม", "short_en": "CMD", "size": Vector2(56, 56), "required": false, "kind": "button"},
 	{"id": "dossier", "th": "แฟ้ม/แผนที่", "en": "Map / Dossier", "short_th": "แฟ้ม", "short_en": "MAP", "size": Vector2(56, 56), "required": false, "kind": "button"},
 	{"id": "pause", "th": "พักเกม", "en": "Pause", "short_th": "II", "short_en": "II", "size": Vector2(52, 52), "required": true, "kind": "button"},
@@ -44,6 +47,9 @@ var _stick_mouse_active: bool = false
 var _stick_vec: Vector2 = Vector2.ZERO
 var _btn_fingers: Dictionary = {}  # finger_idx -> control_id
 var _pressed_ids: Dictionary = {}  # control_id -> true
+var _strike_finger: int = -1
+var _strike_mouse_hold: bool = false
+var _strike_hold_t: float = 0.0
 var _drag_finger: int = -1
 var _drag_mouse: bool = false
 
@@ -180,11 +186,14 @@ static func preset_layout(preset_name: String) -> Dictionary:
 		"brace":      {"nx": 0.77, "ny": 0.62, "scale": 0.92, "alpha": 0.82, "visible": true},
 		"tool":       {"nx": 0.90, "ny": 0.54, "scale": 0.92, "alpha": 0.82, "visible": true},
 		"tool_cycle": {"nx": 0.93, "ny": 0.37, "scale": 0.90, "alpha": 0.78, "visible": true},
-		"flare":      {"nx": 0.65, "ny": 0.84, "scale": 0.90, "alpha": 0.78, "visible": true},
-		"heal":       {"nx": 0.65, "ny": 0.66, "scale": 0.90, "alpha": 0.78, "visible": true},
-		"wheel":      {"nx": 0.77, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
-		"dossier":    {"nx": 0.86, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
-		"pause":      {"nx": 0.94, "ny": 0.11, "scale": 0.90, "alpha": 0.88, "visible": true},
+		"flare":        {"nx": 0.65, "ny": 0.84, "scale": 0.90, "alpha": 0.78, "visible": true},
+		"heal":         {"nx": 0.65, "ny": 0.66, "scale": 0.90, "alpha": 0.78, "visible": true},
+		"evade":        {"nx": 0.65, "ny": 0.48, "scale": 0.88, "alpha": 0.80, "visible": true},
+		"weapon_cycle": {"nx": 0.54, "ny": 0.84, "scale": 0.86, "alpha": 0.78, "visible": true},
+		"quick_turn":   {"nx": 0.25, "ny": 0.84, "scale": 0.86, "alpha": 0.78, "visible": true},
+		"wheel":        {"nx": 0.77, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
+		"dossier":      {"nx": 0.86, "ny": 0.11, "scale": 0.88, "alpha": 0.82, "visible": true},
+		"pause":        {"nx": 0.94, "ny": 0.11, "scale": 0.90, "alpha": 0.88, "visible": true},
 	}
 	if preset_name == "lefty":
 		for cid in d:
@@ -194,6 +203,9 @@ static func preset_layout(preset_name: String) -> Dictionary:
 			d[cid]["scale"] = 0.82
 		d["flare"]["visible"] = false
 		d["heal"]["visible"] = false
+		d["evade"]["visible"] = false
+		d["weapon_cycle"]["visible"] = false
+		d["quick_turn"]["visible"] = false
 	return d
 
 
@@ -233,7 +245,7 @@ func should_show_play_hud() -> bool:
 		return false
 	if host.page in ["cover", "online", "p00", "done"]:
 		return false
-	if host.inv.stage in ["", "entry"]:
+	if host.inv.stage == "":
 		return false
 	return true
 
@@ -269,7 +281,7 @@ func _hit_test(pos: Vector2, include_hidden: bool = false) -> String:
 	return ""
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if host == null:
 		return
 	var play_vis := should_show_play_hud()
@@ -280,6 +292,10 @@ func _process(_dt: float) -> void:
 	if play_vis:
 		if host.ui != null:
 			host.ui.pause_button.visible = false
+		if _strike_finger != -1 or _strike_mouse_hold:
+			_strike_hold_t = minf(1.2, _strike_hold_t + dt)
+			host.melee_charging = true
+			host.melee_charge_t = _strike_hold_t
 	elif not edit_mode:
 		_release_play_touches()
 	if edit_mode or play_vis:
@@ -287,14 +303,20 @@ func _process(_dt: float) -> void:
 
 
 func _release_play_touches() -> void:
-	if _stick_finger != -1 or _stick_mouse_active or not _pressed_ids.is_empty():
+	if _stick_finger != -1 or _stick_mouse_active or not _pressed_ids.is_empty() or _strike_finger != -1 or _strike_mouse_hold:
 		_stick_finger = -1
 		_stick_mouse_active = false
 		_stick_vec = Vector2.ZERO
+		_strike_finger = -1
+		_strike_mouse_hold = false
+		_strike_hold_t = 0.0
 		_btn_fingers.clear()
 		_pressed_ids.clear()
-		if host != null and host.p != null:
-			host.p.stick = Vector2.ZERO
+		if host != null:
+			host.melee_charging = false
+			host.melee_charge_t = 0.0
+			if host.p != null:
+				host.p.stick = Vector2.ZERO
 
 
 func trigger_action(cid: String) -> void:
@@ -337,6 +359,14 @@ func trigger_action(cid: String) -> void:
 			host.try_fire_flare()
 		"heal":
 			host.try_heal()
+		"evade":
+			if host.p != null:
+				host.p.try_evade(host.p.stick)
+		"weapon_cycle":
+			host.cycle_weapon(1)
+		"quick_turn":
+			if host.p != null:
+				host.p.start_quick_turn()
 		"wheel":
 			if host.rpg_ui != null:
 				host.rpg_ui.toggle_command_wheel()
@@ -580,7 +610,15 @@ func _handle_play_input(ev: InputEvent) -> bool:
 				return true
 			_btn_fingers[st.index] = hit
 			_pressed_ids[hit] = true
-			trigger_action(hit)
+			var w_now := str(host.get("equipped_weapon"))
+			if w_now == "": w_now = str(host.get("vm_kind"))
+			if hit == "strike" and host.inv.stage != "fight" and w_now == "club":
+				_strike_finger = st.index
+				_strike_hold_t = 0.0
+				host.melee_charging = true
+				host.melee_charge_t = 0.0
+			else:
+				trigger_action(hit)
 			return true
 		else:
 			if st.index == _stick_finger:
@@ -593,6 +631,14 @@ func _handle_play_input(ev: InputEvent) -> bool:
 				var bid := str(_btn_fingers[st.index])
 				_btn_fingers.erase(st.index)
 				_pressed_ids.erase(bid)
+				if st.index == _strike_finger:
+					var do_heavy := _strike_hold_t >= 0.32
+					_strike_finger = -1
+					_strike_hold_t = 0.0
+					host.melee_charging = false
+					host.melee_charge_t = 0.0
+					if host.inv.stage != "fight" and host.canon == null and not host.ui.modal:
+						host.try_melee_swing(do_heavy)
 				return true
 	elif ev is InputEventScreenDrag:
 		var sd := ev as InputEventScreenDrag
@@ -612,7 +658,15 @@ func _handle_play_input(ev: InputEvent) -> bool:
 						_update_stick(mb.position)
 						return true
 					_pressed_ids[hit] = true
-					trigger_action(hit)
+					var w_now2 := str(host.get("equipped_weapon"))
+					if w_now2 == "": w_now2 = str(host.get("vm_kind"))
+					if hit == "strike" and host.inv.stage != "fight" and w_now2 == "club":
+						_strike_mouse_hold = true
+						_strike_hold_t = 0.0
+						host.melee_charging = true
+						host.melee_charge_t = 0.0
+					else:
+						trigger_action(hit)
 					return true
 				else:
 					if _stick_mouse_active:
@@ -620,6 +674,16 @@ func _handle_play_input(ev: InputEvent) -> bool:
 						_stick_vec = Vector2.ZERO
 						if host.p != null:
 							host.p.stick = Vector2.ZERO
+						return true
+					if _strike_mouse_hold:
+						var do_heavy2 := _strike_hold_t >= 0.32
+						_strike_mouse_hold = false
+						_strike_hold_t = 0.0
+						host.melee_charging = false
+						host.melee_charge_t = 0.0
+						_pressed_ids.erase("strike")
+						if host.inv.stage != "fight" and host.canon == null and not host.ui.modal:
+							host.try_melee_swing(do_heavy2)
 						return true
 					if not _pressed_ids.is_empty():
 						_pressed_ids.clear()
